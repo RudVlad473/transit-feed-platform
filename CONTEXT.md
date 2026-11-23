@@ -109,7 +109,7 @@ A message that failed validation and was set aside, with its reason, for inspect
 _Avoid_: dead letter (the mechanism), poison message (the drill's name), quarantined
 
 **Duplicate**:
-A message with the same Vehicle and Event time as one already seen, whatever the cause (re-delivery or a Vehicle repeating a frozen report). Dropped and counted.
+A message with the same Vehicle and Event time as one already seen, whatever the cause (re-delivery, or a Vehicle repeating a report with an unchanged Event time; the cause is not established). Dropped and counted.
 _Avoid_: repeat, replay
 
 **Late**:
