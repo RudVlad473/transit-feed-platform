@@ -1,0 +1,9 @@
+# Spikes
+
+Empirical questions. Each is settled by building something small and looking, never by argument. Each line opens with its `TRIAGE.md` id and states what would decide it.
+
+- C-015 Ingest implementation: language and client libraries — spike: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` as the starting point. Observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
+- C-019 Partition count and retention of the event log — spike: replay one recorded hour at 1x, 5x and 10x into candidate partition counts. Observation: the smallest partition count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk; the daytime rate is re-measured at 08:00 Helsinki time first.
+- C-020 Grace period, dedup window and watermark values — spike: record one full day of Event time against Ingest time. Observation: the lateness percentiles of Event time against Ingest time, and the grace period that leaves under 0.1% of events Late.
+- C-021 Iceberg seams (the Spark-to-catalog commit, DuckDB reads, DuckDB to PostgreSQL writes) — spike: write a table from PySpark Structured Streaming to the chosen object store and catalog, read it with DuckDB's `iceberg` extension, and write a mart to PostgreSQL with dbt on DuckDB. Observation: each of the three hops works with the pinned versions, and the memory of each process on the 8 GB host. Release 2.
+- C-022 Capacity benchmark — spike: a replay load generator against the Release 1 stack on the chosen local cluster. Observation: sustained lag, Kafka Streams heap and RocksDB memory, and consumer-group rebalance time at 1x, 5x and 10x the average rate.
