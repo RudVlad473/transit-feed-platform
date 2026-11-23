@@ -28,8 +28,7 @@ loader and `live-processor`, then the health panel, drill controls, Prometheus a
 
 ## Kept And Discarded
 
-Kept: all of it. The spec's phases each "leave the repository presentable" (section 10), and the repository backs the
-author's goals (section 1). Discarded: nothing in the product. The spikes named under Deferred are throwaway by
+Kept: all of it. The spec's phases each "leave the repository presentable" (section 10). Discarded: nothing in the product. The spikes named under Deferred are throwaway by
 design and are not part of the product.
 
 ## One-Way Doors
@@ -70,10 +69,10 @@ loses no state.
 {
   "weights": {
     "risk_fit": {"weight": 30, "cite": "ask:Q1"},
-    "disposition_fit": {"weight": 20, "cite": "docs/design/architecture/hsl-event-platform.md:1182"},
+    "disposition_fit": {"weight": 20, "cite": "docs/architecture/hsl-event-platform.md:1182"},
     "cost_to_first_output": {"weight": 10, "cite": "ask:Q5"},
-    "door_fit": {"weight": 20, "cite": "docs/design/architecture/hsl-event-platform.md:602"},
-    "first_output_real": {"weight": 20, "cite": "docs/design/architecture/hsl-event-platform.md:19-21"}
+    "door_fit": {"weight": 20, "cite": "docs/architecture/hsl-event-platform.md:602"},
+    "first_output_real": {"weight": 20, "cite": "docs/architecture/hsl-event-platform.md:19-21"}
   },
   "scores": {
     "walking-skeleton": {
@@ -99,7 +98,7 @@ loses no state.
     },
     "spike": {
       "risk_fit": {"score": 2, "why": "answers one feasibility question, not the end-to-end path"},
-      "disposition_fit": {"score": 0, "why": "discarded; the spec does not need it"},
+      "disposition_fit": {"score": 0, "why": "discarded; the spec's phases each leave the repository presentable"},
       "cost_to_first_output": {"score": 5, "why": "cheapest, hours to days"},
       "door_fit": {"score": 0, "why": "commits nothing, so it builds none of the one-way doors"},
       "first_output_real": {"score": 1, "why": "produces knowledge, not a page a visitor can use"}
@@ -132,10 +131,9 @@ loses no state.
 ## Known Constraints
 
 - "i want k8s become it's going to help us manage all the services"
-- a thick project with diagrams, Kubernetes management and a broad set of technologies
 - "first focusing on 1 path (let's say live path), and later bolting over historical path"
 - The spec's own scope: one person, one host of about 8 GB (section 9), and exact `name==version` pins for Python dependencies (repository rule).
 
 ## Provenance
 
-Weights cite `docs/design/architecture/hsl-event-platform.md` by line (checked with `--root`), or the user's answers `ask:Q1` (riskiest assumption: that it fits together end to end) and `ask:Q5` (no fixed date for the first output). Scores are the skill's judgment against each kind's scoring profile in `skills/prototype-first/references/kinds/`; none is a measurement. Kind definitions are as researched on 2026-10-07; walking skeleton, tracer bullet, steel thread and proof of concept are `partly_verified`, and steel thread has no authoritative source. Written 2026-11-23.
+Weights cite `docs/architecture/hsl-event-platform.md` by line (checked with `--root`), or the user's answers `ask:Q1` (riskiest assumption: that it fits together end to end) and `ask:Q5` (no fixed date for the first output). Scores are the skill's judgment against each kind's scoring profile in `skills/prototype-first/references/kinds/`; none is a measurement. Kind definitions are as researched on 2026-10-07; walking skeleton, tracer bullet, steel thread and proof of concept are `partly_verified`, and steel thread has no authoritative source. Written 2026-11-23.
