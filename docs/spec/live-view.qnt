@@ -14,12 +14,13 @@
 // of the model, not of the product: it keeps the model checker's search finite.
 
 module live_view {
-  // OPEN: how long after its last accepted report a Vehicle leaves the map. 2 ticks is a stand-in.
-  // The clock is Ingest time of the last accepted report, chosen so a wrong vehicle clock cannot
-  // keep a Vehicle on the map; confirm that clock and the real number.
+  // DECIDED (2026-11-23, user): a Vehicle leaves the map 30 s after its last accepted report, measured by
+  // Ingest time so a wrong vehicle clock cannot keep it there. 30 s is an assumption (about 3x the longest
+  // gap seen in one sample) to be tuned from a measured day. The model uses 2 ticks to stay checkable.
   pure val VEHICLE_STALE_AFTER = 2
 
-  // OPEN: how long without any accepted message before the banner goes up. 3 ticks is a stand-in.
+  // DECIDED (2026-11-23, user): the banner goes up after 10 s without any accepted message. An assumption
+  // equal to the consumer-lag target. The model uses 3 ticks.
   pure val FEED_STALE_AFTER = 3
 
   pure val HORIZON = 6

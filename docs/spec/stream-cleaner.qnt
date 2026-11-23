@@ -21,11 +21,10 @@ module stream_cleaner {
   var late: int
   var last_error: str           // "" after Accepted, else the outcome name: Duplicate or Late
 
-  // OPEN: a message that is both a repeat of an old event and older than the grace window.
-  // This model forgets a `seen` entry once it leaves the window, so that message counts as Late.
-  // The alternative is to count it as a Duplicate, which needs unbounded memory of seen events.
-  // OPEN: lateness is measured here against the newest Event time of the whole stream, not of the
-  // same Vehicle. Per-Vehicle lateness would make one stalled Vehicle's late events accepted.
+  // DECIDED (2026-11-23, user): a message that is both a repeat of an old event and older than the grace
+  // window counts as Late. A `seen` entry is forgotten once it leaves the window, so memory stays bounded.
+  // DECIDED (2026-11-23, user): lateness is measured against the newest Event time of the whole stream,
+  // not of the same Vehicle.
 
   action init = all {
     watermark' = 0,

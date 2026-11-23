@@ -94,6 +94,10 @@ _Avoid_: punctual, within tolerance
 Seconds since the newest accepted message in the Feed was received, by Ingest time, so a Vehicle with a wrong clock cannot make a dead Feed look fresh.
 _Avoid_: lag (that means consumer lag), age
 
+**Vehicle age**:
+Seconds since a Vehicle's newest accepted Position report was received, by Ingest time. A Vehicle that is too old leaves the live map instead of showing as live.
+_Avoid_: staleness (that is the whole Feed)
+
 **Completeness**:
 The share of Trips scheduled to be in progress that have a Journey reporting recently.
 _Avoid_: coverage, availability
@@ -109,7 +113,7 @@ A message with the same Vehicle and Event time as one already seen, whatever the
 _Avoid_: repeat, replay
 
 **Late**:
-A message that arrived after the point past which the platform no longer reorders. Set aside and counted.
+A message older than the grace window, measured against the newest Event time in the whole Feed. Set aside and counted. A repeat of an event that has left the window is Late, not a Duplicate.
 _Avoid_: out of order, stale
 
 **Flagged**:
