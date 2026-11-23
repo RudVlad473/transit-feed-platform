@@ -83,9 +83,8 @@ Capability surfaces (no invented order):
 # Known Constraints
 
 - "i want k8s become it's going to help us manage all the services" (user-imposed; the whole platform runs as Kubernetes workloads).
-- a thick project with diagrams, Kubernetes management and a broad set of technologies (user-imposed; the technology list is a stated goal, not a derived need).
 - "first focusing on 1 path (let's say live path), and later bolting over historical path" (user-imposed; Release 1 = Live path).
-- The project uses Java and Kafka data-platform technologies (per `hsl-event-platform.md` §1): Kafka with a schema registry, Avro, Kafka Streams (Java), Spark Structured Streaming (PySpark), Iceberg, dbt, Airflow and Spring Boot are chosen by the author as the skeleton; this is the existing spec's decision, not derived here, and step 8 owns it.
+- The technology skeleton is the author's choice, recorded in `hsl-event-platform.md`: Kafka with a schema registry, Avro, Kafka Streams (Java), Spark Structured Streaming (PySpark), Iceberg, dbt, Airflow and Spring Boot. It is not derived here, and step 8 owns it.
 - The author chose the map technology (MapLibre GL JS with deck.gl in React) and a Python ingest with exact `name==version` pins (repository rule).
 - One person, one host of about 8 GB, 4 vCPU, 256 GB disk (per the spec; untested for this project).
 - Upstream: HSL's public high-frequency feed over MQTT (no account, ports 1883 and 8883) and the HSL GTFS timetable zip. Delay sign (`dl`, negative when late), the 1-or-2 direction numbering and the Helsinki-local `oday` and `start` fields are HSL's conventions, not choices.
@@ -125,7 +124,7 @@ Capability surfaces (no invented order):
 - Cross-cutting → Concurrency "0.5% out of order, up to 41 s late" — `assumption`, from the earlier spec's one sample.
 - Cross-cutting → Observability "5 s", "95%", "1-hour window", "lag under 10 s" — `assumption` (Open Questions item 4).
 - Flow Spine "5-minute window", "hourly", "daily" — `assumption`, from the earlier spec.
-- Known Constraints — the three quoted lines are `user-stated` verbatim from `hsl-event-platform-prototype.md`; the others are the existing spec's decisions.
+- Known Constraints — the two quoted lines are `user-stated` verbatim from `hsl-event-platform-prototype.md`; the others are the existing spec's decisions.
 
 # How to Verify
 
