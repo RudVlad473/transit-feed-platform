@@ -1,0 +1,86 @@
+# Paths are relative to the repo root; a LOWER precedence number wins.
+docs:
+  - path: docs/adr/tech/0001-event-log-kafka.md
+    type: ADR
+    precedence: 0
+  - path: docs/adr/tech/0002-schema-registry-confluent.md
+    type: ADR
+    precedence: 1
+  - path: docs/adr/tech/0003-live-stream-processor-kafka-streams.md
+    type: ADR
+    precedence: 2
+  - path: docs/adr/tech/0004-historical-writer-pyspark-iceberg.md
+    type: ADR
+    precedence: 3
+  - path: docs/adr/tech/0005-object-store-and-catalog-seaweedfs.md
+    type: ADR
+    precedence: 4
+  - path: docs/adr/tech/0006-summary-build-dbt-core-duckdb.md
+    type: ADR
+    precedence: 5
+  - path: docs/adr/tech/0007-marts-store-postgresql.md
+    type: ADR
+    precedence: 6
+  - path: docs/adr/tech/0008-scheduler-airflow.md
+    type: ADR
+    precedence: 7
+  - path: docs/adr/tech/0009-serving-gateway-spring-boot.md
+    type: ADR
+    precedence: 8
+  - path: docs/adr/tech/0010-console-frontend-and-map-stack.md
+    type: ADR
+    precedence: 9
+  - path: docs/adr/tech/0011-basemap-tiles-openfreemap.md
+    type: ADR
+    precedence: 10
+  - path: docs/adr/tech/0012-local-cluster-k3d.md
+    type: ADR
+    precedence: 11
+  - path: docs/adr/tech/0013-kafka-deployment-strimzi.md
+    type: ADR
+    precedence: 12
+  - path: docs/adr/tech/0014-reference-data-globalktable.md
+    type: ADR
+    precedence: 13
+  - path: docs/adr/tech/0015-timetable-path-parquet.md
+    type: ADR
+    precedence: 14
+  - path: docs/adr/tech/0016-abuse-protection-bucket4j.md
+    type: ADR
+    precedence: 15
+  - path: docs/adr/tech/0017-boundary-contract-tests.md
+    type: ADR
+    precedence: 16
+  - path: docs/adr/domain/0001-vehicle-identity-is-owner-plus-number.md
+    type: ADR
+    precedence: 20
+  - path: docs/adr/domain/0002-only-position-arrival-departure-are-in-scope.md
+    type: ADR
+    precedence: 21
+  - path: docs/adr/domain/0003-normalize-at-the-bridge.md
+    type: ADR
+    precedence: 22
+  - path: docs/adr/domain/0004-drills-run-in-an-isolated-lane.md
+    type: ADR
+    precedence: 23
+  - path: docs/architecture/HIGH-LEVEL-ARCHITECTURE.md
+    type: SPEC
+    precedence: 30
+  - path: docs/spec/stream-cleaner.qnt
+    type: SPEC
+    precedence: 31
+  - path: docs/spec/live-view.qnt
+    type: SPEC
+    precedence: 32
+  - path: docs/architecture/hsl-event-platform-prototype.md
+    type: SPEC
+    precedence: 35
+  - path: CONVENTIONS.md
+    type: DOC
+    precedence: 40
+  - path: DEFAULTS.md
+    type: DOC
+    precedence: 50
+  - path: CONTEXT.md
+    type: DOC
+    precedence: 60

@@ -8,4 +8,4 @@ Decisions that cannot be made yet. Each line opens with its `TRIAGE.md` id and n
 - C-043 Path reconciliation job (Live path against Historical path) — needs both paths. Trigger: the Historical path writes its first aggregate.
 - C-044 History upkeep: compaction and snapshot expiry — needs the history store, and the chosen store may maintain tables itself. Trigger: the history store holds its first day of data.
 - C-045 Alerting, bunching and the alert delivery channel — outside the first release and not in the language yet. Trigger: Release 1 passes its acceptance test and the alert terms are defined in `CONTEXT.md`.
-- Spec-to-code adapters and the mutation check for `docs/spec/*.qnt` — recorded from the pipeline's step 7, not a triage row. Trigger: the first phase that implements a specified component, if the project decides to check code against its specs.
+- C-046 Spec-to-code adapters and the mutation check for `docs/spec/*.qnt` — recorded from the pipeline's step 7 and added to `TRIAGE.md` as C-046 at the stack walkthrough. Trigger: the first phase that implements a specified component, if the project decides to check code against its specs.

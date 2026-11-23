@@ -52,3 +52,4 @@ how consequential the slot is, and Phase 2 only has to confirm it is still curre
 | C-043 | Path reconciliation job (Live path against Historical path)              | Defer        | needs both paths; Release 2                                                                              |
 | C-044 | History upkeep: compaction and snapshot expiry                           | Defer        | needs the history store; Release 2                                                                       |
 | C-045 | Alerting, bunching and the alert delivery channel                        | Defer        | outside the first release; the terms are not in the language yet                                         |
+| C-046 | Spec-to-code adapters and the mutation check for `docs/spec/*.qnt`       | Defer        | added at the stack walkthrough from step 7; the specs are design records until the project wants code checked against them |

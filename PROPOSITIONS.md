@@ -41,20 +41,22 @@ Drivers: `[boundary-spanning]` contract between ingest (Python) and every consum
 
 Posture: **Adopt (open source or community licence)**. Avro serialization is author-chosen; the registry product is the open question.
 
-| Option | Reference behaviour (x3) | Licence openness (x2) | Memory and extra services (x3) | Compatibility-check default (x2) | Total |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Confluent Schema Registry (community, self-managed) | 5 | 2 | 3 | 5 | 38 of 50 |
-| Apicurio Registry 3.3.3 | 3 | 5 | 2 | 2 | 29 of 50 |
-| Karapace 6.2.4 | 4 | 5 | 4 | 4 | 42 of 50 |
+| Option | Reference behaviour (x3) | Memory and extra services (x3) | Compatibility-check default (x2) | Total |
+|---|:---:|:---:|:---:|:---:|
+| Confluent Schema Registry (community, self-managed) | 5 | 3 | 5 | 34 of 40 |
+| Apicurio Registry 3.3.3 | 3 | 2 | 2 | 19 of 40 |
+| Karapace 6.2.4 | 4 | 4 | 4 | 32 of 40 |
+
+Correction (2026-11-23, at the walkthrough): the first draft carried a "licence openness (x2)" weight that traced to nothing in the input documents, which is not allowed. With it, Karapace led 42 to 38. It is removed; licence stays a qualitative note below.
 
 Lifecycle-cost and maturity (qualitative): Confluent: stateless Java process plus the `_schemas` Kafka topic, no extra database; Adopt. Apicurio: needs PostgreSQL or Kafka storage and the Quarkus runtime; Trial for this use (2026 releases still filling Confluent-API gaps). Karapace: Python, state in a Kafka topic like Confluent, but its built-in backup tool was removed in 6.0.0 and it is not on PyPI (install from source or container image); Trial.
 
 Rationale (non-obvious cells only):
-- Licence openness: the Confluent server is under the Confluent Community License (the client serializers are Apache 2.0); the licence only forbids offering a competing hosted service, which does not apply here. Apicurio and Karapace are Apache 2.0.
+- Licence (qualitative, not weighted): the Confluent server is self-hostable under the Confluent Community License, which is source-available rather than OSI open source (the client serializers are Apache 2.0); the licence only forbids offering a competing hosted service, which does not apply here. Apicurio and Karapace are Apache 2.0.
 - Compatibility-check default: Apicurio's Confluent-API layer only enforces compatibility "once you configure a rule", whereas Confluent and Karapace default to BACKWARD. Drills 1 and 2 need enforcement by default.
 - Memory: unverified for all three; the capacity spike (C-022) measures it.
 
-Recommendation: **Karapace 6.2.4 if its Avro behaviour passes a drill-1 and drill-2 check in the spike; otherwise Confluent Schema Registry.** Both are Confluent-wire-compatible, so the serializers do not change. The weighted lead is 4 of 50 (42 against 38), and the memory cells behind it are unverified, so this is a close call driven by the memory budget and the licence, not a clear lead. Put to the user at the walkthrough.
+Recommendation: **Confluent Schema Registry (community, self-managed).** It leads Karapace 34 to 32 of 40, which is under the 5-point clear-lead line, and the memory cells are unverified for all three; the user chose it at the walkthrough. Both are Confluent-wire-compatible, so a later switch to Karapace does not change the serializers. Unwind trigger: measured registry memory above the budget, or a licence concern: move to Karapace.
 
 Sources:
 - https://revisit.tech/blog/schema-registries-in-2026-revisit-confluent-schema-registry-apicurio-registry-and-karapace-before-you-ship-another-event-schema/ — fetched 2026-11-23 (independent). Query: "Schema registry comparison Confluent Schema Registry community license vs Apicurio Registry vs Karapace Apache 2.0 Avro compatibility self-hosted", exa.
