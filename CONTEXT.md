@@ -53,7 +53,7 @@ One scheduled run of a Route in one Direction at a set time, as listed in the Ti
 _Avoid_: run, service, schedule entry
 
 **Journey**:
-What actually happened when one Vehicle ran one Trip on one Operating day.
+What actually happened when one Vehicle ran one Trip on one Operating day. The platform does not infer when one starts or ends: a report names its Journey, and that is taken as true.
 _Avoid_: ride, run
 
 **Operating day**:
@@ -75,15 +75,23 @@ A report that a Vehicle left a Stop on a Journey.
 _Avoid_: dep
 
 **Delay**:
-Seconds a Vehicle is behind its scheduled time. Positive is late, negative is early.
+Seconds a Vehicle is behind its scheduled time. Positive is late, negative is early. Sometimes unknown (always for metro); unknown is never zero and is left out of every Delay aggregate.
 _Avoid_: lateness, offset, dl
+
+**Event time**:
+When a message says it happened, by the Vehicle's own clock.
+_Avoid_: timestamp, tst
+
+**Ingest time**:
+When the platform received a message, by the platform's own clock.
+_Avoid_: arrival time (that is the Arrival report), receive time
 
 **On time**:
 A Delay within a set window around zero. The default window is 60 seconds early to 180 seconds late, an assumption and a parameter, not an HSL standard.
 _Avoid_: punctual, within tolerance
 
 **Staleness**:
-Seconds since the newest accepted Position report in the Feed.
+Seconds since the newest accepted message in the Feed was received, by Ingest time, so a Vehicle with a wrong clock cannot make a dead Feed look fresh.
 _Avoid_: lag (that means consumer lag), age
 
 **Completeness**:
@@ -97,7 +105,7 @@ A message that failed validation and was set aside, with its reason, for inspect
 _Avoid_: dead letter (the mechanism), poison message (the drill's name), quarantined
 
 **Duplicate**:
-A message with the same Vehicle and event time as one already seen. Dropped and counted.
+A message with the same Vehicle and Event time as one already seen, whatever the cause (re-delivery or a Vehicle repeating a frozen report). Dropped and counted.
 _Avoid_: repeat, replay
 
 **Late**:
@@ -105,7 +113,7 @@ A message that arrived after the point past which the platform no longer reorder
 _Avoid_: out of order, stale
 
 **Flagged**:
-A message that is kept but marked, such as one with missing or out-of-region coordinates.
+A message that is kept but marked with a reason, such as missing or out-of-region coordinates, or a Journey whose Trip cannot be matched ("unmatched trip") or matches more than one ("ambiguous trip"). A Trip is never guessed. Flagged Journeys stay on the live map but are left out of route-level metrics and Completeness.
 _Avoid_: dirty, suspect
 
 **Ignored**:
