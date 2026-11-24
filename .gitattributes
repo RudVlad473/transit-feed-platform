@@ -1,0 +1,28 @@
+# Line endings: every text file is stored with lf.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary types the repo keeps
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.pbf binary
+*.parquet binary
+
+# Generated files no human edits (GitHub collapses them; review-comments skips them)
+uv.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+package-lock.json linguist-generated=true
+yarn.lock linguist-generated=true
+gradle.lockfile linguist-generated=true
+gradlew linguist-generated=true
+gradlew.bat linguist-generated=true
+gradle/wrapper/** linguist-generated=true
+.planning/** linguist-generated=true
+
+# Vendored code
+vendor/** linguist-vendored=true
+third_party/** linguist-vendored=true

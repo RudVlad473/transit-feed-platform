@@ -1,8 +1,67 @@
-.worktrees/
+# Rules written by hand from the stack in docs/adr/tech and DEFAULTS.md C-037
+# (JVM + Gradle, Python + uv, a Node-based console, dbt-duckdb); the github/gitignore
+# templates were not fetched. Add a rule when a tool's output first shows in `git status`.
+
+# secrets
 .env
 .env.*
 !.env.example
-.DS_Store
-*.swp
+
+# local tool state
+.worktrees/
+.serena/
 .idea/
 .vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# JVM and Gradle
+.gradle/
+build/
+out/
+*.class
+*.log
+hs_err_pid*
+# the wrapper jar is tracked (see .gitattributes); build output above is not
+
+# Python and uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node (console)
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# dbt
+target/
+dbt_packages/
+logs/
+
+# Airflow, local runs
+airflow.db
+airflow-webserver.pid
+standalone_admin_password.txt
+
+# Quint model-checker output
+_apalache-out/
+.quint/
+
+# local data: sampled feed files and scratch
+data/
+*.parquet
+*.ndjson
+*.jsonl
