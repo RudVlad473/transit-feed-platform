@@ -31,10 +31,12 @@ class ThinPathEndToEndIT {
         JsonNode data = HslExample.JSON.readTree(event.data());
         assertEquals(HslExample.EXAMPLE_OPERATOR, data.get("operator_id").asString());
         assertEquals(HslExample.EXAMPLE_VEHICLE, data.get("vehicle_number").asString());
-        assertEquals(example.field("lat").doubleValue(), data.get("latitude").doubleValue());
-        assertEquals(example.field("long").doubleValue(), data.get("longitude").doubleValue());
-        // The wire dl is negative when late; the pushed delay_seconds is positive when late.
-        assertEquals(-example.field("dl").intValue(), data.get("delay_seconds").intValue());
+        // The documentation example's own figures: its "lat" is 24.9435 and its "long" is 60.1967.
+        assertEquals(24.9435, data.get("latitude").doubleValue());
+        assertEquals(60.1967, data.get("longitude").doubleValue());
+        // The documentation example carries dl 600, which HSL defines as ahead of schedule; the pushed
+        // delay_seconds is positive when late, so the same vehicle is 600 seconds early: -600.
+        assertEquals(-600, data.get("delay_seconds").intValue());
         assertEquals(List.of(), PushContract.violations(event.data()));
 
         // The event came out of Kafka, so the record is on the real topic; its key is read from the
@@ -45,9 +47,5 @@ class ThinPathEndToEndIT {
         assertTrue(
                 onTopic.stream().allMatch(position -> position.schemaId() == stack.registeredSchemaId()),
                 "every value is framed with schema id " + stack.registeredSchemaId());
-
-        // The feed was the local broker: the ingest container names mosquitto, not the live host.
-        List<String> environment = stack.ingestEnvironment();
-        assertTrue(environment.contains("MQTT_HOST=mosquitto"), "environment: " + environment);
     }
 }

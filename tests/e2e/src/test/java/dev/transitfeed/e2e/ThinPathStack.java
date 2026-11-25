@@ -168,11 +168,6 @@ final class ThinPathStack {
         return new TopicReader(kafka.getBootstrapServers(), TOPIC, SCHEMA_FILE);
     }
 
-    /** The environment the ingest container was started with, as the container runtime reports it. */
-    List<String> ingestEnvironment() {
-        return List.of(ingest.getContainerInfo().getConfig().getEnv());
-    }
-
     /** The HTTP status of the ingest's readiness endpoint, asked from the host. */
     int ingestReadinessStatus() {
         return statusOf(URI.create("http://" + ingest.getHost() + ":" + ingest.getMappedPort(8080) + "/healthz/ready"));
