@@ -1,0 +1,13 @@
+# Command line tools the project's local cluster, build and checks need, pinned exactly.
+# java, node, python and uv are not here: the user-level mise config owns them and the
+# Dockerfiles pin their own runtimes by image digest.
+[tools]
+k3d = "5.9.0"
+# kubectl stays within one minor version of the k3s image's Kubernetes (1.32 or newer, ADR 0013).
+kubectl = "1.36.6"
+kustomize = "5.8.3"
+# Spring Boot 4.2's Gradle plugin requires Gradle 8.14 or later, or 9.x.
+gradle = "9.9.2"
+kubeconform = "0.8.0"
+hadolint = "2.15.1"
+actionlint = "1.7.12"
