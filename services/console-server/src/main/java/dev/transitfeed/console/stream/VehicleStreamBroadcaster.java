@@ -1,43 +1,369 @@
 package dev.transitfeed.console.stream;
 
+import dev.transitfeed.console.config.PlatformSettings;
 import dev.transitfeed.console.domain.PositionReport;
 import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
+import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** First form: sends inline to every emitter. The bounded, serialised design replaces the internals. */
-@Component
-public class VehicleStreamBroadcaster {
+/**
+ * Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
+ *
+ * <p>Each subscriber owns a bounded queue that drops its oldest item when full (a position is
+ * superseded by the next one), and at most one drain runs for it, which serialises its sends. Drains
+ * run on virtual threads; a semaphore holds the number of sends in flight at {@code send-pool-size}.
+ * A send that exceeds {@code send-timeout} gives its permit back and closes that client's stream, so
+ * one client that never reads cannot delay another. The cap on subscribers is released only when
+ * the connection has really ended.
+ */
+public class VehicleStreamBroadcaster implements SmartLifecycle {
+
+    private static final Logger LOG = LoggerFactory.getLogger(VehicleStreamBroadcaster.class);
 
     static final String EVENT_NAME = "vehicle-position";
 
-    private final Set<SseEmitter> emitters = ConcurrentHashMap.newKeySet();
+    /**
+     * What a subscriber's queue holds. The set is closed: the switch that turns an item into an
+     * SSE event has no default label, so a third kind of item breaks the build.
+     */
+    public sealed interface StreamItem {
 
-    public SseEmitter subscribe() {
-        SseEmitter emitter = new SseEmitter(0L);
-        emitters.add(emitter);
-        emitter.onCompletion(() -> emitters.remove(emitter));
-        emitter.onTimeout(() -> emitters.remove(emitter));
-        emitter.onError(failure -> emitters.remove(emitter));
-        try {
-            emitter.send(SseEmitter.event().comment("connected"));
-        } catch (IOException | IllegalStateException failed) {
-            emitters.remove(emitter);
+        record PositionItem(VehiclePositionEvent event) implements StreamItem {}
+
+        record HeartbeatItem() implements StreamItem {}
+    }
+
+    /** Thrown by {@link #subscribe()} when {@code max-emitters} connections are already open. */
+    public static final class CapacityExceededException extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        CapacityExceededException(int maxEmitters) {
+            super("the stream already has " + maxEmitters + " subscribers");
         }
-        return emitter;
+    }
+
+    private static final StreamItem.HeartbeatItem HEARTBEAT = new StreamItem.HeartbeatItem();
+
+    private final PlatformSettings.Stream settings;
+    private final ExecutorService sendExecutor;
+    private final ScheduledExecutorService scheduler;
+    private final Semaphore sendPermits;
+    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
+    private final AtomicInteger subscriberCount = new AtomicInteger();
+    private final List<ScheduledFuture<?>> periodicTasks = new CopyOnWriteArrayList<>();
+    private final AtomicBoolean running = new AtomicBoolean();
+
+    public VehicleStreamBroadcaster(
+            PlatformSettings.Stream settings,
+            ExecutorService sendExecutor,
+            ScheduledExecutorService scheduler) {
+        this.settings = settings;
+        this.sendExecutor = sendExecutor;
+        this.scheduler = scheduler;
+        this.sendPermits = new Semaphore(settings.sendPoolSize());
+    }
+
+    /** Registers a new subscriber, or throws when the cap is reached. */
+    public SseEmitter subscribe() {
+        if (subscriberCount.incrementAndGet() > settings.maxEmitters()) {
+            subscriberCount.decrementAndGet();
+            throw new CapacityExceededException(settings.maxEmitters());
+        }
+        Subscriber subscriber = new Subscriber();
+        subscribers.add(subscriber);
+        // Sending something at once commits the response headers, so the browser's EventSource opens
+        // now and not when the first position arrives.
+        subscriber.enqueue(HEARTBEAT);
+        return subscriber.emitter;
     }
 
     public void publish(PositionReport report) {
-        VehiclePositionEvent event = VehiclePositionEvent.from(report);
-        for (SseEmitter emitter : emitters) {
-            try {
-                emitter.send(SseEmitter.event().name(EVENT_NAME).data(event, MediaType.APPLICATION_JSON));
-            } catch (IOException | IllegalStateException failed) {
-                emitters.remove(emitter);
+        StreamItem item = new StreamItem.PositionItem(VehiclePositionEvent.from(report));
+        for (Subscriber subscriber : subscribers) {
+            subscriber.enqueue(item);
+        }
+    }
+
+    public int subscriberCount() {
+        return subscriberCount.get();
+    }
+
+    @Override
+    public void start() {
+        if (!running.compareAndSet(false, true)) {
+            return;
+        }
+        long heartbeatMillis = settings.heartbeatInterval().toMillis();
+        periodicTasks.add(
+                scheduler.scheduleWithFixedDelay(
+                        this::enqueueHeartbeats, heartbeatMillis, heartbeatMillis, TimeUnit.MILLISECONDS));
+        long sweepMillis = Math.max(settings.sendTimeout().toMillis() / 4, 10);
+        periodicTasks.add(
+                scheduler.scheduleWithFixedDelay(
+                        this::abandonStalledSends, sweepMillis, sweepMillis, TimeUnit.MILLISECONDS));
+    }
+
+    /** Ends every stream first, so that graceful shutdown does not wait for connections that never end. */
+    @Override
+    public void stop() {
+        if (!running.compareAndSet(true, false)) {
+            return;
+        }
+        for (ScheduledFuture<?> task : periodicTasks) {
+            task.cancel(false);
+        }
+        periodicTasks.clear();
+        for (Subscriber subscriber : subscribers) {
+            subscriber.finish();
+        }
+        sendExecutor.shutdown();
+        scheduler.shutdown();
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    /** Stops before the web server's graceful shutdown (Integer.MAX_VALUE - 1024) and after the consumer. */
+    @Override
+    public int getPhase() {
+        return Integer.MAX_VALUE - 1;
+    }
+
+    private void enqueueHeartbeats() {
+        for (Subscriber subscriber : subscribers) {
+            subscriber.enqueue(HEARTBEAT);
+        }
+    }
+
+    private void abandonStalledSends() {
+        long now = System.nanoTime();
+        for (Subscriber subscriber : subscribers) {
+            subscriber.abandonIfStalled(now);
+        }
+    }
+
+    /** One permit of the send pool, given back once by whoever gets there first: the send or the watchdog. */
+    private final class SendInFlight {
+
+        final long startedNanos = System.nanoTime();
+        private final AtomicBoolean permitReleased = new AtomicBoolean();
+
+        void releasePermit() {
+            if (permitReleased.compareAndSet(false, true)) {
+                sendPermits.release();
             }
+        }
+    }
+
+    private final class Subscriber {
+
+        /**
+         * Spring buffers, without bound, whatever is sent before it has attached the response to the
+         * emitter. So nothing is sent until the container is about to attach it: this hook of the
+         * emitter runs just before. Until then the bounded queue holds the items.
+         */
+        private final class OpeningEmitter extends SseEmitter {
+
+            OpeningEmitter(long timeoutMillis) {
+                super(timeoutMillis);
+            }
+
+            @Override
+            protected void extendResponse(ServerHttpResponse response) {
+                super.extendResponse(response);
+                opened = true;
+                if (!isEmpty()) {
+                    startDrainIfIdle();
+                }
+            }
+        }
+
+        final SseEmitter emitter = new OpeningEmitter(settings.emitterTimeout().toMillis());
+
+        private final long createdNanos = System.nanoTime();
+        private final ArrayDeque<StreamItem> queue = new ArrayDeque<>();
+        private final AtomicBoolean draining = new AtomicBoolean();
+        private final AtomicBoolean released = new AtomicBoolean();
+        private final AtomicBoolean abandoned = new AtomicBoolean();
+        private volatile boolean opened;
+        private volatile @Nullable SendInFlight inFlight;
+
+        Subscriber() {
+            emitter.onCompletion(this::release);
+            emitter.onError(failure -> release());
+            emitter.onTimeout(
+                    () -> {
+                        release();
+                        emitter.complete();
+                    });
+        }
+
+        void enqueue(StreamItem item) {
+            if (released.get()) {
+                return;
+            }
+            synchronized (queue) {
+                if (queue.size() >= settings.queueCapacity()) {
+                    queue.pollFirst();
+                }
+                queue.addLast(item);
+            }
+            if (opened) {
+                startDrainIfIdle();
+            }
+        }
+
+        /** Gives back the subscriber's slot; called once the connection has really ended. */
+        void release() {
+            if (released.compareAndSet(false, true)) {
+                subscribers.remove(this);
+                subscriberCount.decrementAndGet();
+            }
+        }
+
+        void finish() {
+            release();
+            try {
+                // complete() waits for the emitter's write lock, which a stuck send holds.
+                sendExecutor.execute(this::complete);
+            } catch (RejectedExecutionException alreadyStopped) {
+                LOG.debug("executor already stopped while ending a stream", alreadyStopped);
+            }
+        }
+
+        void abandonIfStalled(long now) {
+            if (!opened && now - createdNanos >= settings.sendTimeout().toNanos()) {
+                // The container never attached a response, so no callback will give the slot back.
+                LOG.warn("a stream was not opened within {}; releasing its slot", settings.sendTimeout());
+                finish();
+                return;
+            }
+            SendInFlight flight = inFlight;
+            if (flight == null
+                    || now - flight.startedNanos < settings.sendTimeout().toNanos()
+                    || !abandoned.compareAndSet(false, true)) {
+                return;
+            }
+            flight.releasePermit();
+            LOG.warn("a send exceeded {}; closing that client's stream", settings.sendTimeout());
+            try {
+                sendExecutor.execute(() -> completeWithError(new IOException("send exceeded the send timeout")));
+            } catch (RejectedExecutionException alreadyStopped) {
+                LOG.debug("executor already stopped while closing a stalled stream", alreadyStopped);
+            }
+        }
+
+        private void complete() {
+            try {
+                emitter.complete();
+            } catch (IllegalStateException alreadyCompleted) {
+                LOG.debug("the stream was already completed", alreadyCompleted);
+            }
+        }
+
+        /** The container refuses to complete a request it has already completed; that is not a failure here. */
+        private void completeWithError(Throwable failure) {
+            try {
+                emitter.completeWithError(failure);
+            } catch (IllegalStateException alreadyCompleted) {
+                LOG.debug("the stream was already completed", alreadyCompleted);
+            }
+        }
+
+        private void startDrainIfIdle() {
+            if (draining.compareAndSet(false, true)) {
+                try {
+                    sendExecutor.execute(this::drain);
+                } catch (RejectedExecutionException alreadyStopped) {
+                    release();
+                }
+            }
+        }
+
+        private void drain() {
+            while (true) {
+                StreamItem item = poll();
+                if (item == null) {
+                    draining.set(false);
+                    // An item may have arrived between the empty poll and clearing the flag.
+                    if (isEmpty() || !draining.compareAndSet(false, true)) {
+                        return;
+                    }
+                    continue;
+                }
+                if (!send(item)) {
+                    return;
+                }
+            }
+        }
+
+        private @Nullable StreamItem poll() {
+            synchronized (queue) {
+                return queue.pollFirst();
+            }
+        }
+
+        private boolean isEmpty() {
+            synchronized (queue) {
+                return queue.isEmpty();
+            }
+        }
+
+        /** Returns false when this subscriber is finished and its drain must end. */
+        private boolean send(StreamItem item) {
+            if (released.get() || abandoned.get()) {
+                return false;
+            }
+            try {
+                sendPermits.acquire();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                release();
+                return false;
+            }
+            SendInFlight flight = new SendInFlight();
+            inFlight = flight;
+            try {
+                emitter.send(toFrame(item));
+                return !abandoned.get();
+            } catch (IOException | IllegalStateException failure) {
+                LOG.debug("send failed, dropping the subscriber", failure);
+                release();
+                completeWithError(failure);
+                return false;
+            } finally {
+                inFlight = null;
+                flight.releasePermit();
+            }
+        }
+
+        private SseEmitter.SseEventBuilder toFrame(StreamItem item) {
+            return switch (item) {
+                case StreamItem.PositionItem position ->
+                        SseEmitter.event().name(EVENT_NAME).data(position.event(), MediaType.APPLICATION_JSON);
+                case StreamItem.HeartbeatItem heartbeat -> SseEmitter.event().comment("heartbeat");
+            };
         }
     }
 }

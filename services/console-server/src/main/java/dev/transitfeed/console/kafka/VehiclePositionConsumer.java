@@ -1,0 +1,200 @@
+package dev.transitfeed.console.kafka;
+
+import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.events.VehiclePosition;
+import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
+import io.confluent.kafka.serializers.KafkaAvroDeserializer;
+import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.PartitionInfo;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.errors.RecordDeserializationException;
+import org.apache.kafka.common.errors.TimeoutException;
+import org.apache.kafka.common.errors.WakeupException;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.stereotype.Component;
+
+/**
+ * Reads {@code hfp.vehicle-position.v1} and hands each report with coordinates to the broadcaster.
+ *
+ * <p>It assigns every partition and starts at the end, with no consumer group: the gateway fans out
+ * live data and needs no committed progress. A record that cannot be decoded is skipped, so one
+ * foreign record does not stop the stream. Runs on one dedicated platform thread, because the Kafka
+ * client blocks in poll.
+ */
+@Component
+public class VehiclePositionConsumer implements SmartLifecycle {
+
+    private static final Logger LOG = LoggerFactory.getLogger(VehiclePositionConsumer.class);
+
+    private static final Duration POLL_TIMEOUT = Duration.ofMillis(500);
+    private static final Duration METADATA_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration FIRST_BACKOFF = Duration.ofMillis(500);
+    private static final Duration LONGEST_BACKOFF = Duration.ofSeconds(10);
+    private static final Duration STOP_WAIT = Duration.ofSeconds(10);
+
+    private final PlatformSettings.Kafka settings;
+    private final VehiclePositionMapper mapper;
+    private final VehicleStreamBroadcaster broadcaster;
+    private final CountDownLatch stopRequested = new CountDownLatch(1);
+    private volatile boolean running;
+    private volatile @Nullable Thread thread;
+    private volatile @Nullable KafkaConsumer<String, VehiclePosition> consumer;
+
+    public VehiclePositionConsumer(
+            PlatformSettings settings, VehiclePositionMapper mapper, VehicleStreamBroadcaster broadcaster) {
+        this.settings = settings.kafka();
+        this.mapper = mapper;
+        this.broadcaster = broadcaster;
+    }
+
+    /** The client settings: the Confluent deserializer returns the generated record, nothing is committed. */
+    static Map<String, Object> consumerProperties(PlatformSettings.Kafka settings) {
+        return Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, settings.bootstrapServers(),
+                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
+                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, KafkaAvroDeserializer.class,
+                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false,
+                ConsumerConfig.ALLOW_AUTO_CREATE_TOPICS_CONFIG, false,
+                KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG, true,
+                AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, settings.schemaRegistryUrl());
+    }
+
+    @Override
+    public boolean isAutoStartup() {
+        return settings.consumerAutoStart();
+    }
+
+    @Override
+    public void start() {
+        if (running) {
+            return;
+        }
+        running = true;
+        Thread consumerThread = Thread.ofPlatform().name("vehicle-position-consumer").unstarted(this::run);
+        consumerThread.setUncaughtExceptionHandler(
+                (failed, failure) -> {
+                    running = false;
+                    LOG.error("the vehicle position consumer stopped on an unexpected failure", failure);
+                });
+        thread = consumerThread;
+        consumerThread.start();
+    }
+
+    @Override
+    public void stop() {
+        running = false;
+        stopRequested.countDown();
+        KafkaConsumer<String, VehiclePosition> active = consumer;
+        if (active != null) {
+            active.wakeup();
+        }
+        Thread consumerThread = thread;
+        if (consumerThread != null) {
+            try {
+                if (!consumerThread.join(STOP_WAIT)) {
+                    LOG.warn("the vehicle position consumer did not stop within {}", STOP_WAIT);
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running;
+    }
+
+    /** Starts after the broadcaster and stops before it. */
+    @Override
+    public int getPhase() {
+        return Integer.MAX_VALUE;
+    }
+
+    private void run() {
+        try (KafkaConsumer<String, VehiclePosition> kafka =
+                new KafkaConsumer<>(consumerProperties(settings))) {
+            consumer = kafka;
+            List<TopicPartition> partitions = awaitPartitions(kafka);
+            if (partitions.isEmpty()) {
+                return;
+            }
+            kafka.assign(partitions);
+            kafka.seekToEnd(partitions);
+            LOG.info("consuming {} partition(s) of {} from the end", partitions.size(), settings.vehiclePositionTopic());
+            while (running) {
+                pollOnce(kafka);
+            }
+        } catch (WakeupException stopped) {
+            LOG.info("the vehicle position consumer was woken to stop");
+        } finally {
+            consumer = null;
+            running = false;
+        }
+    }
+
+    /** Waits, with a growing delay, until the topic exists; empty when stopped meanwhile. */
+    private List<TopicPartition> awaitPartitions(KafkaConsumer<String, VehiclePosition> kafka) {
+        Duration backoff = FIRST_BACKOFF;
+        while (running) {
+            try {
+                List<PartitionInfo> partitions = kafka.partitionsFor(settings.vehiclePositionTopic(), METADATA_TIMEOUT);
+                if (!partitions.isEmpty()) {
+                    return partitions.stream()
+                            .map(partition -> new TopicPartition(partition.topic(), partition.partition()))
+                            .toList();
+                }
+                LOG.info("topic {} does not exist yet; retrying in {}", settings.vehiclePositionTopic(), backoff);
+            } catch (TimeoutException unreachable) {
+                LOG.warn("no metadata for {} within {}; retrying in {}", settings.vehiclePositionTopic(), METADATA_TIMEOUT, backoff);
+            }
+            if (waitForStop(backoff)) {
+                break;
+            }
+            backoff = backoff.multipliedBy(2).compareTo(LONGEST_BACKOFF) > 0 ? LONGEST_BACKOFF : backoff.multipliedBy(2);
+        }
+        return List.of();
+    }
+
+    private boolean waitForStop(Duration delay) {
+        try {
+            return stopRequested.await(delay.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return true;
+        }
+    }
+
+    private void pollOnce(KafkaConsumer<String, VehiclePosition> kafka) {
+        ConsumerRecords<String, VehiclePosition> records;
+        try {
+            records = kafka.poll(POLL_TIMEOUT);
+        } catch (RecordDeserializationException poison) {
+            TopicPartition where = poison.topicPartition();
+            LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), poison.offset(), poison);
+            kafka.seek(where, poison.offset() + 1);
+            return;
+        }
+        for (ConsumerRecord<String, VehiclePosition> record : records) {
+            VehiclePosition value = record.value();
+            if (value == null) {
+                continue;
+            }
+            mapper.toDomain(value).ifPresent(broadcaster::publish);
+        }
+    }
+}

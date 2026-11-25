@@ -2,6 +2,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  web:
+    resources:
+      # The browser assets are mounted here by the deployment manifest, not baked into the image.
+      static-locations: file:${platform.client-assets-dir}/
 
 server:
   shutdown: graceful
@@ -19,3 +23,10 @@ management:
       probes:
         enabled: true
       show-details: never
+
+# Local-development defaults; the deployment manifest sets the real values.
+platform:
+  client-assets-dir: /srv/console-client
+  kafka:
+    bootstrap-servers: localhost:9092
+    schema-registry-url: http://localhost:8081
