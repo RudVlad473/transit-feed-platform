@@ -1,0 +1,52 @@
+import { useEffect, useState } from "react";
+import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
+import { parseVehiclePositionEvent } from "./parseVehiclePositionEvent";
+import { VehicleStore } from "./vehicleStore";
+
+// A relative URL, so the page contacts only its own origin.
+const STREAM_PATH = "/api/v1/vehicle-positions/stream";
+const EVENT_NAME = "vehicle-position";
+const TICK_MS = 1000;
+
+/**
+ * The vehicles pushed by console-server. The store is updated per message, React is told once a
+ * second and only when something changed, so a render per message is avoided.
+ */
+export function useVehicleStream(): readonly VehiclePositionEvent[] {
+  const [snapshot, setSnapshot] = useState<readonly VehiclePositionEvent[]>([]);
+
+  useEffect(() => {
+    const store = new VehicleStore();
+    let changed = false;
+    const source = new EventSource(STREAM_PATH);
+
+    source.addEventListener(EVENT_NAME, (event) => {
+      const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+      if (typeof data !== "string") {
+        console.warn(`${EVENT_NAME} rejected: event carried no text data`);
+        return;
+      }
+      const result = parseVehiclePositionEvent(data);
+      if (!result.ok) {
+        console.warn(`${EVENT_NAME} rejected: ${result.reason}`);
+        return;
+      }
+      store.apply(result.message);
+      changed = true;
+    });
+
+    const tick = setInterval(() => {
+      if (changed) {
+        changed = false;
+        setSnapshot(store.snapshot());
+      }
+    }, TICK_MS);
+
+    return () => {
+      clearInterval(tick);
+      source.close();
+    };
+  }, []);
+
+  return snapshot;
+}
