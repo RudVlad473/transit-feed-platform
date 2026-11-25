@@ -105,4 +105,4 @@ echo "[6/6] state"
 kubectl --context k3d-hsl -n $namespace get pods; or exit 1
 set -l elapsed (math (date +%s) - $started)
 echo "up in $elapsed s"
-echo "console-server will be at http://127.0.0.1:8080 (plan 01-16)"
+echo "console-server will be at http://127.0.0.1:18473 (plan 01-16)"

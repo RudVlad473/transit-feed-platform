@@ -12,7 +12,7 @@ image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c
 ports:
   # Loopback only: nothing else on the network can reach it. Node port 30080 is the NodePort of
   # console-server (plan 01-16).
-  - port: 127.0.0.1:8080:30080
+  - port: 127.0.0.1:18473:30080
     nodeFilters:
       - server:0
 options:
