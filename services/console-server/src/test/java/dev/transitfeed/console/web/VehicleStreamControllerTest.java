@@ -1,0 +1,91 @@
+package dev.transitfeed.console.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.domain.PositionReport;
+import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.testsupport.PushContract;
+import dev.transitfeed.console.testsupport.SamplePositions;
+import dev.transitfeed.console.testsupport.SseTestClient;
+import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class VehicleStreamControllerTest {
+
+    private static final Duration WAIT = Duration.ofSeconds(5);
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @LocalServerPort private int port;
+
+    @Autowired private VehicleStreamBroadcaster broadcaster;
+
+    @Test
+    void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port)) {
+            assertThat(client.status()).isEqualTo(200);
+            assertThat(client.response().headers().firstValue("Content-Type").orElse(""))
+                    .startsWith("text/event-stream");
+
+            broadcaster.publish(SamplePositions.report());
+            Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
+
+            assertThat(frame.event()).isEqualTo("vehicle-position");
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+            JsonNode data = JSON.readTree(frame.data());
+            assertThat(data.get("operator_id").asText()).isEqualTo("0055");
+            assertThat(data.get("vehicle_number").asText()).isEqualTo("01216");
+            assertThat(data.get("delay_seconds").asInt()).isEqualTo(57);
+            assertThat(data.get("latitude").asDouble()).isEqualTo(60.1699);
+            assertThat(data.get("event_time").asText()).isEqualTo("2026-11-25T10:00:00Z");
+        }
+    }
+
+    @Test
+    void stream_reportWithoutDelay_pushesNullDelayNotZero() throws Exception {
+        PositionReport withoutDelay = SamplePositions.report();
+        withoutDelay = withNullDelay(withoutDelay);
+        try (SseTestClient client = SseTestClient.open(port)) {
+            broadcaster.publish(withoutDelay);
+            Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+            JsonNode delay = JSON.readTree(frame.data()).get("delay_seconds");
+            assertThat(delay).isNotNull();
+            assertThat(delay.isNull()).isTrue();
+        }
+    }
+
+    @Test
+    void contract_messageWithBadDateTimeAndUnknownField_isRejected() {
+        String bad =
+                """
+                {"operator_id":"0055","vehicle_number":"01216","mode":"bus","latitude":60.1,
+                 "longitude":24.9,"event_time":"yesterday","ingest_time":"2026-11-25T10:00:00Z",
+                 "extra":1}""";
+
+        assertThat(PushContract.violations(bad)).hasSizeGreaterThanOrEqualTo(2);
+    }
+
+    private static PositionReport withNullDelay(PositionReport report) {
+        return new PositionReport(
+                report.vehicleId(),
+                report.mode(),
+                report.routeId(),
+                report.designation(),
+                report.direction(),
+                report.headingDegrees(),
+                report.speedMs(),
+                null,
+                report.latitude(),
+                report.longitude(),
+                report.eventTime(),
+                report.ingestTime());
+    }
+}

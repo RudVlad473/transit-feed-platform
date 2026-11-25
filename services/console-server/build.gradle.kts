@@ -54,10 +54,14 @@ dependencies {
     // declares in its parent POM (avro.version). The plugin's own compiler writes the classes; the
     // runtime must be at least as new as that compiler.
     implementation("org.apache.avro:avro:1.12.1")
+    // 8.4.1 is the Confluent release of the Schema Registry image pinned in plan 01-03. The
+    // deserializer returns the generated VehiclePosition because specific.avro.reader is on.
+    implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     errorprone("com.google.errorprone:error_prone_core:2.53.0")
@@ -69,6 +73,9 @@ tasks.withType<JavaCompile>().configureEach {
         error("NullAway", "FutureReturnValueIgnored", "ReturnValueIgnored", "MissingCasesInEnumSwitch")
         option("NullAway:AnnotatedPackages", "dev.transitfeed")
         option("NullAway:JSpecifyMode", "true")
+        // The generated Avro records carry no nullness annotations; their optional fields are null.
+        // Treating the package as unannotated lets the mapper and its tests handle those nulls.
+        option("NullAway:UnannotatedSubPackages", "dev.transitfeed.events")
         // Generated Avro classes (plan 01-07 writes them to src/generated) are not edited by a human.
         excludedPaths = ".*/src/generated/.*"
     }
