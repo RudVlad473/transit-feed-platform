@@ -161,7 +161,13 @@ _Not yet established: no test exists._ The mechanism chosen, to be wired by the 
 - Unit to tier: every module has a co-located test or an entry in a `test-map.json` naming its tier; a CI script fails on neither (`CONVENTIONS.md`, Testing: traceability).
 - Rigor: the seven test-rigor rules are stated per layer in `CONVENTIONS.md`, with their enforcement. Black-box, 3:1 ratio, boundary values, assertion depth and oracle provenance are review-only; mutation testing is PIT and mutmut as scheduled jobs; random order is `MethodOrderer.Random` and `pytest-randomly`.
 - Coverage: JaCoCo, coverage.py and the frontend runner's own, with no threshold until code exists (`DEFAULTS.md` C-030).
-- The edit-run loop (one command for one case, timings, scratch on disk) is recorded here at pipeline step 12.
+- Edit-run loop, recorded at pipeline step 12 before any test exists, so each line is a rule for the first tests and not a measurement:
+  - One command runs one case, one file or one tag. Python: `uv run pytest <file>::<case>`, `-k <expression>` or `-m <marker>`. Java: `./gradlew :<service>:test --tests '<class>.<method>'`, with JUnit tags configured for the tag form. The whole suite is the gate of Section 5, run once per plan and not after each edit.
+  - A failing run names the case and shows expected against actual (pytest and JUnit do both) and prints the path of the full log: `build/reports/tests/test/index.html` for Gradle, and `--junitxml` for pytest. A selection that matches no test must fail, never pass: pytest exits with code 5, and Gradle's `--tests` filter errors when nothing matches (its behaviour is to be confirmed when Gradle is installed). A passing run reports the cases it ran per file, so an empty run cannot read as clean.
+  - Wall times of one case, one file and the whole suite are recorded here after the first phase that has tests; none is measured yet. A file too slow for an edit-run loop is split, or gets a smaller tier beside it.
+  - Test scratch lives on disk: `/tmp` on this host is on the ext4 disk (`df -T /tmp`, 2026-11-25), not RAM-backed. A test removes its own scratch (`EP-07`), and a RAM-backed temp directory on another host is checked before a test relies on size.
+  - Each plan task names the test that proves it, so an executor runs that test and not the suite.
+- How an agent verifies a change, by what changed: a unit or topology test for stream and domain logic; Testcontainers for a service against real Kafka, registry and PostgreSQL; the one-command cluster plus the end-to-end test for the thin path; Playwright against the cluster for the console, with a screenshot of the map and the attribution element; a pull request and its CI run once a remote exists (`DEFAULTS.md` C-039); `/code-review` and GSD's reviewer, which read `ENGINEERING_PREFERENCES.md` through `CLAUDE.md`, before a phase is called done.
 
 ## 3. Style Architecture
 
@@ -201,7 +207,7 @@ Dependency and version pinning: every Python dependency is `name==version` and `
 none
 ```
 
-_Not yet established._ No hook and no CI workflow exists. The mechanism chosen: a local gate that runs the Commands of Sections 3 and 4 (and Section 2 once it has one) before each commit, as a plain git hook through `core.hooksPath`; and GitHub Actions workflow files for the same Commands in CI, written before a remote exists and run locally until one does (`DEFAULTS.md` C-039). Pipeline step 12 writes both. The gate runs once per plan, not after each edit.
+_Not yet established._ No hook and no CI workflow exists. The mechanism chosen: a local gate that runs the Commands of Sections 3 and 4 (and Section 2 once it has one) before each commit, as a plain git hook through `core.hooksPath`; and GitHub Actions workflow files for the same Commands in CI, written before a remote exists and run locally until one does (`DEFAULTS.md` C-039). Neither is written: the first phase that adds code writes them, because a gate over zero tests and one failing script has nothing to hold yet. The gate runs once per plan, not after each edit.
 
 Rules that no Command can hold are in `ENGINEERING_PREFERENCES.md` at the repository root and are enforced by a reviewer that did not write the code.
 
