@@ -1,11 +1,14 @@
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     java
+    checkstyle
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
+    id("net.ltgt.errorprone") version "5.2.0"
 }
 
 group = "dev.transitfeed"
@@ -45,6 +48,24 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
+    errorprone("com.google.errorprone:error_prone_core:2.53.0")
+    errorprone("com.uber.nullaway:nullaway:0.14.4")
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone {
+        error("NullAway", "FutureReturnValueIgnored", "ReturnValueIgnored", "MissingCasesInEnumSwitch")
+        option("NullAway:AnnotatedPackages", "dev.transitfeed")
+        option("NullAway:JSpecifyMode", "true")
+        // Generated Avro classes (plan 01-07 writes them to src/generated) are not edited by a human.
+        excludedPaths = ".*/src/generated/.*"
+    }
+}
+
+checkstyle {
+    toolVersion = "14.4.0"
+    configFile = file("config/checkstyle/checkstyle.xml")
 }
 
 tasks.withType<Test> {
@@ -92,6 +113,46 @@ val verifyKafkaClients = tasks.register("verifyKafkaClients") {
     }
 }
 
+// The closed-set rule has no natural failing input in the source sets, so a fixture outside them
+// holds all three forms of a default label; the rule is gone or blind to a form when the count is
+// not three. The same configFile and toolVersion as checkstyleMain, ignoreFailures so the report
+// is read by verifyClosedSetRule and not by the build.
+val checkstyleRuleFixtures = tasks.register<Checkstyle>("checkstyleRuleFixtures") {
+    source("src/ruleFixtures/java")
+    include("**/*.java")
+    classpath = files()
+    isIgnoreFailures = true
+    reports {
+        xml.required = true
+        html.required = false
+    }
+}
+
+val verifyClosedSetRule = tasks.register("verifyClosedSetRule") {
+    group = "verification"
+    description = "Fails unless the closed-set Checkstyle rule finds exactly three default labels in the fixture."
+    dependsOn(checkstyleRuleFixtures)
+    val report = checkstyleRuleFixtures.flatMap { it.reports.xml.outputLocation }
+    doLast {
+        val ruleMessage = "A closed set is matched without default"
+        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+            .newDocumentBuilder()
+            .parse(report.get().asFile)
+        val errors = document.getElementsByTagName("error")
+        val matching = (0 until errors.length).count { index ->
+            errors.item(index).attributes.getNamedItem("message").nodeValue.startsWith(ruleMessage)
+        }
+        if (matching != 3) {
+            throw GradleException(
+                "closedSetSwitchDefault found $matching violations in SwitchDefaultFixture.java, expected 3 " +
+                    "(a default: label, a default -> label and a case null, default -> label); " +
+                    "the rule is missing from checkstyle.xml or does not match one of the forms"
+            )
+        }
+        logger.lifecycle("closedSetSwitchDefault found all 3 default forms in the fixture")
+    }
+}
+
 tasks.named("check") {
-    dependsOn(verifyKafkaClients)
+    dependsOn(verifyKafkaClients, verifyClosedSetRule)
 }
