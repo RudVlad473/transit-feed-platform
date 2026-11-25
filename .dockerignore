@@ -1,0 +1,15 @@
+.git
+.planning
+.serena
+data
+docs
+deploy
+console-client
+**/node_modules
+**/build
+**/.gradle
+**/.venv
+**/__pycache__
+**/.ruff_cache
+**/.mypy_cache
+**/.pytest_cache
