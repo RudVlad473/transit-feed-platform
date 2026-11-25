@@ -1,0 +1,34 @@
+# One Kafka 4.3.2 cluster (ADR 0001, ADR 0013). Based on examples/kafka/kafka-single-node.yaml
+# of the Strimzi 1.3.1 release. Reachable only from inside the cluster: one internal listener,
+# no external one. Authentication and TLS are out of scope for Phase 1 (threat T-01-17).
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: hsl
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: 4.3-IV0
+    image: quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      # A topic exists only because a manifest creates it (plan 01-15).
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
