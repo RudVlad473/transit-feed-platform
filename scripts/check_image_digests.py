@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Fail when a container image reference in the repository has no @sha256 digest (PLAT-04).
+
+Exit 0 when every reference is digest-pinned, 1 on any violation, 2 when fewer references than
+--min-refs were found (a scan that found nothing proves nothing). Reads only repository files.
+
+A reference the script cannot resolve to one literal (a `FROM ${BASE}`, a Testcontainers call
+with a variable) is a violation, not a pass: the gate cannot see through it.
+
+Only `hfp-feed-ingest`, `console-server` and `console-client` are exempt, and only in a YAML
+container whose `imagePullPolicy` is `Never` (images this repository builds and imports into
+k3d; their base images are checked in the Dockerfile), or as the `:dev` Testcontainers literals
+of the first two.
+"""
+
+import argparse
+import ast
+import re
+import sys
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+from repo_tree import iter_files
+
+DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
+FIRST_PARTY_YAML = frozenset({"hfp-feed-ingest", "console-server", "console-client"})
+FIRST_PARTY_TESTCONTAINERS = frozenset({"hfp-feed-ingest:dev", "console-server:dev"})
+UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
+JAVA_PARSE = re.compile(
+    r"DockerImageName\s*\.\s*parse\s*\(\s*(?:\"(?P<literal>[^\"\\]*)\"\s*[,)])?"
+)
+STR_TAG = "tag:yaml.org,2002:str"
+
+
+@dataclass
+class Scan:
+    root: Path
+    references: int = 0
+    violations: list[str] = field(default_factory=list)
+
+    def fail(self, path: Path, line: int, reason: str) -> None:
+        self.violations.append(f"{path.relative_to(self.root).as_posix()}:{line}: {reason}")
+
+    def check(self, path: Path, line: int, reference: str, *, allowed_first_party: bool) -> None:
+        self.references += 1
+        if DIGEST_SUFFIX.search(reference) or allowed_first_party:
+            return
+        self.fail(path, line, f"{reference} has no @sha256 digest")
+
+    def unverifiable(self, path: Path, line: int, what: str) -> None:
+        self.references += 1
+        self.fail(path, line, f"{what} cannot be verified; use one literal reference with a digest")
+
+
+def first_party_name(reference: str) -> str | None:
+    match = UNTAGGED_NAME.fullmatch(reference)
+    return match["name"] if match else None
+
+
+def scan_dockerfile(scan: Scan, path: Path, text: str) -> None:
+    stage_aliases: set[str] = set()
+    pending = ""
+    start_line = 0
+    for number, raw in enumerate(text.splitlines(), start=1):
+        stripped = raw.strip()
+        if not pending and (not stripped or stripped.startswith("#")):
+            continue
+        if not pending:
+            start_line = number
+        if stripped.endswith("\\"):
+            pending += stripped[:-1] + " "
+            continue
+        logical, pending = pending + stripped, ""
+        words = logical.split()
+        if words[0].upper() != "FROM":
+            continue
+        operands = [word for word in words[1:] if not word.startswith("--")]
+        if not operands:
+            continue
+        image = operands[0]
+        if image.lower() == "scratch" or image.lower() in stage_aliases:
+            scan.references += 1
+        elif "$" in image:
+            scan.unverifiable(path, start_line, image)
+        else:
+            scan.check(path, start_line, image, allowed_first_party=False)
+        if len(operands) >= 3 and operands[1].upper() == "AS":
+            stage_aliases.add(operands[2].lower())
+
+
+def scalar_text(node: yaml.Node | None) -> str | None:
+    if isinstance(node, yaml.ScalarNode) and node.tag == STR_TAG:
+        return str(node.value)
+    return None
+
+
+def scan_yaml_container(scan: Scan, path: Path, mapping: yaml.MappingNode) -> None:
+    fields = {scalar_text(key): value for key, value in mapping.value}
+    image = scalar_text(fields.get("image"))
+    if image is not None and (node := fields["image"]) is not None:
+        policy = scalar_text(fields.get("imagePullPolicy"))
+        exempt = first_party_name(image) in FIRST_PARTY_YAML and policy == "Never"
+        scan.check(path, node.start_mark.line + 1, image, allowed_first_party=exempt)
+    name = scalar_text(fields.get("name"))
+    value_node = fields.get("value")
+    value = scalar_text(value_node)
+    if name is not None and name.endswith(("_IMAGE", "_IMAGES")) and value and value_node:
+        # A block scalar's content starts on the line after its `|` header.
+        first_line = value_node.start_mark.line + (2 if value_node.style in ("|", ">") else 1)
+        for offset, entry in enumerate(value.split("\n")):
+            if entry.strip():
+                reference = entry.split("=", 1)[1] if "=" in entry else entry
+                scan.check(path, first_line + offset, reference.strip(), allowed_first_party=False)
+
+
+def walk_yaml(scan: Scan, path: Path, node: yaml.Node) -> None:
+    if isinstance(node, yaml.MappingNode):
+        scan_yaml_container(scan, path, node)
+        for _, value in node.value:
+            walk_yaml(scan, path, value)
+    elif isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            walk_yaml(scan, path, item)
+
+
+def scan_yaml(scan: Scan, path: Path, text: str) -> None:
+    try:
+        for document in yaml.compose_all(text):
+            if document is not None:
+                walk_yaml(scan, path, document)
+    except yaml.YAMLError as error:
+        scan.fail(path, 1, f"cannot parse YAML, so its image references are unchecked: {error}")
+
+
+def scan_jvm_source(scan: Scan, path: Path, text: str) -> None:
+    for match in JAVA_PARSE.finditer(text):
+        line = text.count("\n", 0, match.start()) + 1
+        literal = match["literal"]
+        if literal is None:
+            scan.unverifiable(path, line, "DockerImageName.parse argument")
+        else:
+            scan.check(
+                path, line, literal, allowed_first_party=literal in FIRST_PARTY_TESTCONTAINERS
+            )
+
+
+def docker_container_calls(tree: ast.AST) -> Iterator[ast.Call]:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+            if name == "DockerContainer":
+                yield node
+
+
+def scan_python_source(scan: Scan, path: Path, text: str) -> None:
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError) as error:
+        scan.fail(path, 1, f"cannot parse Python, so its image references are unchecked: {error}")
+        return
+    for call in docker_container_calls(tree):
+        argument = call.args[0] if call.args else None
+        if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+            literal = argument.value
+            allowed = literal in FIRST_PARTY_TESTCONTAINERS
+            scan.check(path, call.lineno, literal, allowed_first_party=allowed)
+        else:
+            scan.unverifiable(path, call.lineno, "DockerContainer argument")
+
+
+def scanner_for(path: Path) -> Callable[[Scan, Path, str], None] | None:
+    name = path.name
+    if name == "Dockerfile" or name.startswith("Dockerfile.") or name.endswith(".Dockerfile"):
+        return scan_dockerfile
+    return {
+        ".yaml": scan_yaml,
+        ".yml": scan_yaml,
+        ".java": scan_jvm_source,
+        ".kt": scan_jvm_source,
+        ".kts": scan_jvm_source,
+        ".py": scan_python_source,
+    }.get(path.suffix)
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=Path())
+    parser.add_argument("--min-refs", type=int, default=1)
+    arguments = parser.parse_args(argv)
+
+    scan = Scan(arguments.root)
+    for path in iter_files(arguments.root):
+        scanner = scanner_for(path)
+        if scanner is None:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            scan.fail(path, 1, f"cannot read, so its image references are unchecked: {error}")
+            continue
+        scanner(scan, path, text)
+
+    for violation in scan.violations:
+        print(violation)
+    print(f"checked {scan.references} references")
+    if scan.violations:
+        return 1
+    return 2 if scan.references < arguments.min_refs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
