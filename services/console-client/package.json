@@ -1,0 +1,34 @@
+{
+  "name": "console-client",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.20.0",
+  "scripts": {
+    "generate:contracts": "json2ts --input ../../contracts/vehicle-position-event.schema.json --output src/contracts/vehicle-position-event.d.ts",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@deck.gl/core": "9.4.2",
+    "@deck.gl/layers": "9.4.2",
+    "@deck.gl/maplibre": "9.4.2",
+    "ajv": "8.20.0",
+    "maplibre-gl": "5.24.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-map-gl": "8.1.3"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "json-schema-to-typescript": "16.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}
