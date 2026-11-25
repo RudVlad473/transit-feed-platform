@@ -20,6 +20,12 @@
 
 Run at most 2 subagents at a time; this machine has limited resources. A wave with more plans runs 2 at a time, starting the next plan as one finishes. This overrides the workflow's default fan-out when `parallelization` is true.
 
+## Test tasks
+
+- A task that adds a test shows it fail: flip the one line of production code the test claims to cover (a sign, a condition, a field mapping), run the test, read it red, restore the line, read it green. The SUMMARY names the line flipped for each test file. A test that stays green through the flip is rewritten or deleted. An end-to-end test too slow to flip per assertion flips one line per scenario, and the SUMMARY says which.
+- An expected value is a literal or a spec value, never read from the fixture or the harness (`X-02` in `ENGINEERING_PREFERENCES.md`).
+- The phase verification step runs `/review-tests` over every test file the phase added, and its FAIL findings are fixed or accepted by the user before the phase closes.
+
 ## Engineering preferences
 
 A reviewer reads `ENGINEERING_PREFERENCES.md` and the preset it names (`/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`) before judging a diff; those rules have no runnable check.

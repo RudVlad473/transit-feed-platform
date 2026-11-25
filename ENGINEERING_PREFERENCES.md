@@ -24,3 +24,15 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 - **Mechanical:** `review-only`
 - **Gap:** No check reads the `_Avoid_` lines; a grep over them would miss a synonym the glossary does not list, and a name in a comment or string is unseen
 - **Source:** CONTEXT.md, Staleness: "_Avoid_: lag (that means consumer lag), age"
+
+### X-02 test-oracle-is-not-the-harness
+
+- **Rule:** An expected value in a test is a literal written in the test or a value from the spec. It is never read from the fixture that fed the input, from harness configuration, or from a value the harness produced; and a test asserts on the system's observable surface, never on how the harness set the system up.
+- **Why:** An expectation derived from the input passes through any mapping bug (a sign flip, a swapped field), and an assertion on harness setup cannot fail unless the harness is broken, so both stay green through the regression the test exists to catch.
+- **Accomplishes:** Each assertion can go red for a defect in the system, so a green run says something about the system.
+- **Bad:** `assertEquals(example.field("dl").intValue(), data.get("delay_seconds").intValue())` with `dl` 600 in the fixture, where the service flips the sign; or `assertTrue(containerEnvironment.contains("MQTT_HOST=mosquitto"))` on a container the test itself configured.
+- **Good:** `assertEquals(-600, data.get("delay_seconds").intValue())`, the figure taken from the HSL documentation's sign rule; no assertion about the container's environment.
+- **Severity:** ERROR
+- **Mechanical:** `review-only`, run by `review-tests` as a phase gate (project `CLAUDE.md`, "Test tasks")
+- **Gap:** No script can tell an expected value derived from the input from one that merely equals it; a grep for `field(` in assertions would miss the next spelling of the same mistake
+- **Source:** `CONVENTIONS.md` Test rigor, oracle provenance and black-box; plan 01-12 review, 2026-11-26
