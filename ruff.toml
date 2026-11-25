@@ -1,0 +1,48 @@
+# The repository's one ruff configuration. Constitution Section 3 runs it as
+# `ruff check . && ruff format --check .`.
+
+# The one statement of the Python floor. Every other mention mirrors it (the inline
+# `requires-python` in scripts/sample_hfp.py); scripts/check_python_pins.py holds the mirror.
+target-version = "py313"
+line-length = 100
+
+# Generated code that no human edits, and build output.
+extend-exclude = [
+    "console-server/src/generated",
+    "hfp-feed-ingest/hfp_feed_ingest/generated",
+    ".venv",
+    "node_modules",
+    "build",
+]
+
+[lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "SIM",
+    "RUF",
+    "BLE",
+    "S",
+    "ASYNC",
+    # VER-02 names these four by id; the families above already cover them, and the explicit
+    # entries keep them selected if a family list is ever trimmed.
+    "RUF013",
+    "BLE001",
+    "S110",
+    "RUF006",
+    # Constitution Section 3 comment policy: docstrings and comments wrap at max-doc-length.
+    "W505",
+]
+
+[lint.pycodestyle]
+max-doc-length = 100
+
+[lint.per-file-ignores]
+# Asserts are the test mechanism.
+"**/tests/**" = ["S101"]
+"scripts/tests/**" = ["S101"]
