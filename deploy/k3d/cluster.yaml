@@ -1,0 +1,26 @@
+# k3d cluster for the local platform (ADR 0012): one server node, Traefik and metrics-server
+# disabled, the browser reaches console-server through one mapped host port.
+# The k3s image is Kubernetes 1.35.5, inside kubectl 1.36's skew window (mise.toml) and inside
+# Strimzi 1.3.1's supported 1.32 to 1.37 (ADR 0013); it is k3d 5.9.0's default tag, pinned by digest.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: hsl
+servers: 1
+agents: 0
+image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
+ports:
+  # Loopback only: nothing else on the network can reach it. Node port 30080 is the NodePort of
+  # console-server (plan 01-16).
+  - port: 127.0.0.1:8080:30080
+    nodeFilters:
+      - server:0
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+      - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*
