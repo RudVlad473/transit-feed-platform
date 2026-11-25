@@ -9,6 +9,7 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("net.ltgt.errorprone") version "5.2.0"
+    id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
 
 group = "dev.transitfeed"
@@ -49,6 +50,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.apache.kafka:kafka-clients")
     implementation("org.jspecify:jspecify")
+    // 1.12.1 is the Avro that io.confluent:kafka-avro-serializer 8.4.1 (the release plan 01-10 uses)
+    // declares in its parent POM (avro.version). The plugin's own compiler writes the classes; the
+    // runtime must be at least as new as that compiler.
+    implementation("org.apache.avro:avro:1.12.1")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -67,6 +72,28 @@ tasks.withType<JavaCompile>().configureEach {
         // Generated Avro classes (plan 01-07 writes them to src/generated) are not edited by a human.
         excludedPaths = ".*/src/generated/.*"
     }
+}
+
+// The Avro records come from the one schema source in the repository's schemas/ directory (EVT-04)
+// and are committed under src/generated/java so that a diff shows drift. They sit outside
+// src/main, so the test-map check does not count them.
+avro {
+    stringType.set("String")
+}
+
+tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
+    source(rootProject.file("schemas"))
+    setOutputDir(file("src/generated/java"))
+}
+
+sourceSets.main {
+    java.srcDir("src/generated/java")
+}
+
+// Generated classes contain `default` labels in switches, which the closed-set rule bans (plan 01-04).
+// The path is matched on the file, because an exclude pattern is relative to its source root.
+tasks.named<Checkstyle>("checkstyleMain") {
+    exclude { it.file.path.contains("/src/generated/") }
 }
 
 checkstyle {
