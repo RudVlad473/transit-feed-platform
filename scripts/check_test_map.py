@@ -4,9 +4,9 @@
 Exit 0 when every module is covered, 1 on any violation, 2 when fewer modules than --min-modules
 were found. A service directory that does not exist yet is skipped. Reads only repository files.
 
-Modules: every `*.py` under `hfp-feed-ingest/hfp_feed_ingest/` except `__init__.py`, `tests/`
-and `generated/`; every `*.java` under `console-server/src/main/java/` and
-`live-processor/src/main/java/` except `package-info.java`. A Python module is covered by
+Modules: every `*.py` under `services/hfp-feed-ingest/hfp_feed_ingest/` except `__init__.py`,
+`tests/` and `generated/`; every `*.java` under `services/console-server/src/main/java/` and
+`services/live-processor/src/main/java/` except `package-info.java`. A Python module is covered by
 `tests/test_<stem>.py` in its own directory, a Java class by `<Class>Test.java` or
 `<Class>IT.java` on the mirrored path under `src/test/java`. Otherwise the module's path relative
 to the service root must be a key of that service's `test-map.json`, naming one of five tiers.
@@ -95,13 +95,13 @@ def main(argv: list[str]) -> int:
     violations: list[str] = []
     checked = 0
     for name, package in PYTHON_SERVICES.items():
-        service = arguments.root / name
+        service = arguments.root / "services" / name
         if service.is_dir():
             modules = list(python_modules(service, package))
             checked += len(modules)
             check_service(service, modules, has_python_test, violations)
     for name in JAVA_SERVICES:
-        service = arguments.root / name
+        service = arguments.root / "services" / name
         if service.is_dir():
             modules = list(java_modules(service))
             checked += len(modules)

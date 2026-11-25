@@ -8,8 +8,8 @@ line-length = 100
 
 # Generated code that no human edits, and build output.
 extend-exclude = [
-    "console-server/src/generated",
-    "hfp-feed-ingest/hfp_feed_ingest/generated",
+    "services/console-server/src/generated",
+    "services/hfp-feed-ingest/hfp_feed_ingest/generated",
     ".venv",
     "node_modules",
     "build",
