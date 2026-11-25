@@ -61,3 +61,7 @@ data/
 *.parquet
 *.ndjson
 *.jsonl
+
+# local Claude Code state: per-machine settings and agent worktrees
+.claude/settings.local.json
+.claude/worktrees/
