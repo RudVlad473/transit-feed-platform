@@ -12,7 +12,7 @@ Constraints (versions, pins, test-rigor and totality rules) are listed with thei
 none
 ```
 
-One directory per service under `services/`, named as the architecture names it: `hfp-feed-ingest` (Python), `live-processor` (Java, Kafka Streams, its own Gradle build), `console-server` (Java, Spring Boot), `console-client` (React; TypeScript or JavaScript is not decided), `drill-processor` (language not decided), and in Release 2 `history-processor` and `marts-processor` (Python). Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/` (OpenAPI and JSON Schema), `deploy/` (Kustomize base and overlays), `docs/`, `scripts/`.
+One directory per service under `services/`, named as the architecture names it: `hfp-feed-ingest` (Python), `live-processor` (Java, Kafka Streams, its own Gradle build), `console-server` (Java, Spring Boot), `console-client` (React; TypeScript or JavaScript is not decided), `drill-processor` (language not decided), and in Release 2 `history-processor` and `marts-processor` (Python). Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/` (OpenAPI and JSON Schema), `deploy/` (Kustomize base and overlays), `docs/`, and `scripts/`, grouped by purpose: `checks/` (the repository checks and their tests, run from the root `pyproject.toml`), `generate/`, `feed/` (HFP sampling and load), `cluster/` (the local cluster and image tooling) and `spikes/`.
 
 Layering rule, per service: data from outside the process enters through one boundary class or package, is parsed over its whole shape into the project's own types, and only those types flow inward. `live-processor` and `console-server` use `<Shape>Mapper` as the only user of Avro `GenericRecord`; the Python services use a `parsing` package of pydantic models. A pipeline stage is a processor class in Java and a verb-named function in Python, one per stage of the flow spine. Dependencies point inward: boundary, then stages, then domain types; a domain type never imports a boundary class.
 
@@ -102,7 +102,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 | Test case name             | dev/test-time · function       | Python `test_<behavior>_<outcome>`; Java `<behavior>_<outcome>` | none — no naming rule wired                         | Ecosystem: pytest and JUnit practice     |
 | End-to-end test            | dev/test-time · module-as-unit | `tests/e2e/<path>`, driven by Playwright or Testcontainers      | none — no suite yet                                 | Spec: DEFAULTS C-026, C-028              |
 | Test map                   | dev/test-time · module-as-unit | `test-map.json` at a service root, module to tier               | none — CI script named in `CONVENTIONS.md`, no code | Spec: CONVENTIONS, Testing: traceability |
-| Script                     | dev/test-time · module-as-unit | `scripts/<verb>_<noun>.py`: `sample_hfp.py`                     | none — ruff installed, no config selects `N999`     | Ecosystem: PEP 8                         |
+| Script                     | dev/test-time · module-as-unit | `scripts/<group>/<verb>_<noun>.py`: `feed/sample_hfp.py`                     | none — ruff installed, no config selects `N999`     | Ecosystem: PEP 8                         |
 
 ### Role: Utility/Primitive
 
@@ -177,9 +177,9 @@ _Not yet established: no test exists._ The mechanism chosen, to be wired by the 
 ruff check . && ruff format --check .
 ```
 
-Python: `ruff` 0.16.8, installed, with no config file; the project sets none yet, so the 88-column default applies. On 2026-11-25 this Command fails on `scripts/sample_hfp.py` (`SIM115` and a format difference), recorded in `docs/rushmore/discrepancy-report.md`. Type checking is `mypy --strict`, not installed, and is added to this Command with the first service.
+Python: `ruff` 0.16.8, configured under `[tool.ruff]` in the root `pyproject.toml` (line length 100, the rule families and the `W505` comment width), the one place for the Python floor. This Command exits 0 on the whole repository. Type checking is `mypy --strict`, not installed, and is added to this Command with the first service.
 
-Java: no formatter or linter is chosen. The stack's documents name ErrorProne, NullAway and Checkstyle (`CONVENTIONS.md`, Totality: Java) and no formatter; Spotless with google-java-format is the proposal. None is wired, and Gradle is not installed.
+Java: no formatter or linter is chosen. The stack's documents name ErrorProne, NullAway and Checkstyle (`CONVENTIONS.md`, Totality: Java) and no formatter; Spotless with google-java-format is the proposal. Checkstyle (`IllegalCatch`, the closed-set switch rule) and NullAway on Error Prone are wired in `services/console-server/build.gradle.kts`; no formatter is chosen.
 
 Frontend: _Not yet established._ The language is undecided, so no absence, failure, closed-set or boundary rule can name its tools.
 
@@ -233,4 +233,3 @@ Run `rushmore update` when one of these happens:
 - An entity kind first appears that the Router does not list (a Server Action, a new Kafka topic family, a second ADR number series): add its row.
 - A `docs/adr/tech/` pin changes: regenerate `docs/rushmore/entity-router-polyglot.md`.
 - A review-only rule is adopted or retired: record it in `ENGINEERING_PREFERENCES.md`.
-- `scripts/sample_hfp.py` is fixed or removed: re-run Section 3.

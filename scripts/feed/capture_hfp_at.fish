@@ -1,8 +1,8 @@
 #!/usr/bin/env fish
 # Record the HSL HFP feed for a fixed time starting at the next HH:MM wall-clock time in Helsinki.
 #
-#   scripts/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl            # wait, then record 1 h
-#   scripts/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl --dry-run  # print the plan only
+#   scripts/feed/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl            # wait, then record 1 h
+#   scripts/feed/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl --dry-run  # print the plan only
 #
 # Progress is a plain-line status file in the recording's directory, capture-<HHMM>.status (so
 # data/capture-0800.status for data/hfp-vp-0800.jsonl): state is waiting, recording, finished or

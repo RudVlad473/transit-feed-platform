@@ -6,9 +6,9 @@ dependencies) and every PEP 723 `# /// script` block. Build-system requirements 
 they are not part of the lock. Exit 0 when clean, 1 on any violation, 2 when fewer references
 than --min-refs were found. Reads only repository files.
 
-The Python floor is stated once, as `target-version` in the root ruff.toml. Every
-`requires-python` in the repository mirrors it, and this script is the test-held mirror: it
-derives `>=3.NN` from `py3NN` and fails on any other value.
+The Python floor is stated once, as `target-version` under `[tool.ruff]` in the root
+pyproject.toml. Every `requires-python` in the repository mirrors it, and this script is the
+test-held mirror: it derives `>=3.NN` from `py3NN` and fails on any other value.
 """
 
 import argparse
@@ -53,7 +53,7 @@ class Scan:
 
     def floor(self) -> Floor:
         if self._floor is None:
-            self._floor = read_floor(self.root / "ruff.toml")
+            self._floor = read_floor(self.root / "pyproject.toml")
         return self._floor
 
     def check_dependency(self, path: Path, dependency: str) -> None:
@@ -71,20 +71,24 @@ class Scan:
             self.fail(
                 path,
                 f"requires-python {requires} differs from {floor.requires}"
-                f" (ruff.toml target-version {floor.target})",
+                f" (pyproject.toml tool.ruff target-version {floor.target})",
             )
 
 
-def read_floor(ruff_toml: Path) -> Floor:
+def read_floor(root_pyproject: Path) -> Floor:
     try:
-        target = tomllib.loads(ruff_toml.read_text(encoding="utf-8")).get("target-version")
+        tool = tomllib.loads(root_pyproject.read_text(encoding="utf-8")).get("tool")
     except (OSError, tomllib.TOMLDecodeError) as error:
         return Floor(
-            error=f"cannot read the root ruff.toml, so the Python floor is unknown: {error}"
+            error=f"cannot read the root pyproject.toml, so the Python floor is unknown: {error}"
         )
+    ruff = tool.get("ruff") if isinstance(tool, dict) else None
+    target = ruff.get("target-version") if isinstance(ruff, dict) else None
     match = TARGET_VERSION.fullmatch(target) if isinstance(target, str) else None
     if match is None:
-        return Floor(error=f"ruff.toml target-version {target!r} is not of the form py3NN")
+        return Floor(
+            error=f"pyproject.toml tool.ruff target-version {target!r} is not of the form py3NN"
+        )
     return Floor(requires=f">={match['major']}.{match['minor']}", target=target)
 
 

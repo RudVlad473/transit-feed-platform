@@ -142,7 +142,7 @@ wheels = [
 ]
 
 [[package]]
-name = "repo-scripts"
+name = "transit-feed-platform"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

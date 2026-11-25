@@ -6,7 +6,10 @@ import pytest
 from check_harness import RunCheck, WriteTree
 
 SCRIPT = "check_python_pins.py"
-RUFF = 'target-version = "py313"\n'
+RUFF = (
+    '[project]\nname = "root"\nversion = "0"\nrequires-python = ">=3.13"\n'
+    '[tool.ruff]\ntarget-version = "py313"\n'
+)
 
 
 def pyproject(dependencies: str = "", extra: str = "", requires: str = ">=3.13") -> str:
@@ -18,7 +21,7 @@ def pyproject(dependencies: str = "", extra: str = "", requires: str = ">=3.13")
 
 def project_tree(**overrides: str) -> dict[str, str]:
     files = {
-        "ruff.toml": RUFF,
+        "pyproject.toml": RUFF,
         "svc/pyproject.toml": pyproject('"pydantic==2.1.0"'),
         "svc/uv.lock": "",
     }
@@ -78,7 +81,7 @@ def test_exactly_pinned_dependency_passes(
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 2 references" in result.stdout
+    assert "checked 3 references" in result.stdout
 
 
 def test_dependency_group_entry_is_checked_like_a_dependency(
@@ -111,7 +114,7 @@ def test_pep723_unpinned_dependency_fails(
 ) -> None:
     write_tree(
         tmp_path,
-        {"ruff.toml": RUFF, "scripts/tool.py": pep723('"paho-mqtt==2.1.0", "requests>=2"')},
+        {"pyproject.toml": RUFF, "scripts/tool.py": pep723('"paho-mqtt==2.1.0", "requests>=2"')},
     )
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
@@ -124,12 +127,12 @@ def test_pep723_unpinned_dependency_fails(
 def test_pep723_pinned_dependency_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
-    write_tree(tmp_path, {"ruff.toml": RUFF, "scripts/tool.py": pep723('"paho-mqtt==2.1.0"')})
+    write_tree(tmp_path, {"pyproject.toml": RUFF, "scripts/tool.py": pep723('"paho-mqtt==2.1.0"')})
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 2 references" in result.stdout
+    assert "checked 3 references" in result.stdout
 
 
 def test_pep723_text_inside_a_string_literal_is_not_a_block(
@@ -141,7 +144,7 @@ def test_pep723_text_inside_a_string_literal_is_not_a_block(
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 2 references" in result.stdout
+    assert "checked 3 references" in result.stdout
 
 
 @pytest.mark.parametrize("requires", [">=3.12", ">=3.14", ">=3.13.1", ">3.13", "==3.13"])
@@ -156,13 +159,13 @@ def test_requires_python_that_differs_from_ruff_target_fails(
 
     assert result.returncode == 1, result.stdout
     assert f"requires-python {requires}" in result.stdout
-    assert "ruff.toml" in result.stdout
+    assert "pyproject.toml tool.ruff target-version py313" in result.stdout
 
 
 def test_pep723_requires_python_that_differs_fails(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
-    write_tree(tmp_path, {"ruff.toml": RUFF, "s.py": pep723('"a==1"', requires=">=3.12")})
+    write_tree(tmp_path, {"pyproject.toml": RUFF, "s.py": pep723('"a==1"', requires=">=3.12")})
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
@@ -173,7 +176,7 @@ def test_pep723_requires_python_that_differs_fails(
 def test_ruff_target_version_is_the_source_of_the_floor(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
-    write_tree(tmp_path, project_tree(**{"ruff.toml": 'target-version = "py314"\n'}))
+    write_tree(tmp_path, project_tree(**{"pyproject.toml": RUFF.replace("py313", "py314")}))
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
@@ -207,28 +210,28 @@ def test_dependencies_without_a_sibling_lock_fail(
     assert "svc/pyproject.toml: no uv.lock beside it" in result.stdout
 
 
-def test_missing_root_ruff_toml_fails_when_a_floor_is_needed(
+def test_missing_root_pyproject_fails_when_a_floor_is_needed(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
     files = project_tree()
-    del files["ruff.toml"]
+    del files["pyproject.toml"]
     write_tree(tmp_path, files)
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 1
-    assert "ruff.toml" in result.stdout
+    assert "cannot read the root pyproject.toml" in result.stdout
 
 
 def test_project_without_dependencies_needs_no_lock(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
-    write_tree(tmp_path, {"ruff.toml": RUFF, "svc/pyproject.toml": pyproject()})
+    write_tree(tmp_path, {"pyproject.toml": RUFF, "svc/pyproject.toml": pyproject()})
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 1 references" in result.stdout
+    assert "checked 2 references" in result.stdout
 
 
 @pytest.mark.parametrize("ignored", [".planning", "docs", "node_modules", ".git", "build", ".venv"])
@@ -240,7 +243,7 @@ def test_ignored_directories_are_not_scanned(
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 2 references" in result.stdout
+    assert "checked 3 references" in result.stdout
 
 
 def test_empty_tree_exits_2_instead_of_passing(tmp_path: Path, run_check: RunCheck) -> None:
@@ -250,7 +253,7 @@ def test_empty_tree_exits_2_instead_of_passing(tmp_path: Path, run_check: RunChe
     assert "checked 0 references" in result.stdout
 
 
-@pytest.mark.parametrize(("min_refs", "expected"), [("2", 0), ("3", 2)])
+@pytest.mark.parametrize(("min_refs", "expected"), [("3", 0), ("4", 2)])
 def test_min_refs_is_the_bound_and_one_past_it(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree, min_refs: str, expected: int
 ) -> None:

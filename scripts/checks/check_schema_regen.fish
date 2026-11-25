@@ -13,7 +13,7 @@ set -l generated_paths \
     services/hfp-feed-ingest/hfp_feed_ingest/generated
 
 ./gradlew -q :console-server:generateAvroJava; or exit 1
-uv run scripts/generate_python_models.py; or exit 1
+uv run scripts/generate/generate_python_models.py; or exit 1
 
 set -l untracked (git ls-files --others --exclude-standard -- $generated_paths); or exit 1
 if test -n "$untracked"

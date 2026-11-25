@@ -2,8 +2,8 @@
 # (plan 01-13). This stack is the spikes', not the product's: the product runs in k3d
 # (plan 01-08). Plan 01-13 reuses this file and then deletes it.
 #
-#   docker compose -f scripts/spike_stack.compose.yaml up -d --wait
-#   docker compose -f scripts/spike_stack.compose.yaml down -v
+#   docker compose -f scripts/spikes/spike_stack.compose.yaml up -d --wait
+#   docker compose -f scripts/spikes/spike_stack.compose.yaml down -v
 #
 # Every image carries its digest and every port is published on loopback only: Kafka and the
 # registry accept unauthenticated clients. Do not start a k3d cluster while this is up (the

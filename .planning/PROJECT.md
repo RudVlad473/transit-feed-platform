@@ -145,7 +145,7 @@ None of these is settled. They are carried as open; the requirement or phase tha
 15. Values the intel does not give: the registry compatibility mode, the StopEvent, `gtfs.*` and `drill.*` topic names, the rate-limit numbers, the region bounds for Flagged coordinates, the Planner map modes, what each Planner screen shows, and the reconciliation tolerance.
 16. Release 2 has no acceptance test of its own in the intel.
 17. Release 2 spike C-021 (the three Iceberg seams) has not been run; it decides the catalog and how DuckDB reads the timetable. (SPIKE-05)
-18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; `botec.py` and `scripts/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in SPIKES.md, which is outside the ingest set.
+18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; `botec.py` and `scripts/feed/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in SPIKES.md, which is outside the ingest set.
 19. The intel's CONVENTIONS calls both C-019 and C-022 "the capacity spike". SPIKES.md titles C-019 "partition count and retention" and C-022 "capacity benchmark"; this project uses SPIKES.md's titles.
 
 ## Evolution

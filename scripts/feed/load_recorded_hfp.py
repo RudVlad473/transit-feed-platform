@@ -8,17 +8,17 @@
 A load generator for SPIKE-02 (partition count and retention) and, in Phase 5, SPIKE-04. It is not
 the Replay surface: "Replay" in CONTEXT.md means recomputing a past period with identical results.
 
-    scripts/load_recorded_hfp.py produce --input data/hfp-vp-0800.jsonl \\
+    scripts/feed/load_recorded_hfp.py produce --input data/hfp-vp-0800.jsonl \\
         --bootstrap localhost:9092 --topic spike.hfp --partitions 4 --multiplier 1.5 --duration 600
-    scripts/load_recorded_hfp.py produce ... --dry-run   # no broker: plan, keys, partition shares
-    scripts/load_recorded_hfp.py consume --bootstrap localhost:9092 --topic spike.hfp \\
+    scripts/feed/load_recorded_hfp.py produce ... --dry-run   # no broker: plan, keys, shares
+    scripts/feed/load_recorded_hfp.py consume --bootstrap localhost:9092 --topic spike.hfp \\
         --group spike-lag --duration 600
 
 Start `consume` once `produce` has created the topic: `produce` deletes and recreates it.
 
-The input is the JSON lines of scripts/sample_hfp.py. The value sent is the raw payload JSON, not
-Avro (the product schema does not exist yet), so byte rates are higher and decode cost lower than
-the real consumer's.
+The input is the JSON lines of scripts/feed/sample_hfp.py. The value sent is the raw payload
+JSON, not Avro (the product schema does not exist yet), so byte rates are higher and decode cost
+lower than the real consumer's.
 """
 
 import argparse
@@ -386,7 +386,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     send = commands.add_parser("produce", help="send a recorded file into a topic")
-    send.add_argument("--input", required=True, help="JSON lines from scripts/sample_hfp.py")
+    send.add_argument("--input", required=True, help="JSON lines from scripts/feed/sample_hfp.py")
     send.add_argument("--bootstrap", required=True, help="HOST:PORT of a broker")
     send.add_argument("--topic", required=True)
     send.add_argument("--partitions", type=int, required=True)

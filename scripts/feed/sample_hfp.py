@@ -5,10 +5,10 @@
 # ///
 """Sample HSL's public HFP MQTT feed, for looking at real messages.
 
-    scripts/sample_hfp.py                          # 1 message per event type, 20 s
-    scripts/sample_hfp.py -t vp -n 5 -s 10         # 5 vehicle positions
-    scripts/sample_hfp.py -t arr,dep -n 3 --fields tst,oday,start,dl,ttarr
-    scripts/sample_hfp.py -s 30 -n 0 -o /tmp/hfp.jsonl   # everything for 30 s, to a file
+    scripts/feed/sample_hfp.py                          # 1 message per event type, 20 s
+    scripts/feed/sample_hfp.py -t vp -n 5 -s 10         # 5 vehicle positions
+    scripts/feed/sample_hfp.py -t arr,dep -n 3 --fields tst,oday,start,dl,ttarr
+    scripts/feed/sample_hfp.py -s 30 -n 0 -o /tmp/hfp.jsonl   # everything for 30 s, to a file
 
 Each output line is JSON: {"topic": ..., "event": "VP", "payload": {...}}. The topic is kept
 because mode, headsign and next stop exist only there.
