@@ -66,7 +66,6 @@
     "source_grounding_authority": "grep"
   },
   "mode": "interactive",
-  "branching_strategy": "phase",
   "intel": {
     "enabled": false
   },
