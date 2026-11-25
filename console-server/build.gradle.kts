@@ -20,6 +20,12 @@ java {
     }
 }
 
+// Exact versions sit in this file; the lockfile holds the transitive set, so a drifted
+// resolution fails the build (PLAT-05). Refresh with `./gradlew :console-server:dependencies --write-locks`.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 repositories {
     mavenCentral()
     maven {
