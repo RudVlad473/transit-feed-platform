@@ -16,6 +16,10 @@ ports:
     nodeFilters:
       - server:0
 options:
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    # Keep the developer's current kubectl context; the script names k3d-hsl on every call.
+    switchCurrentContext: false
   k3s:
     extraArgs:
       - arg: --disable=traefik
