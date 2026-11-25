@@ -1,5 +1,7 @@
 ## Conflict Detection Report
 
+Record of the ingest run of 2026-11-24. The two Quint specs it names (`docs/spec/stream-cleaner.qnt`, `docs/spec/live-view.qnt`) were removed from the project afterwards at the user's request, so the INFO entries about them are historical.
+
 ### BLOCKERS (0)
 
 None. Checks run, with what each covered:

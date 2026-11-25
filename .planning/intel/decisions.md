@@ -53,9 +53,9 @@ ABSENCE: Java admits `null` for any reference type, and `Optional` is a library 
 - The processor is a plain Java service with its own Gradle build, not a Spring Boot application, so it keeps its own Kafka version pin.
 - RocksDB memory is bounded through a shared cache and write-buffer manager, and measured in the capacity spike (C-022).
 - Unwind trigger: measured RocksDB or heap memory exceeds the 1 GB budget with bounding applied: split state across more instances or reduce the grace window.
-- Exit cost: Streams topologies and state are Kafka Streams specific; moving engines means rewriting the dedup and window logic against the `stream-cleaner` spec. Estimated weeks.
+- Exit cost: Streams topologies and state are Kafka Streams specific; moving engines means rewriting the dedup and window logic against the clean stage's tests. Estimated weeks.
 DATA_fp9rW26Z_END
-- scope: Kafka Streams, live stream processor, Java, RocksDB memory, stream-cleaner, Kafka 4.3.2, Gradle build
+- scope: Kafka Streams, live stream processor, Java, RocksDB memory, clean stage, Kafka 4.3.2, Gradle build
 
 ## ADR-tech-0004: Use PySpark Structured Streaming 4.1.3 with Iceberg 1.12.0 as the historical writer
 - source: /home/andre/dev/transit-feed-platform/docs/adr/tech/0004-historical-writer-pyspark-iceberg.md

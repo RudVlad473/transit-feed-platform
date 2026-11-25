@@ -6,7 +6,7 @@ ABSENCE: Java admits `null` for any reference type, and `Optional` is a library 
 
 ## Decision Drivers
 
-- Dedup, grace-period and windowed-delay state with exactly-once processing and restart safety (`stream-cleaner` spec).
+- Dedup, grace-period and windowed-delay state with exactly-once processing and restart safety (`HIGH-LEVEL-ARCHITECTURE.md`, Concurrency and Correctness).
 - A 1 GB memory budget for the processor (architecture's resource estimate).
 - The Streams client must match the broker version (ADR 0001).
 
@@ -22,7 +22,7 @@ ABSENCE: Java admits `null` for any reference type, and `Optional` is a library 
 - The processor is a plain Java service with its own Gradle build, not a Spring Boot application, so it keeps its own Kafka version pin.
 - RocksDB memory is bounded through a shared cache and write-buffer manager, and measured in the capacity spike (C-022).
 - Unwind trigger: measured RocksDB or heap memory exceeds the 1 GB budget with bounding applied: split state across more instances or reduce the grace window.
-- Exit cost: Streams topologies and state are Kafka Streams specific; moving engines means rewriting the dedup and window logic against the `stream-cleaner` spec. Estimated weeks.
+- Exit cost: Streams topologies and state are Kafka Streams specific; moving engines means rewriting the dedup and window logic against the clean stage's tests. Estimated weeks.
 
 Sources:
 - https://kafka.apache.org/42/streams/developer-guide/dsl-api/ — fetched 2026-11-23 (primary-docs).

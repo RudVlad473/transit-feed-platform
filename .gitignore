@@ -56,10 +56,6 @@ airflow.db
 airflow-webserver.pid
 standalone_admin_password.txt
 
-# Quint model-checker output
-_apalache-out/
-.quint/
-
 # local data: sampled feed files and scratch
 data/
 *.parquet

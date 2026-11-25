@@ -66,12 +66,6 @@ docs:
   - path: docs/architecture/HIGH-LEVEL-ARCHITECTURE.md
     type: SPEC
     precedence: 30
-  - path: docs/spec/stream-cleaner.qnt
-    type: SPEC
-    precedence: 31
-  - path: docs/spec/live-view.qnt
-    type: SPEC
-    precedence: 32
   - path: docs/architecture/hsl-event-platform-prototype.md
     type: SPEC
     precedence: 35

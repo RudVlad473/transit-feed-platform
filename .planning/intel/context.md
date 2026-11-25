@@ -9,7 +9,7 @@ How to read this file:
 
 ## Topic 1: Domain language
 - source: /home/andre/dev/transit-feed-platform/CONTEXT.md
-- note: the whole file. This is the contract for names; HIGH-LEVEL-ARCHITECTURE.md and both Quint models use these terms.
+- note: the whole file. This is the contract for names; HIGH-LEVEL-ARCHITECTURE.md uses these terms.
 DATA_Wqwt7hz5_START
 # HSL transit event platform
 A platform that turns Helsinki Regional Transport's public live feed of vehicle reports into a governed event stream, a live map and, later, a queryable history for network planners.
@@ -140,7 +140,7 @@ DATA_WjAQdnZK_START
 - The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper`. Enforcement: a producer test in `hfp-feed-ingest` using the HSL documentation's example message `0055/01216` against a payload with a different `oper`.
 - `hfp-feed-ingest` converts once, on the way in: Delay positive-is-late (the sign of `dl` is flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC; no later stage converts again. Enforcement: unit tests on the `normalize` function with fixtures for `dl` values `-57`, `0` and `84`, and Direction values `"1"` and `"2"`.
 - Only `VP`, `ARR` and `DEP` events enter the event log; every other event type is Ignored and counted, never sent to `hfp.dlq.v1`. Enforcement: a test publishing one message of each of the 14 event types.
-- Every message ends in exactly one of `Rejected`, `Duplicate`, `Late`, `Flagged` or `Ignored`, and only `Rejected` goes to `hfp.dlq.v1`, with its reason. Enforcement: the `stream-cleaner` spec's conservation invariant `received == accepted + duplicates + late`, replayed once an adapter exists, and a counter test until then.
+- Every message ends in exactly one of `Rejected`, `Duplicate`, `Late`, `Flagged` or `Ignored`, and only `Rejected` goes to `hfp.dlq.v1`, with its reason. Enforcement: a counter test asserting `received == accepted + duplicates + late`.
 - Schema compatibility is set explicitly per subject, and CI runs a compatibility check against the registry before a schema change merges; the Drill lane uses its own subject. Enforcement: a CI step that calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`.
 - The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file. Enforcement: a CI step that regenerates both and fails on a diff.
 DATA_WjAQdnZK_END
@@ -165,7 +165,7 @@ DATA_zypNNzuh_END
 DATA_hpzaYv2e_START
 ## Test rigor
 - Tests assert only against each layer's observable surface: records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total` and `late_total`, HTTP responses of `console-server`, and rendered DOM; never a private method or internal class. TEST-RIGOR: black-box behavioral verification. Enforcement: review, imagining an internals-only refactor against the suite before merge.
-- Each layer carries about three negative or boundary tests for every positive one, counted against the state machine of the `stream-cleaner` spec (`receive_accept`, `receive_duplicate`, `receive_late`) and the Trip-match outcomes. TEST-RIGOR: 3:1 negative-to-positive ratio. Enforcement: review against the spec's action list at PR time.
+- Each layer carries about three negative or boundary tests for every positive one, counted against the clean stage's outcomes (accepted, Duplicate, Late) and the Trip-match outcomes. TEST-RIGOR: 3:1 negative-to-positive ratio. Enforcement: review against that outcome list at PR time.
 - Boundary values are tested at the bound and one past it: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, and empty and truncated payloads. TEST-RIGOR: boundary value analysis. Enforcement: review against the quality-rule table in `HIGH-LEVEL-ARCHITECTURE.md` section 6.
 - The Java stream logic is mutation-tested with PIT (`pitest`) and the Python ingest logic with `mutmut`, and the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted. TEST-RIGOR: mutation testing. Enforcement: `pitest` over `live-processor` and `mutmut` over `hfp-feed-ingest` as scheduled CI jobs.
 - Assertions name the specific outcome, counter value or record field the spec promises, never only that no exception was thrown. TEST-RIGOR: assertion depth. Enforcement: review, sampling assertions against the spec lines they claim to verify.
@@ -264,7 +264,7 @@ DATA_JqSYxJNX_START
 - Is 7 days the right raw retention given ~147 GB against an assumed 256 GB disk, and what is the actual free disk? (assumed)
 - The Vehicle key is settled (ADR 0001, verified against HSL's documentation 2026-11-23): the topic's `operator_id` plus `vehicle_number`. The Duplicate counts below were taken on the payload's `oper` instead and must be re-counted on the topic's `operator_id`.
 - What is the end-to-end target really: p95 under 5 s and lag under 10 s were set by the previous design pass, not by you. Are they right for the live map?
-- Per-Vehicle age is now **Vehicle age** in `CONTEXT.md`, with a 30 s limit before a Vehicle leaves the map and a 10 s silence before the Staleness banner (both assumptions, from the live-view spec; tune from one measured day).
+- Per-Vehicle age is now **Vehicle age** in `CONTEXT.md`, with a 30 s limit before a Vehicle leaves the map and a 10 s silence before the Staleness banner (both assumptions; tune from one measured day).
 - Is the grace period (about 60 s), the delay bound (7,200 s), the 10-minute watermark and the On time window (60 s early to 180 s late) acceptable defaults, or should any be set differently? (All assumptions; tune from one measured day.)
 - Do the Historical path and the Planner console stay in scope as Release 2, or has the live map replaced them? (The prototype defers them; the stories say the Planner is the end user.)
 - What are HSL's terms for redistributing the feed and for using their tiles, and is attribution required?

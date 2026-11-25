@@ -2,7 +2,7 @@
 
 Generated 2026-11-25 by `rushmore init`. Each row names a real tool that is not installed or not wired and could check a row of `entity-router-polyglot.md` that has `Enforcement: none`. These are proposals only: nothing was installed, and the tool names come from the stack's documents and general knowledge, not from a search made this run.
 
-Installed and used: `ruff` 0.16.8, `gitleaks` 8.30.1, `markdownlint-cli2` 0.23.2, `shellcheck`, `docker`, `uv`, `java` 21, `node`, `pnpm`. Not installed: `gradle`, `mypy`, `yamllint`, `hadolint`, `kubeconform`, `kustomize`, `kubectl`, `k3d`, `trivy`, `sqlfluff`, `pre-commit`, `quint`, `dbt`.
+Installed and used: `ruff` 0.16.8, `gitleaks` 8.30.1, `markdownlint-cli2` 0.23.2, `shellcheck`, `docker`, `uv`, `java` 21, `node`, `pnpm`. Not installed: `gradle`, `mypy`, `yamllint`, `hadolint`, `kubeconform`, `kustomize`, `kubectl`, `k3d`, `trivy`, `sqlfluff`, `pre-commit`, `dbt`.
 
 | Rows covered                                  | Tool                     | State                                | Covers                            |
 | --------------------------------------------- | ------------------------ | ------------------------------------ | --------------------------------- |

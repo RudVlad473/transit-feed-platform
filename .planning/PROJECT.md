@@ -58,7 +58,6 @@ Release 2 (Historical path and Planner console, phases 6 to 8) is tracked and ga
 - **Release 1 memory arithmetic (not a measurement, ignores the Kubernetes control plane):** Kafka 1 GB, registry 0.4, `live-processor` 1, three small services 0.8, Prometheus and Grafana 0.5, about 3.7 GB of 8.
 - **Build-order choice:** the prototype recommends a tracer bullet. The source records that the user chose it over a higher-ranked option (`steel-thread`, 88 against 86) and that one score was changed afterwards to match; the source calls that a judgment, not a finding.
 - **Load and shape (single samples, assumptions):** about 810 Position reports/s average at 21:40 Helsinki on one Monday evening, about 1.2K/s peak (1.5 times average, assumed), about 300 B each, about 21 GB/day raw and 147 GB over 7 days (7-day retention assumed). Duplicates: 33% extra copies in one 20 s sample, up to 4 copies of one report, counted on the payload's `oper` and still to be re-counted on the topic's `operator_id`; the cause is not established.
-- **Formal models:** `docs/spec/stream-cleaner.qnt` (the clean stage) and `docs/spec/live-view.qnt` (Staleness and Vehicle age). live-view.qnt is checked by typecheck and simulation only; Apalache timed out, so it is not model-checked. The grace period in the cleaner model is a stand-in (2) for a real value of about 60 s that is unmeasured. stream-cleaner.qnt's header names an invariant `inv_partition` that the module body does not define.
 
 ## Constraints
 
@@ -133,7 +132,7 @@ None of these is settled. They are carried as open; the requirement or phase tha
 2. Is 7 days the right raw retention, given about 147 GB against an assumed 256 GB disk? The actual free disk is unknown. (SPIKE-02, EVT-06)
 3. Duplicate counts were taken on the payload's `oper` and must be re-counted on the topic's `operator_id` plus `vehicle_number`. The cause of the duplicates is not established. (SPIKE-03)
 4. Are the end-to-end p95 under 5 s and lag under 10 s the right targets for a live map? The previous design pass set them. (TUNE-01)
-5. Vehicle age limit 30 s and Staleness banner 10 s are assumptions from the live-view model, to be tuned from one measured day. (TUNE-01)
+5. Vehicle age limit 30 s and Staleness banner 10 s are assumptions, to be tuned from one measured day. (TUNE-01)
 6. Are the grace period (about 60 s), the delay bound (7,200 s), the 10-minute watermark and the On time window (60 s early to 180 s late) acceptable? All assumptions. (SPIKE-03, TUNE-01)
 7. Do the Historical path and the Planner console stay in scope as Release 2, or has the live map replaced them? The prototype defers them; the stories say the Planner is the end user. The roadmap carries Release 2 gated, but the question is the user's.
 8. What are HSL's terms for redistributing the Feed and for using their tiles, and is attribution required? Not read.
@@ -146,7 +145,7 @@ None of these is settled. They are carried as open; the requirement or phase tha
 15. Values the intel does not give: the registry compatibility mode, the StopEvent, `gtfs.*` and `drill.*` topic names, the rate-limit numbers, the region bounds for Flagged coordinates, the Planner map modes, what each Planner screen shows, and the reconciliation tolerance.
 16. Release 2 has no acceptance test of its own in the intel.
 17. Release 2 spike C-021 (the three Iceberg seams) has not been run; it decides the catalog and how DuckDB reads the timetable. (SPIKE-05)
-18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; the Quint models were not run; `botec.py` and `scripts/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in SPIKES.md, which is outside the ingest set.
+18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; `botec.py` and `scripts/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in SPIKES.md, which is outside the ingest set.
 19. The intel's CONVENTIONS calls both C-019 and C-022 "the capacity spike". SPIKES.md titles C-019 "partition count and retention" and C-022 "capacity benchmark"; this project uses SPIKES.md's titles.
 
 ## Evolution

@@ -31,8 +31,6 @@ Where the prototype text in the intel still names an earlier object store or lea
 | `PROTO-Doors` | constraints.md "Prototype: one-way doors" |
 | `PROTO-Thin` | constraints.md "Prototype: thin path" |
 | `PROTO-Accept` | constraints.md "Prototype: acceptance tests" |
-| `QNT-Cleaner` | constraints.md "Model: stream-cleaner (Quint)" |
-| `QNT-View` | constraints.md "Model: live-view (Quint)" |
 | `CTX-1` | context.md Topic 1, domain language (CONTEXT.md) |
 | `CTX-2` | context.md Topic 2, conventions: versions and pins, event log and schemas, lanes and public surface |
 | `CTX-3` | context.md Topic 3, conventions: accessibility, testing traceability, test rigor |
@@ -111,11 +109,11 @@ Where the prototype text in the intel still names an earlier object store or lea
 ### Live processor (LIVE)
 
 - [ ] **LIVE-01**: clean: a Duplicate (same Vehicle and Event time) is dropped and counted; a Late message (older than the grace window, measured against the newest Event time of the whole Feed, not of the same Vehicle) is set aside and counted; a repeat of an event that has left the window is Late, not a Duplicate; dedup memory holds only events inside the window.
-  *Src: QNT-Cleaner; CTX-1 (Duplicate, Late); HLA-Live (stage 6).*
-- [ ] **LIVE-02**: The grace period, dedup window and watermark are configuration, set from the SPIKE-03 measurement. OPEN: the grace period is "about 60 s and unmeasured" (the model uses 2 as a stand-in) and the 10-minute watermark is an assumption.
-  *Src: QNT-Cleaner (OPEN GRACE); CTX-4 (Prerequisites); CTX-7 (Open Questions, item 6).*
-- [ ] **LIVE-03**: Every message is counted exactly once: `received == accepted + duplicates + late` holds, and `rejected_total`, `duplicates_total` and `late_total` are exposed as counters. OPEN: the convention's outcome list has no entry for an accepted, unflagged message; the model's `accepted` counter is used here.
-  *Src: CTX-2 (Event log and schemas); QNT-Cleaner; CONFLICTS (INFO, wording gap in the outcome list).*
+  *Src: CTX-1 (Duplicate, Late); HLA-Live (stage 6).*
+- [ ] **LIVE-02**: The grace period, dedup window and watermark are configuration, set from the SPIKE-03 measurement. OPEN: the grace period is "about 60 s and unmeasured" and the 10-minute watermark is an assumption.
+  *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, item 6).*
+- [ ] **LIVE-03**: Every message is counted exactly once: `received == accepted + duplicates + late` holds, and `rejected_total`, `duplicates_total` and `late_total` are exposed as counters. OPEN: the convention's outcome list has no entry for an accepted, unflagged message; an `accepted` counter is used here.
+  *Src: CTX-2 (Event log and schemas); CONFLICTS (INFO, wording gap in the outcome list).*
 - [ ] **LIVE-04**: aggregate: Delay distribution per Route and Direction per 5-minute window by Event time (the 5-minute window is an assumption). Unknown Delay is left out and counted, never zero; metro (no Delay) is excluded from Delay views but counted in Completeness; Flagged Journeys are excluded from route metrics.
   *Src: HLA-Live (stage 7); HLA-Correct; CTX-1 (Delay, Flagged, Completeness); CTX-7 (Provenance).*
 - [ ] **LIVE-05**: publish-live: aggregates and the latest Position reports are published to a live-results topic that `console-server` consumes. Live results never go processor-to-server directly.
@@ -137,10 +135,10 @@ Where the prototype text in the intel still names an earlier object store or lea
   *Src: HLA-Live (stage 9); ADR-tech-0010; CTX-3 (Accessibility); HLA-Obs (Interaction).*
 - [ ] **SERVE-06**: The page shows a "last data N s ago" label.
   *Src: HLA-Live (stage 9).*
-- [ ] **SERVE-07**: The Staleness banner goes up after 10 s without any accepted message, measured by Ingest time, and Staleness is shown as text. The 10 s is an assumption equal to the consumer-lag target; the model uses 3 ticks.
-  *Src: QNT-View; CTX-1 (Staleness); HLA-Fail (Failure); CTX-3 (Accessibility).*
-- [ ] **SERVE-08**: A Vehicle leaves the map 30 s after its last accepted report, measured by Ingest time, so a Vehicle repeating a frozen report ages out instead of showing as live. The 30 s is an assumption (about 3 times the longest gap in one sample) to be tuned from a measured day; the model uses 2 ticks. The view receives only reports the cleaner accepted.
-  *Src: QNT-View; HLA-5C; CTX-1 (Vehicle age).*
+- [ ] **SERVE-07**: The Staleness banner goes up after 10 s without any accepted message, measured by Ingest time, and Staleness is shown as text. The 10 s is an assumption equal to the consumer-lag target.
+  *Src: CTX-1 (Staleness); HLA-Fail (Failure); CTX-3 (Accessibility).*
+- [ ] **SERVE-08**: A Vehicle leaves the map 30 s after its last accepted report, measured by Ingest time, so a Vehicle repeating a frozen report ages out instead of showing as live. The 30 s is an assumption (about 3 times the longest gap in one sample) to be tuned from a measured day. The view receives only reports the cleaner accepted.
+  *Src: HLA-5C; CTX-1 (Vehicle age).*
 - [ ] **SERVE-09**: Every control is keyboard operable with a visible focus, and where the map uses 3D it degrades when the graphics context is unavailable. OPEN: ADR-tech-0010 records WCAG 2.2 AA conformance as "partial, not verified".
   *Src: CTX-3 (Accessibility); HLA-Obs (Interaction); ADR-tech-0010.*
 
@@ -184,7 +182,7 @@ Where the prototype text in the intel still names an earlier object store or lea
   *Src: CTX-3 (Testing: traceability).*
 - [ ] **VER-04**: Tests assert only against each layer's observable surface (records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total`, `late_total`, HTTP responses of `console-server`, rendered DOM), name the specific outcome, counter value or field the spec promises, and take every expected value from the HSL documentation or the specs, never from running the code.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-05**: Each layer carries about three negative or boundary tests for every positive one, counted against the `stream-cleaner` actions and the Trip-match outcomes, and boundary values are tested at the bound and one past: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, empty and truncated payloads.
+- [ ] **VER-05**: Each layer carries about three negative or boundary tests for every positive one, counted against the clean stage's outcomes and the Trip-match outcomes, and boundary values are tested at the bound and one past: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, empty and truncated payloads.
   *Src: CTX-3 (Test rigor).*
 - [ ] **VER-06**: Every test passes alone and in randomized order (`MethodOrderer.Random` for JUnit, `pytest-randomly` for Python), with the clock injected as event time and no live network.
   *Src: CTX-3 (Test rigor).*
@@ -204,11 +202,11 @@ Where the prototype text in the intel still names an earlier object store or lea
 - [ ] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
   *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); SPIKES.md.*
 - [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
-  *Src: CTX-4 (Prerequisites); QNT-Cleaner; CTX-7 (Open Questions, items 3 and 6); SPIKES.md.*
+  *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); SPIKES.md.*
 - [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the Release 1 stack and measures sustained lag, Kafka Streams heap and RocksDB memory, consumer-group rebalance time at 1x, 5x and 10x the average rate, and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers is evaluated: ADR-tech-0003 (memory above the 1 GB budget), ADR-tech-0009 (slow clients stall sends), ADR-tech-0012 (idle memory above budget), ADR-tech-0014 (resolved Trip table too large). OPEN: CONVENTIONS wants C-020 and C-022 before the grace period and dedup window are fixed in configuration, but C-022 needs the stack including `live-processor`; this roadmap lets SPIKE-03 set the value in phase 2 and SPIKE-04 revise it in phase 5. The memory sum (about 7.2 GB of 8 GB, with the batch jobs' peak outside it) and the Release 1 arithmetic (about 3.7 GB, ignoring the Kubernetes control plane) are estimates, not measurements.
   *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; SPIKES.md.*
 - [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), grace period (about 60 s), delay bound (7,200 s), 5-minute window, On time window (60 s early to 180 s late, a parameter and not an HSL standard), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
-  *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); QNT-View; QNT-Cleaner; CTX-1 (On time).*
+  *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); CTX-1 (On time).*
 
 ### Acceptance (ACC)
 

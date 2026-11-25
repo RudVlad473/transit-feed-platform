@@ -65,7 +65,7 @@ Sources:
 
 ## P-003 Live stream processor (C-003)
 
-Drivers: dedup, grace and windowed delay state with exactly-once processing and restart safety (HIGH-LEVEL-ARCHITECTURE.md Concurrency, Correctness); `stream-cleaner` spec; 1 GB budget for the processor.
+Drivers: dedup, grace and windowed delay state with exactly-once processing and restart safety (HIGH-LEVEL-ARCHITECTURE.md Concurrency, Correctness); 1 GB budget for the processor.
 
 Posture: **Adopt (open source)**.
 

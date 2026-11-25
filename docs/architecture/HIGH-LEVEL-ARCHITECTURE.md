@@ -104,7 +104,7 @@ Capability surfaces (no invented order):
 - Is 7 days the right raw retention given ~147 GB against an assumed 256 GB disk, and what is the actual free disk? (assumed)
 - The Vehicle key is settled (ADR 0001, verified against HSL's documentation 2026-11-23): the topic's `operator_id` plus `vehicle_number`. The Duplicate counts below were taken on the payload's `oper` instead and must be re-counted on the topic's `operator_id`.
 - What is the end-to-end target really: p95 under 5 s and lag under 10 s were set by the previous design pass, not by you. Are they right for the live map?
-- Per-Vehicle age is now **Vehicle age** in `CONTEXT.md`, with a 30 s limit before a Vehicle leaves the map and a 10 s silence before the Staleness banner (both assumptions, from the live-view spec; tune from one measured day).
+- Per-Vehicle age is now **Vehicle age** in `CONTEXT.md`, with a 30 s limit before a Vehicle leaves the map and a 10 s silence before the Staleness banner (both assumptions; tune from one measured day).
 - Is the grace period (about 60 s), the delay bound (7,200 s), the 10-minute watermark and the On time window (60 s early to 180 s late) acceptable defaults, or should any be set differently? (All assumptions; tune from one measured day.)
 - Do the Historical path and the Planner console stay in scope as Release 2, or has the live map replaced them? (The prototype defers them; the stories say the Planner is the end user.)
 - What are HSL's terms for redistributing the feed and for using their tiles, and is attribution required?

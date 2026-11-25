@@ -2,9 +2,11 @@
 
 MODE: new. Entry point for `gsd-roadmapper`. Conflict detail: /home/andre/dev/transit-feed-platform/.planning/INGEST-CONFLICTS.md. This is a re-run; every file below was written whole.
 
+After the run, the two Quint specs `stream-cleaner.qnt` and `live-view.qnt` were removed from the project at the user's request, and so were their entries here: the SPEC count is 2 (not 4), constraints.md holds 16 entries (not 18), and the model sections and classifier files are gone. `INGEST-CONFLICTS.md` still describes them in its INFO entries as a record of the run.
+
 ## Documents (28)
 - ADR: 21 (17 tech, 4 domain), all locked
-- SPEC: 4 (HIGH-LEVEL-ARCHITECTURE.md, hsl-event-platform-prototype.md, stream-cleaner.qnt, live-view.qnt)
+- SPEC: 2 (HIGH-LEVEL-ARCHITECTURE.md, hsl-event-platform-prototype.md)
 - DOC: 3 (CONVENTIONS.md, DEFAULTS.md, CONTEXT.md)
 - PRD: 0
 - UNKNOWN: 0
@@ -16,8 +18,6 @@ Not ingested: /home/andre/dev/transit-feed-platform/docs/architecture/hsl-event-
 - 0 to 16: tech ADR 0001 to 0017 in number order
 - 20, 21, 22, 23: domain ADR 0001, 0002, 0003, 0004
 - 30: HIGH-LEVEL-ARCHITECTURE.md
-- 31: stream-cleaner.qnt
-- 32: live-view.qnt
 - 35: hsl-event-platform-prototype.md
 - 40: CONVENTIONS.md
 - 50: DEFAULTS.md
@@ -32,11 +32,11 @@ File: /home/andre/dev/transit-feed-platform/.planning/intel/decisions.md
 ## Requirements: 0
 File: /home/andre/dev/transit-feed-platform/.planning/intel/requirements.md. No PRD in the set. Acceptance tests and obligations are in constraints.md and context.md.
 
-## Constraints: 18 entries
+## Constraints: 16 entries
 File: /home/andre/dev/transit-feed-platform/.planning/intel/constraints.md
 - api-contract: 1 (HLA boundaries, the three boundary-spanning contracts)
 - schema: 2 (HLA identity rules; prototype one-way doors)
-- protocol: 5 (HLA Live path stages 1 to 9; HLA Historical path stages 10 to 14 with scheduled jobs and capability surfaces; prototype thin path; stream-cleaner.qnt; live-view.qnt)
+- protocol: 3 (HLA Live path stages 1 to 9; HLA Historical path stages 10 to 14 with scheduled jobs and capability surfaces; prototype thin path)
 - nfr: 10 (HLA archetypes and budget notes; State and Movement; Trust and Secrets; Concurrency and Failure; Correctness; Observability and Interaction; Compliance and Budget; Dev-process; 5C catch-all; prototype acceptance tests). Archetypes, Correctness, Dev-process and acceptance tests are typed nfr only because no other allowed type fits; the entries say so.
 
 ## Context topics: 9
