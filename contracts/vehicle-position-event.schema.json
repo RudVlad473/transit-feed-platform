@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:transitfeed:contracts:vehicle-position-event",
+  "title": "VehiclePositionEvent",
+  "description": "One vehicle-position message pushed by console-server to the browser. The fields are a subset of schemas/VehiclePosition.avsc, with the same names and meanings.",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-position, one message per event, the data line holds this JSON object. A heartbeat is sent as the SSE comment line ': heartbeat'. A report with no latitude or longitude is not sent: the server drops it (Flagged handling is Phase 2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operator_id",
+    "vehicle_number",
+    "mode",
+    "latitude",
+    "longitude",
+    "event_time",
+    "ingest_time"
+  ],
+  "properties": {
+    "operator_id": {
+      "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle_number": {
+      "description": "The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).",
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "description": "The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.",
+      "type": "string",
+      "minLength": 1
+    },
+    "route_id": {
+      "description": "The Route's id in the Timetable.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "designation": {
+      "description": "The Route's Designation, the public label such as 7.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "direction": {
+      "description": "The Direction, 0 or 1.",
+      "type": ["integer", "null"],
+      "enum": [0, 1, null]
+    },
+    "latitude": {
+      "description": "Latitude in degrees (WGS 84).",
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "longitude": {
+      "description": "Longitude in degrees (WGS 84).",
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "heading_degrees": {
+      "description": "Heading in degrees clockwise from north.",
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 360
+    },
+    "speed_ms": {
+      "description": "Speed in metres per second.",
+      "type": ["number", "null"]
+    },
+    "delay_seconds": {
+      "description": "The Delay in seconds, positive is late and negative is early. Null when unknown, never 0.",
+      "type": ["integer", "null"]
+    },
+    "event_time": {
+      "description": "The Event time: when the Vehicle's own clock says the report happened, an RFC 3339 instant in UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "ingest_time": {
+      "description": "The Ingest time: when the platform received the message, an RFC 3339 instant in UTC.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

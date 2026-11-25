@@ -1,0 +1,123 @@
+{
+  "type": "record",
+  "name": "VehiclePosition",
+  "namespace": "dev.transitfeed.events",
+  "doc": "One Position report of one Vehicle, normalized at the bridge (domain ADR 0003). The record key is operator_id and vehicle_number from the topic, never the payload oper field (domain ADR 0001).",
+  "fields": [
+    {
+      "name": "operator_id",
+      "type": "string",
+      "doc": "The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key."
+    },
+    {
+      "name": "vehicle_number",
+      "type": "string",
+      "doc": "The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key."
+    },
+    {
+      "name": "operating_contractor_id",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "The Operator running the Journey, from the payload field oper. It can differ from operator_id and is never part of the key."
+    },
+    {
+      "name": "mode",
+      "type": "string",
+      "doc": "The Mode of the Vehicle, from the topic level transport_mode, lowercase: bus, tram, train, metro or ferry. A string and not an Avro enum so that a new mode is not a breaking change."
+    },
+    {
+      "name": "route_id",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The Route's id in the Timetable, from the topic level route_id."
+    },
+    {
+      "name": "designation",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The Route's Designation, the public label such as 7, from the payload field desi."
+    },
+    {
+      "name": "direction",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "The Direction, normalized to 0 or 1 (domain ADR 0003). The wire value dir is 1 or 2."
+    },
+    {
+      "name": "headsign",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The Trip's headsign, from the topic level headsign."
+    },
+    {
+      "name": "operating_day",
+      "type": [
+        "null",
+        {
+          "type": "int",
+          "logicalType": "date"
+        }
+      ],
+      "default": null,
+      "doc": "The Operating day: the Helsinki-local calendar date the Journey belongs to, from the payload field oday."
+    },
+    {
+      "name": "start_time",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The Trip's scheduled start, HH:mm in Helsinki-local time, from the payload field start."
+    },
+    {
+      "name": "stop_id",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The id of the Stop the Vehicle is at or next to, from the payload field stop."
+    },
+    {
+      "name": "event_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "The Event time in UTC: when the Vehicle's own clock says the report happened, from the payload field tst."
+    },
+    {
+      "name": "ingest_time",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "The Ingest time in UTC: when the platform received the message, by the platform's own clock."
+    },
+    {
+      "name": "latitude",
+      "type": ["null", "double"],
+      "default": null,
+      "doc": "Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none."
+    },
+    {
+      "name": "longitude",
+      "type": ["null", "double"],
+      "default": null,
+      "doc": "Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none."
+    },
+    {
+      "name": "heading_degrees",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "Heading in degrees clockwise from north, from the payload field hdg."
+    },
+    {
+      "name": "speed_ms",
+      "type": ["null", "double"],
+      "default": null,
+      "doc": "Speed in metres per second, from the payload field spd."
+    },
+    {
+      "name": "delay_seconds",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "The Delay in seconds, positive is late and negative is early (domain ADR 0003: the wire field dl has the opposite sign). Null when unknown, always for metro; unknown is never 0."
+    }
+  ]
+}

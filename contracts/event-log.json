@@ -1,0 +1,120 @@
+{
+  "key_format": "<operator_id>/<vehicle_number>",
+  "key_example": "0055/01216",
+  "key_rule": "operator_id and vehicle_number are read from the MQTT topic, never from the payload field oper (ADR tech 0001, ADR domain 0001)",
+  "producer_partitioner": "murmur2_random",
+  "compatibility_default": "BACKWARD_TRANSITIVE",
+  "source_values": {
+    "adr": "named by an accepted ADR",
+    "convention": "follows from a rule in CONSTITUTION.md or CONVENTIONS.md applied to a name an ADR gave",
+    "derived": "no source gave the name; derived from the Constitution's naming rules and put to a human"
+  },
+  "topics": [
+    {
+      "name": "hfp.vehicle-position.v1",
+      "lane": "live",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": "hfp.vehicle-position.v1-value",
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 1,
+      "source": "adr"
+    },
+    {
+      "name": "hfp.dlq.v1",
+      "lane": "live",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": null,
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 2,
+      "source": "adr"
+    },
+    {
+      "name": "hfp.stop-event.v1",
+      "lane": "live",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": "hfp.stop-event.v1-value",
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 2,
+      "source": "derived"
+    },
+    {
+      "name": "gtfs.routes.v1",
+      "lane": "live",
+      "key": null,
+      "value_subject": null,
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 2,
+      "source": "derived"
+    },
+    {
+      "name": "gtfs.stops.v1",
+      "lane": "live",
+      "key": null,
+      "value_subject": null,
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 2,
+      "source": "derived"
+    },
+    {
+      "name": "gtfs.trips.v1",
+      "lane": "live",
+      "key": null,
+      "value_subject": null,
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 2,
+      "source": "derived"
+    },
+    {
+      "name": "drill.hfp.vehicle-position.v1",
+      "lane": "drill",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": "drill.hfp.vehicle-position.v1-value",
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 4,
+      "source": "derived"
+    },
+    {
+      "name": "drill.hfp.dlq.v1",
+      "lane": "drill",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": null,
+      "partitions": null,
+      "retention_days": null,
+      "created_in_phase": 4,
+      "source": "derived"
+    }
+  ],
+  "subjects": [
+    {
+      "name": "hfp.vehicle-position.v1-value",
+      "topic": "hfp.vehicle-position.v1",
+      "schema": "schemas/VehiclePosition.avsc",
+      "compatibility": "BACKWARD_TRANSITIVE",
+      "register_in_phase": 1,
+      "source": "convention"
+    },
+    {
+      "name": "drill.hfp.vehicle-position.v1-value",
+      "topic": "drill.hfp.vehicle-position.v1",
+      "schema": "schemas/VehiclePosition.avsc",
+      "compatibility": "BACKWARD_TRANSITIVE",
+      "register_in_phase": 1,
+      "source": "convention"
+    },
+    {
+      "name": "hfp.stop-event.v1-value",
+      "topic": "hfp.stop-event.v1",
+      "schema": "schemas/StopEvent.avsc",
+      "compatibility": "BACKWARD_TRANSITIVE",
+      "register_in_phase": 2,
+      "source": "derived"
+    }
+  ]
+}
