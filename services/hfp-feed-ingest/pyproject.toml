@@ -1,0 +1,53 @@
+# hfp-feed-ingest: a member of the uv workspace in the root pyproject.toml, which holds the one
+# uv.lock and the ruff configuration. Every dependency is name==version (CONVENTIONS, Versions
+# and pins); the client versions are the ones SPIKE-01 recorded in docs/spikes/C-015-ingest-libraries.md.
+
+[project]
+name = "hfp-feed-ingest"
+version = "0.0.0"
+description = "Subscribes to HSL's public HFP feed and writes VehiclePosition records to Kafka."
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; scripts/checks/check_python_pins.py holds the mirror.
+requires-python = ">=3.13"
+dependencies = [
+    "confluent-kafka[avro]==2.16.2",
+    "dataclasses-avroschema==0.71.3",
+    "fastavro==1.13.1",
+    "paho-mqtt==2.2.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-randomly==5.1.0",
+    "pytest-socket==0.8.1",
+]
+
+[tool.uv]
+# The service is run from its source directory (python -m hfp_feed_ingest), not installed.
+package = false
+
+[tool.pytest.ini_options]
+# --disable-socket makes any test that touches the network fail (VER-06, no live network).
+addopts = "--import-mode=importlib --disable-socket"
+testpaths = ["hfp_feed_ingest"]
+# --import-mode=importlib leaves the package off sys.path; the tests import it by name.
+pythonpath = ["."]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.13"
+
+[[tool.mypy.overrides]]
+# Boundary data is parsed over its whole shape, so no expression in parsing/ may be Any
+# (CONVENTIONS, Totality: Python, boundary data).
+module = "hfp_feed_ingest.parsing.*"
+disallow_any_expr = true
+
+[[tool.mypy.overrides]]
+# Generated from schemas/*.avsc by scripts/generate/generate_python_models.py; nobody edits it.
+module = "hfp_feed_ingest.generated.*"
+ignore_errors = true

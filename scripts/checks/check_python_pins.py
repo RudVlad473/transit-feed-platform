@@ -92,6 +92,21 @@ def read_floor(root_pyproject: Path) -> Floor:
     return Floor(requires=f">={match['major']}.{match['minor']}", target=target)
 
 
+def is_locked_workspace_member(root: Path, directory: Path) -> bool:
+    """A uv workspace member has no lock of its own: the root's uv.lock holds the workspace."""
+    if not (root / "uv.lock").is_file():
+        return False
+    try:
+        data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return False
+    tool = data.get("tool")
+    uv = tool.get("uv") if isinstance(tool, dict) else None
+    workspace = uv.get("workspace") if isinstance(uv, dict) else None
+    patterns = string_entries(workspace.get("members")) if isinstance(workspace, dict) else []
+    return any(directory in set(root.glob(pattern)) for pattern in patterns)
+
+
 def string_entries(value: object) -> list[str]:
     """The string entries of a TOML list; tables such as `{include-group = ...}` are skipped."""
     return [entry for entry in value if isinstance(entry, str)] if isinstance(value, list) else []
@@ -125,7 +140,9 @@ def scan_pyproject(scan: Scan, path: Path) -> None:
     project = data.get("project")
     if isinstance(project, dict):
         scan.check_requires_python(path, project.get("requires-python"))
-    if dependencies and not (path.parent / "uv.lock").is_file():
+    if dependencies and not (
+        (path.parent / "uv.lock").is_file() or is_locked_workspace_member(scan.root, path.parent)
+    ):
         scan.fail(path, "no uv.lock beside it")
 
 

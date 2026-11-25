@@ -210,6 +210,49 @@ def test_dependencies_without_a_sibling_lock_fail(
     assert "svc/pyproject.toml: no uv.lock beside it" in result.stdout
 
 
+WORKSPACE_ROOT = RUFF + '[tool.uv.workspace]\nmembers = ["svc"]\n'
+
+
+def test_workspace_member_is_locked_by_the_root_lock(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    files = project_tree(**{"pyproject.toml": WORKSPACE_ROOT, "uv.lock": ""})
+    del files["svc/uv.lock"]
+    write_tree(tmp_path, files)
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_workspace_member_without_a_root_lock_fails(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    files = project_tree(**{"pyproject.toml": WORKSPACE_ROOT})
+    del files["svc/uv.lock"]
+    write_tree(tmp_path, files)
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert "svc/pyproject.toml: no uv.lock beside it" in result.stdout
+
+
+def test_project_outside_the_workspace_members_needs_its_own_lock(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    other = pyproject('"pydantic==2.1.0"')
+    files = project_tree(
+        **{"pyproject.toml": WORKSPACE_ROOT, "uv.lock": "", "other/pyproject.toml": other}
+    )
+    write_tree(tmp_path, files)
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 1
+    assert "other/pyproject.toml: no uv.lock beside it" in result.stdout
+
+
 def test_missing_root_pyproject_fails_when_a_floor_is_needed(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
