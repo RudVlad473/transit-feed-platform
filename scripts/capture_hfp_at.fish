@@ -4,9 +4,10 @@
 #   scripts/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl            # wait, then record 1 h
 #   scripts/capture_hfp_at.fish 08:00 3600 data/hfp-vp-0800.jsonl --dry-run  # print the plan only
 #
-# Progress is a plain-line status file next to the recording, data/capture-<HHMM>.status, in the
-# working directory: state is waiting, recording, finished or failed. It is a load-test input for
-# SPIKE-02 (plan 01-13), which reads the recording; the status file says whether it is complete.
+# Progress is a plain-line status file in the recording's directory, capture-<HHMM>.status (so
+# data/capture-0800.status for data/hfp-vp-0800.jsonl): state is waiting, recording, finished or
+# failed. The recording is the load input for SPIKE-02 (plan 01-13); the status file says whether
+# it is complete.
 
 function usage
     echo "usage: capture_hfp_at.fish HH:MM DURATION_SECONDS OUTPUT_PATH [--dry-run]" >&2
@@ -50,7 +51,7 @@ end
 set -l start_utc (date -u -d @$target +%Y-%m-%dT%H:%M:%SZ); or exit 1
 set -l start_helsinki (TZ=Europe/Helsinki date -d @$target '+%Y-%m-%d %H:%M:%S %Z'); or exit 1
 
-set -l status_file data/capture-(string replace : '' $hhmm).status
+set -l status_file (path dirname $output)/capture-(string replace : '' $hhmm).status
 set -l base_lines \
     "planned_start_utc: $start_utc" \
     "planned_start_helsinki: $start_helsinki" \
@@ -70,7 +71,7 @@ function write_status -V base_lines -V status_file
     mv $tmp $status_file
 end
 
-mkdir -p data (path dirname $output); or exit 1
+mkdir -p (path dirname $output); or exit 1
 write_status waiting; or exit 1
 
 # Wake at least every 30 s and compare the wall clock, so a host sleep ends the wait late by
