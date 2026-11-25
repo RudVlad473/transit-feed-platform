@@ -6,28 +6,39 @@ journey type, the temporal type, the event type (5), the transport mode (6), `op
 `vehicle_number` (8), `route_id`, `direction_id`, `headsign`, `start_time` and `next_stop`.
 """
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from hfp_feed_ingest.parsing import FailureReason, ParseFailure
 
-EVENT_TYPE_LEVEL = 5
-MODE_LEVEL = 6
-OPERATOR_ID_LEVEL = 7
-VEHICLE_NUMBER_LEVEL = 8
-ROUTE_ID_LEVEL = 9
-HEADSIGN_LEVEL = 11
-START_TIME_LEVEL = 12
-NEXT_STOP_LEVEL = 13
-MINIMUM_LEVELS = NEXT_STOP_LEVEL + 1
+
+class Level(IntEnum):
+    """Zero-based positions in the topic split on `/`."""
+
+    EVENT_TYPE = 5
+    MODE = 6
+    OPERATOR_ID = 7
+    VEHICLE_NUMBER = 8
+    ROUTE_ID = 9
+    HEADSIGN = 11
+    START_TIME = 12
+    NEXT_STOP = 13
+
+
+MINIMUM_LEVELS = Level.NEXT_STOP + 1
+ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
 
 
 class EventType(StrEnum):
     VP = "VP"
     ARR = "ARR"
     DEP = "DEP"
+
+
+# The topic spells event types in lowercase (`vp`), the payload wrapper in uppercase (`VP`).
+_EVENT_TYPE_BY_TOPIC_LEVEL = {event_type.value.lower(): event_type for event_type in EventType}
 
 
 class Mode(StrEnum):
@@ -46,8 +57,8 @@ class TopicDescriptors(BaseModel):
     event_type: EventType
     mode: Mode
     # The HSL page: operator ids are exactly 4 digits and vehicle numbers exactly 5 on the topic.
-    operator_id: Annotated[str, StringConstraints(pattern=r"^\d{4}$")]
-    vehicle_number: Annotated[str, StringConstraints(pattern=r"^\d{5}$")]
+    operator_id: Annotated[str, StringConstraints(pattern=r"^[0-9]{4}$")]
+    vehicle_number: Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
     route_id: str | None
     headsign: str | None
     start_time: str | None
@@ -56,21 +67,24 @@ class TopicDescriptors(BaseModel):
 
 def parse_topic(topic: str) -> TopicDescriptors | ParseFailure:
     levels = topic.split("/")
-    if len(levels) < MINIMUM_LEVELS or levels[:5] != ["", "hfp", "v2", "journey", "ongoing"]:
+    if (
+        len(levels) < MINIMUM_LEVELS
+        or levels[: len(ONGOING_JOURNEY_PREFIX)] != ONGOING_JOURNEY_PREFIX
+    ):
         return ParseFailure(FailureReason.INVALID_TOPIC)
-    event_type = EventType.__members__.get(levels[EVENT_TYPE_LEVEL].upper())
+    event_type = _EVENT_TYPE_BY_TOPIC_LEVEL.get(levels[Level.EVENT_TYPE])
     if event_type is None:
         return ParseFailure(FailureReason.UNSUPPORTED_EVENT_TYPE)
     try:
         return TopicDescriptors(
             event_type=event_type,
-            mode=Mode(levels[MODE_LEVEL]),
-            operator_id=levels[OPERATOR_ID_LEVEL],
-            vehicle_number=levels[VEHICLE_NUMBER_LEVEL],
-            route_id=_absent_if_empty(levels[ROUTE_ID_LEVEL]),
-            headsign=_absent_if_empty(levels[HEADSIGN_LEVEL]),
-            start_time=_absent_if_empty(levels[START_TIME_LEVEL]),
-            next_stop=_absent_if_empty(levels[NEXT_STOP_LEVEL]),
+            mode=Mode(levels[Level.MODE]),
+            operator_id=levels[Level.OPERATOR_ID],
+            vehicle_number=levels[Level.VEHICLE_NUMBER],
+            route_id=_absent_if_empty(levels[Level.ROUTE_ID]),
+            headsign=_absent_if_empty(levels[Level.HEADSIGN]),
+            start_time=_absent_if_empty(levels[Level.START_TIME]),
+            next_stop=_absent_if_empty(levels[Level.NEXT_STOP]),
         )
     except ValueError:
         # An unknown mode raises ValueError; pydantic's ValidationError is a ValueError too.

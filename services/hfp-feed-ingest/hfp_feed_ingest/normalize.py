@@ -34,7 +34,7 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
         headsign=descriptors.headsign,
         operating_day=payload.oday,
         start_time=payload.start,
-        stop_id=payload.stop,
+        stop_id=None if payload.stop is None else str(payload.stop),
         latitude=payload.lat,
         longitude=payload.long,
         heading_degrees=payload.hdg,

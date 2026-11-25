@@ -42,9 +42,9 @@ plugins = ["pydantic.mypy"]
 python_version = "3.13"
 
 [[tool.mypy.overrides]]
-# Boundary data is parsed over its whole shape, so no expression in parsing/ may be Any
-# (CONVENTIONS, Totality: Python, boundary data).
-module = "hfp_feed_ingest.parsing.*"
+# Boundary data is parsed over its whole shape, so no expression in parsing/ or in the settings
+# model (environment variables) may be Any (CONVENTIONS, Totality: Python, boundary data).
+module = ["hfp_feed_ingest.parsing.*", "hfp_feed_ingest.settings"]
 disallow_any_expr = true
 
 [[tool.mypy.overrides]]

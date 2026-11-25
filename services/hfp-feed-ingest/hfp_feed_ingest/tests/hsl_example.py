@@ -25,3 +25,11 @@ def example_payload(**overrides: object) -> bytes:
     wrapper = json.loads(FIXTURE.read_text(encoding="utf-8"))["payload"]
     wrapper["VP"].update(overrides)
     return json.dumps(wrapper, separators=(",", ":")).encode("utf-8")
+
+
+def example_payload_without(*fields: str) -> bytes:
+    """The example payload with the named VP fields absent altogether (not null)."""
+    wrapper = json.loads(FIXTURE.read_text(encoding="utf-8"))["payload"]
+    for field in fields:
+        del wrapper["VP"][field]
+    return json.dumps(wrapper, separators=(",", ":")).encode("utf-8")

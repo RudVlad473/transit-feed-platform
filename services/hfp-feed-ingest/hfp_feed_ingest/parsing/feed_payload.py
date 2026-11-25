@@ -42,7 +42,8 @@ class FeedPayload(BaseModel):
     long: float | None = None
     oday: date | None = None
     start: str | None = None
-    stop: str | None = None
+    # The HSL page types `stop` as a String; the live feed sends an integer for most messages.
+    stop: str | int | None = None
 
 
 class FeedPayloadWrapper(BaseModel):
