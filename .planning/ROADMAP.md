@@ -50,22 +50,39 @@ Release 2 (v2.0, gated by the Phase 5 acceptance test):
 **Plans:** 17 plans in 9 waves
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — package legitimacy gate: one blocking human review of every pip and npm package the phase installs
 - [ ] 01-02-PLAN.md — pin k3d, kubectl, kustomize, gradle, kubeconform, hadolint, actionlint; ruff config; Section 3 Command green
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-03-PLAN.md — SPIKE-01 (C-015): ingest libraries against the live feed, result recorded before hfp-feed-ingest exists
 - [ ] 01-04-PLAN.md — console-server Gradle build with Java totality rules, kafka-clients 4.3.2 gate, random test order
 - [ ] 01-05-PLAN.md — four repository checks (image digests, Python pins, test map, workload spec) each tested to fail
 - [ ] 01-06-PLAN.md — start the 08:00 Helsinki recording and build the SPIKE-02 load harness
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-07-PLAN.md — Avro schemas, push-stream JSON Schema, names and key record, generation in Java and Python, contract checkpoint
 - [ ] 01-08-PLAN.md — k3d, Strimzi 1.3.1, Kafka 4.3.2 single node and Schema Registry from one command
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-09-PLAN.md — hfp-feed-ingest: parse, normalize, key, Avro producer, health, Dockerfile
 - [ ] 01-10-PLAN.md — console-server: consumer, mapper, bounded SSE broadcaster, security headers, Dockerfile
 - [ ] 01-11-PLAN.md — console-client: schema-validated stream, OpenFreeMap map with attribution, text table, assets image
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 01-12-PLAN.md — Testcontainers end-to-end test of the thin path (ACC-01)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 01-13-PLAN.md — SPIKE-02 (C-019) measurement: partition count, lag matrix, retention
 - [ ] 01-14-PLAN.md — gate script, pre-commit hook and two GitHub Actions workflow files
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 01-15-PLAN.md — partition count and retention decision, topic manifest, subjects with explicit compatibility and its check
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 01-16-PLAN.md — service manifests, services overlay, full one-command start with a live report reaching the host
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 01-17-PLAN.md — Playwright check against the cluster and the Constitution update
 **UI hint**: yes
 
