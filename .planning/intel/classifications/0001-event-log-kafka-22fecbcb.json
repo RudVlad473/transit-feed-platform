@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0001-event-log-kafka.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use Apache Kafka 4.3.2 in KRaft mode as the event log",
+  "summary": "Chose Apache Kafka 4.3.2 in KRaft combined mode as the event log, keyed by operator_id plus vehicle_number, with replication factor 1 on a single node.",
+  "scope": ["Apache Kafka 4.3.2", "KRaft", "event log", "record key", "partition count", "Strimzi", "replication factor"],
+  "cross_refs": ["PROTOTYPE.md", "ADR 0013"],
+  "locked": true,
+  "precedence": 0,
+  "notes": ""
+}

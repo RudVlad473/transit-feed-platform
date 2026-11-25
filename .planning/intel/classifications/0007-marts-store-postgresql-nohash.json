@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0007-marts-store-postgresql.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use PostgreSQL 18.7 as the marts store",
+  "summary": "Chose PostgreSQL 18.7 as the marts store over PostgreSQL 19.0, with the rationale, consequences, unwind trigger and exit cost.",
+  "scope": ["PostgreSQL 18.7", "marts store", "console server JDBC reads", "dbt marts", "backups", "StatefulSet"],
+  "cross_refs": [],
+  "locked": true,
+  "precedence": 6,
+  "notes": ""
+}

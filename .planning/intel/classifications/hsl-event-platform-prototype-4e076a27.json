@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/architecture/hsl-event-platform-prototype.md",
+  "type": "SPEC",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Prototype: HSL event platform, live path first",
+  "summary": "Prototype plan recommending a tracer-bullet approach: live path first on local Kubernetes, historical path deferred, with one-way doors, deferrals, acceptance tests and a scoring matrix.",
+  "scope": ["HSL event platform", "tracer-bullet", "live path", "hfp-feed-ingest", "Kafka", "live-processor", "console-server", "console-client", "Kubernetes", "Release 1", "historical path", "Avro schemas", "acceptance test"],
+  "cross_refs": ["docs/architecture/hsl-event-platform.md"],
+  "locked": false,
+  "precedence": 35,
+  "notes": ""
+}

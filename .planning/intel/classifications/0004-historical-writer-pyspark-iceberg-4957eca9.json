@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0004-historical-writer-pyspark-iceberg.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use PySpark Structured Streaming 4.1.3 with Iceberg 1.12.0 as the historical writer",
+  "summary": "Chose PySpark 4.1.3 with the Iceberg 1.12.0 Spark 4.1 runtime as the historical writer, pinned exactly, with stated unwind triggers.",
+  "scope": ["PySpark", "Spark Structured Streaming", "Apache Iceberg", "historical writer", "raw and cleaned history tables", "local-mode Spark memory budget"],
+  "cross_refs": [],
+  "locked": true,
+  "precedence": 3,
+  "notes": ""
+}

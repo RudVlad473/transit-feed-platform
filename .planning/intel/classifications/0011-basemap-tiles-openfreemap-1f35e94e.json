@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0011-basemap-tiles-openfreemap.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use the OpenFreeMap public instance for basemap tiles",
+  "summary": "Chose the OpenFreeMap public instance as the basemap tile source over self-hosting and HSL Digitransit tiles, with an unwind trigger of discontinuation or terms change.",
+  "scope": ["basemap tiles", "OpenFreeMap", "3D buildings", "live map", "attribution", "HSL Digitransit tiles"],
+  "cross_refs": [],
+  "locked": true,
+  "precedence": 10,
+  "notes": ""
+}

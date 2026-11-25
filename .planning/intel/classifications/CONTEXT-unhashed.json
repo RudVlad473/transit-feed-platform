@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/CONTEXT.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "HSL transit event platform",
+  "summary": "Domain glossary defining the platform's ubiquitous language (Feed, Timetable, Operator, Vehicle, Route, Trip, Journey, Position report, Delay) with terms to avoid.",
+  "scope": ["HSL live feed", "Timetable", "Operator", "Vehicle", "Route", "Trip", "Journey", "Operating day", "Position report", "Arrival", "Departure", "Delay"],
+  "cross_refs": [],
+  "locked": false,
+  "precedence": 60,
+  "notes": "Type set by manifest. Only the first 80 lines were read. The SHA-256 source hash could not be computed (no shell tool available), so the filename lacks the 8-char hash suffix. Rename to CONTEXT-<hash>.json if needed."
+}

@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0016-abuse-protection-bucket4j.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Rate-limit the public Drill endpoints with Bucket4j in an own servlet filter",
+  "summary": "Chose Bucket4j 8.21.0 token bucket in a hand-written servlet filter to rate-limit public Drill endpoints, over Resilience4j, ingress limits, and Spring Cloud Gateway.",
+  "scope": ["Bucket4j", "rate limiting", "Drill endpoints", "servlet filter", "abuse protection", "gateway", "Spring Boot 4.2.0"],
+  "cross_refs": ["docs/adr/domain/", "HIGH-LEVEL-ARCHITECTURE.md"],
+  "locked": true,
+  "precedence": 15,
+  "notes": ""
+}

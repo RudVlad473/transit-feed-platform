@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0010-console-frontend-and-map-stack.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use React with react-map-gl 8.1.3, MapLibre and @deck.gl/maplibre for the console",
+  "summary": "Chose React with react-map-gl 8.1.3, MapLibre GL JS and deck.gl 9.4 (@deck.gl/maplibre) for the console's live vehicle map and health panel.",
+  "scope": ["console frontend", "React", "react-map-gl", "MapLibre", "deck.gl", "live vehicle map", "WCAG 2.2 AA"],
+  "cross_refs": ["HIGH-LEVEL-ARCHITECTURE.md"],
+  "locked": true,
+  "precedence": 9,
+  "notes": ""
+}

@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0005-object-store-and-catalog-seaweedfs.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use SeaweedFS as the object store and its built-in Iceberg REST catalog",
+  "summary": "Chose SeaweedFS (S3 gateway plus built-in Iceberg REST catalog) over Lakekeeper-based and other alternatives, with a fallback to SeaweedFS plus Lakekeeper.",
+  "scope": ["SeaweedFS", "object store", "Iceberg REST catalog", "Spark", "DuckDB", "Lakekeeper", "MinIO"],
+  "cross_refs": [],
+  "locked": true,
+  "precedence": 4,
+  "notes": "Status line reads 'accepted 2026-11-23', so locked. Mentions proposition P-005 and spike C-021, which are not file paths. The SHA-256 filename suffix could not be computed (no shell tool available), so the output file uses '-nohash' as its suffix."
+}

@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0003-live-stream-processor-kafka-streams.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use Kafka Streams (Java) as the live stream processor",
+  "summary": "Chose Kafka Streams in Java, pinned to broker version 4.3.2, as the live stream processor, as a plain Java service with bounded RocksDB memory.",
+  "scope": ["Kafka Streams", "live stream processor", "Java", "RocksDB memory", "stream-cleaner", "Kafka 4.3.2", "Gradle build"],
+  "cross_refs": ["ADR 0001", "ADR 0004", "ADR 0014"],
+  "locked": true,
+  "precedence": 2,
+  "notes": ""
+}

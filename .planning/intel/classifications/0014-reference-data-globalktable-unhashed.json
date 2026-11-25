@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0014-reference-data-globalktable.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Join the live stream to reference data with GlobalKTables over compacted topics",
+  "summary": "Chose GlobalKTables over compacted topics for Routes, Stops and a per-Operating-day resolved Trip table to join the live stream to reference data.",
+  "scope": ["GlobalKTable", "compacted topics", "Kafka Streams", "Routes", "Stops", "resolved Trip table", "Operating day", "reference data join"],
+  "cross_refs": ["CONTEXT.md"],
+  "locked": true,
+  "precedence": 13,
+  "notes": "Status line reads 'accepted 2026-11-23', so locked. Filename hash segment is 'unhashed': no shell tool was available to compute the SHA-256 of the source path. The synthesizer should key on source_path, not the filename suffix."
+}

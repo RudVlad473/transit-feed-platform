@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0015-timetable-path-parquet.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Land each timetable version as Parquet files in the object store for the marts",
+  "summary": "Accepted decision: the refresh job writes versioned Parquet timetable files to the object store, and dbt reads them through DuckDB for the marts.",
+  "scope": ["timetable", "Parquet", "object store", "SeaweedFS", "DuckDB", "dbt", "gtfs_refresh DAG", "stop_times", "dimension versions", "marts"],
+  "cross_refs": ["docs/architecture/hsl-event-platform.md"],
+  "locked": true,
+  "precedence": 14,
+  "notes": "Status line reads 'accepted 2026-11-23'. Output filename uses 'nohash' instead of the 8-char SHA-256 of the path because no shell tool was available to compute it; rename if the synthesizer requires the hash."
+}

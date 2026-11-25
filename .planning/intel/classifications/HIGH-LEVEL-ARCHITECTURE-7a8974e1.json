@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/architecture/HIGH-LEVEL-ARCHITECTURE.md",
+  "type": "SPEC",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "HIGH-LEVEL-ARCHITECTURE (Classification, Flow Spine, Cross-cutting, Deferred)",
+  "summary": "High-level architecture of the transit feed platform: archetypes, staged Live and Historical flow spine, cross-cutting runtime and dev-process constraints, and deferred items.",
+  "scope": ["stream-processing", "etl-pipeline", "BFF", "SPA console", "background jobs", "Live path", "Historical path", "event log", "Drill lane", "Timetable", "schemas", "budget"],
+  "cross_refs": ["ADR 0001", "ADR 0002", "ADR 0003", "ADR 0004", "CONTEXT.md"],
+  "locked": false,
+  "precedence": 30,
+  "notes": ""
+}

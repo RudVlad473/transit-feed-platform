@@ -1,0 +1,392 @@
+# Requirements: HSL transit event platform
+
+**Defined:** 2026-11-24
+**Core Value (derived from the intel, user not asked):** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
+
+## How this file was made
+
+No document in the ingest set is a PRD (28 documents: 21 ADR, 4 SPEC, 3 DOC), so `intel/requirements.md` is empty. These requirements were derived by the roadmapper from the acceptance tests, obligations and verification rules in `intel/constraints.md`, the architecture and prototype content in `intel/context.md`, and the consequences in `intel/decisions.md`. The IDs are new. Every requirement ends in a `Src:` line naming the intel entry it comes from. A requirement that traces to nothing in the intel was not written.
+
+Figures are the source's own. Where the source labels a value an assumption, a single sample or unmeasured, the requirement says so and marks the item `OPEN`. Nothing marked `OPEN` is settled here.
+
+Where the prototype text in the intel still names an earlier object store or leaves the vehicle key open, the locked decisions govern: the object store and Iceberg catalog are SeaweedFS (ADR-tech-0005) and the Vehicle key is the topic's `operator_id` plus `vehicle_number` (ADR-domain-0001).
+
+### Source key
+
+| Key | Intel entry |
+|-----|-------------|
+| `ADR-tech-NNNN`, `ADR-domain-NNNN` | decisions.md entry of that id |
+| `HLA-Live` | constraints.md "HLA: Flow Spine, Live path (Release 1)" |
+| `HLA-Hist` | constraints.md "HLA: Flow Spine, Historical path (Release 2), scheduled jobs and capability surfaces" |
+| `HLA-Bound` | constraints.md "HLA: Boundaries, the three boundary-spanning contracts" |
+| `HLA-Ident` | constraints.md "HLA: Identity rules" |
+| `HLA-State` | constraints.md "HLA: State and Movement" |
+| `HLA-Trust` | constraints.md "HLA: Trust and Secrets" |
+| `HLA-Fail` | constraints.md "HLA: Concurrency and Failure" |
+| `HLA-Correct` | constraints.md "HLA: Correctness" |
+| `HLA-Obs` | constraints.md "HLA: Observability and Interaction" |
+| `HLA-Budget` | constraints.md "HLA: Compliance and Budget" |
+| `HLA-Dev` | constraints.md "HLA: Dev-process (Verification, Change over time, Delivery)" |
+| `HLA-5C` | constraints.md "HLA: 5C catch-all (frozen Vehicle report)" |
+| `PROTO-Doors` | constraints.md "Prototype: one-way doors" |
+| `PROTO-Thin` | constraints.md "Prototype: thin path" |
+| `PROTO-Accept` | constraints.md "Prototype: acceptance tests" |
+| `QNT-Cleaner` | constraints.md "Model: stream-cleaner (Quint)" |
+| `QNT-View` | constraints.md "Model: live-view (Quint)" |
+| `CTX-1` | context.md Topic 1, domain language (CONTEXT.md) |
+| `CTX-2` | context.md Topic 2, conventions: versions and pins, event log and schemas, lanes and public surface |
+| `CTX-3` | context.md Topic 3, conventions: accessibility, testing traceability, test rigor |
+| `CTX-4` | context.md Topic 4, conventions: totality (Java, Python) and prerequisites |
+| `CTX-5` | context.md Topic 5, two-way defaults (DEFAULTS.md, ids C-024 to C-039) |
+| `CTX-6` | context.md Topic 6, architecture scope notes: deferred, known constraints, out of scope |
+| `CTX-7` | context.md Topic 7, open questions and provenance |
+| `CTX-8` | context.md Topic 8, prototype recommendation, outcome, deferrals |
+| `CTX-9` | context.md Topic 9, prototype open questions and known constraints |
+| `CONFLICTS` | INGEST-CONFLICTS.md (entry named in the line) |
+| `SPIKES.md` | the repository file /home/andre/dev/transit-feed-platform/SPIKES.md. It is NOT in the ingest set. It was read only to fix what each spike id means and what its pass observation is. |
+
+### Release structure
+
+- **Release 1 (milestone v1.0), the Live path: phases 1 to 5.** Ends with the Release 1 acceptance test (ACC-02).
+- **Release 2 (milestone v2.0), the Historical path and the Planner console: phases 6 to 8.** Gated. The prototype's trigger is "Release 1 passes its acceptance test", so no Release 2 work starts before ACC-02 is met.
+
+## Release 1 Requirements (v1.0, Live path)
+
+### Platform and delivery (PLAT)
+
+- [ ] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command.
+  *Src: ADR-tech-0012; HLA-Dev (Delivery); PROTO-Accept; CTX-6 Known Constraints (the whole platform runs as Kubernetes workloads, user-imposed).*
+- [ ] **PLAT-02**: Kafka 4.3.2 (KRaft) is deployed by the Strimzi operator 1.3.1 as one `KafkaNodePool` with the controller and broker roles and replication factor 1 everywhere, including internal topics. The cluster, Kafka version and Strimzi version are pinned together before the first topic exists (Strimzi 1.3.1 supports Kafka only up to 4.3.2; Kafka 4.3.0 is never used); the `version` field of the Strimzi `Kafka` resource is the enforcement.
+  *Src: ADR-tech-0001; ADR-tech-0013; CTX-2 (Versions and pins); CTX-4 (Prerequisites).*
+- [ ] **PLAT-03**: The Confluent Schema Registry (community, self-managed) runs as a workload.
+  *Src: ADR-tech-0002.*
+- [ ] **PLAT-04**: Every container base image is pinned by digest, each service has one Dockerfile, and a CI check fails on any image reference without `@sha256:`. Checks are GitHub Actions workflow files; the first gate may run locally because no remote exists yet.
+  *Src: CTX-2 (Versions and pins); CTX-5 (C-035, C-039); HLA-Dev (Delivery).*
+- [ ] **PLAT-05**: Every Python dependency is pinned exactly as `name==version` and `uv lock --check` runs in CI; the JVM build uses Gradle, with dependencies pinned as the architecture's Delivery rule says (exact versions for the ingest code, lockfiles for the rest).
+  *Src: CTX-2 (Versions and pins); CTX-5 (C-037); HLA-Dev (Delivery).*
+- [ ] **PLAT-06**: `kafka-clients` resolves to 4.3.2 in `console-server` and `live-processor` (a Gradle dependency constraint overrides Spring Boot's dependency management in `console-server`), enforced by a CI task that fails on any other version. OPEN: the convention also names `hfp-feed-ingest`, which is a Python service; a Gradle task cannot cover it, and its client library is decided by SPIKE-01.
+  *Src: CTX-2 (Versions and pins); ADR-tech-0003; ADR-tech-0009; CONFLICTS (INFO, Kafka 4.3.2 pin lists a Python service).*
+- [ ] **PLAT-07**: Every workload declares resource requests and limits and readiness and liveness probes, takes its configuration from outside the image, and keeps state on a volume where the state must survive.
+  *Src: HLA-Dev (Delivery).*
+- [ ] **PLAT-08**: A rolling update of `live-processor` loses no processor state or progress.
+  *Src: PROTO-Accept; HLA-Dev (Delivery).*
+- [ ] **PLAT-09**: Secrets live in Kubernetes Secret objects (mounted as files or environment variables), never in images or in the repository; the Feed and the OpenFreeMap tiles need no key. Enforcement is "none" in the source: secret scanning is chosen in a later engineering-hygiene step outside this roadmap.
+  *Src: HLA-Trust (Secrets); CTX-2 (Lanes and public surface); CTX-5 (C-034).*
+
+### Event log and schemas (EVT)
+
+- [ ] **EVT-01**: Topic names (`hfp.*`, `gtfs.*`, `drill.*`) and registry subject names, including the separate Drill subject, are fixed on the first path and recorded in the repository (one-way doors). Names given in the intel: topics `hfp.vehicle-position.v1` and `hfp.dlq.v1`; subjects `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`. OPEN: the intel gives no names for the StopEvent topic, the `gtfs.*` topics or the `drill.*` topics.
+  *Src: PROTO-Doors; ADR-tech-0002; CTX-2 (Event log and schemas); CTX-4 (Prerequisites).*
+- [ ] **EVT-02**: The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper` (the payload's `oper` is the Journey's Operating contractor). A producer test in `hfp-feed-ingest` uses HSL's documentation example `0055/01216` against a payload with a different `oper`.
+  *Src: ADR-domain-0001; ADR-tech-0001; CTX-2 (Event log and schemas).*
+- [ ] **EVT-03**: The partition count of `hfp.vehicle-position.v1` is chosen from the SPIKE-02 result and fixed on the first path. Kafka cannot reduce partitions, and the source says adding them changes where a key lands (labelled general knowledge, not checked).
+  *Src: PROTO-Doors; CTX-4 (Prerequisites).*
+- [ ] **EVT-04**: The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file; a CI step regenerates both and fails on a diff.
+  *Src: CTX-2 (Event log and schemas); PROTO-Doors; ADR-tech-0002.*
+- [ ] **EVT-05**: Schema compatibility is set explicitly per subject, and a CI step calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value` before a schema change merges. OPEN: the compatibility mode value is not stated in the intel.
+  *Src: ADR-tech-0002; CTX-2 (Event log and schemas); PROTO-Doors.*
+- [ ] **EVT-06**: Event-log retention is set in days from the free disk measured in SPIKE-02. The 7-day figure is an assumption (about 147 GB against an assumed 256 GB disk). When disk is exhausted the event log's retention drops first, because history and summaries are rebuildable; that order is untested.
+  *Src: HLA-State; HLA-Budget; CTX-7 (Open Questions, item 2).*
+
+### Ingest (ING)
+
+- [ ] **ING-01**: `hfp-feed-ingest` subscribes to HSL's public MQTT feed (no account), parses each Position report payload over its whole shape, and writes it as Avro through the registry to `hfp.vehicle-position.v1`. It is the only stage that talks to the open internet for the Feed.
+  *Src: PROTO-Thin; HLA-Live (stages 1 and 3); HLA-Bound.*
+- [ ] **ING-02**: Only `VP`, `ARR` and `DEP` events enter the event log; the other eleven of the Feed's 14 event types are Ignored, counted, and never sent to `hfp.dlq.v1`. A test publishes one message of each of the 14 types.
+  *Src: ADR-domain-0002; CTX-2 (Event log and schemas).*
+- [ ] **ING-03**: `hfp-feed-ingest` normalizes once, on the way in: Delay positive-is-late (the sign of `dl` flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC, and the topic's descriptors and the payload merged into one record carrying the Vehicle identity. No later stage converts again. Unit tests on `normalize` use `dl` values `-57`, `0` and `84` and Direction values `"1"` and `"2"`.
+  *Src: ADR-domain-0003; HLA-Live (stage 2); CTX-2 (Event log and schemas).*
+- [ ] **ING-04**: A message that fails validation is Rejected: sent to `hfp.dlq.v1` with its reason (JSON decode error, missing `VP` wrapper, `delay_out_of_bounds`) and counted in `rejected_total`. A message with missing or out-of-region coordinates is Flagged: kept and marked with the reason. OPEN: the delay bound of 7,200 s is an assumption to be tuned from one measured day, and the intel gives no region bounds.
+  *Src: CTX-2 (Event log and schemas); CTX-4 (Totality: Python); CTX-1 (Rejected, Flagged); CTX-3 (Test rigor, boundary values); CTX-7 (Open Questions, item 6).*
+
+### Reference data (REF)
+
+- [ ] **REF-01**: The Timetable load reads the HSL GTFS zip and publishes Routes, Stops and a Trip table resolved per Operating day to compacted topics. Only the Operating days in play (today and tomorrow) are published, never the full 444,330-trip set. Only the Timetable load talks to HSL for the Timetable.
+  *Src: ADR-tech-0014; HLA-Live (stage 4); HLA-Bound.*
+- [ ] **REF-02**: The Timetable refresh runs daily (daily is an assumption in the source); a failed refresh leaves the previous reference data in use and says so. OPEN: Airflow is Release 2, and the intel names no scheduling mechanism for the Release 1 refresh (ADR-tech-0008 names Kubernetes CronJobs only as an alternative scheduler).
+  *Src: HLA-Live (stage 4); HLA-Hist (scheduled jobs); HLA-Fail (Failure); ADR-tech-0008; CTX-8 (Deferred); CTX-7 (Provenance).*
+- [ ] **REF-03**: match-trip links each Journey to one Trip, looked up from route, Direction, start time and Operating day (the Feed's Helsinki-local `oday` and `start` are converted once; a 00:30 departure belongs to the previous Operating day). A missing Trip is Flagged "unmatched trip", more than one is Flagged "ambiguous trip", and a Trip is never guessed. Flagged Journeys stay on the live map but are left out of route-level metrics and Completeness. OPEN: whether `trips2.txt` or `trips.txt` defines the canonical Timetable trips was not checked.
+  *Src: ADR-tech-0014; ADR-domain-0003; HLA-Live (stage 5); HLA-Fail; CTX-1 (Flagged, Operating day); CTX-7 (Open Questions, item 9).*
+
+### Live processor (LIVE)
+
+- [ ] **LIVE-01**: clean: a Duplicate (same Vehicle and Event time) is dropped and counted; a Late message (older than the grace window, measured against the newest Event time of the whole Feed, not of the same Vehicle) is set aside and counted; a repeat of an event that has left the window is Late, not a Duplicate; dedup memory holds only events inside the window.
+  *Src: QNT-Cleaner; CTX-1 (Duplicate, Late); HLA-Live (stage 6).*
+- [ ] **LIVE-02**: The grace period, dedup window and watermark are configuration, set from the SPIKE-03 measurement. OPEN: the grace period is "about 60 s and unmeasured" (the model uses 2 as a stand-in) and the 10-minute watermark is an assumption.
+  *Src: QNT-Cleaner (OPEN GRACE); CTX-4 (Prerequisites); CTX-7 (Open Questions, item 6).*
+- [ ] **LIVE-03**: Every message is counted exactly once: `received == accepted + duplicates + late` holds, and `rejected_total`, `duplicates_total` and `late_total` are exposed as counters. OPEN: the convention's outcome list has no entry for an accepted, unflagged message; the model's `accepted` counter is used here.
+  *Src: CTX-2 (Event log and schemas); QNT-Cleaner; CONFLICTS (INFO, wording gap in the outcome list).*
+- [ ] **LIVE-04**: aggregate: Delay distribution per Route and Direction per 5-minute window by Event time (the 5-minute window is an assumption). Unknown Delay is left out and counted, never zero; metro (no Delay) is excluded from Delay views but counted in Completeness; Flagged Journeys are excluded from route metrics.
+  *Src: HLA-Live (stage 7); HLA-Correct; CTX-1 (Delay, Flagged, Completeness); CTX-7 (Provenance).*
+- [ ] **LIVE-05**: publish-live: aggregates and the latest Position reports are published to a live-results topic that `console-server` consumes. Live results never go processor-to-server directly.
+  *Src: HLA-Live (stage 8); HLA-State (Movement).*
+- [ ] **LIVE-06**: A processor crash or restart resumes from its last progress without double-counting, and a restart test per stateful processor shows that stop and restart adds no duplicate rows.
+  *Src: HLA-Fail; HLA-Dev (Verification).*
+
+### Console server and client (SERVE)
+
+- [ ] **SERVE-01**: `console-server` (Spring Boot 4.2.0, MVC with `SseEmitter` on virtual threads) is the only service browsers call and the only path to the data; no browser reaches the event log, the stores or other internals. In the first path it consumes `hfp.vehicle-position.v1` and pushes to the browser over server-sent events.
+  *Src: PROTO-Thin; ADR-tech-0009; HLA-Bound; HLA-Trust.*
+- [ ] **SERVE-02**: `console-client` (React, `react-map-gl` 8.1.3, MapLibre, deck.gl) shows live vehicles on a map from the server-sent events.
+  *Src: PROTO-Thin; PROTO-Accept; ADR-tech-0010.*
+- [ ] **SERVE-03**: The basemap comes from the OpenFreeMap public instance (the style URL is configuration), and the attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map.
+  *Src: ADR-tech-0011; CTX-3 (Accessibility).*
+- [ ] **SERVE-04**: `console-server` consumes live results and pipeline measurements (not the raw topic) and pushes them to browsers. Sends use a bounded pool, heartbeats and a drop policy for slow clients, and sends to one emitter are serialised. OPEN: ADR-tech-0009's unwind trigger (browser connections above a few thousand, or slow clients stalling sends in the capacity spike) would move the push path to WebFlux.
+  *Src: HLA-Live (stage 9); ADR-tech-0009; HLA-State (Movement).*
+- [ ] **SERVE-05**: Vehicles are coloured by Delay, colour is never the only carrier of Delay, and the same vehicles are also presented as a text table.
+  *Src: HLA-Live (stage 9); ADR-tech-0010; CTX-3 (Accessibility); HLA-Obs (Interaction).*
+- [ ] **SERVE-06**: The page shows a "last data N s ago" label.
+  *Src: HLA-Live (stage 9).*
+- [ ] **SERVE-07**: The Staleness banner goes up after 10 s without any accepted message, measured by Ingest time, and Staleness is shown as text. The 10 s is an assumption equal to the consumer-lag target; the model uses 3 ticks.
+  *Src: QNT-View; CTX-1 (Staleness); HLA-Fail (Failure); CTX-3 (Accessibility).*
+- [ ] **SERVE-08**: A Vehicle leaves the map 30 s after its last accepted report, measured by Ingest time, so a Vehicle repeating a frozen report ages out instead of showing as live. The 30 s is an assumption (about 3 times the longest gap in one sample) to be tuned from a measured day; the model uses 2 ticks. The view receives only reports the cleaner accepted.
+  *Src: QNT-View; HLA-5C; CTX-1 (Vehicle age).*
+- [ ] **SERVE-09**: Every control is keyboard operable with a visible focus, and where the map uses 3D it degrades when the graphics context is unavailable. OPEN: ADR-tech-0010 records WCAG 2.2 AA conformance as "partial, not verified".
+  *Src: CTX-3 (Accessibility); HLA-Obs (Interaction); ADR-tech-0010.*
+
+### Contracts (CONTRACT)
+
+- [ ] **CONTRACT-01**: JSON Schema files for the push-stream messages exist in the repository before the browser and `console-server` are built independently of each other.
+  *Src: CTX-4 (Prerequisites); ADR-tech-0017; HLA-Bound (contract 2).*
+- [ ] **CONTRACT-02**: An OpenAPI document for the REST surface, including the request and response shapes of the Drill commands, exists before the health panel's REST reads and the drill controls are built. OPEN: the intel lists no Release 1 REST endpoint other than the Drill commands.
+  *Src: CTX-4 (Prerequisites); ADR-tech-0017; HLA-Bound (contract 2).*
+
+### Observability (OBS)
+
+- [ ] **OBS-01**: The health panel shows throughput, consumer lag, Rejected count, Duplicates and the other outcome counters, Staleness, and the schema versions in use.
+  *Src: HLA-Obs; PROTO-Accept.*
+- [ ] **OBS-02**: Metrics are exposed with Micrometer, scraped by Prometheus and charted in Grafana, and the SLI is a ratio query over counters. Candidate SLI: Position reports reaching the browser within 5 s of Ingest time divided by Position reports ingested, at least 95% over a rolling 1-hour window; secondary: consumer lag under 10 s in steady state. All of these figures are assumptions (CTX-7 Open Questions, item 4).
+  *Src: HLA-Obs; CTX-5 (C-032); PROTO-Thin; CTX-7.*
+
+### Drill lane (DRILL)
+
+- [ ] **DRILL-01**: The console can inject each of six faults into the Drill lane: compatible schema change, breaking schema change, bad message, duplicate burst, consumer crash, replay. Each returns a visible result in the health panel; a compatible change is accepted and a breaking one is rejected by the registry. The intel's HLA entry lists the Drill surface under the Release 2 heading, but the Release 1 acceptance test requires drills 1 to 6, so it is Release 1 here.
+  *Src: HLA-Hist (Drill surface); PROTO-Accept; CTX-8 (Outcome); HLA-Dev (Change over time).*
+- [ ] **DRILL-02**: Drills write only to `drill.*` topics and the Drill subject and run only in `drill-processor`. After every Drill a check compares the Live lane's counters and output topics with their values before the Drill and finds them unchanged; an integration test per Drill records both sets and compares them.
+  *Src: ADR-domain-0004; CTX-2 (Lanes and public surface); HLA-Trust; HLA-Fail (Failure).*
+- [ ] **DRILL-03**: Every state-changing endpoint of `console-server`, including the Drill endpoints, passes through the Bucket4j 8.21.0 filter, keyed by the client address from the proxy's forwarded header, with a global ceiling on injected faults per minute. Tests: requests above the limit get HTTP 429, and the filter is registered on every `POST` route. OPEN: the limit values are not given; the ADR names the Drill endpoints while the convention says every state-changing endpoint, and no source lists a state-changing endpoint that is not a Drill.
+  *Src: ADR-tech-0016; CTX-2 (Lanes and public surface); HLA-Trust; CONFLICTS (INFO, rate-limit scope).*
+
+### Replay (REPLAY)
+
+- [ ] **REPLAY-01**: A Replay recomputes a past period from the event log with identical results, and can be called by a Drill, by a bug-fix rerun and by CI. It is limited to the log's retention. OPEN: the intel does not say where the "fixed hour" fixture comes from.
+  *Src: HLA-Hist (Replay surface); CTX-1 (Replay); HLA-State.*
+- [ ] **REPLAY-02**: A Replay of a fixed hour run twice gives identical output in CI: a plain test that reruns the period and diffs the output topic.
+  *Src: PROTO-Accept; CTX-5 (C-031); HLA-Correct; HLA-Dev (Verification).*
+
+### Verification (VER)
+
+- [ ] **VER-01**: Java rules for `console-server` from its first commit and `live-processor` once it exists: every package is `@NullMarked`, NullAway runs at `ERROR` through ErrorProne with `FutureReturnValueIgnored` on, foreign data (Avro `GenericRecord`, JSON) is converted in `VehiclePositionMapper` (an ArchUnit test fails on `GenericRecord` elsewhere), no `catch` binds `Exception` or `Throwable` (Checkstyle `IllegalCatch`), closed sets are sealed and matched without `default`, and every `@RequestParam` carries a `jakarta.validation` constraint (ArchUnit).
+  *Src: CTX-4 (Totality: Java); ADR-tech-0003 (ABSENCE).*
+- [ ] **VER-02**: Python rules for `hfp-feed-ingest` (and later `history-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
+  *Src: CTX-4 (Totality: Python); ADR-tech-0004 (ABSENCE).*
+- [ ] **VER-03**: Every module under `live-processor/src/main`, `hfp-feed-ingest/` and `console-server/src/main` has a co-located test file or an entry in `test-map.json` naming its tier (unit, topology, integration, boundary or end-to-end); a CI script fails on a module with neither.
+  *Src: CTX-3 (Testing: traceability).*
+- [ ] **VER-04**: Tests assert only against each layer's observable surface (records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total`, `late_total`, HTTP responses of `console-server`, rendered DOM), name the specific outcome, counter value or field the spec promises, and take every expected value from the HSL documentation or the specs, never from running the code.
+  *Src: CTX-3 (Test rigor).*
+- [ ] **VER-05**: Each layer carries about three negative or boundary tests for every positive one, counted against the `stream-cleaner` actions and the Trip-match outcomes, and boundary values are tested at the bound and one past: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, empty and truncated payloads.
+  *Src: CTX-3 (Test rigor).*
+- [ ] **VER-06**: Every test passes alone and in randomized order (`MethodOrderer.Random` for JUnit, `pytest-randomly` for Python), with the clock injected as event time and no live network.
+  *Src: CTX-3 (Test rigor).*
+- [ ] **VER-07**: Stream logic has topology-level tests with no broker, using Kafka Streams' own test driver.
+  *Src: HLA-Dev (Verification); CTX-5 (C-025).*
+- [ ] **VER-08**: The Java stream logic is mutation-tested with PIT and the Python ingest logic with `mutmut`, as scheduled CI jobs; the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted.
+  *Src: CTX-3 (Test rigor).*
+- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the local cluster, not a mock, and the CI job names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
+  *Src: CTX-3 (Testing: traceability); ADR-tech-0017; HLA-Bound.*
+- [ ] **VER-10**: Accessibility is checked in CI with axe through Playwright against the local cluster, a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
+  *Src: CTX-3 (Accessibility); CTX-5 (C-028, C-038).*
+
+### Spikes and measurement (SPIKE, TUNE)
+
+- [ ] **SPIKE-01**: Before `hfp-feed-ingest` is written, spike C-015 runs the ingest libraries against the live feed, and its result names the client libraries the service uses (and the replacement if a candidate fails). Pass observation from SPIKES.md (outside the ingest set): `paho-mqtt` 2.x and `confluent-kafka` behave as recalled, with no message loss over a 10-minute run at the measured rate.
+  *Src: CTX-4 (Prerequisites); SPIKES.md.*
+- [ ] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
+  *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); SPIKES.md.*
+- [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
+  *Src: CTX-4 (Prerequisites); QNT-Cleaner; CTX-7 (Open Questions, items 3 and 6); SPIKES.md.*
+- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the Release 1 stack and measures sustained lag, Kafka Streams heap and RocksDB memory, consumer-group rebalance time at 1x, 5x and 10x the average rate, and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers is evaluated: ADR-tech-0003 (memory above the 1 GB budget), ADR-tech-0009 (slow clients stall sends), ADR-tech-0012 (idle memory above budget), ADR-tech-0014 (resolved Trip table too large). OPEN: CONVENTIONS wants C-020 and C-022 before the grace period and dedup window are fixed in configuration, but C-022 needs the stack including `live-processor`; this roadmap lets SPIKE-03 set the value in phase 2 and SPIKE-04 revise it in phase 5. The memory sum (about 7.2 GB of 8 GB, with the batch jobs' peak outside it) and the Release 1 arithmetic (about 3.7 GB, ignoring the Kubernetes control plane) are estimates, not measurements.
+  *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; SPIKES.md.*
+- [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), grace period (about 60 s), delay bound (7,200 s), 5-minute window, On time window (60 s early to 180 s late, a parameter and not an HSL standard), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
+  *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); QNT-View; QNT-Cleaner; CTX-1 (On time).*
+
+### Acceptance (ACC)
+
+- [ ] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
+  *Src: PROTO-Accept; PROTO-Thin; CTX-5 (C-026); CTX-4 (Prerequisites).*
+- [ ] **ACC-02**: By the end of Release 1, before any historical-path work begins: the map shows live vehicles and a stale-data banner; the health panel shows lag, dead-letter count and duplicates; drills 1 to 6 pass in the Drill lane with nothing injected into the Live lane; a replay of a fixed hour twice gives identical output in CI; and a rolling update of `live-processor` loses no state. Meeting ACC-02 is the trigger for Release 2.
+  *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred).*
+
+## Release 2 Requirements (v2.0, gated by ACC-02)
+
+Tracked and mapped to phases, but not started until Release 1 passes its acceptance test. Several depend on spike results that do not exist yet; they stay `OPEN` until SPIKE-05 runs.
+
+### Spike (SPIKE)
+
+- [ ] **SPIKE-05**: Before the first line of `history-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and a mart written to PostgreSQL with dbt on DuckDB; it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
+  *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); SPIKES.md.*
+
+### History capture (HIST)
+
+- [ ] **HIST-01**: SeaweedFS serves S3 on one port and its built-in Iceberg REST catalog on another from one `weed` process, with tables in a table bucket. Fallback if the Spark commit through its catalog fails in SPIKE-05 or its memory exceeds the budget: SeaweedFS storage plus Lakekeeper, changing only the catalog.
+  *Src: ADR-tech-0005.*
+- [ ] **HIST-02**: write-history: `history-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every event and a cleaned history without Duplicates inside a watermark; a Late event stays recoverable from raw.
+  *Src: HLA-Hist (stage 10); ADR-tech-0004.*
+- [ ] **HIST-03**: The grace period and watermark agree across the Live path and the Historical path (a boundary-spanning rule; otherwise the two paths disagree by design).
+  *Src: HLA-Fail (Concurrency).*
+- [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `history-processor`.
+  *Src: CTX-2 (Versions and pins); ADR-tech-0004; CTX-4 (Totality: Python).*
+- [ ] **HIST-05**: A restart test shows that stopping and restarting `history-processor` adds no duplicate rows.
+  *Src: HLA-Dev (Verification); HLA-Fail.*
+- [ ] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past logical date.
+  *Src: HLA-Hist (stage 13 and scheduled jobs).*
+
+### Summaries, marts and the schedule (MART, SCHED)
+
+- [ ] **MART-01**: The `gtfs_refresh` job writes one folder of versioned Parquet files per Timetable feed version to the object store, and dimension models are built from the versions, not from the latest file, so facts join to the version valid at event time and old numbers stay reproducible. Fallback if DuckDB cannot read the files from the object store in SPIKE-05: load the dimensions into PostgreSQL.
+  *Src: ADR-tech-0015; HLA-Dev (Change over time).*
+- [ ] **MART-02**: PostgreSQL 18.7 runs as a StatefulSet with a volume, pinned by image digest (a CI grep fails on any unpinned `postgres` image reference), and a fresh full backup follows its first start. OPEN: whether the Airflow metadata database shares this server is not decided.
+  *Src: ADR-tech-0007; CTX-2 (Versions and pins).*
+- [ ] **MART-03**: build-summaries: dbt Core 1.x with `dbt-duckdb` 1.11.1 builds the summary tables per question (punctuality by Route, hour and weekday; headway) from the cleaned history, the Timetable versions and the On time definition, rebuilt hourly over a lookback so late events are absorbed, with identical reruns.
+  *Src: HLA-Hist (stage 11); ADR-tech-0006; CTX-1 (On time); HLA-Correct.*
+- [ ] **MART-04**: Summary-table tests (not null, unique key, accepted range on Delay) run in CI, the summary tables carry dbt model contracts, and a rebuild over the same input gives identical rows.
+  *Src: HLA-Dev (Verification); HLA-Correct; ADR-tech-0017.*
+- [ ] **MART-05**: reconcile-paths records, for the same period, whether the Live-path aggregate and the Historical-path aggregate agree or differ. OPEN: the source says "within a stated tolerance" and states none.
+  *Src: HLA-Hist (stage 14); HLA-Correct.*
+- [ ] **SCHED-01**: Airflow 3.4.0 with LocalExecutor runs the four scheduled jobs (timetable refresh daily, summary build hourly, history upkeep daily, path reconciliation); every DAG declares its timetable explicitly and reads `logical_date` explicitly for manual runs, and each job is rerunnable for a past logical date. The prototype's trigger for Airflow is that the first batch job exists and runs by hand. "hourly" and "daily" are assumptions in the source.
+  *Src: ADR-tech-0008; HLA-Hist (scheduled jobs); CTX-8 (Deferred); CTX-7 (Provenance).*
+
+### Planner console (PLAN)
+
+- [ ] **PLAN-01**: `console-server` answers range queries from the summary tables with a JDBC read of PostgreSQL; every query takes the time range as a parameter, and Helsinki-time bucketing happens at this stage; column meanings, including Delay sign and Helsinki-time buckets, are the contract with the summary tables.
+  *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); ADR-tech-0007.*
+- [ ] **PLAN-02**: The console has a shared time-range control that enforces the minimum-range rules, a Route picker and a map-mode switch. OPEN: the intel does not list the map modes.
+  *Src: HLA-Hist (Console views); HLA-Bound (contract 2); HLA-Obs (Interaction).*
+- [ ] **PLAN-03**: The Planner screens named in the prototype exist: time-range picker, heatmap, route profile, headway screen and before-and-after screen, with the text and non-colour alternatives the accessibility rules require. OPEN: the intel does not specify what each screen shows beyond the summary tables of MART-03.
+  *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
+- [ ] **PLAN-04**: A cell or segment with too little data is shown as "not enough data", never coloured.
+  *Src: HLA-Correct; HLA-Obs (Interaction).*
+- [ ] **PLAN-05**: The summary tables and `console-server` boundary has a JDBC test against a real PostgreSQL, with the model contracts checked on both sides, and the CI job from VER-09 now names three boundary tests and fails if one is skipped.
+  *Src: ADR-tech-0017; CTX-3 (Testing: traceability).*
+
+## Deferred (tracked, not in the roadmap)
+
+| Item | Trigger or condition | Src |
+|------|----------------------|-----|
+| Alerting and the Controller persona | Reopens if Release 1 passes and time remains | CTX-6 (Deferred) |
+| Bunching and headway-based alerts | Define the term when the Release 2 headway screen starts | CTX-6 (Deferred) |
+| Segment and Bottleneck map (a Release 2 planner screen) | Define the terms in CONTEXT.md when the planner console starts; prototype trigger: the first summary table is populated | CTX-6 (Deferred); CTX-1 |
+| Event types other than Position report, Arrival and Departure | Needs a new ADR; each type needs its own schema | ADR-domain-0002; CTX-6 |
+| Alert delivery outside the console | Nice-to-have tier, no consumer exists | CTX-6 (Deferred) |
+| Cloud footprint and cloud-warehouse run | Trigger: Release 2 runs end to end locally; starting a cloud account starts a 30-day credit clock, so it runs last, with a budget alert and teardown | CTX-6; CTX-8; HLA-Dev (Delivery) |
+| GitOps delivery (Flux) | Trigger: Release 1 passes its acceptance test; good-to-have tier | CTX-6; CTX-8 |
+| Masking drill | The Feed carries no personal data | CTX-6 (Deferred) |
+| Ingress (Traefik stays disabled) | Deferred (id C-042, defined in a file outside the ingest set) | ADR-tech-0012 |
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| A journey planner, a prediction model, or a replacement for HSL's own systems | CTX-6 Out of Scope |
+| Recommending retimings or any model output | The console is descriptive and the Planner decides (CTX-6) |
+| Personal data handling, accounts and per-user state | CTX-6; the Feed and Timetable carry no personal data (HLA-Budget) |
+| Connector-framework, second-stream-engine and change-data-capture variants of the ingest and processors | CTX-6. The locked ADRs use one engine per path (Kafka Streams live, PySpark historical), so this line is read as alternatives to those; the source does not say (CONFLICTS INFO, two stream engines) |
+| A true isometric camera | Stays a possible spike if the tilted 3D view does not read as intended (CTX-6) |
+| Replaying vehicle positions on the map | Range mode shows summaries, not positions (CTX-6) |
+
+## Traceability
+
+Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| PLAT-01 | Phase 1 | Pending |
+| PLAT-02 | Phase 1 | Pending |
+| PLAT-03 | Phase 1 | Pending |
+| PLAT-04 | Phase 1 | Pending |
+| PLAT-05 | Phase 1 | Pending |
+| PLAT-06 | Phase 1 | Pending |
+| PLAT-07 | Phase 1 | Pending |
+| PLAT-08 | Phase 2 | Pending |
+| PLAT-09 | Phase 1 | Pending |
+| EVT-01 | Phase 1 | Pending |
+| EVT-02 | Phase 1 | Pending |
+| EVT-03 | Phase 1 | Pending |
+| EVT-04 | Phase 1 | Pending |
+| EVT-05 | Phase 1 | Pending |
+| EVT-06 | Phase 1 | Pending |
+| ING-01 | Phase 1 | Pending |
+| ING-02 | Phase 2 | Pending |
+| ING-03 | Phase 1 | Pending |
+| ING-04 | Phase 2 | Pending |
+| REF-01 | Phase 2 | Pending |
+| REF-02 | Phase 2 | Pending |
+| REF-03 | Phase 2 | Pending |
+| LIVE-01 | Phase 2 | Pending |
+| LIVE-02 | Phase 2 | Pending |
+| LIVE-03 | Phase 2 | Pending |
+| LIVE-04 | Phase 2 | Pending |
+| LIVE-05 | Phase 2 | Pending |
+| LIVE-06 | Phase 2 | Pending |
+| SERVE-01 | Phase 1 | Pending |
+| SERVE-02 | Phase 1 | Pending |
+| SERVE-03 | Phase 1 | Pending |
+| SERVE-04 | Phase 3 | Pending |
+| SERVE-05 | Phase 3 | Pending |
+| SERVE-06 | Phase 3 | Pending |
+| SERVE-07 | Phase 3 | Pending |
+| SERVE-08 | Phase 3 | Pending |
+| SERVE-09 | Phase 3 | Pending |
+| CONTRACT-01 | Phase 1 | Pending |
+| CONTRACT-02 | Phase 3 | Pending |
+| OBS-01 | Phase 3 | Pending |
+| OBS-02 | Phase 3 | Pending |
+| DRILL-01 | Phase 4 | Pending |
+| DRILL-02 | Phase 4 | Pending |
+| DRILL-03 | Phase 4 | Pending |
+| REPLAY-01 | Phase 4 | Pending |
+| REPLAY-02 | Phase 4 | Pending |
+| VER-01 | Phase 1 | Pending |
+| VER-02 | Phase 1 | Pending |
+| VER-03 | Phase 1 | Pending |
+| VER-04 | Phase 1 | Pending |
+| VER-05 | Phase 1 | Pending |
+| VER-06 | Phase 1 | Pending |
+| VER-07 | Phase 2 | Pending |
+| VER-08 | Phase 2 | Pending |
+| VER-09 | Phase 3 | Pending |
+| VER-10 | Phase 3 | Pending |
+| SPIKE-01 | Phase 1 | Pending |
+| SPIKE-02 | Phase 1 | Pending |
+| SPIKE-03 | Phase 2 | Pending |
+| SPIKE-04 | Phase 5 | Pending |
+| TUNE-01 | Phase 5 | Pending |
+| ACC-01 | Phase 1 | Pending |
+| ACC-02 | Phase 5 | Pending |
+| SPIKE-05 | Phase 6 | Pending |
+| HIST-01 | Phase 6 | Pending |
+| HIST-02 | Phase 6 | Pending |
+| HIST-03 | Phase 6 | Pending |
+| HIST-04 | Phase 6 | Pending |
+| HIST-05 | Phase 6 | Pending |
+| HIST-06 | Phase 6 | Pending |
+| MART-01 | Phase 7 | Pending |
+| MART-02 | Phase 7 | Pending |
+| MART-03 | Phase 7 | Pending |
+| MART-04 | Phase 7 | Pending |
+| MART-05 | Phase 7 | Pending |
+| SCHED-01 | Phase 7 | Pending |
+| PLAN-01 | Phase 8 | Pending |
+| PLAN-02 | Phase 8 | Pending |
+| PLAN-03 | Phase 8 | Pending |
+| PLAN-04 | Phase 8 | Pending |
+| PLAN-05 | Phase 8 | Pending |
+
+**Coverage:**
+- Requirements: 81 total (Release 1: 63, Release 2: 18)
+- Mapped to phases: 81
+- Unmapped: 0
+
+---
+*Requirements defined: 2026-11-24*
+*Last updated: 2026-11-24 after initial roadmap creation (derived from ingest, user not asked)*

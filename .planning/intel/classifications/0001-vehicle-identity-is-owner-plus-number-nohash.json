@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/domain/0001-vehicle-identity-is-owner-plus-number.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "A Vehicle is identified by its owning Operator plus its vehicle number",
+  "summary": "Accepted decision that a Vehicle is the topic's operator_id plus vehicle_number, while the payload's oper is the Journey's Operating contractor.",
+  "scope": ["Vehicle identity", "Operator", "vehicle_number", "operator_id", "oper", "Journey", "Operating contractor", "HSL HFP"],
+  "cross_refs": ["https://digitransit.fi/en/developers/apis/5-realtime-api/vehicle-positions/high-frequency-positioning/"],
+  "locked": true,
+  "precedence": 20,
+  "notes": ""
+}

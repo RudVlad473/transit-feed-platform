@@ -1,0 +1,34 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/CONVENTIONS.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Conventions",
+  "summary": "Checkable engineering constraints derived from confirmed tech and domain ADRs, covering version pins, event log schemas, lanes, accessibility, testing rigor, totality rules and build-order prerequisites.",
+  "scope": [
+    "Kafka 4.3.2",
+    "Python dependency pins",
+    "hfp-feed-ingest",
+    "live-processor",
+    "console-server",
+    "history-processor",
+    "marts-processor",
+    "Avro schemas",
+    "Drill lane",
+    "accessibility",
+    "test rigor",
+    "null and failure totality",
+    "build prerequisites and spikes"
+  ],
+  "cross_refs": [
+    "docs/adr/tech/",
+    "docs/adr/domain/",
+    "HIGH-LEVEL-ARCHITECTURE.md",
+    "CONTEXT.md",
+    "PROTOTYPE.md",
+    "hsl-event-platform.md"
+  ],
+  "locked": false,
+  "precedence": 40,
+  "notes": "Type set by manifest (MANIFEST_TYPE DOC). Content reads as derived constraints that defer rationale to the ADRs, so the synthesizer may treat it as a derivative of those ADRs. Output filename has no SHA-256 suffix because no shell tool was available to compute the hash."
+}

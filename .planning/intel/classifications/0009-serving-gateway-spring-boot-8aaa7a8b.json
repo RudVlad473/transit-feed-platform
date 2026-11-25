@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0009-serving-gateway-spring-boot.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use Spring Boot 4.2.0 (MVC with SseEmitter) as the serving gateway",
+  "summary": "Chose Spring Boot 4.2.0 MVC with SseEmitter on virtual threads as the public serving gateway over Spring WebFlux, with consequences and an unwind trigger.",
+  "scope": ["serving gateway", "Spring Boot 4.2.0", "SseEmitter", "SSE push path", "Kafka client pin", "Spring WebFlux"],
+  "cross_refs": ["ADR 0016", "ADR 0017", "HIGH-LEVEL-ARCHITECTURE.md"],
+  "locked": true,
+  "precedence": 8,
+  "notes": ""
+}

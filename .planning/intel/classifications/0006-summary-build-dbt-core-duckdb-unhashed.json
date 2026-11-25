@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0006-summary-build-dbt-core-duckdb.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Use dbt Core 1.x with dbt-duckdb 1.11.1 to build the summary tables",
+  "summary": "Chose dbt Core 1.x with dbt-duckdb 1.11.1, pinned exactly, over dbt v2 to build summary tables, because extension loading works.",
+  "scope": ["dbt Core 1.x", "dbt-duckdb 1.11.1", "summary tables", "marts", "DuckDB extensions", "Iceberg", "PostgreSQL", "dbt v2"],
+  "cross_refs": [],
+  "locked": true,
+  "precedence": 5,
+  "notes": "Type from manifest. Status 'accepted 2026-11-23' so locked. References proposition P-007 (C-007) and spike C-021 by ID only, no file paths. Output filename uses 'unhashed' because no tool was available to compute the SHA-256 of the path; the synthesizer should not expect an 8-hex suffix."
+}

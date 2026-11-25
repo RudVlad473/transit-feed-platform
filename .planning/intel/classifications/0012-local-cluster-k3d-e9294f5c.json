@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/andre/dev/transit-feed-platform/docs/adr/tech/0012-local-cluster-k3d.md",
+  "type": "ADR",
+  "confidence": "high",
+  "manifest_override": true,
+  "title": "Run the platform on Kubernetes using k3d with Traefik and metrics-server disabled",
+  "summary": "Chose k3d (k3s in Docker) with Traefik and metrics-server disabled as the local Kubernetes cluster, over kind and minikube.",
+  "scope": ["local Kubernetes cluster", "k3d", "k3s", "Traefik", "metrics-server", "kind", "minikube", "WSL2", "Strimzi"],
+  "cross_refs": ["ADR 0013"],
+  "locked": true,
+  "precedence": 11,
+  "notes": ""
+}
