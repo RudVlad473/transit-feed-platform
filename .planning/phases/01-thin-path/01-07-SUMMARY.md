@@ -30,10 +30,10 @@ key-files:
     - services/console-server/build.gradle.kts
     - services/console-server/gradle.lockfile
 key-decisions:
-  - "Contract set drafted; the human decision (task 3) is PENDING, so the set is not yet one-way-confirmed"
+  - "Contract set approved as drafted on 2026-11-26 (task 3, approve-as-drafted): compatibility BACKWARD_TRANSITIVE; the user delegated with \"use best judgment\" after the full checkpoint presentation"
   - "Avro runtime 1.12.1, read from the parent POM of io.confluent:kafka-avro-serializer 8.4.1 (avro.version); the plugin's own compiler writes the classes"
   - "Python models come from dataclasses-avroschema's ModelGenerator; no fallback generator was needed because the library is faithful on every field"
-status: awaiting-checkpoint
+status: complete
 actuals:
   tokens: 5400
   tasks: 2
@@ -50,7 +50,7 @@ Two Avro schemas, a closed push-stream JSON Schema and an event-log record exist
 
 1. Avro schemas, push-stream JSON Schema, event-log record: commit `85a60c3`.
 2. Java and Python generators and the regenerate check: commit `edc20dd`.
-3. Confirm the one-way contract set: checkpoint, pending (see below).
+3. Confirm the one-way contract set: checkpoint, answered `approve-as-drafted` (see below).
 
 ## Verification (all run in this worktree)
 
@@ -112,9 +112,9 @@ None.
 
 None. T-01-11 is implemented (explicit compatibility recorded per subject, drift check shown failing). T-01-12 is implemented in the contract (`additionalProperties` false, typed fields); the validation in plan 01-11 is not built here.
 
-## Checkpoint: Task 3 (pending)
+## Checkpoint: Task 3 (answered)
 
-`checkpoint:decision`, `gate="blocking-human"`. Options: `approve-as-drafted` (BACKWARD_TRANSITIVE, recommended), `approve-with-backward`, `amend` plus the changes. No answer has been given; no decision is recorded in this summary. When it is answered, the answer belongs here.
+`checkpoint:decision`, `gate="blocking-human"`. Answer: `approve-as-drafted` (2026-11-26), given as "use best judgment", which the orchestrator's presentation defined as option 1. Compatibility stays `BACKWARD_TRANSITIVE` (default and three subjects); no draft changed, so no regeneration was needed. Plans 01-09 to 01-11 may build against `contracts/event-log.json` and the Avro schemas.
 
 ## Self-Check: PASSED
 
