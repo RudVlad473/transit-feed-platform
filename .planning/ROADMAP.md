@@ -47,7 +47,26 @@ Release 2 (v2.0, gated by the Phase 5 acceptance test):
   3. The Testcontainers end-to-end test for the thin path passes (ACC-01, the developer-facing success metric).
   4. The one-way doors are fixed and checkable in the repository: the `0055/01216` producer test shows the key is the topic's `operator_id` plus `vehicle_number`, not the payload's `oper`; topic and subject names (including the Drill subject) are recorded; compatibility is set per subject and its CI check passes; the Avro schemas regenerate for Java and Python with no diff; the partition count and event-log retention in days come from the recorded SPIKE-02 result; the SPIKE-01 result naming the ingest libraries is recorded before `hfp-feed-ingest` is written; the push-stream JSON Schema exists; the `normalize` unit tests (`dl` -57, 0, 84; Direction "1", "2") pass.
   5. CI fails on an image reference without a digest, an unpinned Python dependency, a `kafka-clients` version other than 4.3.2, a module with no test or `test-map.json` entry, and a Java or Python totality violation; the suites pass alone and in randomized order with an injected clock and no live network.
-**Plans**: TBD
+**Plans:** 17 plans in 9 waves
+
+Plans:
+- [ ] 01-01-PLAN.md — package legitimacy gate: one blocking human review of every pip and npm package the phase installs
+- [ ] 01-02-PLAN.md — pin k3d, kubectl, kustomize, gradle, kubeconform, hadolint, actionlint; ruff config; Section 3 Command green
+- [ ] 01-03-PLAN.md — SPIKE-01 (C-015): ingest libraries against the live feed, result recorded before hfp-feed-ingest exists
+- [ ] 01-04-PLAN.md — console-server Gradle build with Java totality rules, kafka-clients 4.3.2 gate, random test order
+- [ ] 01-05-PLAN.md — four repository checks (image digests, Python pins, test map, workload spec) each tested to fail
+- [ ] 01-06-PLAN.md — start the 08:00 Helsinki recording and build the SPIKE-02 load harness
+- [ ] 01-07-PLAN.md — Avro schemas, push-stream JSON Schema, names and key record, generation in Java and Python, contract checkpoint
+- [ ] 01-08-PLAN.md — k3d, Strimzi 1.3.1, Kafka 4.3.2 single node and Schema Registry from one command
+- [ ] 01-09-PLAN.md — hfp-feed-ingest: parse, normalize, key, Avro producer, health, Dockerfile
+- [ ] 01-10-PLAN.md — console-server: consumer, mapper, bounded SSE broadcaster, security headers, Dockerfile
+- [ ] 01-11-PLAN.md — console-client: schema-validated stream, OpenFreeMap map with attribution, text table, assets image
+- [ ] 01-12-PLAN.md — Testcontainers end-to-end test of the thin path (ACC-01)
+- [ ] 01-13-PLAN.md — SPIKE-02 (C-019) measurement: partition count, lag matrix, retention
+- [ ] 01-14-PLAN.md — gate script, pre-commit hook and two GitHub Actions workflow files
+- [ ] 01-15-PLAN.md — partition count and retention decision, topic manifest, subjects with explicit compatibility and its check
+- [ ] 01-16-PLAN.md — service manifests, services overlay, full one-command start with a live report reaching the host
+- [ ] 01-17-PLAN.md — Playwright check against the cluster and the Constitution update
 **UI hint**: yes
 
 ### Phase 2: Message outcomes and the live processor
@@ -144,7 +163,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5, then (gated) 6 → 7
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Thin path | v1.0 | 0/TBD | Not started | - |
+| 1. Thin path | v1.0 | 0/17 | Planned | - |
 | 2. Message outcomes and the live processor | v1.0 | 0/TBD | Not started | - |
 | 3. Live console and pipeline health | v1.0 | 0/TBD | Not started | - |
 | 4. Drills and Replay | v1.0 | 0/TBD | Not started | - |
