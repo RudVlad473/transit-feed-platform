@@ -289,6 +289,7 @@ Posture: **Adopt (open source)**. Kubernetes itself is user-imposed; the local d
 | Option | Memory footprint (x4) | WSL2 and Docker fit (x2) | Built-in storage and load balancer (x2) | Startup and reset speed (x2) | Total |
 |---|:---:|:---:|:---:|:---:|:---:|
 | k3d (k3s in Docker) | 3 | 4 | 5 | 5 | 40 of 50 |
+| k3s installed directly on the WSL2 host (added 2026-11-25) | 3 | 3 | 5 | 3 | 34 of 50 |
 | kind | 3 | 4 | 2 | 4 | 32 of 50 |
 | minikube (Docker driver) | 2 | 3 | 3 | 1 | 22 of 50 |
 
@@ -298,6 +299,12 @@ Rationale (non-obvious cells only):
 - Memory 3 for k3d and kind: **the sources conflict.** A 2024 single-node test measured k3d 423 MiB, kind 463 MiB and minikube 536 MiB. A 2026 two-node test on a WSL2 host measured kind 708 MiB, k3d 1,053 MiB (with Traefik and metrics-server on; the source says disabling Traefik narrows the gap) and minikube 652 MiB. Neither was measured on this host.
 - Startup: the same 2026 test measured cluster creation of 38 to 40 s for kind, 32 to 36 s for k3d and 86 to 100 s for minikube.
 - k3d storage and load balancer 5: it bundles a local-path provisioner and a service load balancer, where kind has no load balancer and minikube needs `minikube tunnel`.
+- Plain k3s row, added 2026-11-25 after the first pass listed only k3d, kind and minikube (the first pass recorded no reason for leaving it out; it is the same k3s distribution k3d runs, so it is a real option):
+  - Memory 3: the k3s docs measured 1,596 MB for a single-node server with a Prometheus and Grafana workload and 1,428 MB for a server beside one agent with no workload (all packaged components on, AWS x86_64, k3s v1.26.5), which do not isolate an idle single node and were not measured on this host. k3d runs the same server and adds a 23 MiB load-balancer container, so the two should be close; unverified.
+  - WSL2 and Docker fit 3, against k3d's 4: this host already runs systemd as PID 1 and has Docker 29.1.3, so the WSL2 systemd requirement (`[boot] systemd=true`) is no blocker. The cost is that k3s runs on containerd outside Docker, so images built with Docker must be imported into it (or k3s run with its `--docker` option), and the cluster is a system service on the WSL2 VM, not a container. Neither `k3d`, `k3s` nor `kubectl` is installed here.
+  - Storage and load balancer 5: k3s bundles the local-path provisioner and ServiceLB, the same as k3d.
+  - Startup and reset 3, against k3d's 5: no creation-time figure for bare k3s was found; a reset is an uninstall and reinstall of the service, where k3d's is `k3d cluster delete` then `create` in one line (32 to 36 s in the 2026 test). Unverified for k3s.
+  - Result: 34 of 50 against 40 for k3d; the recommendation does not change. A measured idle-memory or reset-time figure for k3s on this host (spike C-022) could change the two unverified cells.
 
 Recommendation: **k3d with Traefik and metrics-server disabled**, since ingress is deferred (C-042). Kubernetes version: whatever k3s ships at 1.32 or newer (a 2026 write-up ran k3s 1.36). Unwind trigger: measured idle memory on this host above the budget (spike C-022): switch to kind, which needs the same manifests.
 
@@ -306,6 +313,10 @@ Sources:
 - https://oilbeater.com/en/2024/02/22/minikube-vs-kind-vs-k3d/ — fetched 2026-11-23 (independent, own measurements). Same query.
 - https://kubpoint.com/kind-vs-minikube-vs-k3d/ — fetched 2026-11-23 (independent). Same query.
 - https://strimzi.io/downloads/ — fetched 2026-11-23 (primary-docs, supported Kubernetes versions). Query: "Strimzi Kafka operator single node KRaft Kubernetes latest version vs Bitnami Kafka chart deprecation 2026", exa.
+- https://docs.k3s.io/reference/resource-profiling — fetched 2026-11-25 (primary-docs, k3s memory figures). Direct fetch.
+- https://docs.k3s.io/installation/requirements — fetched 2026-11-25 (primary-docs, k3s requirements). Direct fetch.
+- https://learn.microsoft.com/en-us/windows/wsl/wsl-config — fetched 2026-11-25 (primary-docs, WSL2 systemd setting). Direct fetch.
+- https://kubezilla.io/local-kubernetes-clusters-compared-kind-minikube-k3s-k3d/ — surfaced 2026-11-25 in search highlights only, page not fetched (independent: k3s installs directly on a Linux host or VM, k3d runs k3s nodes as Docker containers). Query: "k3s installed directly on a Linux host versus k3d in Docker for local development, WSL2, memory and cluster reset", exa.
 
 ## P-014 Kafka deployment on the cluster (C-014)
 
