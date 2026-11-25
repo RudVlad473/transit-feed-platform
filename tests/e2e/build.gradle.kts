@@ -1,6 +1,7 @@
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import java.util.concurrent.ThreadLocalRandom
 
 plugins {
     java
@@ -50,6 +51,13 @@ tasks.withType<Test> {
     outputs.upToDateWhen { false }
     systemProperty("repo.root", rootProject.projectDir.absolutePath)
     providers.gradleProperty("e2eLogsDir").orNull?.let { systemProperty("e2e.logs.dir", it) }
+    // junit-platform.properties turns on random class and method order. JUnit logs its seed at a
+    // level the Gradle test worker does not show, so the seed is chosen here and printed: a failure
+    // that depends on order is repeated with -Pe2eSeed=<seed>.
+    val orderSeed = providers.gradleProperty("e2eSeed")
+        .getOrElse(ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE).toString())
+    systemProperty("junit.jupiter.execution.order.random.seed", orderSeed)
+    doFirst { logger.lifecycle("random order seed $orderSeed; repeat the order with -Pe2eSeed=$orderSeed") }
     testLogging {
         events("passed", "failed", "skipped")
         showStandardStreams = false
