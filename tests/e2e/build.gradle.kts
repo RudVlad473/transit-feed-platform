@@ -31,7 +31,6 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     testImplementation("org.testcontainers:testcontainers:2.0.5")
     testImplementation("org.testcontainers:testcontainers-kafka:2.0.5")
-    testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
     // The test reads the topic with the same client version as the broker (ADR 0001); a
     // `strictly` constraint makes any other resolution fail instead of being picked silently.
     testImplementation("org.apache.kafka:kafka-clients") {
