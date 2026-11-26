@@ -314,7 +314,9 @@ def consume(args: argparse.Namespace) -> int:
         {
             "bootstrap.servers": args.bootstrap,
             "group.id": args.group,
-            "auto.offset.reset": "latest",
+            # `produce` recreates the topic, so "earliest" starts at its first message. "latest"
+            # joins after the opening burst has begun: a 60 s smoke run read 141,615 of 142,045.
+            "auto.offset.reset": "earliest",
             "enable.auto.commit": False,
             # Find a topic that `produce` creates after this consumer subscribed.
             "topic.metadata.refresh.interval.ms": 1000,
@@ -323,6 +325,7 @@ def consume(args: argparse.Namespace) -> int:
     consumer.subscribe([args.topic])
     state: dict[str, object] = {}  # stands in for the processor's per-key state
     window: list[int] = []
+    every_lag = array("q")  # the whole run's lags, for the run's own percentiles
     count = undecodable = 0
     max_lag_ms: int | None = None
     started = time.monotonic()
@@ -345,6 +348,7 @@ def consume(args: argparse.Namespace) -> int:
                 if timestamp_type != TIMESTAMP_NOT_AVAILABLE:
                     lag_ms = time.time_ns() // 1_000_000 - timestamp_ms
                     window.append(lag_ms)
+                    every_lag.append(lag_ms)
                     max_lag_ms = lag_ms if max_lag_ms is None else max(max_lag_ms, lag_ms)
                 count += 1
             if time.monotonic() >= next_report:
@@ -353,6 +357,7 @@ def consume(args: argparse.Namespace) -> int:
                 window.clear()
     finally:
         consumer.close()
+    ordered_lags = sorted(every_lag)
     print(
         json.dumps(
             {
@@ -360,6 +365,8 @@ def consume(args: argparse.Namespace) -> int:
                 "count": count,
                 "undecodable": undecodable,
                 "keys": len(state),
+                "p50_lag_ms": quantile(ordered_lags, 50) if ordered_lags else None,
+                "p99_lag_ms": quantile(ordered_lags, 99) if ordered_lags else None,
                 "max_lag_ms": max_lag_ms,
                 # A run that saw no record has no lag to be under the limit.
                 "under_10s": max_lag_ms is not None and max_lag_ms < LAG_LIMIT_MS,
