@@ -1,6 +1,6 @@
 # Spikes
 
-Empirical questions. Each is settled by building something small and looking, never by argument. Each line opens with its `TRIAGE.md` id and states what would decide it.
+Empirical questions. Each is settled by building something small and looking, never by argument. Each line opens with its `docs/stack/TRIAGE.md` id and states what would decide it.
 
 - C-015 Ingest implementation: language and client libraries — spike: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` as the starting point. Observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
 - C-019 Partition count and retention of the event log — spike: replay one recorded hour at 1x, 5x and 10x into candidate partition counts. Observation: the smallest partition count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk; the daytime rate is re-measured at 08:00 Helsinki time first.

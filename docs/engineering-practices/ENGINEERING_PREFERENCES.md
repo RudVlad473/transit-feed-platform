@@ -35,4 +35,4 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 - **Severity:** ERROR
 - **Mechanical:** `review-only`, run by `review-tests` as a phase gate (project `CLAUDE.md`, "Test tasks")
 - **Gap:** No script can tell an expected value derived from the input from one that merely equals it; a grep for `field(` in assertions would miss the next spelling of the same mistake
-- **Source:** `CONVENTIONS.md` Test rigor, oracle provenance and black-box; plan 01-12 review, 2026-11-26
+- **Source:** `docs/stack/CONVENTIONS.md` Test rigor, oracle provenance and black-box; plan 01-12 review, 2026-11-26

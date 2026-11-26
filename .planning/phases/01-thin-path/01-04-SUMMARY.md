@@ -8,7 +8,7 @@ provides:
   - root Gradle wrapper (9.9.2, distribution checksum pinned) and settings.gradle.kts
   - console-server build on Spring Boot 4.2.0, Java 21, virtual threads, readiness endpoint
   - verifyKafkaClients gate (kafka-clients must be 4.3.2)
-  - Java totality rules of CONVENTIONS.md wired before any behaviour exists
+  - Java totality rules of docs/stack/CONVENTIONS.md wired before any behaviour exists
 affects: [01-07, 01-09, 01-10, 01-12]
 tech-stack:
   added: [Spring Boot 4.2.0, io.spring.dependency-management 1.1.7, Error Prone 2.53.0, NullAway 0.14.4, errorprone plugin 5.2.0, Checkstyle 14.4.0, ArchUnit 1.5.1, JSpecify 1.0.1]

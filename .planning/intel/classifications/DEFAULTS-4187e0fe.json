@@ -4,9 +4,9 @@
   "confidence": "high",
   "manifest_override": true,
   "title": "Defaults",
-  "summary": "List of two-way decisions with a nameable default (test layers, coverage, metrics, logging, secrets, images, manifests, build tools, accessibility, CI), each keyed by a TRIAGE.md id.",
+  "summary": "List of two-way decisions with a nameable default (test layers, coverage, metrics, logging, secrets, images, manifests, build tools, accessibility, CI), each keyed by a docs/stack/TRIAGE.md id.",
   "scope": ["testing layers", "coverage", "replay determinism", "metrics and SLI", "logging", "secrets", "container images", "Kustomize manifests", "Gradle and uv", "accessibility checks", "CI"],
-  "cross_refs": ["TRIAGE.md"],
+  "cross_refs": ["docs/stack/TRIAGE.md"],
   "locked": false,
   "precedence": 50,
   "notes": ""

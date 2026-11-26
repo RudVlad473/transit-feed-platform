@@ -69,7 +69,7 @@ Not verified: anything that needs a broker. `AdminClient` topic delete and creat
 
 ## Observations for plan 01-13
 
-- The Position feed ran at about 1,010 to 1,130 messages a second in the sample taken about 19:00 to 19:10 Helsinki (evening, not 08:00): `recorded_rate_per_s` 1,012 on the 2-minute sample, 1,127 over its steady part. SPIKES.md C-019 plans around 540 a second average and 810 as 1.5 times; the 08:00 re-measure may differ, and this is one evening sample, not a measurement of the question.
+- The Position feed ran at about 1,010 to 1,130 messages a second in the sample taken about 19:00 to 19:10 Helsinki (evening, not 08:00): `recorded_rate_per_s` 1,012 on the 2-minute sample, 1,127 over its steady part. docs/stack/SPIKES.md C-019 plans around 540 a second average and 810 as 1.5 times; the 08:00 re-measure may differ, and this is one evening sample, not a measurement of the question.
 - With 813 keys and 4 partitions, the murmur2 placement gave the busiest partition 28.2 percent of messages against 25 percent for an even split. That is key skew at one partition count on a two-minute sample.
 - Raw JSON is larger than the Avro records, so byte rates are conservative, and decode cost is lower than the real consumer's (the plan's stated limit).
 

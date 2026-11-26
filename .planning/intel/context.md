@@ -5,7 +5,7 @@ MODE: new. Running notes keyed by topic, with source attribution. Nine topics.
 How to read this file:
 - Every line between a pair of DATA markers is an exact, unedited line of the source file named in the `source:` line above it. Source lines not listed are omitted, not condensed. Blank lines are not reproduced.
 - Text outside the markers (this introduction, topic headings, `source:` and `note:` lines) is the synthesizer's.
-- The three DOCs (CONTEXT.md, CONVENTIONS.md, DEFAULTS.md) are lower in manifest precedence than every ADR and SPEC. CONVENTIONS.md describes itself as derived from the ADRs; where a line here restates an ADR, the ADR governs (see INGEST-CONFLICTS.md for the three places where a convention is wider or looser than its ADR).
+- The three DOCs (CONTEXT.md, docs/stack/CONVENTIONS.md, docs/stack/DEFAULTS.md) are lower in manifest precedence than every ADR and SPEC. docs/stack/CONVENTIONS.md describes itself as derived from the ADRs; where a line here restates an ADR, the ADR governs (see INGEST-CONFLICTS.md for the three places where a convention is wider or looser than its ADR).
 
 ## Topic 1: Domain language
 - source: /home/andre/dev/transit-feed-platform/CONTEXT.md
@@ -122,7 +122,7 @@ _Avoid_: user, analyst
 Segment, Bottleneck, Bunching, Alert and Controller are deliberately absent: nothing in the first release uses them. Define each when the work that needs it starts.
 DATA_Wqwt7hz5_END
 
-## Topic 2: Engineering conventions (CONVENTIONS.md), versions, event log, lanes
+## Topic 2: Engineering conventions (docs/stack/CONVENTIONS.md), versions, event log, lanes
 - source: /home/andre/dev/transit-feed-platform/CONVENTIONS.md
 - note: DOC, derived from the ADRs. Intro paragraph and the sections Versions and pins, Event log and schemas, Lanes and public surface, in three blocks.
 DATA_Bp0ZqMEl_START
@@ -151,7 +151,7 @@ DATA_Ndz7FCSS_START
 - Secrets live in Kubernetes Secret objects, never in images or the repository. Enforcement: none — secret scanning is chosen in the engineering-hygiene step (`rushmore`) that follows this one.
 DATA_Ndz7FCSS_END
 
-## Topic 3: Engineering conventions (CONVENTIONS.md), accessibility, testing and test rigor
+## Topic 3: Engineering conventions (docs/stack/CONVENTIONS.md), accessibility, testing and test rigor
 - source: /home/andre/dev/transit-feed-platform/CONVENTIONS.md
 - note: the sections Accessibility, Testing: traceability and Test rigor. The `TEST-RIGOR:` labels are the source's.
 DATA_zypNNzuh_START
@@ -173,9 +173,9 @@ DATA_hpzaYv2e_START
 - Every expected value comes from the HSL documentation or the specs, never from running the code: the Delay sign examples from the HSL page, the outcome names from `CONTEXT.md`; a snapshot of an Avro record is accepted only with its fields reviewed against the schema. TEST-RIGOR: oracle provenance. Enforcement: review tracing each expected value to its source.
 DATA_hpzaYv2e_END
 
-## Topic 4: Engineering conventions (CONVENTIONS.md), totality and prerequisites
+## Topic 4: Engineering conventions (docs/stack/CONVENTIONS.md), totality and prerequisites
 - source: /home/andre/dev/transit-feed-platform/CONVENTIONS.md
-- note: the sections Totality: Java, Totality: Python and Prerequisites. The `TOTALITY:` labels are the source's. The Prerequisites section references `hsl-event-platform.md` (not in the ingest set), `PROTOTYPE.md` (no file of that name exists in the repository) and spikes C-015, C-019 to C-022 (defined in SPIKES.md, not in the ingest set).
+- note: the sections Totality: Java, Totality: Python and Prerequisites. The `TOTALITY:` labels are the source's. The Prerequisites section references `hsl-event-platform.md` (not in the ingest set), `PROTOTYPE.md` (no file of that name exists in the repository) and spikes C-015, C-019 to C-022 (defined in docs/stack/SPIKES.md, not in the ingest set).
 DATA_LRVi6M3W_START
 ## Totality: Java (`live-processor`, `console-server`)
 - Absence is a `null` reference; every Java package carries `@NullMarked`, the build runs NullAway at `ERROR` severity, and foreign data (Avro `GenericRecord` fields, JSON) is converted to non-null types in the `VehiclePositionMapper` boundary class, with `Optional` only for return types. TOTALITY: absence. Enforcement: NullAway through ErrorProne, with ErrorProne's `FutureReturnValueIgnored` on.
@@ -198,12 +198,12 @@ Build order, not a roadmap. Each line names what cannot be reordered and why.
 - The capacity spike (C-022) and the grace-period spike (C-020) run before the grace period and dedup window are fixed in configuration.
 DATA_LRVi6M3W_END
 
-## Topic 5: Two-way defaults (DEFAULTS.md)
+## Topic 5: Two-way defaults (docs/stack/DEFAULTS.md)
 - source: /home/andre/dev/transit-feed-platform/DEFAULTS.md
-- note: the whole file. Each line is keyed by a TRIAGE.md id; TRIAGE.md is not in the ingest set and was not read.
+- note: the whole file. Each line is keyed by a docs/stack/TRIAGE.md id; docs/stack/TRIAGE.md is not in the ingest set and was not read.
 DATA_JbHwB4UL_START
 # Defaults
-Two-way decisions with a nameable default. No research, no ADR. Each line opens with its `TRIAGE.md` id.
+Two-way decisions with a nameable default. No research, no ADR. Each line opens with its `docs/stack/TRIAGE.md` id.
 - C-024 Test layer: unit and logic — the language's standard runner (JUnit for the JVM code, pytest for the Python code); switch freely, tests do not import the runner's internals beyond assertions.
 - C-025 Test layer: topology tests of stream logic with no broker — Kafka Streams' own test driver, as the architecture's Verification section already names.
 - C-026 Test layer: integration through real containers — Testcontainers for JVM and Python, one end-to-end path through the thin Live path.

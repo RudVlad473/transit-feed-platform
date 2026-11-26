@@ -35,13 +35,13 @@ Where the prototype text in the intel still names an earlier object store or lea
 | `CTX-2` | context.md Topic 2, conventions: versions and pins, event log and schemas, lanes and public surface |
 | `CTX-3` | context.md Topic 3, conventions: accessibility, testing traceability, test rigor |
 | `CTX-4` | context.md Topic 4, conventions: totality (Java, Python) and prerequisites |
-| `CTX-5` | context.md Topic 5, two-way defaults (DEFAULTS.md, ids C-024 to C-039) |
+| `CTX-5` | context.md Topic 5, two-way defaults (docs/stack/DEFAULTS.md, ids C-024 to C-039) |
 | `CTX-6` | context.md Topic 6, architecture scope notes: deferred, known constraints, out of scope |
 | `CTX-7` | context.md Topic 7, open questions and provenance |
 | `CTX-8` | context.md Topic 8, prototype recommendation, outcome, deferrals |
 | `CTX-9` | context.md Topic 9, prototype open questions and known constraints |
 | `CONFLICTS` | INGEST-CONFLICTS.md (entry named in the line) |
-| `SPIKES.md` | the repository file /home/andre/dev/transit-feed-platform/SPIKES.md. It is NOT in the ingest set. It was read only to fix what each spike id means and what its pass observation is. |
+| `docs/stack/SPIKES.md` | the repository file /home/andre/dev/transit-feed-platform/SPIKES.md. It is NOT in the ingest set. It was read only to fix what each spike id means and what its pass observation is. |
 
 ### Release structure
 
@@ -197,14 +197,14 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Spikes and measurement (SPIKE, TUNE)
 
-- [ ] **SPIKE-01**: Before `hfp-feed-ingest` is written, spike C-015 runs the ingest libraries against the live feed, and its result names the client libraries the service uses (and the replacement if a candidate fails). Pass observation from SPIKES.md (outside the ingest set): `paho-mqtt` 2.x and `confluent-kafka` behave as recalled, with no message loss over a 10-minute run at the measured rate.
-  *Src: CTX-4 (Prerequisites); SPIKES.md.*
-- [ ] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
-  *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); SPIKES.md.*
-- [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
-  *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); SPIKES.md.*
+- [ ] **SPIKE-01**: Before `hfp-feed-ingest` is written, spike C-015 runs the ingest libraries against the live feed, and its result names the client libraries the service uses (and the replacement if a candidate fails). Pass observation from docs/stack/SPIKES.md (outside the ingest set): `paho-mqtt` 2.x and `confluent-kafka` behave as recalled, with no message loss over a 10-minute run at the measured rate.
+  *Src: CTX-4 (Prerequisites); docs/stack/SPIKES.md.*
+- [ ] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from docs/stack/SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; docs/stack/SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
+  *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); docs/stack/SPIKES.md.*
+- [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
+  *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); docs/stack/SPIKES.md.*
 - [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the Release 1 stack and measures sustained lag, Kafka Streams heap and RocksDB memory, consumer-group rebalance time at 1x, 5x and 10x the average rate, and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers is evaluated: ADR-tech-0003 (memory above the 1 GB budget), ADR-tech-0009 (slow clients stall sends), ADR-tech-0012 (idle memory above budget), ADR-tech-0014 (resolved Trip table too large). OPEN: CONVENTIONS wants C-020 and C-022 before the grace period and dedup window are fixed in configuration, but C-022 needs the stack including `live-processor`; this roadmap lets SPIKE-03 set the value in phase 2 and SPIKE-04 revise it in phase 5. The memory sum (about 7.2 GB of 8 GB, with the batch jobs' peak outside it) and the Release 1 arithmetic (about 3.7 GB, ignoring the Kubernetes control plane) are estimates, not measurements.
-  *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; SPIKES.md.*
+  *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; docs/stack/SPIKES.md.*
 - [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), grace period (about 60 s), delay bound (7,200 s), 5-minute window, On time window (60 s early to 180 s late, a parameter and not an HSL standard), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
   *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); CTX-1 (On time).*
 
@@ -222,7 +222,7 @@ Tracked and mapped to phases, but not started until Release 1 passes its accepta
 ### Spike (SPIKE)
 
 - [ ] **SPIKE-05**: Before the first line of `history-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and a mart written to PostgreSQL with dbt on DuckDB; it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
-  *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); SPIKES.md.*
+  *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); docs/stack/SPIKES.md.*
 
 ### History capture (HIST)
 

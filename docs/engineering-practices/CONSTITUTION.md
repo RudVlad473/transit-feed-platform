@@ -2,7 +2,7 @@
 
 Engineering architecture of the HSL transit event platform: a Python and Java service monorepo on Kafka, run on a local Kubernetes cluster from manifests in the repository. No code exists yet, so five of six Sections record the intended mechanism and a `none` Command until the first file of their kind is written. The mechanism is the contract; the product is described in `CONTEXT.md` and `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md`.
 
-Constraints (versions, pins, test-rigor and totality rules) are listed with their enforcement in `CONVENTIONS.md`; this file records the mechanism that runs them and is not a second copy of the rules.
+Constraints (versions, pins, test-rigor and totality rules) are listed with their enforcement in `docs/stack/CONVENTIONS.md`; this file records the mechanism that runs them and is not a second copy of the rules.
 
 ## 1. Feature Architecture
 
@@ -20,7 +20,7 @@ Seams, the shared mechanisms new code routes through rather than reimplements:
 
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The Bucket4j `RateLimitFilter` in `console-server` covers every state-changing endpoint (`ADR-tech-0016`).
-- Metrics go through Micrometer in Java and the Prometheus client in Python; logs are structured lines to standard output (`DEFAULTS.md` C-032, C-033).
+- Metrics go through Micrometer in Java and the Prometheus client in Python; logs are structured lines to standard output (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Settings are read once, in a settings model per service, never through a bare environment read elsewhere.
 - Where a concern has no seam yet (retry and backoff policy, a shared HTTP client for the timetable fetch), none is chosen; the first second use adds one.
 
@@ -33,7 +33,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 | Java domain type       | runtime · type/class | `PascalCase` noun from `CONTEXT.md`: `Vehicle`, `Journey`, `Trip`                     | none — Checkstyle `TypeName` not wired                   | Ecosystem: Google Java Style 5.2.2 |
 | Java message outcome   | runtime · type/class | sealed interface `MessageOutcome`, one record per outcome (see Notes)                 | none — the compiler checks matching, not naming          | Spec: CONVENTIONS Totality: Java   |
 | Python domain type     | runtime · type/class | `PascalCase` noun from `CONTEXT.md`; a closed set is a `StrEnum` named for the set    | none — ruff installed, no config selects `N801`          | Ecosystem: PEP 8                   |
-| Python message outcome | runtime · type/class | `StrEnum` `Outcome`, members `UPPER_SNAKE_CASE` of the `CONTEXT.md` words: `REJECTED` | none — `assert_never` named in `CONVENTIONS.md`, no code | Ecosystem: PEP 8                   |
+| Python message outcome | runtime · type/class | `StrEnum` `Outcome`, members `UPPER_SNAKE_CASE` of the `CONTEXT.md` words: `REJECTED` | none — `assert_never` named in `docs/stack/CONVENTIONS.md`, no code | Ecosystem: PEP 8                   |
 
 ### Role: Application/Orchestration
 
@@ -47,13 +47,13 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 
 | Entity Kind               | Phase · Form             | Convention                                                                      | Enforcement                                          | Source                                   |
 | ------------------------- | ------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------- |
-| Java boundary mapper      | runtime · type/class     | `<Shape>Mapper`, the only user of `GenericRecord`: `VehiclePositionMapper`      | none — ArchUnit named in `CONVENTIONS.md`, not wired | Spec: CONVENTIONS Totality: Java         |
+| Java boundary mapper      | runtime · type/class     | `<Shape>Mapper`, the only user of `GenericRecord`: `VehiclePositionMapper`      | none — ArchUnit named in `docs/stack/CONVENTIONS.md`, not wired | Spec: CONVENTIONS Totality: Java         |
 | Java database row mapper  | runtime · type/class     | `<Shape>RowMapper` implementing Spring's `RowMapper`, JDBC rows to domain types | none — ArchUnit not wired                            | Framework: Spring JDBC `RowMapper`       |
 | REST controller           | runtime · type/class     | `<Resource>Controller` in the `web` package                                     | none — ArchUnit not wired                            | Ecosystem: Spring MVC layout             |
 | Servlet filter            | runtime · type/class     | `<Purpose>Filter` extending `OncePerRequestFilter`: `RateLimitFilter`           | none — ArchUnit not wired                            | Framework: Spring Web                    |
 | Python parsing module     | runtime · module-as-unit | `parsing/<snake_case>.py`, one parse function per payload shape                 | none — `mypy` not installed                          | Spec: CONVENTIONS Totality: Python       |
 | Python parse function     | runtime · function       | `parse_<shape>`, raw bytes or text in, the pydantic model out                   | none — verb set not lintable                         | Verb vocabulary: Pure transform          |
-| Python normalize function | runtime · function       | `normalize` plus the field when one: `normalize_delay`                          | none — fixtures named in `CONVENTIONS.md`, no code   | Spec: CONVENTIONS, Event log and schemas |
+| Python normalize function | runtime · function       | `normalize` plus the field when one: `normalize_delay`                          | none — fixtures named in `docs/stack/CONVENTIONS.md`, no code   | Spec: CONVENTIONS, Event log and schemas |
 
 ### Role: Boundary-Out
 
@@ -67,12 +67,12 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 
 | Entity Kind         | Phase · Form                           | Convention                                                                           | Enforcement                                                  | Source                                 |
 | ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------- |
-| Avro schema file    | build-time · module-as-unit            | `schemas/<RecordName>.avsc`, record `PascalCase`, fields `snake_case`                | none — regenerate-and-diff step in `CONVENTIONS.md`, no code | Ecosystem: Avro community casing       |
+| Avro schema file    | build-time · module-as-unit            | `schemas/<RecordName>.avsc`, record `PascalCase`, fields `snake_case`                | none — regenerate-and-diff step in `docs/stack/CONVENTIONS.md`, no code | Ecosystem: Avro community casing       |
 | Pydantic model      | runtime · type/class                   | `PascalCase` noun; a payload from outside is `<Shape>Payload`                        | none — ruff installed, no config selects `N801`              | Ecosystem: PEP 8                       |
 | OpenAPI document    | build-time · module-as-unit            | `contracts/openapi.yaml`, one per HTTP surface                                       | none — no OpenAPI linter installed                           | Ecosystem: OpenAPI file naming         |
 | Push message schema | build-time · module-as-unit            | `contracts/<message>.schema.json`, `kebab-case` stem                                 | none — no JSON Schema check wired                            | Derived from: Avro schema file         |
 | dbt model           | build-time · module-as-unit            | `models/<layer>/stg_<source>__<entity>.sql`; `int_`, `fct_`, `dim_` for later layers | none — sqlfluff not installed                                | Ecosystem: dbt Labs style guide        |
-| Kafka topic name    | deploy/migration-time · constant/value | `<namespace>.<noun>[.<window>].v<N>`, lowercase                                      | none — CI check named in `CONVENTIONS.md`, no code           | Spec: ADR-tech-0001 and CONVENTIONS    |
+| Kafka topic name    | deploy/migration-time · constant/value | `<namespace>.<noun>[.<window>].v<N>`, lowercase                                      | none — CI check named in `docs/stack/CONVENTIONS.md`, no code           | Spec: ADR-tech-0001 and CONVENTIONS    |
 | Drill topic name    | deploy/migration-time · constant/value | the Live name with a `drill.` prefix                                                 | none — no check wired                                        | Derived from: Kafka topic name         |
 | Schema subject      | deploy/migration-time · constant/value | `<topic>-value`                                                                      | none — compatibility CI step, no code                        | Framework: Confluent TopicNameStrategy |
 | Metric name         | runtime · constant/value               | see Notes: a counter reads `rejected_total` as exported                              | none — no Prometheus naming lint wired                       | Ecosystem: Prometheus naming practices |
@@ -101,7 +101,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 | Python test file           | dev/test-time · module-as-unit | `test_<module>.py` in a `tests/` folder in the module's package | none — pytest finds it, no rule checks placement    | Framework: pytest discovery              |
 | Test case name             | dev/test-time · function       | Python `test_<behavior>_<outcome>`; Java `<behavior>_<outcome>` | none — no naming rule wired                         | Ecosystem: pytest and JUnit practice     |
 | End-to-end test            | dev/test-time · module-as-unit | `tests/e2e/<path>`, driven by Playwright or Testcontainers      | none — no suite yet                                 | Spec: DEFAULTS C-026, C-028              |
-| Test map                   | dev/test-time · module-as-unit | `test-map.json` at a service root, module to tier               | none — CI script named in `CONVENTIONS.md`, no code | Spec: CONVENTIONS, Testing: traceability |
+| Test map                   | dev/test-time · module-as-unit | `test-map.json` at a service root, module to tier               | none — CI script named in `docs/stack/CONVENTIONS.md`, no code | Spec: CONVENTIONS, Testing: traceability |
 | Script                     | dev/test-time · module-as-unit | `scripts/<group>/<verb>_<noun>.py`: `feed/sample_hfp.py`                     | none — ruff installed, no config selects `N999`     | Ecosystem: PEP 8                         |
 
 ### Role: Utility/Primitive
@@ -116,7 +116,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 
 | Family                                       | Convention or reason                                                                                                                                            | Enforcement                                             | Source                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| Record key                                   | `<operator_id>/<vehicle_number>`, example `0055/01216`                                                                                                          | none — producer test named in `CONVENTIONS.md`, no code | Spec: HSL HFP documentation               |
+| Record key                                   | `<operator_id>/<vehicle_number>`, example `0055/01216`                                                                                                          | none — producer test named in `docs/stack/CONVENTIONS.md`, no code | Spec: HSL HFP documentation               |
 | Fields and columns                           | `snake_case`; a reference is `<entity>_id`: `route_id`, `operator_id`                                                                                           | none — Avro and dbt checks not wired                    | Derived from: Avro schema file            |
 | HTTP routes                                  | read endpoints: lowercase `kebab-case` plural nouns under `/api/v1/`; action endpoints and the SSE stream are named for the action; none is named in any source | none — contract lint not wired                          | Ecosystem: REST resource naming           |
 | CLI flags                                    | long `--kebab-case`, short single letter: `--per-type`, `-s`                                                                                                    | none — no CLI lint                                      | Ecosystem: GNU long options               |
@@ -131,7 +131,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 
 | Entity kind                                        | Reason                                                          | Reopens when                                                      |
 | -------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Console components, hooks and component tests      | the frontend language, TypeScript or JavaScript, is not decided | the language is chosen (`DEFERRED.md` and `PROJECT.md` open item) |
+| Console components, hooks and component tests      | the frontend language, TypeScript or JavaScript, is not decided | the language is chosen (`docs/stack/DEFERRED.md` and `PROJECT.md` open item) |
 | `drill-processor` code                             | its language is not decided in any ADR                          | the first phase that writes it                                    |
 | `history-processor`, `marts-processor`, DAG bodies | Release 2, gated                                                | Release 1 passes its acceptance test                              |
 
@@ -156,18 +156,18 @@ none
 
 _Not yet established: no test exists._ The mechanism chosen, to be wired by the first phase that writes a test:
 
-- Tiers: unit and logic (JUnit 5, pytest), topology (Kafka Streams test driver, no broker), integration (Testcontainers), boundary (the three contract tests of `ADR-tech-0017` against the real other side in the local cluster), end-to-end (Playwright against the cluster). `DEFAULTS.md` C-024 to C-028.
+- Tiers: unit and logic (JUnit 5, pytest), topology (Kafka Streams test driver, no broker), integration (Testcontainers), boundary (the three contract tests of `ADR-tech-0017` against the real other side in the local cluster), end-to-end (Playwright against the cluster). `docs/stack/DEFAULTS.md` C-024 to C-028.
 - Placement: Java keeps the Gradle layout, `src/test/java` mirroring `src/main/java`, which is that ecosystem's split convention. Python takes nested `tests/` folders in the package of the module under test (rushmore ADR 0017). Cross-service tests live in a top-level `tests/` tree for integration and end-to-end only.
-- Unit to tier: every module has a co-located test or an entry in a `test-map.json` naming its tier; a CI script fails on neither (`CONVENTIONS.md`, Testing: traceability).
-- Rigor: the seven test-rigor rules are stated per layer in `CONVENTIONS.md`, with their enforcement. Black-box, 3:1 ratio, boundary values, assertion depth and oracle provenance are review-only; mutation testing is PIT and mutmut as scheduled jobs; random order is `MethodOrderer.Random` and `pytest-randomly`.
-- Coverage: JaCoCo, coverage.py and the frontend runner's own, with no threshold until code exists (`DEFAULTS.md` C-030).
+- Unit to tier: every module has a co-located test or an entry in a `test-map.json` naming its tier; a CI script fails on neither (`docs/stack/CONVENTIONS.md`, Testing: traceability).
+- Rigor: the seven test-rigor rules are stated per layer in `docs/stack/CONVENTIONS.md`, with their enforcement. Black-box, 3:1 ratio, boundary values, assertion depth and oracle provenance are review-only; mutation testing is PIT and mutmut as scheduled jobs; random order is `MethodOrderer.Random` and `pytest-randomly`.
+- Coverage: JaCoCo, coverage.py and the frontend runner's own, with no threshold until code exists (`docs/stack/DEFAULTS.md` C-030).
 - Edit-run loop, recorded at pipeline step 12 before any test exists, so each line is a rule for the first tests and not a measurement:
   - One command runs one case, one file or one tag. Python: `uv run pytest <file>::<case>`, `-k <expression>` or `-m <marker>`. Java: `./gradlew :<service>:test --tests '<class>.<method>'`, with JUnit tags configured for the tag form. The whole suite is the gate of Section 5, run once per plan and not after each edit.
   - A failing run names the case and shows expected against actual (pytest and JUnit do both) and prints the path of the full log: `build/reports/tests/test/index.html` for Gradle, and `--junitxml` for pytest. A selection that matches no test must fail, never pass: pytest exits with code 5, and Gradle's `--tests` filter errors when nothing matches (its behaviour is to be confirmed when Gradle is installed). A passing run reports the cases it ran per file, so an empty run cannot read as clean.
   - Wall times of one case, one file and the whole suite are recorded here after the first phase that has tests; none is measured yet. A file too slow for an edit-run loop is split, or gets a smaller tier beside it.
   - Test scratch lives on disk: `/tmp` on this host is on the ext4 disk (`df -T /tmp`, 2026-11-25), not RAM-backed. A test removes its own scratch (`EP-07`), and a RAM-backed temp directory on another host is checked before a test relies on size.
   - Each plan task names the test that proves it, so an executor runs that test and not the suite.
-- How an agent verifies a change, by what changed: a unit or topology test for stream and domain logic; Testcontainers for a service against real Kafka, registry and PostgreSQL; the one-command cluster plus the end-to-end test for the thin path; Playwright against the cluster for the console, with a screenshot of the map and the attribution element; a pull request and its CI run once a remote exists (`DEFAULTS.md` C-039); `/code-review` and GSD's reviewer, which read `ENGINEERING_PREFERENCES.md` through `CLAUDE.md`, before a phase is called done.
+- How an agent verifies a change, by what changed: a unit or topology test for stream and domain logic; Testcontainers for a service against real Kafka, registry and PostgreSQL; the one-command cluster plus the end-to-end test for the thin path; Playwright against the cluster for the console, with a screenshot of the map and the attribution element; a pull request and its CI run once a remote exists (`docs/stack/DEFAULTS.md` C-039); `/code-review` and GSD's reviewer, which read `docs/engineering-practices/ENGINEERING_PREFERENCES.md` through `CLAUDE.md`, before a phase is called done.
 
 ## 3. Style Architecture
 
@@ -179,13 +179,13 @@ ruff check . && ruff format --check .
 
 Python: `ruff` 0.16.8, configured under `[tool.ruff]` in the root `pyproject.toml` (line length 100, the rule families and the `W505` comment width), the one place for the Python floor. This Command exits 0 on the whole repository. Type checking is `mypy --strict`, not installed, and is added to this Command with the first service.
 
-Java: no formatter or linter is chosen. The stack's documents name ErrorProne, NullAway and Checkstyle (`CONVENTIONS.md`, Totality: Java) and no formatter; Spotless with google-java-format is the proposal. Checkstyle (`IllegalCatch`, the closed-set switch rule) and NullAway on Error Prone are wired in `services/console-server/build.gradle.kts`; no formatter is chosen.
+Java: no formatter or linter is chosen. The stack's documents name ErrorProne, NullAway and Checkstyle (`docs/stack/CONVENTIONS.md`, Totality: Java) and no formatter; Spotless with google-java-format is the proposal. Checkstyle (`IllegalCatch`, the closed-set switch rule) and NullAway on Error Prone are wired in `services/console-server/build.gradle.kts`; no formatter is chosen.
 
 Frontend: _Not yet established._ The language is undecided, so no absence, failure, closed-set or boundary rule can name its tools.
 
 Comment policy: the starting position is no comment. A comment earns its place only at a different abstraction level than the code beneath it: a one-way door, an empirically observed tool behaviour pinned to a version, what is deliberately not checked. A comment that restates the code is removed. Enforcement is review, since no linter judges abstraction level. `ruff` `W505` caps the width of a comment or docstring line (`lint.pycodestyle.max-doc-length`) and is not yet selected; it covers line width and not block length, which no tool here checks.
 
-Total checks, by language, name their members in `CONVENTIONS.md` (Totality: Java and Totality: Python): the absence values (`null` in Java, `None` in Python), the failure outcomes per operation, the closed sets (`MessageOutcome`, `EventType`, `Mode`) and the boundary classes. The tools holding them are NullAway, ErrorProne and ArchUnit for Java, and `mypy`, ruff `RUF013`, `BLE001`, `S110` and `RUF006`, `assert_never` and pydantic for Python. None is wired yet; this is the first thing the Command above grows to cover.
+Total checks, by language, name their members in `docs/stack/CONVENTIONS.md` (Totality: Java and Totality: Python): the absence values (`null` in Java, `None` in Python), the failure outcomes per operation, the closed sets (`MessageOutcome`, `EventType`, `Mode`) and the boundary classes. The tools holding them are NullAway, ErrorProne and ArchUnit for Java, and `mypy`, ruff `RUF013`, `BLE001`, `S110` and `RUF006`, `assert_never` and pydantic for Python. None is wired yet; this is the first thing the Command above grows to cover.
 
 ## 4. Security Architecture
 
@@ -195,9 +195,9 @@ Total checks, by language, name their members in `CONVENTIONS.md` (Totality: Jav
 gitleaks git . --no-banner --redact && gitleaks dir . --no-banner --redact
 ```
 
-Secret scanning: `gitleaks` 8.30.1 over history and the working tree. On 2026-11-25 both runs found no leaks (17 commits). Secrets live in Kubernetes Secret objects and never in images or the repository (`DEFAULTS.md` C-034); `.env` and `.env.*` are ignored with `!.env.example` kept.
+Secret scanning: `gitleaks` 8.30.1 over history and the working tree. On 2026-11-25 both runs found no leaks (17 commits). Secrets live in Kubernetes Secret objects and never in images or the repository (`docs/stack/DEFAULTS.md` C-034); `.env` and `.env.*` are ignored with `!.env.example` kept.
 
-Dependency and version pinning: every Python dependency is `name==version` and `uv lock --check` fails on drift; Kafka and Spark pins and the digest-pinned base images are checks listed in `CONVENTIONS.md` (Versions and pins). None of those checks exists yet. Image and dependency vulnerability scanning has no tool installed; `trivy` is the proposal.
+Dependency and version pinning: every Python dependency is `name==version` and `uv lock --check` fails on drift; Kafka and Spark pins and the digest-pinned base images are checks listed in `docs/stack/CONVENTIONS.md` (Versions and pins). None of those checks exists yet. Image and dependency vulnerability scanning has no tool installed; `trivy` is the proposal.
 
 ## 5. Architecture Enforcement
 
@@ -207,9 +207,9 @@ Dependency and version pinning: every Python dependency is `name==version` and `
 none
 ```
 
-_Not yet established._ No hook and no CI workflow exists. The mechanism chosen: a local gate that runs the Commands of Sections 3 and 4 (and Section 2 once it has one) before each commit, as a plain git hook through `core.hooksPath`; and GitHub Actions workflow files for the same Commands in CI, written before a remote exists and run locally until one does (`DEFAULTS.md` C-039). Neither is written: the first phase that adds code writes them, because a gate over zero tests and one failing script has nothing to hold yet. The gate runs once per plan, not after each edit.
+_Not yet established._ No hook and no CI workflow exists. The mechanism chosen: a local gate that runs the Commands of Sections 3 and 4 (and Section 2 once it has one) before each commit, as a plain git hook through `core.hooksPath`; and GitHub Actions workflow files for the same Commands in CI, written before a remote exists and run locally until one does (`docs/stack/DEFAULTS.md` C-039). Neither is written: the first phase that adds code writes them, because a gate over zero tests and one failing script has nothing to hold yet. The gate runs once per plan, not after each edit.
 
-Rules that no Command can hold are in `ENGINEERING_PREFERENCES.md` at the repository root and are enforced by a reviewer that did not write the code.
+Rules that no Command can hold are in `docs/engineering-practices/ENGINEERING_PREFERENCES.md` at the repository root and are enforced by a reviewer that did not write the code.
 
 ## 6. Deployment Architecture
 
@@ -219,7 +219,7 @@ Rules that no Command can hold are in `ENGINEERING_PREFERENCES.md` at the reposi
 none
 ```
 
-_Not yet established._ The mechanism chosen is a k3d cluster started with one command, Strimzi for Kafka, plain YAML with Kustomize overlays, and one Dockerfile per service with base images pinned by digest (`ADR-tech-0012`, `ADR-tech-0013`, `DEFAULTS.md` C-035, C-036). The one-command start is the first phase's acceptance test. No manifest exists, and `k3d`, `kubectl` and `kustomize` are not installed. Delivery to a hosted environment and GitOps are deferred (`DEFERRED.md` C-041, C-042).
+_Not yet established._ The mechanism chosen is a k3d cluster started with one command, Strimzi for Kafka, plain YAML with Kustomize overlays, and one Dockerfile per service with base images pinned by digest (`ADR-tech-0012`, `ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036). The one-command start is the first phase's acceptance test. No manifest exists, and `k3d`, `kubectl` and `kustomize` are not installed. Delivery to a hosted environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041, C-042).
 
 ## How to Maintain
 
@@ -232,4 +232,4 @@ Run `rushmore update` when one of these happens:
 - A manifest or the one-command cluster start exists: fill Section 6's Command.
 - An entity kind first appears that the Router does not list (a Server Action, a new Kafka topic family, a second ADR number series): add its row.
 - A `docs/adr/tech/` pin changes: regenerate `docs/rushmore/entity-router-polyglot.md`.
-- A review-only rule is adopted or retired: record it in `ENGINEERING_PREFERENCES.md`.
+- A review-only rule is adopted or retired: record it in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`.

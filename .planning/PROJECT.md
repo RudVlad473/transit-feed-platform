@@ -83,7 +83,7 @@ Release 2 (Historical path and Planner console, phases 6 to 8) is tracked and ga
 | Roadmap: 8 phases, 5 for Release 1 and 3 gated for Release 2 | Derived by the roadmapper from the requirement clusters; the user was not asked | Pending |
 | Drill and Replay surfaces belong to Release 1 | The Release 1 acceptance test requires drills 1 to 6 and a replay check, although the intel's architecture entry lists them under the Release 2 heading | Pending |
 | Grace period set in phase 2 from SPIKE-03, revisable in phase 5 from SPIKE-04 | C-022 needs the stack including `live-processor`, so it cannot precede the value; the grace period is configuration, not a one-way door | Pending |
-| Two-way defaults (DEFAULTS.md, ids C-024 to C-039) | JUnit and pytest; Kafka Streams test driver for topology tests; Testcontainers; Testing Library; Playwright; JaCoCo and coverage.py with no threshold until code exists; replay check as a plain test; Micrometer, Prometheus and Grafana; structured logs to stdout; Kubernetes Secrets; one Dockerfile per service with digest-pinned bases; plain YAML with Kustomize overlays; Gradle and uv; axe through Playwright; GitHub Actions workflow files (first gate may run locally) | Pending |
+| Two-way defaults (docs/stack/DEFAULTS.md, ids C-024 to C-039) | JUnit and pytest; Kafka Streams test driver for topology tests; Testcontainers; Testing Library; Playwright; JaCoCo and coverage.py with no threshold until code exists; replay check as a plain test; Micrometer, Prometheus and Grafana; structured logs to stdout; Kubernetes Secrets; one Dockerfile per service with digest-pinned bases; plain YAML with Kustomize overlays; Gradle and uv; axe through Playwright; GitHub Actions workflow files (first gate may run locally) | Pending |
 
 <decisions>
 
@@ -145,8 +145,8 @@ None of these is settled. They are carried as open; the requirement or phase tha
 15. Values the intel does not give: the registry compatibility mode, the StopEvent, `gtfs.*` and `drill.*` topic names, the rate-limit numbers, the region bounds for Flagged coordinates, the Planner map modes, what each Planner screen shows, and the reconciliation tolerance.
 16. Release 2 has no acceptance test of its own in the intel.
 17. Release 2 spike C-021 (the three Iceberg seams) has not been run; it decides the catalog and how DuckDB reads the timetable. (SPIKE-05)
-18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; `botec.py` and `scripts/feed/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in SPIKES.md, which is outside the ingest set.
-19. The intel's CONVENTIONS calls both C-019 and C-022 "the capacity spike". SPIKES.md titles C-019 "partition count and retention" and C-022 "capacity benchmark"; this project uses SPIKES.md's titles.
+18. Not verified by the ingest: versions, release dates and URLs cited in the ADRs; `botec.py` and `scripts/feed/sample_hfp.py` were not run. The intel cites `hsl-event-platform.md` (excluded by design, "section 10.1" and its step 3 are unchecked) and `PROTOTYPE.md` (no file of that name exists; the mapping to `hsl-event-platform-prototype.md` is the synthesizer's inference). Spike ids C-015 and C-019 to C-022 are defined in docs/stack/SPIKES.md, which is outside the ingest set.
+19. The intel's CONVENTIONS calls both C-019 and C-022 "the capacity spike". docs/stack/SPIKES.md titles C-019 "partition count and retention" and C-022 "capacity benchmark"; this project uses docs/stack/SPIKES.md's titles.
 
 ## Evolution
 

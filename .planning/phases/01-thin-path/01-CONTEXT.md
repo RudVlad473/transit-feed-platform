@@ -50,7 +50,7 @@ Components in this phase: k3d cluster, Strimzi Kafka, Schema Registry, `hfp-feed
 - `docs/adr/tech/0012-local-cluster-k3d.md`
 - `docs/adr/tech/0013-kafka-deployment-strimzi.md`
 - `docs/adr/tech/0017-boundary-contract-tests.md`
-- `docs/engineering-practices/CONSTITUTION.md`, `ENGINEERING_PREFERENCES.md`, `CLAUDE.md`
+- `docs/engineering-practices/CONSTITUTION.md`, `docs/engineering-practices/ENGINEERING_PREFERENCES.md`, `CLAUDE.md`
 - `.planning/ROADMAP.md` (Phase 1), `.planning/REQUIREMENTS.md`, `.planning/PROJECT.md`
 </canonical_refs>
 

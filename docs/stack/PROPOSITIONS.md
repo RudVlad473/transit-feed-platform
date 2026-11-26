@@ -1,6 +1,6 @@
 # Propositions
 
-Researched 2026-11-23 from the `Decide` rows of `TRIAGE.md`. Weights come from `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md` (Known Constraints: one person, one host of about 8 GB, the author's chosen skeleton, Release 1 live first) and `docs/architecture/hsl-event-platform-prototype.md`. Scores are 0 to 5, higher is better for this project, and the weighted total is out of 500. A cell marked "unverified" has no fetched source behind it.
+Researched 2026-11-23 from the `Decide` rows of `docs/stack/TRIAGE.md`. Weights come from `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md` (Known Constraints: one person, one host of about 8 GB, the author's chosen skeleton, Release 1 live first) and `docs/architecture/hsl-event-platform-prototype.md`. Scores are 0 to 5, higher is better for this project, and the weighted total is out of 500. A cell marked "unverified" has no fetched source behind it.
 
 **Posture for every proposition: Adopt (open source or the project's own chosen product).** Building any of these in-house, or buying a managed service, fails the "one person, one local host" constraint, so build and buy are ruled out before research.
 

@@ -1,6 +1,6 @@
 # Defaults
 
-Two-way decisions with a nameable default. No research, no ADR. Each line opens with its `TRIAGE.md` id.
+Two-way decisions with a nameable default. No research, no ADR. Each line opens with its `docs/stack/TRIAGE.md` id.
 
 - C-024 Test layer: unit and logic — the language's standard runner (JUnit for the JVM code, pytest for the Python code); switch freely, tests do not import the runner's internals beyond assertions.
 - C-025 Test layer: topology tests of stream logic with no broker — Kafka Streams' own test driver, as the architecture's Verification section already names.

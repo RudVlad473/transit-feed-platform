@@ -69,10 +69,10 @@ docs:
   - path: docs/architecture/hsl-event-platform-prototype.md
     type: SPEC
     precedence: 35
-  - path: CONVENTIONS.md
+  - path: docs/stack/CONVENTIONS.md
     type: DOC
     precedence: 40
-  - path: DEFAULTS.md
+  - path: docs/stack/DEFAULTS.md
     type: DOC
     precedence: 50
   - path: CONTEXT.md

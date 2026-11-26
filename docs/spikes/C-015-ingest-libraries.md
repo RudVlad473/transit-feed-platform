@@ -7,7 +7,7 @@ Closed 2026-11-25. Requirements SPIKE-01 and PLAT-06 (the Python client pin).
 
 ## Question
 
-From `SPIKES.md`: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` as the starting point. Pass observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
+From `docs/stack/SPIKES.md`: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` as the starting point. Pass observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
 
 Neither library failed, so no replacement is named.
 
@@ -45,7 +45,7 @@ One JSON summary line from the 600-second run:
 
 A bad key is one that does not match `^\d{4}/\d{5}$` or differs from the decoded record's `operator_id/vehicle_number`.
 
-The observed rate is 37% above the 810 messages/s planning figure in `SPIKES.md` (C-019). It is one sample at about 19:12 to 19:22 Helsinki time on a Wednesday, not an average. The three 30-second runs read 1112.6, 1117.7 and 1124.9 messages/s.
+The observed rate is 37% above the 810 messages/s planning figure in `docs/stack/SPIKES.md` (C-019). It is one sample at about 19:12 to 19:22 Helsinki time on a Wednesday, not an average. The three 30-second runs read 1112.6, 1117.7 and 1124.9 messages/s.
 
 What "loss" covers: it is counted from the moment paho hands a message to the callback to the moment it is read back from Kafka. A message that the HSL broker never delivered to this client (QoS 0 gives no acknowledgement) is not visible to this measurement.
 

@@ -11,11 +11,11 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | Java domain type       | runtime · type/class | `PascalCase` noun from `CONTEXT.md`: `Vehicle`, `Journey`, `Trip`                     | none — Checkstyle `TypeName` not wired                   | Ecosystem: Google Java Style 5.2.2 |
 | Java message outcome   | runtime · type/class | sealed interface `MessageOutcome`, one record per outcome (see Notes)                 | none — the compiler checks matching, not naming          | Spec: CONVENTIONS Totality: Java   |
 | Python domain type     | runtime · type/class | `PascalCase` noun from `CONTEXT.md`; a closed set is a `StrEnum` named for the set    | none — ruff installed, no config selects `N801`          | Ecosystem: PEP 8                   |
-| Python message outcome | runtime · type/class | `StrEnum` `Outcome`, members `UPPER_SNAKE_CASE` of the `CONTEXT.md` words: `REJECTED` | none — `assert_never` named in `CONVENTIONS.md`, no code | Ecosystem: PEP 8                   |
+| Python message outcome | runtime · type/class | `StrEnum` `Outcome`, members `UPPER_SNAKE_CASE` of the `CONTEXT.md` words: `REJECTED` | none — `assert_never` named in `docs/stack/CONVENTIONS.md`, no code | Ecosystem: PEP 8                   |
 
 ### Notes
 
-- Java message outcome: `CONVENTIONS.md` fixes three arms, `Accepted`, `Duplicate`, `Late`. `Rejected`, `Flagged` and `Ignored` are outcomes in `CONTEXT.md` that the log and counters carry; the row follows `CONVENTIONS.md` and gains arms when the processor is written.
+- Java message outcome: `docs/stack/CONVENTIONS.md` fixes three arms, `Accepted`, `Duplicate`, `Late`. `Rejected`, `Flagged` and `Ignored` are outcomes in `CONTEXT.md` that the log and counters carry; the row follows `docs/stack/CONVENTIONS.md` and gains arms when the processor is written.
 - Glossary collision (see the check at the end): a type never takes a term from an `_Avoid_` line of `CONTEXT.md`.
 
 ## Role: Application/Orchestration
@@ -35,13 +35,13 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 | Entity Kind               | Phase · Form             | Convention                                                                      | Enforcement                                          | Source                                   |
 | ------------------------- | ------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------- |
-| Java boundary mapper      | runtime · type/class     | `<Shape>Mapper`, the only user of `GenericRecord`: `VehiclePositionMapper`      | none — ArchUnit named in `CONVENTIONS.md`, not wired | Spec: CONVENTIONS Totality: Java         |
+| Java boundary mapper      | runtime · type/class     | `<Shape>Mapper`, the only user of `GenericRecord`: `VehiclePositionMapper`      | none — ArchUnit named in `docs/stack/CONVENTIONS.md`, not wired | Spec: CONVENTIONS Totality: Java         |
 | Java database row mapper  | runtime · type/class     | `<Shape>RowMapper` implementing Spring's `RowMapper`, JDBC rows to domain types | none — ArchUnit not wired                            | Framework: Spring JDBC `RowMapper`       |
 | REST controller           | runtime · type/class     | `<Resource>Controller` in the `web` package                                     | none — ArchUnit not wired                            | Ecosystem: Spring MVC layout             |
 | Servlet filter            | runtime · type/class     | `<Purpose>Filter` extending `OncePerRequestFilter`: `RateLimitFilter`           | none — ArchUnit not wired                            | Framework: Spring Web                    |
 | Python parsing module     | runtime · module-as-unit | `parsing/<snake_case>.py`, one parse function per payload shape                 | none — `mypy` not installed                          | Spec: CONVENTIONS Totality: Python       |
 | Python parse function     | runtime · function       | `parse_<shape>`, raw bytes or text in, the pydantic model out                   | none — verb set not lintable                         | Verb vocabulary: Pure transform          |
-| Python normalize function | runtime · function       | `normalize` plus the field when one: `normalize_delay`                          | none — fixtures named in `CONVENTIONS.md`, no code   | Spec: CONVENTIONS, Event log and schemas |
+| Python normalize function | runtime · function       | `normalize` plus the field when one: `normalize_delay`                          | none — fixtures named in `docs/stack/CONVENTIONS.md`, no code   | Spec: CONVENTIONS, Event log and schemas |
 
 ### Notes
 
@@ -65,12 +65,12 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 | Entity Kind         | Phase · Form                           | Convention                                                                           | Enforcement                                                  | Source                                 |
 | ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------- |
-| Avro schema file    | build-time · module-as-unit            | `schemas/<RecordName>.avsc`, record `PascalCase`, fields `snake_case`                | none — regenerate-and-diff step in `CONVENTIONS.md`, no code | Ecosystem: Avro community casing       |
+| Avro schema file    | build-time · module-as-unit            | `schemas/<RecordName>.avsc`, record `PascalCase`, fields `snake_case`                | none — regenerate-and-diff step in `docs/stack/CONVENTIONS.md`, no code | Ecosystem: Avro community casing       |
 | Pydantic model      | runtime · type/class                   | `PascalCase` noun; a payload from outside is `<Shape>Payload`                        | none — ruff installed, no config selects `N801`              | Ecosystem: PEP 8                       |
 | OpenAPI document    | build-time · module-as-unit            | `contracts/openapi.yaml`, one per HTTP surface                                       | none — no OpenAPI linter installed                           | Ecosystem: OpenAPI file naming         |
 | Push message schema | build-time · module-as-unit            | `contracts/<message>.schema.json`, `kebab-case` stem                                 | none — no JSON Schema check wired                            | Derived from: Avro schema file         |
 | dbt model           | build-time · module-as-unit            | `models/<layer>/stg_<source>__<entity>.sql`; `int_`, `fct_`, `dim_` for later layers | none — sqlfluff not installed                                | Ecosystem: dbt Labs style guide        |
-| Kafka topic name    | deploy/migration-time · constant/value | `<namespace>.<noun>[.<window>].v<N>`, lowercase                                      | none — CI check named in `CONVENTIONS.md`, no code           | Spec: ADR-tech-0001 and CONVENTIONS    |
+| Kafka topic name    | deploy/migration-time · constant/value | `<namespace>.<noun>[.<window>].v<N>`, lowercase                                      | none — CI check named in `docs/stack/CONVENTIONS.md`, no code           | Spec: ADR-tech-0001 and CONVENTIONS    |
 | Drill topic name    | deploy/migration-time · constant/value | the Live name with a `drill.` prefix                                                 | none — no check wired                                        | Derived from: Kafka topic name         |
 | Schema subject      | deploy/migration-time · constant/value | `<topic>-value`                                                                      | none — compatibility CI step, no code                        | Framework: Confluent TopicNameStrategy |
 | Metric name         | runtime · constant/value               | see Notes: a counter reads `rejected_total` as exported                              | none — no Prometheus naming lint wired                       | Ecosystem: Prometheus naming practices |
@@ -101,7 +101,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 - Airflow DAG: only `gtfs_refresh` is named in an ingested ADR (`ADR-tech-0015`). `path_reconciliation` and `dbt_build` appear in the prototype document and `lake_maintenance` only in the older spec; no DAG id is fixed yet.
 - Spring configuration class: the suffix is `Config`, not `Configuration`, so one suffix covers every such class. No existing class forces the choice.
-- Environment variable: reading only in the settings model is `CONVENTIONS.md` (Totality: Python); the no-prefix choice and the `platform.` prefix are proposals.
+- Environment variable: reading only in the settings model is `docs/stack/CONVENTIONS.md` (Totality: Python); the no-prefix choice and the `platform.` prefix are proposals.
 
 ## Role: Verification/Support
 
@@ -112,7 +112,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | Python test file           | dev/test-time · module-as-unit | `test_<module>.py` in a `tests/` folder in the module's package | none — pytest finds it, no rule checks placement    | Framework: pytest discovery              |
 | Test case name             | dev/test-time · function       | Python `test_<behavior>_<outcome>`; Java `<behavior>_<outcome>` | none — no naming rule wired                         | Ecosystem: pytest and JUnit practice     |
 | End-to-end test            | dev/test-time · module-as-unit | `tests/e2e/<path>`, driven by Playwright or Testcontainers      | none — no suite yet                                 | Spec: DEFAULTS C-026, C-028              |
-| Test map                   | dev/test-time · module-as-unit | `test-map.json` at a service root, module to tier               | none — CI script named in `CONVENTIONS.md`, no code | Spec: CONVENTIONS, Testing: traceability |
+| Test map                   | dev/test-time · module-as-unit | `test-map.json` at a service root, module to tier               | none — CI script named in `docs/stack/CONVENTIONS.md`, no code | Spec: CONVENTIONS, Testing: traceability |
 | Script                     | dev/test-time · module-as-unit | `scripts/<verb>_<noun>.py`: `sample_hfp.py`                     | none — ruff installed, no config selects `N999`     | Ecosystem: PEP 8                         |
 
 ### Notes
@@ -137,7 +137,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 | Family                                       | Convention or reason                                                                                                                                            | Enforcement                                             | Source                                    |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| Record key                                   | `<operator_id>/<vehicle_number>`, example `0055/01216`                                                                                                          | none — producer test named in `CONVENTIONS.md`, no code | Spec: HSL HFP documentation               |
+| Record key                                   | `<operator_id>/<vehicle_number>`, example `0055/01216`                                                                                                          | none — producer test named in `docs/stack/CONVENTIONS.md`, no code | Spec: HSL HFP documentation               |
 | Fields and columns                           | `snake_case`; a reference is `<entity>_id`: `route_id`, `operator_id`                                                                                           | none — Avro and dbt checks not wired                    | Derived from: Avro schema file            |
 | HTTP routes                                  | read endpoints: lowercase `kebab-case` plural nouns under `/api/v1/`; action endpoints and the SSE stream are named for the action; none is named in any source | none — contract lint not wired                          | Ecosystem: REST resource naming           |
 | CLI flags                                    | long `--kebab-case`, short single letter: `--per-type`, `-s`                                                                                                    | none — no CLI lint                                      | Ecosystem: GNU long options               |
@@ -176,13 +176,13 @@ Rows show the Python form; a Java method uses the same verb in `camelCase` (`fet
 
 - Pure transform, wire to project: `normalize` flips the sign of `dl`, takes `dir` minus 1 and keeps instants in UTC, per `ADR-domain-0003`; no later stage converts again.
 - Existence/state: `Late` in `CONTEXT.md` is a message outcome, not a Delay measure, so no Delay predicate is named for it; the Delay predicate is `is_on_time`.
-- A GTFS row converts through `parse_<shape>` and a row model (`CONVENTIONS.md`, Totality: Python).
+- A GTFS row converts through `parse_<shape>` and a row model (`docs/stack/CONVENTIONS.md`, Totality: Python).
 
 ## Not covered, with reasons
 
 | Entity kind                                        | Reason                                                          | Reopens when                                                      |
 | -------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Console components, hooks and component tests      | the frontend language, TypeScript or JavaScript, is not decided | the language is chosen (`DEFERRED.md` and `PROJECT.md` open item) |
+| Console components, hooks and component tests      | the frontend language, TypeScript or JavaScript, is not decided | the language is chosen (`docs/stack/DEFERRED.md` and `PROJECT.md` open item) |
 | `drill-processor` code                             | its language is not decided in any ADR                          | the first phase that writes it                                    |
 | `history-processor`, `marts-processor`, DAG bodies | Release 2, gated                                                | Release 1 passes its acceptance test                              |
 

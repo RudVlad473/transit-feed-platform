@@ -7,20 +7,20 @@ After the run, the two Quint specs `stream-cleaner.qnt` and `live-view.qnt` were
 ## Documents (28)
 - ADR: 21 (17 tech, 4 domain), all locked
 - SPEC: 2 (HIGH-LEVEL-ARCHITECTURE.md, hsl-event-platform-prototype.md)
-- DOC: 3 (CONVENTIONS.md, DEFAULTS.md, CONTEXT.md)
+- DOC: 3 (docs/stack/CONVENTIONS.md, docs/stack/DEFAULTS.md, CONTEXT.md)
 - PRD: 0
 - UNKNOWN: 0
 
 Classification files were keyed by `source_path`; the `-nohash` and `-unhashed` file-name suffixes were ignored. All 28 have confidence high and a manifest override.
-Not ingested: /home/andre/dev/transit-feed-platform/docs/architecture/hsl-event-platform.md (excluded by design, not read). Present in the repository but not in the manifest and not read: SPIKES.md, TRIAGE.md, PROPOSITIONS.md, DEFERRED.md and docs/spec/COVERAGE.md.
+Not ingested: /home/andre/dev/transit-feed-platform/docs/architecture/hsl-event-platform.md (excluded by design, not read). Present in the repository but not in the manifest and not read: docs/stack/SPIKES.md, docs/stack/TRIAGE.md, docs/stack/PROPOSITIONS.md, docs/stack/DEFERRED.md and docs/spec/COVERAGE.md.
 
 ## Precedence (manifest, lower wins; overrides the ADR > SPEC > PRD > DOC type order)
 - 0 to 16: tech ADR 0001 to 0017 in number order
 - 20, 21, 22, 23: domain ADR 0001, 0002, 0003, 0004
 - 30: HIGH-LEVEL-ARCHITECTURE.md
 - 35: hsl-event-platform-prototype.md
-- 40: CONVENTIONS.md
-- 50: DEFAULTS.md
+- 40: docs/stack/CONVENTIONS.md
+- 50: docs/stack/DEFAULTS.md
 - 60: CONTEXT.md
 
 ## Decisions: 21 entries, 21 locked
@@ -41,7 +41,7 @@ File: /home/andre/dev/transit-feed-platform/.planning/intel/constraints.md
 
 ## Context topics: 9
 File: /home/andre/dev/transit-feed-platform/.planning/intel/context.md
-1 Domain language (CONTEXT.md, whole file); 2 to 4 Engineering conventions (CONVENTIONS.md, whole file in three topics); 5 Two-way defaults (DEFAULTS.md, whole file); 6 Architecture scope notes (Deferred, Known Constraints, Out of Scope); 7 Open questions and unverified assumptions (HLA Open Questions and Provenance); 8 Prototype recommendation, outcome and deferrals; 9 Prototype open questions and known constraints.
+1 Domain language (CONTEXT.md, whole file); 2 to 4 Engineering conventions (docs/stack/CONVENTIONS.md, whole file in three topics); 5 Two-way defaults (docs/stack/DEFAULTS.md, whole file); 6 Architecture scope notes (Deferred, Known Constraints, Out of Scope); 7 Open questions and unverified assumptions (HLA Open Questions and Provenance); 8 Prototype recommendation, outcome and deferrals; 9 Prototype open questions and known constraints.
 
 ## Conflicts
 - Blockers: 0

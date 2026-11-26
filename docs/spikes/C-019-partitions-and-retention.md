@@ -7,7 +7,7 @@ Run 2026-11-26. Requirements SPIKE-02, EVT-03 and EVT-06. This document decides 
 
 ## Question
 
-From `SPIKES.md`: replay one recorded hour at 1x, 5x and 10x into candidate partition counts. Pass observation: the smallest partition count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk; the daytime rate is re-measured at 08:00 Helsinki time first.
+From `docs/stack/SPIKES.md`: replay one recorded hour at 1x, 5x and 10x into candidate partition counts. Pass observation: the smallest partition count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk; the daytime rate is re-measured at 08:00 Helsinki time first.
 
 Three things this document does not do, stated up front:
 

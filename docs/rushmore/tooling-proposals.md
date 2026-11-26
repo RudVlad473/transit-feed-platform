@@ -7,8 +7,8 @@ Installed and used: `ruff` 0.16.8, `gitleaks` 8.30.1, `markdownlint-cli2` 0.23.2
 | Rows covered                                  | Tool                     | State                                | Covers                            |
 | --------------------------------------------- | ------------------------ | ------------------------------------ | --------------------------------- |
 | Java types, services, controllers, filters    | Checkstyle               | not wired                            | `TypeName` and suffix patterns    |
-| Java layering, mapper and publisher placement | ArchUnit                 | named in `CONVENTIONS.md`, not wired | package and class-name rules      |
-| Java absence                                  | NullAway with ErrorProne | named in `CONVENTIONS.md`, not wired | `@NullMarked` packages            |
+| Java layering, mapper and publisher placement | ArchUnit                 | named in `docs/stack/CONVENTIONS.md`, not wired | package and class-name rules      |
+| Java absence                                  | NullAway with ErrorProne | named in `docs/stack/CONVENTIONS.md`, not wired | `@NullMarked` packages            |
 | Python naming                                 | ruff `N` rules           | installed, no config                 | `N801`, `N802`, `N999`            |
 | Python types                                  | mypy                     | not installed                        | `--strict`, `--disallow-any-expr` |
 | SQL models                                    | sqlfluff                 | not installed                        | dbt model names and style         |
@@ -16,7 +16,7 @@ Installed and used: `ruff` 0.16.8, `gitleaks` 8.30.1, `markdownlint-cli2` 0.23.2
 | Dockerfiles                                   | hadolint                 | not installed                        | pinned bases, layer rules         |
 | Workflow files                                | actionlint               | not installed                        | GitHub Actions syntax             |
 | Image and dependency scan                     | trivy                    | not installed                        | CVEs in images and lockfiles      |
-| Mutation tests                                | PIT, mutmut              | named in `CONVENTIONS.md`, not wired | Test rigor rule 4                 |
+| Mutation tests                                | PIT, mutmut              | named in `docs/stack/CONVENTIONS.md`, not wired | Test rigor rule 4                 |
 
 ## Notes
 
