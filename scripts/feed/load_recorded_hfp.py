@@ -33,7 +33,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from confluent_kafka import TIMESTAMP_NOT_AVAILABLE, Consumer, KafkaError, KafkaException, Producer
+from confluent_kafka import (
+    TIMESTAMP_NOT_AVAILABLE,
+    Consumer,
+    KafkaError,
+    KafkaException,
+    Producer,
+    TopicPartition,
+)
 from confluent_kafka.admin import AdminClient, NewTopic
 
 # The levels after the transport mode of an HFP topic: owning operator_id, then vehicle_number.
@@ -322,10 +329,22 @@ def consume(args: argparse.Namespace) -> int:
             "topic.metadata.refresh.interval.ms": 1000,
         }
     )
-    consumer.subscribe([args.topic])
+    assignments = 0
+
+    def on_assign(_consumer: Consumer, _partitions: list[TopicPartition]) -> None:
+        nonlocal assignments
+        assignments += 1
+
+    consumer.subscribe([args.topic], on_assign=on_assign)
     state: dict[str, object] = {}  # stands in for the processor's per-key state
     window: list[int] = []
     every_lag = array("q")  # the whole run's lags, for the run's own percentiles
+    # Nothing is committed, so a rejoin after a coordinator stall restarts at "earliest" and
+    # re-reads the topic. A message at or below the highest offset already taken is that re-read:
+    # it is counted apart and kept out of the lag figures, which would otherwise read the age of
+    # old messages (one run reported 2,023 s that way).
+    highest_offset: dict[int, int] = {}
+    reread = 0
     count = undecodable = 0
     max_lag_ms: int | None = None
     started = time.monotonic()
@@ -340,6 +359,10 @@ def consume(args: argparse.Namespace) -> int:
                     if error.code() == KafkaError.UNKNOWN_TOPIC_OR_PART:
                         continue
                     raise KafkaException(error)
+                if message.offset() <= highest_offset.get(message.partition(), -1):
+                    reread += 1
+                    continue
+                highest_offset[message.partition()] = message.offset()
                 try:
                     state[(message.key() or b"").decode()] = json.loads(message.value())
                 except json.JSONDecodeError:
@@ -364,6 +387,8 @@ def consume(args: argparse.Namespace) -> int:
                 "summary": True,
                 "count": count,
                 "undecodable": undecodable,
+                "assignments": assignments,  # 1 when the consumer never left the group
+                "reread": reread,
                 "keys": len(state),
                 "p50_lag_ms": quantile(ordered_lags, 50) if ordered_lags else None,
                 "p99_lag_ms": quantile(ordered_lags, 99) if ordered_lags else None,
