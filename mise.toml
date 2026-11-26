@@ -11,3 +11,6 @@ gradle = "9.9.2"
 kubeconform = "0.8.0"
 hadolint = "2.15.1"
 actionlint = "1.7.12"
+# The two checks of Constitution Sections 3 and 4 that scripts/checks/gate.fish runs; CI has neither.
+ruff = "0.16.8"
+gitleaks = "8.30.1"

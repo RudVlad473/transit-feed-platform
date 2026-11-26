@@ -13,8 +13,8 @@ RUN printf '%s\n' \
     'rootProject.name = "transit-feed-platform"' \
     'include("console-server")' \
     'project(":console-server").projectDir = file("services/console-server")' \
-    > settings.gradle.kts
-RUN ./gradlew :console-server:bootJar -x test --no-daemon
+    > settings.gradle.kts \
+    && ./gradlew :console-server:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5
 RUN groupadd --system --gid 10001 console \
