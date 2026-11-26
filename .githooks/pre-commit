@@ -1,0 +1,24 @@
+#!/usr/bin/env fish
+# Runs the fast gate before a commit (Constitution Section 5). A commit that stages only
+# .planning/ files carries no code and skips it. Never bypass this hook with --no-verify: CI runs
+# the same gate.
+#
+# A fresh clone enables it once: git config core.hooksPath .githooks
+
+set -l root (git rev-parse --show-toplevel); or exit 1
+cd $root; or exit 1
+
+set -l staged (git diff --cached --name-only); or exit 1
+set -l code_paths
+
+for path in $staged
+    if not string match -q '.planning/*' -- $path
+        set -a code_paths $path
+    end
+end
+
+if test (count $code_paths) -eq 0
+    exit 0
+end
+
+fish scripts/checks/gate.fish --fast
