@@ -47,7 +47,7 @@ Release 2 (v2.0, gated by the Phase 5 acceptance test):
   3. The Testcontainers end-to-end test for the thin path passes (ACC-01, the developer-facing success metric).
   4. The one-way doors are fixed and checkable in the repository: the `0055/01216` producer test shows the key is the topic's `operator_id` plus `vehicle_number`, not the payload's `oper`; topic and subject names (including the Drill subject) are recorded; compatibility is set per subject and its CI check passes; the Avro schemas regenerate for Java and Python with no diff; the partition count and event-log retention in days come from the recorded SPIKE-02 result; the SPIKE-01 result naming the ingest libraries is recorded before `hfp-feed-ingest` is written; the push-stream JSON Schema exists; the `normalize` unit tests (`dl` -57, 0, 84; Direction "1", "2") pass.
   5. CI fails on an image reference without a digest, an unpinned Python dependency, a `kafka-clients` version other than 4.3.2, a module with no test or `test-map.json` entry, and a Java or Python totality violation; the suites pass alone and in randomized order with an injected clock and no live network.
-**Plans:** 12/17 plans executed in 9 waves
+**Plans:** 14/17 plans executed in 9 waves
 
 Plans:
 **Wave 1**
@@ -73,8 +73,8 @@ Plans:
 - [x] 01-12-PLAN.md — Testcontainers end-to-end test of the thin path (ACC-01)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 01-13-PLAN.md — SPIKE-02 (C-019) measurement: partition count, lag matrix, retention
-- [ ] 01-14-PLAN.md — gate script, pre-commit hook and two GitHub Actions workflow files
+- [x] 01-13-PLAN.md — SPIKE-02 (C-019) measurement: partition count, lag matrix, retention
+- [x] 01-14-PLAN.md — gate script, pre-commit hook and two GitHub Actions workflow files
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 01-15-PLAN.md — partition count and retention decision, topic manifest, subjects with explicit compatibility and its check
@@ -180,7 +180,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5, then (gated) 6 → 7
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Thin path | v1.0 | 12/17 | In Progress | - |
+| 1. Thin path | v1.0 | 14/17 | In Progress | - |
 | 2. Message outcomes and the live processor | v1.0 | 0/TBD | Not started | - |
 | 3. Live console and pipeline health | v1.0 | 0/TBD | Not started | - |
 | 4. Drills and Replay | v1.0 | 0/TBD | Not started | - |
