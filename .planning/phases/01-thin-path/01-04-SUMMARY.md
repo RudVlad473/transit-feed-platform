@@ -50,7 +50,7 @@ actuals:
   tokens: 12000
   tasks: 3
   commits: 3
-plan_head_before: f5ad8747fc39abdac918ec2d1463bdff2e05615b
+plan_head_before: e44e697c95190d02d6e1b8a8b6491cb934ea0cbf
 plan_head_after: 03babb9184c9e77b39d1939571b2e648eaab7c7e
 ---
 
@@ -108,7 +108,7 @@ Different seeds. No JUL config is committed.
 - The plan says to declare the repository. I added `content { includeGroup(...) }` for `io.confluent` and `org.apache.avro` so it cannot serve unrelated artifacts (supply chain, T-01-05). Plan 01-10 must add any further group it needs from that repository.
 
 **4. Ledger file**
-- The per-plan commit ledger could not be written into the shared `.git` directory from the isolated worktree; `plan_head_before` is the base commit named in the dispatch (`f5ad874`), and `git rev-list --count f5ad874..HEAD` gave 3.
+- The per-plan commit ledger could not be written into the shared `.git` directory from the isolated worktree; `plan_head_before` is the base commit named in the dispatch (`e44e697`), and `git rev-list --count e44e697..HEAD` gave 3.
 
 ## Notes for later plans
 

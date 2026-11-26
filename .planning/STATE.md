@@ -8,7 +8,7 @@ stopped_at: Wave 6 done (01-13, 01-14); next is the 01-15 decision, which needs 
 last_updated: "2026-11-26T21:00:00.000Z"
 last_activity: 2026-11-26
 last_activity_desc: Plans 01-13 and 01-14 complete
-state_head: f5ad8747fc39abdac918ec2d1463bdff2e05615b
+state_head: e44e697c95190d02d6e1b8a8b6491cb934ea0cbf
 progress:
   total_phases: 8
   completed_phases: 0

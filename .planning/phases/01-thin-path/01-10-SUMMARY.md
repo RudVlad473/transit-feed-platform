@@ -38,7 +38,7 @@ actuals:
   tokens: 19200
   tasks: 3
   commits: 3
-plan_head_before: 4cbf53eea530ce6415a2fbbbe7884ab337bec2e8
+plan_head_before: c4305941b025e248df4acdf63f7ac573d3bb3c1a
 plan_head_after: 6195c575cd2104e65f7a3b1b81ad94e9134d30fa
 ---
 
@@ -46,7 +46,7 @@ plan_head_after: 6195c575cd2104e65f7a3b1b81ad94e9134d30fa
 
 console-server turns a `VehiclePosition` Avro record into one schema-valid server-sent event `vehicle-position` over real HTTP, caps and bounds every connection, sends the security headers on every response, and builds as a digest-pinned non-root image. The Kafka hop against a real broker was not run here (plan 01-12).
 
-`actuals.tokens` is chars/4 over the 28 authored files of the diff (76,990 characters, lockfile excluded); the harness's own token use was not measured, so the "context actually used" against the 97,000 estimate is not known. `commits: 3` is `git rev-list --count 4cbf53e..HEAD` before this summary's commit; the per-plan ledger file was not written, so `plan_head_before` is the base commit named in the dispatch. The diff touches 29 files against the 24 the plan lists (extras: three test-support classes, `VehiclePositionDeserializationTest`, `src/test/resources/application.properties`).
+`actuals.tokens` is chars/4 over the 28 authored files of the diff (76,990 characters, lockfile excluded); the harness's own token use was not measured, so the "context actually used" against the 97,000 estimate is not known. `commits: 3` is `git rev-list --count c430594..HEAD` before this summary's commit; the per-plan ledger file was not written, so `plan_head_before` is the base commit named in the dispatch. The diff touches 29 files against the 24 the plan lists (extras: three test-support classes, `VehiclePositionDeserializationTest`, `src/test/resources/application.properties`).
 
 ## Tasks
 

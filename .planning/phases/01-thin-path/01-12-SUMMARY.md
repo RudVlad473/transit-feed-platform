@@ -42,7 +42,7 @@ actuals:
   tokens: 12100
   tasks: 2
   commits: 3
-plan_head_before: bcc23a4be0186d121c608de9f84afe5dcf3e329b
+plan_head_before: 8573259e41d3098d48767377cae98246e7e4a086
 plan_head_after: 110e0cc046d8c5df6be9bc1db1566cf68e336782
 requirements-completed: [ACC-01, EVT-02, VER-06]
 ---
@@ -51,7 +51,7 @@ requirements-completed: [ACC-01, EVT-02, VER-06]
 
 One MQTT message published to a local Mosquitto comes out of the real `console-server` image as a schema-valid server-sent event, through the real `hfp-feed-ingest` image, Kafka 4.3.2 and Schema Registry 8.4.1; the record on `hfp.vehicle-position.v1` is keyed `0055/01216` for the HSL example even with a divergent `oper`, and the run needs no live network.
 
-`actuals.tokens` is chars/4 over the 13 authored files plus the edited `settings.gradle.kts` (48,433 characters, lockfile excluded); the harness's own token use was not measured. The plan lists 10 files and the diff touches 14 paths (extras: `HslExample`, `PushContract`, `SseClient`, `TopicReader`). `commits: 3` is `git rev-list --count bcc23a4..HEAD` before this summary's own commit.
+`actuals.tokens` is chars/4 over the 13 authored files plus the edited `settings.gradle.kts` (48,433 characters, lockfile excluded); the harness's own token use was not measured. The plan lists 10 files and the diff touches 14 paths (extras: `HslExample`, `PushContract`, `SseClient`, `TopicReader`). `commits: 3` is `git rev-list --count 8573259..HEAD` before this summary's own commit.
 
 ## Tasks
 

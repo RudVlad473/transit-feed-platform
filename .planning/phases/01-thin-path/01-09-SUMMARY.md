@@ -14,8 +14,8 @@ provides:
 affects: [01-12 end-to-end test, 01-15 registry management and checks, 01-16 manifests, Phase 2 ING-02 ING-04]
 status: complete
 commits: 3
-plan_head_before: 4cbf53eea530ce6415a2fbbbe7884ab337bec2e8
-plan_head_after: 46247ed143c7038b6dc2751e8acdb55275e11a1c
+plan_head_before: c4305941b025e248df4acdf63f7ac573d3bb3c1a
+plan_head_after: 382d11de21e0866a8c7134445d158faec3abe89d
 actuals:
   tokens: 19500
   tasks: 3
@@ -58,9 +58,9 @@ The ingest service parses each HFP Position report over its whole shape, normali
 
 | Task | Commit | What |
 |------|--------|------|
-| 1 tracer | 6fa7e3b | uv workspace member, `parse_topic`, `parse_feed_payload`, `accept`, `normalize`, `record_key`, `to_avro`; the HSL documentation example through a real Avro round trip |
-| 2 | 6eabb63 | `Recorder`, `Settings`, `HealthState`, `log_event`, `__main__`, and the boundary and negative tests |
-| 3 | 46247ed | Dockerfile with two digest-pinned bases |
+| 1 tracer | 4f3331f | uv workspace member, `parse_topic`, `parse_feed_payload`, `accept`, `normalize`, `record_key`, `to_avro`; the HSL documentation example through a real Avro round trip |
+| 2 | 29556e6 | `Recorder`, `Settings`, `HealthState`, `log_event`, `__main__`, and the boundary and negative tests |
+| 3 | 382d11d | Dockerfile with two digest-pinned bases |
 
 ## Verification (all run in this worktree)
 
@@ -76,9 +76,9 @@ The ingest service parses each HFP Position report over its whole shape, normali
 
 ## Deviations from Plan
 
-**1. [Rule 1 - Bug] The live feed sends `stop` as an integer.** Found by the live run: the HSL page types it String, strict parsing rejected 42% of real messages as INVALID_PAYLOAD. Fix: `stop: str | int | None`, `normalize` writes `str(stop)`; tests for both shapes and for float, bool, list, object (invalid). Commit 6eabb63. The same page's payload example has `lat` and `long` swapped, and carries `oper 12, veh 10` against the topic's `0055/01216`; the fixture keeps both verbatim, so the example itself exercises a divergent `oper`.
+**1. [Rule 1 - Bug] The live feed sends `stop` as an integer.** Found by the live run: the HSL page types it String, strict parsing rejected 42% of real messages as INVALID_PAYLOAD. Fix: `stop: str | int | None`, `normalize` writes `str(stop)`; tests for both shapes and for float, bool, list, object (invalid). Commit 29556e6. The same page's payload example has `lat` and `long` swapped, and carries `oper 12, veh 10` against the topic's `0055/01216`; the fixture keeps both verbatim, so the example itself exercises a divergent `oper`.
 
-**2. [Rule 3 - Blocking] `check_python_pins.py` demanded a `uv.lock` beside every pyproject.toml**, but a workspace member has none (one root lock). It now also accepts a member listed in the root `[tool.uv.workspace]` when the root has a `uv.lock`; three tests added (member passes, no root lock fails, a project outside the members still needs its own). Commit 6fa7e3b. The plan's `services/hfp-feed-ingest/uv.lock` is therefore not a file; the root `uv.lock` holds it.
+**2. [Rule 3 - Blocking] `check_python_pins.py` demanded a `uv.lock` beside every pyproject.toml**, but a workspace member has none (one root lock). It now also accepts a member listed in the root `[tool.uv.workspace]` when the root has a `uv.lock`; three tests added (member passes, no root lock fails, a project outside the members still needs its own). Commit 4f3331f. The plan's `services/hfp-feed-ingest/uv.lock` is therefore not a file; the root `uv.lock` holds it.
 
 **3. [Rule 1 - Bug] The library raises `SchemaRegistryError`, not only `SerializationError`**, for a missing subject, and `httpx2.ConnectError` for an unreachable registry. `Recorder.record` catches `SerializationError` and `SchemaRegistryError`. The connect error is deliberately not caught per message: `from_settings` fetches the latest version once at start (fail fast), and the serializer's default cache never expires, so it cannot occur on a running service. Not verified: a registry that restarts mid-run (the cache behaviour was read from the library source, not exercised).
 
@@ -107,4 +107,4 @@ None beyond the register: T-01-18 (whole-shape parsing, 8192 cap, named failures
 
 ## Self-Check: PASSED
 
-Commits 6fa7e3b, 6eabb63, 46247ed exist on `worktree-agent-ab85199c5dbac930e` and descend from 4cbf53e; `services/hfp-feed-ingest/Dockerfile`, `test-map.json`, `pyproject.toml` and the modules listed above exist; the working tree was clean before this file was written.
+Commits 4f3331f, 29556e6, 382d11d exist on `worktree-agent-ab85199c5dbac930e` and descend from c430594; `services/hfp-feed-ingest/Dockerfile`, `test-map.json`, `pyproject.toml` and the modules listed above exist; the working tree was clean before this file was written.

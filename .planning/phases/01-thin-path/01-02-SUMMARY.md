@@ -28,8 +28,8 @@ actuals:
   tokens: 4000
   tasks: 2
   commits: 2
-plan_head_before: 83211af51aea66f7eeee3d477439f22d895ac668
-plan_head_after: 3294245d8ab7e63070528d17aee40b37bf43acc2
+plan_head_before: e2a14471822482d348ccdf4e0dc649b5aca427e5
+plan_head_after: 4f87be931b8dfbee09ff3d27637c9fb3f8704052
 ---
 
 # Phase 1 Plan 02: Tool pins and ruff Section 3 gate Summary
@@ -52,8 +52,8 @@ Docker answers: `docker info` server 29.1.3.
 
 ## Tasks
 
-1. Pin and install the seven tools: commit `8871a3a`. `mise trust` and `mise install` succeeded; all seven run.
-2. `ruff.toml` and `sample_hfp.py` cleanup: commit `3294245`. `ruff check .` prints "All checks passed!", `ruff format --check .` exits 0.
+1. Pin and install the seven tools: commit `de96f7d`. `mise trust` and `mise install` succeeded; all seven run.
+2. `ruff.toml` and `sample_hfp.py` cleanup: commit `4f87be9`. `ruff check .` prints "All checks passed!", `ruff format --check .` exits 0.
 
 ## Verification
 
@@ -86,4 +86,4 @@ None.
 ## Self-Check: PASSED
 
 - `mise.toml`, `ruff.toml`, `scripts/sample_hfp.py` present; `git ls-files --error-unmatch mise.toml` succeeds.
-- Commits `8871a3a` and `3294245` are ancestors of HEAD.
+- Commits `de96f7d` and `4f87be9` are ancestors of HEAD.

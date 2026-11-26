@@ -51,21 +51,21 @@ actuals:
   tokens: 8000
   tasks: 3
   commits: 3
-plan_head_before: 2baed87bb261bdc2f7946049d9ec486b54775e85
-plan_head_after: f6f2ed8a2391184eced7c4c677cd926a32328257
+plan_head_before: 90409aead3e234d2c67d01d6e8c09d193962f41b
+plan_head_after: e5b46aa97e4363da67c55a8fe03ce9739cfed083
 ---
 
 # Phase 1 Plan 11: console-client Summary
 
 console-client turns a pushed vehicle message into a row of an accessible text table only if it validates against the shared JSON Schema, draws the same vehicles with a deck.gl layer on a MapLibre map (OpenFreeMap style URL read at runtime, attribution expanded), and builds as a digest-pinned image that holds only the built assets. The browser-level behaviour (map renders, attribution visible, markers move, origins contacted) was NOT run: no browser exists on this machine, and plan 01-17's Playwright check owns it.
 
-`actuals.tokens` is chars/4 over the 18 authored files plus the two edited ones (32,158 characters; the lockfile and the generated type are excluded). The harness's own token use was not measured, so "context actually used" against the 90,000 estimate is not known. The plan lists 22 files; the diff touches 22 paths (20 created, 2 edited: `.dockerignore` and `check_schema_regen.fish`; the plan's `services/console-client/.dockerignore` is replaced, see deviation 2). `commits: 3` is `git rev-list --count 2baed87..HEAD` before this summary's own commit; the per-plan ledger file was not written (the git directory is shared and outside the worktree, as in plans 01-04, 01-07 and 01-10), so `plan_head_before` is the base commit named in the dispatch.
+`actuals.tokens` is chars/4 over the 18 authored files plus the two edited ones (32,158 characters; the lockfile and the generated type are excluded). The harness's own token use was not measured, so "context actually used" against the 90,000 estimate is not known. The plan lists 22 files; the diff touches 22 paths (20 created, 2 edited: `.dockerignore` and `check_schema_regen.fish`; the plan's `services/console-client/.dockerignore` is replaced, see deviation 2). `commits: 3` is `git rev-list --count 90409ae..HEAD` before this summary's own commit; the per-plan ledger file was not written (the git directory is shared and outside the worktree, as in plans 01-04, 01-07 and 01-10), so `plan_head_before` is the base commit named in the dispatch.
 
 ## Tasks
 
-1. Tracer, schema-valid message to one table row: commit `da1914a`. Tracer gate (interactive mode, `human_verify_mode` end-of-phase, automated-only verify) re-run end to end: install `--frozen-lockfile`, 53 tests, `tsc --noEmit` all passed, so expansion continued.
-2. Map, attribution, deck.gl layer, config and stream wiring: commit `1a11b41`.
-3. Assets-only Dockerfile and the regeneration check: commit `f6f2ed8`.
+1. Tracer, schema-valid message to one table row: commit `fbb3d91`. Tracer gate (interactive mode, `human_verify_mode` end-of-phase, automated-only verify) re-run end to end: install `--frozen-lockfile`, 53 tests, `tsc --noEmit` all passed, so expansion continued.
+2. Map, attribution, deck.gl layer, config and stream wiring: commit `a1ab8a0`.
+3. Assets-only Dockerfile and the regeneration check: commit `e5b46aa`.
 
 ## Verification (all run in this worktree, final tree)
 
@@ -100,7 +100,7 @@ Against the review rule of about three negative or boundary tests per positive: 
 - **Issue:** the bundle imports `contracts/vehicle-position-event.schema.json` (`../../../../contracts/` from `src/stream/`) and `package.json`'s `generate:contracts` reads `../../contracts/...`. With the plan's context (`services/console-client/`) neither file exists inside the build, so `pnpm run build` cannot run.
 - **Fix:** the Dockerfile copies `contracts/` and `services/console-client/` from a root context, as `console-server` and `hfp-feed-ingest` do. Command: `docker build -f services/console-client/Dockerfile -t console-client:dev .`.
 - **Effect on later plans:** plan 01-16's `scripts/cluster/build_images.fish` line (`docker build -t console-client:dev console-client`) must become the command above, or the cluster build fails. Not edited here (outside this plan's files).
-- **Commit:** `f6f2ed8`.
+- **Commit:** `e5b46aa`.
 
 **2. [Rule 3 - Blocking] `.dockerignore`**
 - With a root context Docker reads the root `.dockerignore`, so `services/console-client/.dockerignore` (in the plan's file list) would be dead. I added `**/dist` to the root file instead (`**/node_modules` was already there). The root file's existing `console-client` line matches only a top-level path and does not affect this build; left alone.
@@ -139,4 +139,4 @@ None beyond the plan's register. T-01-26 is implemented: messages are validated 
 ## Self-Check: PASSED
 
 - Files present (checked against `git ls-files`): all 20 created files listed under key-files.created, plus the two modified.
-- Commits `da1914a`, `1a11b41`, `f6f2ed8` are ancestors of HEAD.
+- Commits `fbb3d91`, `a1ab8a0`, `e5b46aa` are ancestors of HEAD.

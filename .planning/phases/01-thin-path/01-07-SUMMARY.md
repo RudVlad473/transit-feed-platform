@@ -38,18 +38,18 @@ actuals:
   tokens: 5400
   tasks: 2
   commits: 2
-plan_head_before: 9798ba6b03123b7c47d68cd5b86af237d71dfcd6
-plan_head_after: edc20dde722d028452c9157694bc0daa18a03270
+plan_head_before: b1fd29bca8c0ee7345d8e9045f6110a64232e912
+plan_head_after: e60ff68882a2d07e4d0d0c0de4b74dac29db8cee
 ---
 
 # Phase 1 Plan 07: Event contracts and generators Summary
 
-Two Avro schemas, a closed push-stream JSON Schema and an event-log record exist; Java and Python are generated from the schemas with a regenerate-and-diff check shown failing and passing. Task 3, the human confirmation of the one-way contract set, is NOT answered: plans 01-09, 01-10 and 01-11 must not start until it is. `tokens` in `actuals` is chars/4 over the authored files and the build diff (about 21,700 characters); the generated files (3,500 lines) are not counted. `commits: 2` counts the task commits, measured as `git rev-list --count 9798ba6..HEAD` before this summary's own commit. The per-plan ledger file was not written (the shared `.git` directory is outside the worktree, as in plan 01-04), so `plan_head_before` is the base commit named in the dispatch.
+Two Avro schemas, a closed push-stream JSON Schema and an event-log record exist; Java and Python are generated from the schemas with a regenerate-and-diff check shown failing and passing. Task 3, the human confirmation of the one-way contract set, is NOT answered: plans 01-09, 01-10 and 01-11 must not start until it is. `tokens` in `actuals` is chars/4 over the authored files and the build diff (about 21,700 characters); the generated files (3,500 lines) are not counted. `commits: 2` counts the task commits, measured as `git rev-list --count b1fd29b..HEAD` before this summary's own commit. The per-plan ledger file was not written (the shared `.git` directory is outside the worktree, as in plan 01-04), so `plan_head_before` is the base commit named in the dispatch.
 
 ## Tasks
 
-1. Avro schemas, push-stream JSON Schema, event-log record: commit `85a60c3`.
-2. Java and Python generators and the regenerate check: commit `edc20dd`.
+1. Avro schemas, push-stream JSON Schema, event-log record: commit `3067e42`.
+2. Java and Python generators and the regenerate check: commit `e60ff68`.
 3. Confirm the one-way contract set: checkpoint, answered `approve-as-drafted` (see below).
 
 ## Verification (all run in this worktree)
@@ -119,4 +119,4 @@ None. T-01-11 is implemented (explicit compatibility recorded per subject, drift
 ## Self-Check: PASSED
 
 - Created files present (checked against `git ls-files`): all 10 listed under key-files.created.
-- Commits `85a60c3` and `edc20dd` are ancestors of HEAD.
+- Commits `3067e42` and `e60ff68` are ancestors of HEAD.

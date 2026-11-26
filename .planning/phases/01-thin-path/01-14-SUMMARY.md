@@ -15,8 +15,8 @@ actuals:
   tokens: 2300
   tasks: 2
   commits: 2
-plan_head_before: 6ca8a18ea2cacd013d47ba281dbef8783e6eb5aa
-plan_head_after: 57cd2b2a1593ced75de30c2952e9b8aed8073505
+plan_head_before: 0d7d9414b552f7c416823754ac95bea60189d244
+plan_head_after: 6aa362554895556a8f6bab6a31b1f40297ccdb68
 tech-stack:
   added: [ruff 0.16.8 and gitleaks 8.30.1 pinned in mise.toml (both already used locally)]
   patterns: [one gate script, one PASS or FAIL line per step, exit 1 after running every step]
@@ -105,9 +105,9 @@ None beyond the plan's register: T-01-35 is mitigated (top-level `contents: read
 
 ## Commits
 
-- 283cf2e feat(01-14): gate script and pre-commit hook
-- 57cd2b2 feat(01-14): workflows, ruff and gitleaks pins, Dockerfile RUN merge
+- 7941226 feat(01-14): gate script and pre-commit hook
+- 6aa3625 feat(01-14): workflows, ruff and gitleaks pins, Dockerfile RUN merge
 
 ## Self-Check: PASSED
 
-Files found: scripts/checks/gate.fish, .githooks/pre-commit, .github/workflows/gate.yml, .github/workflows/thin-path-e2e.yml. Commits 283cf2e and 57cd2b2 are ancestors of HEAD.
+Files found: scripts/checks/gate.fish, .githooks/pre-commit, .github/workflows/gate.yml, .github/workflows/thin-path-e2e.yml. Commits 7941226 and 6aa3625 are ancestors of HEAD.
