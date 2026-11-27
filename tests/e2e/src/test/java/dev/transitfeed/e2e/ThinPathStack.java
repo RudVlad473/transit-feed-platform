@@ -162,11 +162,6 @@ final class ThinPathStack {
         return consoleUrl("/api/v1/vehicle-positions/stream");
     }
 
-    /** The registry id the thin path's schema was registered under by manage_schema_registry.py. */
-    int registeredSchemaId() {
-        return registeredSchemaId;
-    }
-
     TopicReader topicReader() {
         return new TopicReader(kafka.getBootstrapServers(), TOPIC, SCHEMA_FILE);
     }

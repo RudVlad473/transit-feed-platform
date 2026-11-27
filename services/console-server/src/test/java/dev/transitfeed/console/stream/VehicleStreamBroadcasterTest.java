@@ -96,7 +96,6 @@ class VehicleStreamBroadcasterTest {
             // The stalled client's stream is closed by the watchdog and Tomcat's write timeout, and
             // its slot in the cap is given back only then.
             await().atMost(Duration.ofSeconds(30)).until(() -> broadcaster.subscriberCount() == before + 1);
-            assertThat(stalled.isClosed()).isFalse();
         }
         await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before);
     }

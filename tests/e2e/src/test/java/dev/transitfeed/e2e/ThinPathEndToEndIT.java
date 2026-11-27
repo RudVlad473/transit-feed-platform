@@ -40,12 +40,16 @@ class ThinPathEndToEndIT {
         assertEquals(List.of(), PushContract.violations(event.data()));
 
         // The event came out of Kafka, so the record is on the real topic; its key is read from the
-        // topic levels and its value is framed with the id the registration command printed.
+        // topic levels and its value is framed with the registry's first id. The registry is empty at
+        // the start of every run and hands out ids from 1 in registration order, and the thin path
+        // registers one schema, so the literal is the spec value; the registration command's output
+        // is not the oracle, since an ingest that registered the schema itself would match it.
         List<TopicReader.Position> onTopic = stack.topicReader().readAll();
         List<String> keys = onTopic.stream().map(TopicReader.Position::key).distinct().toList();
         assertTrue(keys.contains("0055/01216"), "keys on " + ThinPathStack.TOPIC + ": " + keys);
         assertTrue(
-                onTopic.stream().allMatch(position -> position.schemaId() == stack.registeredSchemaId()),
-                "every value is framed with schema id " + stack.registeredSchemaId());
+                onTopic.stream().allMatch(position -> position.schemaId() == 1),
+                "every value is framed with schema id 1, got "
+                        + onTopic.stream().map(TopicReader.Position::schemaId).distinct().toList());
     }
 }
