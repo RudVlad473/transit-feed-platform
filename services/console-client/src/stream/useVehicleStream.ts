@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { parseVehiclePositionEvent } from "./parseVehiclePositionEvent";
 import { VehicleStore } from "./vehicleStore";
 
 // A relative URL, so the page contacts only its own origin.
@@ -26,12 +25,18 @@ export function useVehicleStream(): readonly VehiclePositionEvent[] {
         console.warn(`${EVENT_NAME} rejected: event carried no text data`);
         return;
       }
-      const result = parseVehiclePositionEvent(data);
-      if (!result.ok) {
-        console.warn(`${EVENT_NAME} rejected: ${result.reason}`);
-        return;
+      let message: VehiclePositionEvent;
+      try {
+        // The type is generated from the schema; console-server is the party that validates.
+        message = JSON.parse(data) as VehiclePositionEvent;
+      } catch (error) {
+        if (error instanceof SyntaxError) {
+          console.warn(`${EVENT_NAME} rejected: message is not valid JSON: ${error.message}`);
+          return;
+        }
+        throw error;
       }
-      store.apply(result.message);
+      store.apply(message);
       changed = true;
     });
 
