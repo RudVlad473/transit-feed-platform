@@ -14,7 +14,7 @@
 
 ## What it is
 
-Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. A history for network planners follows in a later release.
+Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. Every position is also kept in a history on Iceberg tables, deduplicated, so a time range and a Route can be picked in the browser to see where vehicles were. Computed analytics (Delay summaries, heatmaps) are out of scope for now.
 
 **Example.** On one Thursday afternoon the feed delivered about 1,570 position reports per second; 5,650,608 of them in a recorded hour, 23% of those duplicate copies. Each report is checked against the schema, written to `hfp.vehicle-position.v1` and drawn as a moving vehicle.
 
@@ -23,7 +23,7 @@ Helsinki Regional Transport (HSL) publishes the position of every bus, tram, tra
 | The feed sends `stop` as an integer though HSL's page says String; strict parsing rejected 42% of real messages | One normalised record: `stop_id` is always text, and a test pins both shapes |
 | A vehicle's reports can land in any order | The record key is `operator_id` plus `vehicle_number`, so one vehicle's reports stay ordered in a partition |
 
-The vocabulary (Feed, Position report, Operating day, Delay, Drill, Replay) is defined in [`CONTEXT.md`](CONTEXT.md).
+The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`CONTEXT.md`](CONTEXT.md).
 
 ## Highlights
 
@@ -41,54 +41,32 @@ What does work, what holds data at rest and what moves between them, with no pro
 ```mermaid
 flowchart TB
   feed["HSL live feed"]
-  tt["HSL timetable"]
-  planner["Planner"]
+  user["User"]
 
   ingest("Check and write events")
-  load("Load timetable")
   serve("Serve console")
 
   bad[("Rejected")]
   log[("Event log")]
-  ref[("Timetable data")]
-  subgraph liveg["Live"]
-    live("Compute live metrics")
-    results[("Live results")]
-  end
 
   subgraph historical["Historical"]
     hist("Write history")
     lake[("History")]
-    marts("Build marts")
-    mart[("Marts")]
   end
 
-  feed -- "positions, stop events" --> ingest
-  tt -- "routes, stops, trips" --> load
+  feed -- "positions" --> ingest
   ingest -- "invalid" --> bad
   ingest -- "valid" --> log
-  load --> ref
 
+  log -- "latest positions" --> serve
   log --> hist
   hist --> lake
-  lake --> marts
-  marts --> mart
-  ref --> marts
-  log --> live
-  ref --> live
-
-  mart --> serve
-  live -- "metrics, alerts" --> results
-  results --> serve
-  serve -- "views" --> planner
-  planner -- "range, route" --> serve
-
-  feed ~~~ load
-  ingest ~~~ ref
-  ingest ~~~ ref
+  lake -- "positions in a range" --> serve
+  serve -- "map" --> user
+  user -- "time range, route" --> serve
 ```
 
-The **Live** box holds what answers within seconds, and the **Historical** box what is kept and queried later. The event log, timetable data and console sit outside both because both paths use them. Release 1 builds the Live path; Release 2 adds the Historical one.
+The live map reads the latest positions straight from the event log, so a duplicate report does no harm there. The **Historical** box keeps every position and removes duplicates once, inside a time window. The console sits outside it because it reads both. The live map is built; the history is not.
 
 - **[Apache Kafka](https://kafka.apache.org/)** (KRaft, one node, deployed by [Strimzi](https://strimzi.io/)): the event log; replication factor 1.
 - **[Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/)**: Avro subjects with compatibility set per subject.
@@ -103,12 +81,11 @@ The **Live** box holds what answers within seconds, and the **Historical** box w
 | Event log | Kafka 4.3.2, KRaft, Strimzi 1.3.1 | One node on an 8 GB host; key and partition count are fixed once and recorded |
 | Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; its CI check lands in plan 01-15 |
 | Ingest | Python, `paho-mqtt`, `confluent-kafka` | Plain client libraries; every dependency pinned as `name==version` |
-| Live processing | Kafka Streams (Java), Phase 2 | Windows and joins against compacted reference topics (GlobalKTable) |
 | Gateway | Spring Boot 4.2.0, `SseEmitter` on virtual threads | One-way push to browsers with a bounded pool and heartbeats |
 | Console | React, MapLibre GL JS, deck.gl | A WebGL vehicle layer on a vector basemap; the browser talks only to the gateway |
 | Runtime | k3d | The whole platform starts from manifests in the repository |
 | Tooling | mise, uv, Gradle, pnpm, ruff, mypy, gitleaks | Pinned, and enforced by one gate |
-| Release 2 | PySpark + Iceberg on SeaweedFS, dbt on DuckDB, PostgreSQL, Airflow | History and summaries; not built yet |
+| History | PySpark + Iceberg on SeaweedFS | Every position kept and deduplicated; not built yet. How the console reads it is still open (DuckDB is the candidate) |
 
 ## Quick start
 
@@ -152,8 +129,8 @@ transit-feed-platform/
 - [ ] Phase 1, plan 01-15: partition count and retention decision, topic manifest, subject compatibility check
 - [ ] Phase 1, plan 01-16: one-command cluster start with a live report reaching the host
 - [ ] Phase 1, plan 01-17: browser check against the cluster
-- [ ] Phases 2 to 5: message outcomes and the live processor, Drills and Replay, the full console, measured acceptance
-- [ ] Phases 6 to 8: history on Iceberg, summaries, planner console. Starts only after Release 1 passes its acceptance test
+- [ ] Next: live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time-range and Route query in the browser, then measured acceptance
+- Left out on purpose: the live processor, Delay computation, Trip matching, summary marts, the heatmap and other planner screens, Drills, Replay and the health panel. They can return if the project grows
 
 Not done, deliberately: no authentication on the event stream and no write timeout for a stalled client, still undecided (ADR 0009 marks ASVS V8 as partial); the Iceberg storage per day is unmeasured, so the history window is not yet known; HSL's terms of use for redistributing its data have not been reviewed, and the map shows its basemap attribution.
 
