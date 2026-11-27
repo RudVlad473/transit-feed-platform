@@ -81,6 +81,32 @@ function check_overlay --argument-names overlay
     test $spec_status -eq 0 -a $schema_status -eq 0
 end
 
+# Exactly one thing is reachable from outside the cluster: the console-server Service (D-04,
+# T-01-39). Both platform overlays are rendered and every Service of type NodePort or LoadBalancer,
+# every Ingress, and every Kafka listener that is not internal (Strimzi creates the Services of
+# those itself, so they are not in the render) is listed; the list must be exactly console-server.
+function check_exposed_services
+    set -l rendered
+    for overlay in deploy/overlays/local deploy/overlays/local-services
+        set -l one (kustomize build $overlay | string collect); or return 1
+        if test -z "$one"
+            echo "check_exposed_services: $overlay rendered nothing" >&2
+            return 1
+        end
+        set -a rendered $one
+    end
+    set -l exposed (printf '%s\n---\n' $rendered | yq -N -r '
+        select(.kind == "Service" and (.spec.type == "NodePort" or .spec.type == "LoadBalancer")) | .metadata.name,
+        select(.kind == "Ingress") | "Ingress/" + .metadata.name,
+        select(.kind == "Kafka") | .spec.kafka.listeners[] | select(.type != "internal") | "Kafka listener " + .name'
+    )
+    or return 1
+    if test "$exposed" != console-server
+        echo "check_exposed_services: exposed outside the cluster: '$exposed', expected exactly 'console-server'" >&2
+        return 1
+    end
+end
+
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
     set -l rendered (kustomize build deploy/overlays/local | string collect); or return 1
@@ -136,6 +162,8 @@ if test $mode != e2e
     step test-map uv run python scripts/checks/check_test_map.py
     step workload-local-operators check_overlay deploy/overlays/local-operators
     step workload-local check_overlay deploy/overlays/local
+    step workload-local-services check_overlay deploy/overlays/local-services
+    step exposed-services check_exposed_services
     step event-log-registry check_event_log
     step hadolint lint_dockerfiles
     step actionlint lint_workflows
