@@ -141,6 +141,7 @@ transit-feed-platform/
 ├── deploy/           Kustomize manifests: Strimzi Kafka, schema registry, local overlays
 ├── scripts/          checks/ (the gate), cluster/, feed/ (record and replay tools), generate/
 ├── tests/e2e/        Testcontainers end-to-end test of the thin path
+├── tests/browser/    Playwright check of the console against the local cluster
 ├── docs/             adr/, spikes/, stack/, engineering-practices/
 └── .planning/        roadmap, requirements, plans and summaries
 ```
