@@ -126,13 +126,16 @@ final class ThinPathStack {
             kafka.start();
             createTopic();
             registry.start();
-            registeredSchemaId = registerSchema();
+            registeredSchemaId = registerSchemas();
             // The cluster start runs the same command on every start, so a second run must be harmless.
-            int again = registerSchema();
+            int again = registerSchemas();
             if (again != registeredSchemaId) {
                 throw new IllegalStateException(
                         "registering the same schema twice answered " + registeredSchemaId + " and " + again);
             }
+            // EVT-05: a subject without its own mode, or a schema that breaks the baseline, stops the
+            // run here, before any test method executes.
+            runRegistryCommand("check-compat");
             mosquitto.start();
             console.start();
             ingest.start();
@@ -236,24 +239,35 @@ final class ThinPathStack {
     }
 
     /**
-     * Runs the registration command the cluster start uses, against the test registry, with the
-     * compatibility mode recorded in contracts/event-log.json. Returns the schema id it prints.
+     * Registers every subject recorded for phase 1 with its recorded compatibility mode, the command
+     * the cluster start runs, and returns the id the registry gave {@link #SUBJECT}'s schema.
      */
-    private int registerSchema() {
-        JsonNode eventLog;
-        try {
-            eventLog = HslExample.JSON.readTree(Files.readString(REPO_ROOT.resolve("contracts/event-log.json")));
-        } catch (IOException unreadable) {
-            throw new IllegalStateException("cannot read contracts/event-log.json", unreadable);
-        }
-        String compatibility = eventLog.get("compatibility_default").asString();
+    private int registerSchemas() {
+        String output = runRegistryCommand("register-all");
+        return output.lines()
+                .filter(line -> line.startsWith(SUBJECT + " "))
+                .map(line -> Integer.parseInt(line.substring(SUBJECT.length() + 1).strip()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "register-all printed no id for " + SUBJECT + ": " + output));
+    }
+
+    /**
+     * Runs one subcommand of manage_schema_registry.py against the test registry, with the baseline
+     * ref from SCHEMA_BASELINE_REF (HEAD when unset; CI sets the pull request's merge base).
+     * Fails on a non-zero exit and returns the command's output.
+     */
+    private String runRegistryCommand(String subcommand) {
         String registryUrl = "http://" + registry.getHost() + ":" + registry.getMappedPort(8081);
+        String baselineRef = Optional.ofNullable(System.getenv("SCHEMA_BASELINE_REF"))
+                .filter(ref -> !ref.isBlank())
+                .orElse("HEAD");
         ProcessBuilder command = new ProcessBuilder(
-                "uv", "run", "scripts/cluster/manage_schema_registry.py", "register",
+                "uv", "run", "scripts/cluster/manage_schema_registry.py", subcommand,
                 "--registry-url", registryUrl,
-                "--subject", SUBJECT,
-                "--schema-file", SCHEMA_FILE.toString(),
-                "--compatibility", compatibility)
+                "--event-log", REPO_ROOT.resolve("contracts/event-log.json").toString(),
+                "--repo-root", REPO_ROOT.toString(),
+                "--baseline-ref", baselineRef)
                 .directory(REPO_ROOT.toFile())
                 .redirectErrorStream(true);
         try {
@@ -266,7 +280,7 @@ final class ThinPathStack {
             if (process.exitValue() != 0) {
                 throw new IllegalStateException("manage_schema_registry.py exited " + process.exitValue() + ": " + output);
             }
-            return Integer.parseInt(output.lines().reduce((first, last) -> last).orElse(""));
+            return output;
         } catch (IOException failed) {
             throw new IllegalStateException("could not run manage_schema_registry.py", failed);
         } catch (InterruptedException interrupted) {
