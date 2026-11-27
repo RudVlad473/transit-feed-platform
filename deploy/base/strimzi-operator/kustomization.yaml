@@ -23,6 +23,27 @@ patches:
             port: http
           periodSeconds: 10
           failureThreshold: 30
+  # The two ClusterRoleBindings below give the operator cluster-wide rights to read Nodes (rack
+  # awareness) and to hand a Kafka client the same. This platform sets no `rack` and has no Connect
+  # or MirrorMaker, so neither is used; the operator's own namespaced and watched bindings stay.
+  - target:
+      kind: ClusterRoleBinding
+      name: strimzi-cluster-operator-kafka-broker-delegation
+    patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: strimzi-cluster-operator-kafka-broker-delegation
+  - target:
+      kind: ClusterRoleBinding
+      name: strimzi-cluster-operator-kafka-client-delegation
+    patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: strimzi-cluster-operator-kafka-client-delegation
 replacements:
   - source:
       kind: Namespace

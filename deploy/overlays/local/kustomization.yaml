@@ -4,3 +4,5 @@ namespace: hsl-platform
 resources:
   - ../../base/kafka
   - ../../base/schema-registry
+components:
+  - ../../components/hardened-workload

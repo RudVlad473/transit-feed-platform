@@ -8,6 +8,10 @@ metadata:
   name: hsl
 servers: 1
 agents: 0
+# The Kubernetes API server is published on the loopback interface only: k3d's default is 0.0.0.0,
+# which put the API on every interface of the host (the API still wants a client certificate).
+kubeAPI:
+  hostIP: 127.0.0.1
 image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
 ports:
   # Loopback only: nothing else on the network can reach it. Node port 30080 is the NodePort of

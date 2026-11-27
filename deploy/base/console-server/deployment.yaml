@@ -9,6 +9,8 @@ metadata:
   name: console-server
   labels:
     app.kubernetes.io/name: console-server
+  annotations:
+    hardening.local/init-containers: "true"
 spec:
   replicas: 1
   selector:
@@ -19,13 +21,8 @@ spec:
       labels:
         app.kubernetes.io/name: console-server
     spec:
+      serviceAccountName: console-server
       enableServiceLinks: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile:
-          type: RuntimeDefault
       initContainers:
         - name: client-assets
           image: console-client:dev
@@ -40,14 +37,6 @@ spec:
             limits:
               cpu: 100m
               memory: 32Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
         # config.json is copied next to the assets rather than mounted over them: runc cannot create
         # the file mountpoint of a subPath mount inside a read-only volume mount, and the main
         # container's mount of the assets stays read-only. The same image supplies cp.
@@ -68,14 +57,6 @@ spec:
             limits:
               cpu: 100m
               memory: 32Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
       containers:
         - name: console-server
           image: console-server:dev
@@ -124,14 +105,6 @@ spec:
               port: http
             periodSeconds: 20
             failureThreshold: 3
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
       volumes:
         - name: client-assets
           emptyDir: {}

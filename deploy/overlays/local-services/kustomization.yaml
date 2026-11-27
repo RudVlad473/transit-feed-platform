@@ -7,3 +7,5 @@ namespace: hsl-platform
 resources:
   - ../../base/hfp-feed-ingest
   - ../../base/console-server
+components:
+  - ../../components/hardened-workload

@@ -20,13 +20,8 @@ spec:
       labels:
         app.kubernetes.io/name: hfp-feed-ingest
     spec:
+      serviceAccountName: hfp-feed-ingest
       enableServiceLinks: false
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile:
-          type: RuntimeDefault
       containers:
         - name: hfp-feed-ingest
           image: hfp-feed-ingest:dev
@@ -56,11 +51,3 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 20
             failureThreshold: 3
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault

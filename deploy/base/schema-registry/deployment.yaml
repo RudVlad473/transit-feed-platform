@@ -6,6 +6,8 @@ metadata:
   name: schema-registry
   labels:
     app.kubernetes.io/name: schema-registry
+  annotations:
+    hardening.local/init-containers: "true"
 spec:
   replicas: 1
   selector:
@@ -36,15 +38,6 @@ spec:
             limits:
               cpu: 100m
               memory: 64Mi
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
       containers:
         - name: schema-registry
           image: confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87
@@ -88,12 +81,14 @@ spec:
               port: http
             periodSeconds: 20
             failureThreshold: 3
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
+          volumeMounts:
+            - name: config
+              mountPath: /etc/schema-registry
+            - name: tmp
+              mountPath: /tmp
+      serviceAccountName: schema-registry
+      volumes:
+        - name: config
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
