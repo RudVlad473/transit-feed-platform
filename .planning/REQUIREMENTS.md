@@ -1,7 +1,7 @@
 # Requirements: HSL transit event platform
 
 **Defined:** 2026-11-24
-**Core Value (derived from the intel, user not asked):** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
+**Core Value (narrowed by the user, 2026-11-27):** A visitor opens one page and sees live HSL vehicles on a map, the page says so when the data is stale, and a user can pick a past time range and a Route to see where vehicles were.
 
 ## How this file was made
 
@@ -45,10 +45,21 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Release structure
 
-- **Release 1 (milestone v1.0), the Live path: phases 1 to 5.** Ends with the Release 1 acceptance test (ACC-02).
-- **Release 2 (milestone v2.0), the Historical path and the Planner console: phases 6 to 8.** Gated. The prototype's trigger is "Release 1 passes its acceptance test", so no Release 2 work starts before ACC-02 is met.
+- **One milestone (v1.0): phases 1 to 5.** Live map hardening, history capture, history in the UI, then measurement and acceptance (ACC-02). The earlier split into Release 1 and a gated Release 2 was dropped on 2026-11-27.
 
-## Release 1 Requirements (v1.0, Live path)
+### Descoped (2026-11-27)
+
+The user narrowed the project to a live map and a history of positions queryable from the console. The requirements below keep their text so they can return, but they map to no phase (Traceability: Descoped). The ADRs that name the live processor, the marts, PostgreSQL, Airflow and the Trip table (for example ADR-tech-0003, 0006, 0007, 0008, 0014) were not edited; they describe work that is not scheduled.
+
+- **Live processor:** LIVE-01 to LIVE-06, PLAT-08, VER-07, VER-08, SERVE-04, SERVE-05
+- **Trip matching and the Timetable:** REF-01 to REF-03, MART-01
+- **Health and metrics:** OBS-01, OBS-02, CONTRACT-02
+- **Drills and Replay:** DRILL-01 to DRILL-03, REPLAY-01, REPLAY-02
+- **Marts, scheduler, planner screens:** MART-02 to MART-05, SCHED-01, PLAN-03, PLAN-04
+
+Deduplication stays, in the history path only: HIST-02's cleaned history drops Duplicates inside the watermark. The live map shows the latest report per Vehicle, so a duplicate does no harm there.
+
+## Requirements (v1.0)
 
 ### Platform and delivery (PLAT)
 
@@ -90,7 +101,7 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 - [ ] **ING-01**: `hfp-feed-ingest` subscribes to HSL's public MQTT feed (no account), parses each Position report payload over its whole shape, and writes it as Avro through the registry to `hfp.vehicle-position.v1`. It is the only stage that talks to the open internet for the Feed.
   *Src: PROTO-Thin; HLA-Live (stages 1 and 3); HLA-Bound.*
-- [ ] **ING-02**: Only `VP`, `ARR` and `DEP` events enter the event log; the other eleven of the Feed's 14 event types are Ignored, counted, and never sent to `hfp.dlq.v1`. A test publishes one message of each of the 14 types.
+- [ ] **ING-02**: Only `VP`, `ARR` and `DEP` events enter the event log; the other eleven of the Feed's 14 event types are Ignored, counted, and never sent to `hfp.dlq.v1`. A test publishes one message of each of the 14 types. OPEN (2026-11-27): `ARR` and `DEP` only feed the descoped stop-event screens; whether they stay in the log or the filter narrows to `VP` is the user's call.
   *Src: ADR-domain-0002; CTX-2 (Event log and schemas).*
 - [ ] **ING-03**: `hfp-feed-ingest` normalizes once, on the way in: Delay positive-is-late (the sign of `dl` flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC, and the topic's descriptors and the payload merged into one record carrying the Vehicle identity. No later stage converts again. Unit tests on `normalize` use `dl` values `-57`, `0` and `84` and Direction values `"1"` and `"2"`.
   *Src: ADR-domain-0003; HLA-Live (stage 2); CTX-2 (Event log and schemas).*
@@ -203,25 +214,25 @@ Where the prototype text in the intel still names an earlier object store or lea
   *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); docs/stack/SPIKES.md.*
 - [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
   *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); docs/stack/SPIKES.md.*
-- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the Release 1 stack and measures sustained lag, Kafka Streams heap and RocksDB memory, consumer-group rebalance time at 1x, 5x and 10x the average rate, and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers is evaluated: ADR-tech-0003 (memory above the 1 GB budget), ADR-tech-0009 (slow clients stall sends), ADR-tech-0012 (idle memory above budget), ADR-tech-0014 (resolved Trip table too large). OPEN: CONVENTIONS wants C-020 and C-022 before the grace period and dedup window are fixed in configuration, but C-022 needs the stack including `live-processor`; this roadmap lets SPIKE-03 set the value in phase 2 and SPIKE-04 revise it in phase 5. The memory sum (about 7.2 GB of 8 GB, with the batch jobs' peak outside it) and the Release 1 arithmetic (about 3.7 GB, ignoring the Kubernetes control plane) are estimates, not measurements.
+- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the platform and measures sustained lag at 1x, 5x and 10x the average rate, the memory of each process and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers and still applies is evaluated: ADR-tech-0009 (slow clients stall sends) and ADR-tech-0012 (idle memory above budget). Reworded 2026-11-27: the Kafka Streams heap, RocksDB memory, rebalance time and the Trip-table trigger (ADR-tech-0003, 0014) went with the live processor. OPEN: the watermark is set by SPIKE-03 in phase 3 and revised from this measurement in phase 5. The old memory sums assumed the live processor, PostgreSQL and Airflow and are stale; they are estimates, not measurements.
   *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; docs/stack/SPIKES.md.*
-- [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), grace period (about 60 s), delay bound (7,200 s), 5-minute window, On time window (60 s early to 180 s late, a parameter and not an HSL standard), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
+- [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), watermark (about 60 s, the old "grace period"), delay bound (7,200 s), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
   *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); CTX-1 (On time).*
 
 ### Acceptance (ACC)
 
 - [x] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
   *Src: PROTO-Accept; PROTO-Thin; CTX-5 (C-026); CTX-4 (Prerequisites).*
-- [ ] **ACC-02**: By the end of Release 1, before any historical-path work begins: the map shows live vehicles and a stale-data banner; the health panel shows lag, dead-letter count and duplicates; drills 1 to 6 pass in the Drill lane with nothing injected into the Live lane; a replay of a fixed hour twice gives identical output in CI; and a rolling update of `live-processor` loses no state. Meeting ACC-02 is the trigger for Release 2.
-  *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred).*
+- [ ] **ACC-02**: By the end of phase 5, from a clean host and one command: the map shows live vehicles and a stale-data banner, and picking a past time range and a Route shows positions from the history. Reworded 2026-11-27: the health panel, Drills, Replay and the `live-processor` rolling update were removed; the gate on Release 2 no longer exists.
+  *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred); user decision 2026-11-27.*
 
-## Release 2 Requirements (v2.0, gated by ACC-02)
+## History requirements (phases 3 and 4)
 
-Tracked and mapped to phases, but not started until Release 1 passes its acceptance test. Several depend on spike results that do not exist yet; they stay `OPEN` until SPIKE-05 runs.
+Several depend on spike results that do not exist yet; they stay `OPEN` until SPIKE-05 runs.
 
 ### Spike (SPIKE)
 
-- [ ] **SPIKE-05**: Before the first line of `history-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and a mart written to PostgreSQL with dbt on DuckDB; it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
+- [ ] **SPIKE-05**: Before the first line of `history-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and, reworded 2026-11-27, nothing further (the dbt-to-PostgreSQL leg went with the marts); it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
   *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); docs/stack/SPIKES.md.*
 
 ### History capture (HIST)
@@ -230,13 +241,13 @@ Tracked and mapped to phases, but not started until Release 1 passes its accepta
   *Src: ADR-tech-0005.*
 - [ ] **HIST-02**: write-history: `history-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every event and a cleaned history without Duplicates inside a watermark; a Late event stays recoverable from raw.
   *Src: HLA-Hist (stage 10); ADR-tech-0004.*
-- [ ] **HIST-03**: The grace period and watermark agree across the Live path and the Historical path (a boundary-spanning rule; otherwise the two paths disagree by design).
-  *Src: HLA-Fail (Concurrency).*
+- [ ] **HIST-03**: The watermark is configuration, set from the SPIKE-03 measurement, and the history path reads it from that one place. Reworded 2026-11-27: there is no Live path to agree with any more.
+  *Src: HLA-Fail (Concurrency); user decision 2026-11-27.*
 - [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `history-processor`.
   *Src: CTX-2 (Versions and pins); ADR-tech-0004; CTX-4 (Totality: Python).*
 - [ ] **HIST-05**: A restart test shows that stopping and restarting `history-processor` adds no duplicate rows.
   *Src: HLA-Dev (Verification); HLA-Fail.*
-- [ ] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past logical date.
+- [ ] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past date. OPEN (2026-11-27): Airflow (SCHED-01) is descoped, so the trigger is a Kubernetes CronJob or a manual command; the architecture doc rejected a CronJob only because Airflow existed.
   *Src: HLA-Hist (stage 13 and scheduled jobs).*
 
 ### Summaries, marts and the schedule (MART, SCHED)
@@ -254,17 +265,17 @@ Tracked and mapped to phases, but not started until Release 1 passes its accepta
 - [ ] **SCHED-01**: Airflow 3.4.0 with LocalExecutor runs the four scheduled jobs (timetable refresh daily, summary build hourly, history upkeep daily, path reconciliation); every DAG declares its timetable explicitly and reads `logical_date` explicitly for manual runs, and each job is rerunnable for a past logical date. The prototype's trigger for Airflow is that the first batch job exists and runs by hand. "hourly" and "daily" are assumptions in the source.
   *Src: ADR-tech-0008; HLA-Hist (scheduled jobs); CTX-8 (Deferred); CTX-7 (Provenance).*
 
-### Planner console (PLAN)
+### History in the UI (PLAN)
 
-- [ ] **PLAN-01**: `console-server` answers range queries from the summary tables with a JDBC read of PostgreSQL; every query takes the time range as a parameter, and Helsinki-time bucketing happens at this stage; column meanings, including Delay sign and Helsinki-time buckets, are the contract with the summary tables.
-  *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); ADR-tech-0007.*
-- [ ] **PLAN-02**: The console has a shared time-range control that enforces the minimum-range rules, a Route picker and a map-mode switch. OPEN: the intel does not list the map modes.
+- [ ] **PLAN-01**: `console-server` answers range queries over the history: every query takes the time range and a Route as parameters, the result has a stated size bound, and Helsinki-time bucketing happens at this stage. Reworded 2026-11-27: it returns positions from the cleaned history, not summary tables from PostgreSQL. OPEN: how `console-server` reads Iceberg (DuckDB's `iceberg` extension, untried) is decided from SPIKE-05; the size bound (Route, sampling step or time cap) is not chosen.
+  *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); user decision 2026-11-27.*
+- [ ] **PLAN-02**: The console has a time-range control (presets, absolute start and end, a minimum range enforced) and a Route picker, both keyboard operable. Reworded 2026-11-27: the map-mode switch was dropped with the planner screens. OPEN: whether a Route name needs the timetable (REF-01, descoped) or the Route id from the position reports is enough.
   *Src: HLA-Hist (Console views); HLA-Bound (contract 2); HLA-Obs (Interaction).*
 - [ ] **PLAN-03**: The Planner screens named in the prototype exist: time-range picker, heatmap, route profile, headway screen and before-and-after screen, with the text and non-colour alternatives the accessibility rules require. OPEN: the intel does not specify what each screen shows beyond the summary tables of MART-03.
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
 - [ ] **PLAN-04**: A cell or segment with too little data is shown as "not enough data", never coloured.
   *Src: HLA-Correct; HLA-Obs (Interaction).*
-- [ ] **PLAN-05**: The summary tables and `console-server` boundary has a JDBC test against a real PostgreSQL, with the model contracts checked on both sides, and the CI job from VER-09 now names three boundary tests and fails if one is skipped.
+- [ ] **PLAN-05**: The history and `console-server` boundary has a test against the real history store, and the CI job from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
   *Src: ADR-tech-0017; CTX-3 (Testing: traceability).*
 
 ## Deferred (tracked, not in the roadmap)
@@ -290,11 +301,10 @@ Tracked and mapped to phases, but not started until Release 1 passes its accepta
 | Personal data handling, accounts and per-user state | CTX-6; the Feed and Timetable carry no personal data (HLA-Budget) |
 | Connector-framework, second-stream-engine and change-data-capture variants of the ingest and processors | CTX-6. The locked ADRs use one engine per path (Kafka Streams live, PySpark historical), so this line is read as alternatives to those; the source does not say (CONFLICTS INFO, two stream engines) |
 | A true isometric camera | Stays a possible spike if the tilted 3D view does not read as intended (CTX-6) |
-| Replaying vehicle positions on the map | Range mode shows summaries, not positions (CTX-6) |
 
 ## Traceability
 
-Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
+Each requirement maps to exactly one phase, or is Descoped (kept in the file, mapped to no phase). Phase names are in ROADMAP.md.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -305,7 +315,7 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 | PLAT-05 | Phase 1 | Pending |
 | PLAT-06 | Phase 1 | Pending |
 | PLAT-07 | Phase 1 | Complete |
-| PLAT-08 | Phase 2 | Pending |
+| PLAT-08 | Descoped | Descoped |
 | PLAT-09 | Phase 1 | Complete |
 | EVT-01 | Phase 1 | Complete |
 | EVT-02 | Phase 1 | Pending |
@@ -317,74 +327,73 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 | ING-02 | Phase 2 | Pending |
 | ING-03 | Phase 1 | Pending |
 | ING-04 | Phase 2 | Pending |
-| REF-01 | Phase 2 | Pending |
-| REF-02 | Phase 2 | Pending |
-| REF-03 | Phase 2 | Pending |
-| LIVE-01 | Phase 2 | Pending |
-| LIVE-02 | Phase 2 | Pending |
-| LIVE-03 | Phase 2 | Pending |
-| LIVE-04 | Phase 2 | Pending |
-| LIVE-05 | Phase 2 | Pending |
-| LIVE-06 | Phase 2 | Pending |
+| REF-01 | Descoped | Descoped |
+| REF-02 | Descoped | Descoped |
+| REF-03 | Descoped | Descoped |
+| LIVE-01 | Descoped | Descoped |
+| LIVE-02 | Descoped | Descoped |
+| LIVE-03 | Descoped | Descoped |
+| LIVE-04 | Descoped | Descoped |
+| LIVE-05 | Descoped | Descoped |
+| LIVE-06 | Descoped | Descoped |
 | SERVE-01 | Phase 1 | Complete |
 | SERVE-02 | Phase 1 | Complete |
 | SERVE-03 | Phase 1 | Complete |
-| SERVE-04 | Phase 3 | Pending |
-| SERVE-05 | Phase 3 | Pending |
-| SERVE-06 | Phase 3 | Pending |
-| SERVE-07 | Phase 3 | Pending |
-| SERVE-08 | Phase 3 | Pending |
-| SERVE-09 | Phase 3 | Pending |
+| SERVE-04 | Descoped | Descoped |
+| SERVE-05 | Descoped | Descoped |
+| SERVE-06 | Phase 2 | Pending |
+| SERVE-07 | Phase 2 | Pending |
+| SERVE-08 | Phase 2 | Pending |
+| SERVE-09 | Phase 2 | Pending |
 | CONTRACT-01 | Phase 1 | Pending |
-| CONTRACT-02 | Phase 3 | Pending |
-| OBS-01 | Phase 3 | Pending |
-| OBS-02 | Phase 3 | Pending |
-| DRILL-01 | Phase 4 | Pending |
-| DRILL-02 | Phase 4 | Pending |
-| DRILL-03 | Phase 4 | Pending |
-| REPLAY-01 | Phase 4 | Pending |
-| REPLAY-02 | Phase 4 | Pending |
+| CONTRACT-02 | Descoped | Descoped |
+| OBS-01 | Descoped | Descoped |
+| OBS-02 | Descoped | Descoped |
+| DRILL-01 | Descoped | Descoped |
+| DRILL-02 | Descoped | Descoped |
+| DRILL-03 | Descoped | Descoped |
+| REPLAY-01 | Descoped | Descoped |
+| REPLAY-02 | Descoped | Descoped |
 | VER-01 | Phase 1 | Pending |
 | VER-02 | Phase 1 | Pending |
 | VER-03 | Phase 1 | Pending |
 | VER-04 | Phase 1 | Pending |
 | VER-05 | Phase 1 | Pending |
 | VER-06 | Phase 1 | Pending |
-| VER-07 | Phase 2 | Pending |
-| VER-08 | Phase 2 | Pending |
-| VER-09 | Phase 3 | Pending |
-| VER-10 | Phase 3 | Pending |
+| VER-07 | Descoped | Descoped |
+| VER-08 | Descoped | Descoped |
+| VER-09 | Phase 2 | Pending |
+| VER-10 | Phase 2 | Pending |
 | SPIKE-01 | Phase 1 | Pending |
 | SPIKE-02 | Phase 1 | Pending |
-| SPIKE-03 | Phase 2 | Pending |
+| SPIKE-03 | Phase 3 | Pending |
 | SPIKE-04 | Phase 5 | Pending |
 | TUNE-01 | Phase 5 | Pending |
 | ACC-01 | Phase 1 | Complete |
 | ACC-02 | Phase 5 | Pending |
-| SPIKE-05 | Phase 6 | Pending |
-| HIST-01 | Phase 6 | Pending |
-| HIST-02 | Phase 6 | Pending |
-| HIST-03 | Phase 6 | Pending |
-| HIST-04 | Phase 6 | Pending |
-| HIST-05 | Phase 6 | Pending |
-| HIST-06 | Phase 6 | Pending |
-| MART-01 | Phase 7 | Pending |
-| MART-02 | Phase 7 | Pending |
-| MART-03 | Phase 7 | Pending |
-| MART-04 | Phase 7 | Pending |
-| MART-05 | Phase 7 | Pending |
-| SCHED-01 | Phase 7 | Pending |
-| PLAN-01 | Phase 8 | Pending |
-| PLAN-02 | Phase 8 | Pending |
-| PLAN-03 | Phase 8 | Pending |
-| PLAN-04 | Phase 8 | Pending |
-| PLAN-05 | Phase 8 | Pending |
+| SPIKE-05 | Phase 3 | Pending |
+| HIST-01 | Phase 3 | Pending |
+| HIST-02 | Phase 3 | Pending |
+| HIST-03 | Phase 3 | Pending |
+| HIST-04 | Phase 3 | Pending |
+| HIST-05 | Phase 3 | Pending |
+| HIST-06 | Phase 3 | Pending |
+| MART-01 | Descoped | Descoped |
+| MART-02 | Descoped | Descoped |
+| MART-03 | Descoped | Descoped |
+| MART-04 | Descoped | Descoped |
+| MART-05 | Descoped | Descoped |
+| SCHED-01 | Descoped | Descoped |
+| PLAN-01 | Phase 4 | Pending |
+| PLAN-02 | Phase 4 | Pending |
+| PLAN-03 | Descoped | Descoped |
+| PLAN-04 | Descoped | Descoped |
+| PLAN-05 | Phase 4 | Pending |
 
 **Coverage:**
-- Requirements: 81 total (Release 1: 63, Release 2: 18)
-- Mapped to phases: 81
-- Unmapped: 0
+- Requirements: 81 total (51 mapped to phases 1 to 5, 30 Descoped)
+- Unmapped other than Descoped: 0
 
 ---
 *Requirements defined: 2026-11-24*
-*Last updated: 2026-11-24 after initial roadmap creation (derived from ingest, user not asked)*
+*Last updated: 2026-11-27 after descoping to a live map plus history (user decision); first written 2026-11-24 from the ingest set*

@@ -5,12 +5,12 @@ current_phase: 01
 current_phase_name: Thin path
 status: verifying
 stopped_at: Completed 01-17-PLAN.md
-last_updated: "2026-11-27T20:58:02.724Z"
+last_updated: "2026-11-27T22:20:35.807Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 01 execution started
-state_head: df74bb2e18d01faa3745cc0dc55dcc5694bbbdab
+state_head: 10c3d25d19f564249b6bea7b2acf44fee260e1ce
 progress:
-  total_phases: 8
+  total_phases: 5
   completed_phases: 0
   total_plans: 17
   completed_plans: 17
@@ -90,6 +90,10 @@ None yet.
 - [Phase 2/5]: CONVENTIONS wants spikes C-020 and C-022 before the grace period is fixed, but C-022 needs `live-processor`; the grace value is provisional until Phase 5.
 - [All]: Memory (about 7.2 GB of 8 GB), disk (256 GB), the 810 reports/s rate and every threshold (30 s, 10 s, 60 s, 7,200 s, 5 min) are assumptions or single samples.
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
+
+### Roadmap Evolution
+
+- Phase 2 edited: 2026-11-27 user descoped to a live map plus history in the UI: phases 2-5 rewritten, 6-8 removed, 30 requirements Descoped (see REQUIREMENTS.md)
 
 ## Deferred Items
 
