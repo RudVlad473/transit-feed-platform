@@ -1,0 +1,63 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - baseline.yaml
+# `select: group: apps` is every Deployment, StatefulSet and DaemonSet, the vendored Strimzi operator
+# included; `kind: Kafka` is the pods Strimzi creates, which take their security context from the
+# custom resource's `template`, not from a pod spec. `create: true` adds a missing field.
+replacements:
+  - source:
+      kind: WorkloadBaseline
+      fieldPath: spec.container
+    targets:
+      - select:
+          group: apps
+        fieldPaths:
+          - spec.template.spec.containers.*.securityContext
+        options:
+          create: true
+      # A replacement cannot walk a list a workload does not have, and kustomize cannot select on a
+      # field's presence: a workload with initContainers carries this annotation (the one thing it
+      # states itself), and the gate's `trivy config` fails a workload that forgets it.
+      - select:
+          group: apps
+          annotationSelector: hardening.local/init-containers=true
+        fieldPaths:
+          - spec.template.spec.initContainers.*.securityContext
+        options:
+          create: true
+      - select:
+          kind: Kafka
+        fieldPaths:
+          - spec.kafka.template.kafkaContainer.securityContext
+          - spec.kafka.template.initContainer.securityContext
+          - spec.entityOperator.template.topicOperatorContainer.securityContext
+        options:
+          create: true
+  - source:
+      kind: WorkloadBaseline
+      fieldPath: spec.pod
+    targets:
+      - select:
+          group: apps
+        fieldPaths:
+          - spec.template.spec.securityContext
+        options:
+          create: true
+      - select:
+          kind: Kafka
+        fieldPaths:
+          - spec.kafka.template.pod.securityContext
+          - spec.entityOperator.template.pod.securityContext
+        options:
+          create: true
+  - source:
+      kind: WorkloadBaseline
+      fieldPath: spec.automountServiceAccountToken
+    targets:
+      - select:
+          group: apps
+        fieldPaths:
+          - spec.template.spec.automountServiceAccountToken
+        options:
+          create: true

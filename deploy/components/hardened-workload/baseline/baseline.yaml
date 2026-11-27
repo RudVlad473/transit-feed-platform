@@ -1,0 +1,23 @@
+# The least-privilege values every workload gets, written once. This is not a Kubernetes resource:
+# it is the source of the replacements in kustomization.yaml and is deleted again by the parent.
+apiVersion: hardening.local/v1
+kind: WorkloadBaseline
+metadata:
+  name: baseline
+spec:
+  automountServiceAccountToken: false
+  pod:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  container:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
