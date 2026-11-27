@@ -59,6 +59,9 @@ class SecurityHeadersFilterTest {
                 .contains("connect-src 'self' https://tiles.example.test")
                 .contains("img-src 'self' data: blob: https://tiles.example.test")
                 .contains("font-src 'self' https://tiles.example.test")
+                // MapLibre 6 starts its tile worker from /assets/maplibre-gl-worker.mjs, a same-origin
+                // URL, so "blob:" alone leaves the basemap blank (seen in Chromium, plan 01-17).
+                .contains("worker-src 'self' blob:")
                 .contains("frame-ancestors 'none'");
     }
 

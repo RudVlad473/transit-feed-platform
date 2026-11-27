@@ -33,7 +33,8 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
                         "img-src 'self' data: blob:" + extras,
                         "font-src 'self'" + extras,
                         "connect-src 'self'" + extras,
-                        "worker-src blob:",
+                        // MapLibre 6 starts its tile worker from a same-origin script, not a blob.
+                        "worker-src 'self' blob:",
                         "child-src blob:",
                         "base-uri 'none'",
                         "form-action 'none'",
