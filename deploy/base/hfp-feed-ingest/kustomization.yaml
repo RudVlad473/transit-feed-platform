@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+# Configuration lives here and never in the image (Constitution Section 1). Names are the
+# upper-case Settings fields of hfp_feed_ingest/settings.py. None of them is a credential: the HSL
+# feed is public and the in-cluster brokers take no login.
+configMapGenerator:
+  - name: hfp-feed-ingest-config
+    literals:
+      - MQTT_HOST=mqtt.hsl.fi
+      - MQTT_PORT=1883
+      - MQTT_TOPIC_FILTER=/hfp/v2/journey/ongoing/vp/#
+      - KAFKA_BOOTSTRAP_SERVERS=hsl-kafka-bootstrap:9092
+      - SCHEMA_REGISTRY_URL=http://schema-registry:8081
+      - VEHICLE_POSITION_TOPIC=hfp.vehicle-position.v1
+      - SCHEMA_PATH=/app/schemas/VehiclePosition.avsc
+      - HEALTH_PORT=8080
