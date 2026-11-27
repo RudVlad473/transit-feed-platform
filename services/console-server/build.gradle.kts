@@ -58,6 +58,14 @@ dependencies {
     // deserializer returns the generated VehiclePosition because specific.avro.reader is on.
     implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
+    // Guava arrives transitively through io.confluent:kafka-avro-serializer at 32.0.1-jre, which has
+    // CVE-2026-102554 (denial of service on deserialization); 33.7.2 is the fixed release.
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-jre") {
+            because("CVE-2026-102554 is fixed in 33.7.2; the Confluent serializer pulls in 32.0.1")
+        }
+    }
+
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")

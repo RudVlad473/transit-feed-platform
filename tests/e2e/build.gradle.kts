@@ -41,6 +41,16 @@ dependencies {
     testImplementation("org.apache.avro:avro:1.12.1")
     testImplementation("com.networknt:json-schema-validator:3.0.9")
     testImplementation("tools.jackson.core:jackson-databind:3.1.8")
+    // jackson 2.x arrives transitively (Testcontainers' docker-java) at 2.20.0, which has sixteen
+    // advisories fixed by 2.21.7 (OSV-Scanner, 2026-11-27).
+    constraints {
+        testImplementation("com.fasterxml.jackson.core:jackson-core:2.21.7") {
+            because("GHSA-7hhh-6rmp-j9qf and four more are fixed in 2.21.7")
+        }
+        testImplementation("com.fasterxml.jackson.core:jackson-databind:2.21.7") {
+            because("GHSA-wv8q-qhhj-9h54 and ten more are fixed in 2.21.7")
+        }
+    }
 }
 
 tasks.withType<Test> {
