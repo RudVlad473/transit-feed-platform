@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
-status: executing
-stopped_at: Completed 01-16-PLAN.md
-last_updated: "2026-11-27T14:05:55.585Z"
+status: verifying
+stopped_at: Completed 01-17-PLAN.md
+last_updated: "2026-11-27T20:58:02.724Z"
 last_activity: 2026-11-27
-last_activity_desc: Plan 01-15 complete
-state_head: a96ccc6004bb6035af1f41b3ba950dade21f9a00
+last_activity_desc: Phase 01 execution started
+state_head: df74bb2e18d01faa3745cc0dc55dcc5694bbbdab
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 17
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # Project State
@@ -28,9 +28,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01 (Thin path) — EXECUTING
-Plan: 16 of 17 complete (01-16, 01-17 remain)
-Status: Ready to execute
-Last activity: 2026-11-27 — Plan 01-15 complete
+Plan: 17 of 17
+Status: Phase complete — ready for verification
+Last activity: 2026-11-27 — Phase 01 execution started
 
 Progress: [█████████░] 88%
 
@@ -58,6 +58,7 @@ Progress: [█████████░] 88%
 |------|----------|-------|-------|
 | Phase 01 P15 | 32min | 3 tasks | 11 files |
 | Phase 01 P16 | 2h30m | 2 tasks | 12 files |
+| Phase 01 P17 | 83min | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Kafka volume 82Gi: 256 GB minus 168.4 GB of stated reserves; register-all seeds the baseline schema from a git ref so a fresh registry still compares a change
 - [Phase 01]: 01-16: console-client runs as init containers of the console-server pod (assets plus config.json copied into a shared emptyDir); no separate web server pod, so console-server is the only exposed Service.
 - [Phase 01]: 01-16: first-party images are built before the k3d cluster is created, because builds beside the starting Kafka made probes time out and pods restart.
+- [Phase 01]: 01-17: the Playwright project is tests/browser, beside the Gradle project tests/e2e; a Node project does not live inside a Gradle one
+- [Phase 01]: 01-17: client-side Ajv dropped (user decision); console-server is the validating party and the page parses the SSE text with JSON.parse; Ajv's new Function blanked the page under script-src 'self'
+- [Phase 01]: 01-17: MapLibre's worker is bundled with ?worker&url and the page sends worker-src 'self' blob:; the browser check runs by hand after changes to console dependencies or the CSP, not in the gate
 
 ### Pending Todos
 
@@ -98,6 +102,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-27T14:05:55.507Z
-Stopped at: Completed 01-16-PLAN.md
+Last session: 2026-11-27T20:58:02.639Z
+Stopped at: Completed 01-17-PLAN.md
 Resume file: None
