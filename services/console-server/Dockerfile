@@ -17,8 +17,6 @@ RUN printf '%s\n' \
     && ./gradlew :console-server:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5
-RUN groupadd --system --gid 10001 console \
-    && useradd --system --uid 10001 --gid console --no-create-home --shell /usr/sbin/nologin console
 COPY --from=build /workspace/services/console-server/build/libs/console-server-0.0.1-SNAPSHOT.jar /app/console-server.jar
 USER 10001:10001
 EXPOSE 8080

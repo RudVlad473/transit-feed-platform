@@ -14,15 +14,25 @@ COPY pyproject.toml uv.lock ./
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 RUN uv sync --frozen --no-dev --package hfp-feed-ingest
 
-FROM python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 
 # No secret and no configuration value is set here: the manifest supplies them (plan 01-16).
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
-RUN useradd --system --uid 10001 --no-create-home ingest
+# pip is a package installer, which a runtime image does not use, and its vendored copies of
+# certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own
+# dependencies come from the build stage's virtual environment.
+RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
+# CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3, which the base image's digest does not hold
+# yet. Remove this layer when a base image with that version or newer is pinned.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
+        libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY services/hfp-feed-ingest/hfp_feed_ingest /app/hfp_feed_ingest
 COPY schemas /app/schemas
-USER 10001
+USER 10001:10001
 EXPOSE 8080
 CMD ["python", "-m", "hfp_feed_ingest"]
