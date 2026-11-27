@@ -6,6 +6,23 @@ resources:
 # Kustomize 5.8.3's namespace transformer leaves the ServiceAccount subjects of the vendored
 # (Cluster)RoleBindings on the upstream sample namespace `myproject`, so the operator would have
 # no rights. Copy the namespace name from namespace.yaml into them.
+# The vendored liveness probe starts 10 s after the container with a 3-failure budget at a 30 s
+# period, and the operator's JVM shares one node with the Kafka broker starting beside it: on a cold
+# start it did not listen within that budget and was restarted twice (plan 01-16 cold starts). A
+# startup probe holds the liveness probe back for up to 300 s.
+patches:
+  - target:
+      kind: Deployment
+      name: strimzi-cluster-operator
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/startupProbe
+        value:
+          httpGet:
+            path: /healthy
+            port: http
+          periodSeconds: 10
+          failureThreshold: 30
 replacements:
   - source:
       kind: Namespace

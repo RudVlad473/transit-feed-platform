@@ -19,6 +19,32 @@ spec:
       # A Service named schema-registry makes Kubernetes inject SCHEMA_REGISTRY_PORT=tcp://..., which
       # the image's configure script rejects.
       enableServiceLinks: false
+      initContainers:
+        # The image's start script runs kafka-ready and exits 1 when no broker answers within its
+        # timeout, which restarted the registry once on every cold start, because this Deployment is
+        # applied together with the Kafka cluster. Wait for the bootstrap port instead.
+        - name: wait-for-kafka
+          image: confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87
+          command:
+            - bash
+            - -c
+            - until (echo > /dev/tcp/hsl-kafka-bootstrap/9092) 2>/dev/null; do sleep 2; done
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
       containers:
         - name: schema-registry
           image: confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87
