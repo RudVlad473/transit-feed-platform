@@ -73,17 +73,17 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Event log and schemas (EVT)
 
-- [ ] **EVT-01**: Topic names (`hfp.*`, `gtfs.*`, `drill.*`) and registry subject names, including the separate Drill subject, are fixed on the first path and recorded in the repository (one-way doors). Names given in the intel: topics `hfp.vehicle-position.v1` and `hfp.dlq.v1`; subjects `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`. OPEN: the intel gives no names for the StopEvent topic, the `gtfs.*` topics or the `drill.*` topics.
+- [x] **EVT-01**: Topic names (`hfp.*`, `gtfs.*`, `drill.*`) and registry subject names, including the separate Drill subject, are fixed on the first path and recorded in the repository (one-way doors). Names given in the intel: topics `hfp.vehicle-position.v1` and `hfp.dlq.v1`; subjects `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`. OPEN: the intel gives no names for the StopEvent topic, the `gtfs.*` topics or the `drill.*` topics.
   *Src: PROTO-Doors; ADR-tech-0002; CTX-2 (Event log and schemas); CTX-4 (Prerequisites).*
 - [ ] **EVT-02**: The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper` (the payload's `oper` is the Journey's Operating contractor). A producer test in `hfp-feed-ingest` uses HSL's documentation example `0055/01216` against a payload with a different `oper`.
   *Src: ADR-domain-0001; ADR-tech-0001; CTX-2 (Event log and schemas).*
-- [ ] **EVT-03**: The partition count of `hfp.vehicle-position.v1` is chosen from the SPIKE-02 result and fixed on the first path. Kafka cannot reduce partitions, and the source says adding them changes where a key lands (labelled general knowledge, not checked).
+- [x] **EVT-03**: The partition count of `hfp.vehicle-position.v1` is chosen from the SPIKE-02 result and fixed on the first path. Kafka cannot reduce partitions, and the source says adding them changes where a key lands (labelled general knowledge, not checked).
   *Src: PROTO-Doors; CTX-4 (Prerequisites).*
 - [ ] **EVT-04**: The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file; a CI step regenerates both and fails on a diff.
   *Src: CTX-2 (Event log and schemas); PROTO-Doors; ADR-tech-0002.*
-- [ ] **EVT-05**: Schema compatibility is set explicitly per subject, and a CI step calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value` before a schema change merges. OPEN: the compatibility mode value is not stated in the intel.
+- [x] **EVT-05**: Schema compatibility is set explicitly per subject, and a CI step calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value` before a schema change merges. OPEN: the compatibility mode value is not stated in the intel.
   *Src: ADR-tech-0002; CTX-2 (Event log and schemas); PROTO-Doors.*
-- [ ] **EVT-06**: Event-log retention is set in days from the free disk measured in SPIKE-02. The 7-day figure is an assumption (about 147 GB against an assumed 256 GB disk). When disk is exhausted the event log's retention drops first, because history and summaries are rebuildable; that order is untested.
+- [x] **EVT-06**: Event-log retention is set in days from the free disk measured in SPIKE-02. The 7-day figure is an assumption (about 147 GB against an assumed 256 GB disk). When disk is exhausted the event log's retention drops first, because history and summaries are rebuildable; that order is untested.
   *Src: HLA-State; HLA-Budget; CTX-7 (Open Questions, item 2).*
 
 ### Ingest (ING)
@@ -307,12 +307,12 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 | PLAT-07 | Phase 1 | Pending |
 | PLAT-08 | Phase 2 | Pending |
 | PLAT-09 | Phase 1 | Pending |
-| EVT-01 | Phase 1 | Pending |
+| EVT-01 | Phase 1 | Complete |
 | EVT-02 | Phase 1 | Pending |
-| EVT-03 | Phase 1 | Pending |
+| EVT-03 | Phase 1 | Complete |
 | EVT-04 | Phase 1 | Pending |
-| EVT-05 | Phase 1 | Pending |
-| EVT-06 | Phase 1 | Pending |
+| EVT-05 | Phase 1 | Complete |
+| EVT-06 | Phase 1 | Complete |
 | ING-01 | Phase 1 | Pending |
 | ING-02 | Phase 2 | Pending |
 | ING-03 | Phase 1 | Pending |

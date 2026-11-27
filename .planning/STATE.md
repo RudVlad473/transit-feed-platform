@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
 status: executing
-stopped_at: Wave 6 done (01-13, 01-14); next is the 01-15 decision, which needs the user (SPIKE-02 names no partition count)
-last_updated: "2026-11-26T21:00:00.000Z"
-last_activity: 2026-11-26
-last_activity_desc: Plans 01-13 and 01-14 complete
-state_head: e44e697c95190d02d6e1b8a8b6491cb934ea0cbf
+stopped_at: Completed 01-15-PLAN.md
+last_updated: "2026-11-27T13:05:22.037Z"
+last_activity: 2026-11-27
+last_activity_desc: Plan 01-15 complete
+state_head: ac3032d562f657e99e8d7c9505ca9faeb62bdbe0
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 17
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01 (Thin path) — EXECUTING
-Plan: 14 of 17 complete (01-15, 01-16, 01-17 remain)
-Status: Executing Phase 01
-Last activity: 2026-11-26 — Plans 01-13 and 01-14 complete
+Plan: 15 of 17 complete (01-16, 01-17 remain)
+Status: Ready to execute
+Last activity: 2026-11-27 — Plan 01-15 complete
 
-Progress: [████████░░] 82%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
@@ -52,6 +52,11 @@ Progress: [████████░░] 82%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01 P15 | 32min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -63,6 +68,8 @@ Recent decisions affecting current work:
 - [Ingest]: All 21 ADRs accepted 2026-11-23 and locked; ADR-tech-0006, 0007, 0008, 0004, 0005, 0015 are tagged Release 2 in their own Status line.
 - [Roadmap]: Release 1 (phases 1-5) is the Live path; the whole Historical path and the Planner console (phases 6-8) sit behind the trigger "Release 1 passes its acceptance test".
 - [Roadmap]: The Drill and Replay surfaces are Release 1 (the acceptance test needs drills 1 to 6 and a replay check), although the intel's architecture entry lists them under the Release 2 heading.
+- [Phase 01]: hfp.vehicle-position.v1 has 1 partition, a judgment by the user not a measured pick (C-019); retention 2 days plus a retention.bytes cap of 81.5 GB for a VPS with 8 GB memory and 256 GB disk
+- [Phase 01]: Kafka volume 82Gi: 256 GB minus 168.4 GB of stated reserves; register-all seeds the baseline schema from a git ref so a fresh registry still compares a change
 
 ### Pending Todos
 
@@ -88,6 +95,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-24
-Stopped at: Roadmap created; next step is /gsd-plan-phase 1 (or /gsd-discuss-phase 1 first)
+Last session: 2026-11-27T13:05:21.983Z
+Stopped at: Completed 01-15-PLAN.md
 Resume file: None
