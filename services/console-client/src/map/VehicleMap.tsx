@@ -1,11 +1,18 @@
 import { ScatterplotLayer } from "@deck.gl/layers";
 import { MapLibreOverlay, type MapLibreOverlayProps } from "@deck.gl/maplibre";
+import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useMemo } from "react";
 import { AttributionControl, Map as MapView, useControl } from "react-map-gl/maplibre";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
 
-const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 11 };
+// MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
+// build emitted no worker and the basemap stayed blank. This has Vite bundle the worker and hands
+// MapLibre its URL (same origin, so the page's worker-src 'self' allows it).
+setWorkerUrl(workerUrl);
+
+const HELSINKI ={ longitude: 24.9384, latitude: 60.1699, zoom: 11 };
 const VEHICLE_COLOUR: [number, number, number] = [0, 90, 170];
 const VEHICLE_RADIUS_PIXELS = 6;
 
