@@ -48,6 +48,34 @@ spec:
                 - ALL
             seccompProfile:
               type: RuntimeDefault
+        # config.json is copied next to the assets rather than mounted over them: runc cannot create
+        # the file mountpoint of a subPath mount inside a read-only volume mount, and the main
+        # container's mount of the assets stays read-only. The same image supplies cp.
+        - name: client-config
+          image: console-client:dev
+          imagePullPolicy: Never
+          command: ["cp", "/config/config.json", "/target/config.json"]
+          volumeMounts:
+            - name: client-assets
+              mountPath: /target
+            - name: client-config
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
       containers:
         - name: console-server
           image: console-server:dev
@@ -69,10 +97,6 @@ spec:
           volumeMounts:
             - name: client-assets
               mountPath: /srv/console-client
-              readOnly: true
-            - name: client-config
-              mountPath: /srv/console-client/config.json
-              subPath: config.json
               readOnly: true
             - name: tmp
               mountPath: /tmp

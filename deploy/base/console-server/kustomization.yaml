@@ -4,7 +4,8 @@ resources:
   - deployment.yaml
   - service.yaml
 # /config.json, the browser's runtime configuration (ADR 0011: the map style URL is configuration,
-# so one console-client image serves every environment). Mounted over the copied assets.
+# so one console-client image serves every environment). The client-config init container copies it
+# next to the built assets.
 configMapGenerator:
   - name: console-server-client-config
     files:
