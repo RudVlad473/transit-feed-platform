@@ -193,11 +193,22 @@ Total checks, by language, name their members in `docs/stack/CONVENTIONS.md` (To
 
 ```bash
 gitleaks git . --no-banner --redact && gitleaks dir . --no-banner --redact
+fish scripts/checks/gate.fish --scan   # OSV-Scanner, Trivy tree scan, image build and Trivy image scan
 ```
 
 Secret scanning: `gitleaks` 8.30.1 over history and the working tree. On 2026-11-25 both runs found no leaks (17 commits). Secrets live in Kubernetes Secret objects and never in images or the repository (`docs/stack/DEFAULTS.md` C-034); `.env` and `.env.*` are ignored with `!.env.example` kept.
 
-Dependency and version pinning: every Python dependency is `name==version` and `uv lock --check` fails on drift; Kafka and Spark pins and the digest-pinned base images are checks listed in `docs/stack/CONVENTIONS.md` (Versions and pins). None of those checks exists yet. Image and dependency vulnerability scanning has no tool installed; `trivy` is the proposal.
+Dependency and version pinning: every Python dependency is `name==version` and `uv lock --check` fails on drift; Kafka and Spark pins and the digest-pinned base images are checks listed in `docs/stack/CONVENTIONS.md` (Versions and pins).
+
+Supply-chain scanning (hard constraint): `trivy` 0.76.2 and `osv-scanner` 2.7.1, pinned in `mise.toml`, run only through `scripts/checks/gate.fish`, so a developer and CI run the same command.
+
+- Policy lives in two files, read by the gate and by every workflow: `trivy.yaml` (severity HIGH and CRITICAL, an unfixed finding does not fail, skipped directories) and `osv-scanner.toml`. Do not repeat a setting in a script or a workflow.
+- OSV-Scanner reads every tracked lockfile of a known ecosystem (`uv.lock`, `pnpm-lock.yaml`, `gradle.lockfile`, and the others named in `gate.fish`'s `lockfiles`), so a new lockfile needs no edit. A version that has a fix is upgraded, never ignored.
+- Trivy runs three ways: `trivy fs` (vulnerabilities, secrets, licences) over the tree; `trivy image` over each `services/*/Dockerfile`'s `<service>:dev` image, built by `scripts/cluster/build_images.fish`; and `trivy config`, at every severity, over the rendered overlays (`kustomize build`, written to `build/scan/`) and the Dockerfiles. Kafka's custom resource is outside Trivy's Kubernetes checks.
+- An accepted finding goes in `.trivyignore.yaml` (or `osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`; after the expiry the gate fails on it again. A finding with a fix is fixed, not accepted.
+- A new `Dockerfile` gets scanned by the same steps with no edit. Base images are bumped by tag and digest together.
+
+Least privilege (hard constraint): every image ends with `USER 10001:10001`, a numeric user needing no `/etc/passwd` entry, and a final stage without a package installer. Every workload gets the security context of `deploy/components/hardened-workload/` (one source, `baseline/baseline.yaml`, applied by kustomize replacements to every Deployment, StatefulSet and DaemonSet and to the pods Strimzi creates from the Kafka resource's `template`); an overlay lists that component, and a workload states only what differs (its own `ServiceAccount`, a writable `emptyDir`, and the annotation `hardening.local/init-containers: "true"` when it has init containers). No workload mounts a service account token except the vendored Strimzi operator, and no workload is bound to `cluster-admin`. The k3d API server is published on `127.0.0.1` only (`deploy/k3d/cluster.yaml`).
 
 ## 5. Architecture Enforcement
 
@@ -209,6 +220,8 @@ none
 
 _Not yet established._ No hook and no CI workflow exists. The mechanism chosen: a local gate that runs the Commands of Sections 3 and 4 (and Section 2 once it has one) before each commit, as a plain git hook through `core.hooksPath`; and GitHub Actions workflow files for the same Commands in CI, written before a remote exists and run locally until one does (`docs/stack/DEFAULTS.md` C-039). Neither is written: the first phase that adds code writes them, because a gate over zero tests and one failing script has nothing to hold yet. The gate runs once per plan, not after each edit.
 
+The gate is `scripts/checks/gate.fish`, in four modes: `--fast` (static checks, including `trivy config` over the rendered overlays and the Dockerfiles; the pre-commit hook), `--full` (`--fast`, the test suites, then OSV-Scanner and `trivy fs`), `--e2e` (build the images, `trivy image` over each, then the Testcontainers test) and `--scan` (OSV-Scanner, `trivy fs`, the image build and `trivy image`). The workflows are `gate.yml` (`--full`), `thin-path-e2e.yml` (`--e2e`) and `supply-chain.yml` (`--scan`, weekly and on demand, because an advisory appears without a commit). A new scan is a gate step first and a workflow call second, never a workflow-only command.
+
 Rules that no Command can hold are in `docs/engineering-practices/ENGINEERING_PREFERENCES.md` at the repository root and are enforced by a reviewer that did not write the code.
 
 ## 6. Deployment Architecture
@@ -219,7 +232,7 @@ Rules that no Command can hold are in `docs/engineering-practices/ENGINEERING_PR
 none
 ```
 
-_Not yet established._ The mechanism chosen is a k3d cluster started with one command, Strimzi for Kafka, plain YAML with Kustomize overlays, and one Dockerfile per service with base images pinned by digest (`ADR-tech-0012`, `ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036). The one-command start is the first phase's acceptance test. No manifest exists, and `k3d`, `kubectl` and `kustomize` are not installed. Delivery to a hosted environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041, C-042).
+_Not yet established._ The mechanism chosen is a k3d cluster started with one command, Strimzi for Kafka, plain YAML with Kustomize overlays, and one Dockerfile per service with base images pinned by digest (`ADR-tech-0012`, `ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036). The one-command start is the first phase's acceptance test. No manifest exists, and `k3d`, `kubectl` and `kustomize` are not installed. Manifests are Kustomize bases under `deploy/base/` and overlays under `deploy/overlays/`; every overlay lists `deploy/components/hardened-workload` (Section 4, least privilege), so a workload added to an overlay is hardened without editing its manifest, and `trivy config` in the gate fails it if it is not. Delivery to a hosted environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041, C-042).
 
 ## How to Maintain
 
