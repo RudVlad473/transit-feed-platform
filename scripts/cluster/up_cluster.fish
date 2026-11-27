@@ -44,6 +44,23 @@ function check_host_port_free
     end
 end
 
+# Run a kubectl wait; when it fails, print what a reader needs to see why (pods, warning events and
+# the logs of every pod that is not ready) before exiting, so a timeout is a diagnosis, not just
+# "timed out waiting". Usage: wait_or_dump <namespace> kubectl ... (the command, to run as given).
+function wait_or_dump
+    set -l ns $argv[1]
+    set -l cmd $argv[2..-1]
+    $cmd; and return 0
+    echo "--- wait failed: $cmd" >&2
+    kubectl --context k3d-hsl -n $ns get pods -o wide >&2
+    kubectl --context k3d-hsl -n $ns get events --field-selector type=Warning --sort-by=.lastTimestamp >&2
+    for pod in (kubectl --context k3d-hsl -n $ns get pods --no-headers | string match -rv '\s1/1\s+Running' | string replace -r '\s.*' '')
+        echo "--- logs: $pod" >&2
+        kubectl --context k3d-hsl -n $ns logs $pod --all-containers --tail=30 >&2
+    end
+    exit 1
+end
+
 echo "[1/10] preflight"
 for tool in k3d kubectl kustomize docker curl uv
     if not command -q $tool
@@ -100,7 +117,7 @@ end
 for crd in kafkas kafkanodepools kafkatopics
     kubectl --context k3d-hsl wait --for=condition=Established crd/$crd.kafka.strimzi.io --timeout=120s; or exit 1
 end
-kubectl --context k3d-hsl -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s; or exit 1
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s
 
 echo "[5/10] platform"
 kustomize build deploy/overlays/local | kubectl --context k3d-hsl apply --server-side --force-conflicts -f -
@@ -111,9 +128,9 @@ if test "$stage" != "0 0"
 end
 
 echo "[6/10] waiting for Kafka and the Schema Registry"
-kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s; or exit 1
-kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s; or exit 1
-kubectl --context k3d-hsl -n $namespace rollout status deploy/schema-registry --timeout=300s; or exit 1
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/schema-registry --timeout=300s
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result.
@@ -168,7 +185,7 @@ if test "$stage" != "0 0"
     echo "services stage failed (kustomize, kubectl exit codes: $stage)" >&2
     exit 1
 end
-kubectl --context k3d-hsl -n $namespace rollout status deploy/hfp-feed-ingest deploy/console-server --timeout=300s; or exit 1
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/hfp-feed-ingest deploy/console-server --timeout=300s
 
 echo "[10/10] state"
 kubectl --context k3d-hsl -n $namespace get pods; or exit 1
