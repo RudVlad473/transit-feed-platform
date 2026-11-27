@@ -27,7 +27,7 @@ v1.0:
 - [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
 - [ ] **Phase 2: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
 - [ ] **Phase 3: History capture** - Every position is kept in a raw and a cleaned (deduplicated) Iceberg history on SeaweedFS
-- [ ] **Phase 4: History in the UI** - A user picks a time range and a Route and sees where vehicles were, on the map
+- [ ] **Phase 4: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 5: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 
 ## Phase Details
@@ -107,13 +107,13 @@ Plans:
 **Plans**: TBD
 
 ### Phase 4: History in the UI
-**Goal**: A user picks a time range and a Route in the console and sees where vehicles were, drawn on the map from the history.
+**Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
 **Depends on**: Phase 3
 **Requirements**: PLAN-01, PLAN-02, PLAN-05
 **Success Criteria** (what must be TRUE):
-  1. The console has a time-range control (presets and an absolute start and end, with a minimum range enforced) and a Route picker, both keyboard operable.
-  2. Choosing a range and a Route shows the positions from the history on the map, bucketed in Helsinki time, and the query has a stated size bound (a Route, a sampling step or a time cap).
-  3. How `console-server` reads the history (DuckDB's `iceberg` extension or another path) is decided from the SPIKE-05 result and recorded before the query code exists.
+  1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
+  2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
+  3. How `console-server` reads the history (DuckDB's `iceberg` extension or another path) is decided from the SPIKE-05 result and recorded before the query code exists, along with how far back the history reaches.
   4. A boundary test against the real history store passes, and the CI job names it with the other boundary tests and fails if one is skipped.
 **Plans**: TBD
 **UI hint**: yes
@@ -123,7 +123,7 @@ Plans:
 **Depends on**: Phase 4
 **Requirements**: SPIKE-04, TUNE-01, ACC-02
 **Success Criteria** (what must be TRUE):
-  1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and picking a past range and a Route shows positions from the history.
+  1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history.
   2. The capacity benchmark result is recorded: sustained lag at 1x, 5x and 10x the average rate, memory of each process, and idle cluster memory on the host; for each ADR unwind trigger that reads these numbers and still applies (ADR-tech-0009, 0012), the repository states that it was not tripped or records the decision taken.
   3. Each assumed parameter still in use (Vehicle age limit, Staleness threshold, watermark, the p95 and lag targets) is confirmed or changed against a measured day, with its value and provenance recorded in the repository.
 **Plans**: TBD

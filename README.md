@@ -14,7 +14,7 @@
 
 ## What it is
 
-Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. Every position is also kept in a history on Iceberg tables, deduplicated, so a time range and a Route can be picked in the browser to see where vehicles were. Computed analytics (Delay summaries, heatmaps) are out of scope for now.
+Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. Every position is also kept in a history on Iceberg tables, deduplicated, so a time cursor can be moved back and forth in the browser, up to the current state, to see where vehicles were. Computed analytics (Delay summaries, heatmaps) are out of scope for now.
 
 **Example.** On one Thursday afternoon the feed delivered about 1,570 position reports per second; 5,650,608 of them in a recorded hour, 23% of those duplicate copies. Each report is checked against the schema, written to `hfp.vehicle-position.v1` and drawn as a moving vehicle.
 
@@ -61,9 +61,9 @@ flowchart TB
   log -- "latest positions" --> serve
   log --> hist
   hist --> lake
-  lake -- "positions in a range" --> serve
+  lake -- "positions at a moment" --> serve
   serve -- "map" --> user
-  user -- "time range, route" --> serve
+  user -- "time cursor" --> serve
 ```
 
 The live map reads the latest positions straight from the event log, so a duplicate report does no harm there. The **Historical** box keeps every position and removes duplicates once, inside a time window. The console sits outside it because it reads both. The live map is built; the history is not.
@@ -129,7 +129,7 @@ transit-feed-platform/
 - [ ] Phase 1, plan 01-15: partition count and retention decision, topic manifest, subject compatibility check
 - [ ] Phase 1, plan 01-16: one-command cluster start with a live report reaching the host
 - [ ] Phase 1, plan 01-17: browser check against the cluster
-- [ ] Next: live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time-range and Route query in the browser, then measured acceptance
+- [ ] Next: live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time cursor in the browser to scrub through the history, then measured acceptance
 - Left out on purpose: the live processor, Delay computation, Trip matching, summary marts, the heatmap and other planner screens, Drills, Replay and the health panel. They can return if the project grows
 
 Not done, deliberately: no authentication on the event stream and no write timeout for a stalled client, still undecided (ADR 0009 marks ASVS V8 as partial); the Iceberg storage per day is unmeasured, so the history window is not yet known; HSL's terms of use for redistributing its data have not been reviewed, and the map shows its basemap attribution.

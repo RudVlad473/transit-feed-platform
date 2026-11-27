@@ -1,7 +1,7 @@
 # Requirements: HSL transit event platform
 
 **Defined:** 2026-11-24
-**Core Value (narrowed by the user, 2026-11-27):** A visitor opens one page and sees live HSL vehicles on a map, the page says so when the data is stale, and a user can pick a past time range and a Route to see where vehicles were.
+**Core Value (narrowed by the user, 2026-11-27):** A visitor opens one page and sees live HSL vehicles on a map, the page says so when the data is stale, and a user can move a time cursor back and forth, up to the current state, to see where vehicles were.
 
 ## How this file was made
 
@@ -223,7 +223,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
 
 - [x] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
   *Src: PROTO-Accept; PROTO-Thin; CTX-5 (C-026); CTX-4 (Prerequisites).*
-- [ ] **ACC-02**: By the end of phase 5, from a clean host and one command: the map shows live vehicles and a stale-data banner, and picking a past time range and a Route shows positions from the history. Reworded 2026-11-27: the health panel, Drills, Replay and the `live-processor` rolling update were removed; the gate on Release 2 no longer exists.
+- [ ] **ACC-02**: By the end of phase 5, from a clean host and one command: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history. Reworded 2026-11-27: the health panel, Drills, Replay and the `live-processor` rolling update were removed; the gate on Release 2 no longer exists.
   *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred); user decision 2026-11-27.*
 
 ## History requirements (phases 3 and 4)
@@ -267,9 +267,9 @@ Several depend on spike results that do not exist yet; they stay `OPEN` until SP
 
 ### History in the UI (PLAN)
 
-- [ ] **PLAN-01**: `console-server` answers range queries over the history: every query takes the time range and a Route as parameters, the result has a stated size bound, and Helsinki-time bucketing happens at this stage. Reworded 2026-11-27: it returns positions from the cleaned history, not summary tables from PostgreSQL. OPEN: how `console-server` reads Iceberg (DuckDB's `iceberg` extension, untried) is decided from SPIKE-05; the size bound (Route, sampling step or time cap) is not chosen.
+- [ ] **PLAN-01**: `console-server` answers "where were the vehicles at time T" from the history: every query takes a moment in time as its parameter and returns the latest position per Vehicle at or before it, and Helsinki-time handling happens at this stage. Reworded 2026-11-27: it returns positions from the cleaned history, not summary tables from PostgreSQL. OPEN: how `console-server` reads Iceberg (DuckDB's `iceberg` extension, untried) is decided from SPIKE-05; how far back the history reaches and how playback fetches many moments are decided in phase 4.
   *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); user decision 2026-11-27.*
-- [ ] **PLAN-02**: The console has a time-range control (presets, absolute start and end, a minimum range enforced) and a Route picker, both keyboard operable. Reworded 2026-11-27: the map-mode switch was dropped with the planner screens. OPEN: whether a Route name needs the timetable (REF-01, descoped) or the Route id from the position reports is enough.
+- [ ] **PLAN-02**: The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable. Reworded 2026-11-27: the time-range control, Route picker and map-mode switch were dropped. OPEN: the exact controls (scrubber, step buttons, playback) are decided in phase 4; a Route filter is not required.
   *Src: HLA-Hist (Console views); HLA-Bound (contract 2); HLA-Obs (Interaction).*
 - [ ] **PLAN-03**: The Planner screens named in the prototype exist: time-range picker, heatmap, route profile, headway screen and before-and-after screen, with the text and non-colour alternatives the accessibility rules require. OPEN: the intel does not specify what each screen shows beyond the summary tables of MART-03.
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
