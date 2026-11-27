@@ -1,0 +1,431 @@
+"""check_event_log_registry.py exits 1 when a topic manifest drifts from the recorded decision."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from check_harness import RunCheck, WriteTree
+
+SCRIPT = "check_event_log_registry.py"
+LIVE_TOPIC = "hfp.vehicle-position.v1"
+# The recorded decision of plan 01-15: one partition, two days (48 h), a byte cap per partition.
+RECORDED_RETENTION_MS = "172800000"
+RECORDED_RETENTION_BYTES = "81500000000"
+INGEST_RECORD = 'PRODUCER = {"partitioner": "murmur2_random", "acks": "all"}\n'
+
+
+def recorded_topic(name: str = LIVE_TOPIC, **fields: Any) -> dict[str, Any]:
+    topic: dict[str, Any] = {
+        "name": name,
+        "partitions": 1,
+        "retention_days": 2,
+        "retention_bytes": 81_500_000_000,
+        "created_in_phase": 1,
+    }
+    topic.update(fields)
+    return topic
+
+
+def event_log(
+    topics: list[dict[str, Any]] | None = None, subjects: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
+    return {
+        "producer_partitioner": "murmur2_random",
+        "topics": [recorded_topic()] if topics is None else topics,
+        "subjects": [] if subjects is None else subjects,
+    }
+
+
+def kafka_topic(name: str = LIVE_TOPIC, **config: str) -> dict[str, Any]:
+    settings = {
+        "retention.ms": RECORDED_RETENTION_MS,
+        "retention.bytes": RECORDED_RETENTION_BYTES,
+        "cleanup.policy": "delete",
+        "min.insync.replicas": "1",
+    }
+    settings.update(config)
+    return {
+        "apiVersion": "kafka.strimzi.io/v1",
+        "kind": "KafkaTopic",
+        "metadata": {"name": name, "labels": {"strimzi.io/cluster": "hsl"}},
+        "spec": {"partitions": 1, "replicas": 1, "config": settings},
+    }
+
+
+def render(*documents: dict[str, Any]) -> str:
+    return yaml.safe_dump_all(documents)
+
+
+class Fixture:
+    """A repository tree under tmp_path and the command-line arguments that point at it."""
+
+    def __init__(self, root: Path, write_tree: WriteTree) -> None:
+        self.root = root
+        self.write_tree = write_tree
+
+    def arguments(
+        self,
+        manifests: str,
+        log: dict[str, Any] | None = None,
+        record: str = INGEST_RECORD,
+        schemas: tuple[str, ...] = (),
+    ) -> list[str]:
+        files = {
+            "manifests.yaml": manifests,
+            "event-log.json": json.dumps(event_log() if log is None else log),
+            "record.py": record,
+        }
+        files.update({schema: "{}\n" for schema in schemas})
+        self.write_tree(self.root, files)
+        return [
+            "--file",
+            str(self.root / "manifests.yaml"),
+            "--event-log",
+            str(self.root / "event-log.json"),
+            "--ingest-record",
+            str(self.root / "record.py"),
+            "--repo-root",
+            str(self.root),
+        ]
+
+
+@pytest.fixture
+def fixture(tmp_path: Path, write_tree: WriteTree) -> Fixture:
+    return Fixture(tmp_path, write_tree)
+
+
+def test_manifest_equal_to_the_record_passes(run_check: RunCheck, fixture: Fixture) -> None:
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic())))
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 1 topics" in result.stdout
+
+
+def test_manifest_read_from_standard_input_passes(run_check: RunCheck, fixture: Fixture) -> None:
+    arguments = fixture.arguments(render(kafka_topic()))
+    without_file_option = arguments[2:]
+
+    result = run_check(SCRIPT, *without_file_option, stdin=render(kafka_topic()))
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_partition_count_one_above_the_record_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    topic = kafka_topic()
+    topic["spec"]["partitions"] = 2
+
+    result = run_check(SCRIPT, *fixture.arguments(render(topic)))
+
+    assert result.returncode == 1, result.stdout
+    assert f"KafkaTopic/{LIVE_TOPIC}: spec.partitions is 2, the record says 1" in result.stdout
+
+
+def test_partition_count_one_below_the_record_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    topic = kafka_topic()
+    topic["spec"]["partitions"] = 3
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(topic), log=event_log([recorded_topic(partitions=4)]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "spec.partitions is 3, the record says 4" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        ({"retention.ms": "604800000"}, "retention.ms is 604800000, the record says 172800000"),
+        (
+            {"retention.bytes": "40000000000"},
+            "retention.bytes is 40000000000, the record says 81500000000",
+        ),
+    ],
+)
+def test_retention_differing_from_the_record_fails(
+    run_check: RunCheck, fixture: Fixture, config: dict[str, str], expected: str
+) -> None:
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic(**config))))
+
+    assert result.returncode == 1, result.stdout
+    assert expected in result.stdout
+
+
+@pytest.mark.parametrize("missing", ["retention.ms", "retention.bytes"])
+def test_manifest_without_a_retention_setting_fails(
+    run_check: RunCheck, fixture: Fixture, missing: str
+) -> None:
+    topic = kafka_topic()
+    del topic["spec"]["config"][missing]
+
+    result = run_check(SCRIPT, *fixture.arguments(render(topic)))
+
+    assert result.returncode == 1, result.stdout
+    assert f"{missing} is not set" in result.stdout
+
+
+def test_retention_ms_given_as_a_number_is_read_as_the_same_value(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    topic = kafka_topic()
+    topic["spec"]["config"]["retention.ms"] = 172_800_000
+
+    result = run_check(SCRIPT, *fixture.arguments(render(topic)))
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_topic_that_is_not_recorded_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic(), kafka_topic("hfp.extra-topic.v1")))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "KafkaTopic/hfp.extra-topic.v1: not recorded in the event log" in result.stdout
+
+
+def test_topic_recorded_for_a_later_phase_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    later = recorded_topic("hfp.dlq.v1", created_in_phase=2)
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), kafka_topic("hfp.dlq.v1")),
+            log=event_log([recorded_topic(), later]),
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "KafkaTopic/hfp.dlq.v1: recorded for phase 2, not phase 1" in result.stdout
+
+
+def test_phase_one_topic_with_no_manifest_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    second = recorded_topic("hfp.second.v1")
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log([recorded_topic(), second]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "hfp.second.v1: recorded for phase 1 but no KafkaTopic creates it" in result.stdout
+
+
+@pytest.mark.parametrize("field", ["partitions", "retention_days", "retention_bytes"])
+def test_phase_one_topic_with_an_undecided_number_fails(
+    run_check: RunCheck, fixture: Fixture, field: str
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(render(kafka_topic()), log=event_log([recorded_topic(**{field: None})])),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"{LIVE_TOPIC}: {field} is null in the record" in result.stdout
+
+
+def test_later_phase_topic_may_keep_undecided_numbers(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    later = recorded_topic(
+        "hfp.dlq.v1",
+        partitions=None,
+        retention_days=None,
+        retention_bytes=None,
+        created_in_phase=2,
+    )
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log([recorded_topic(), later]))
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Hfp.vehicle-position.v1",
+        "hfp.Vehicle-position.v1",
+        "hfp.vehicle_position.v1",
+        "hfp.vehicle-position",
+        "hfp.vehicle-position.v",
+        "vehicle-position.v1",
+        "hfp..v1",
+        "hfp.vehicle-position.v1.",
+    ],
+)
+def test_topic_name_off_the_naming_rule_fails(
+    run_check: RunCheck, fixture: Fixture, name: str
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(render(kafka_topic(name)), log=event_log([recorded_topic(name)])),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"KafkaTopic/{name}: name does not match" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "name",
+    [LIVE_TOPIC, "drill.hfp.vehicle-position.v1", "hfp.dlq.v1", "hfp.vehicle-position.5m.v12"],
+)
+def test_topic_name_on_the_naming_rule_passes(
+    run_check: RunCheck, fixture: Fixture, name: str
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(render(kafka_topic(name)), log=event_log([recorded_topic(name)])),
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_recorded_name_off_the_naming_rule_fails_even_with_no_manifest(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    bad = recorded_topic("Hfp.Dlq", created_in_phase=2)
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log([recorded_topic(), bad]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "recorded topic Hfp.Dlq: name does not match" in result.stdout
+
+
+def test_ingest_partitioner_differing_from_the_record_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    record = 'PRODUCER = {"partitioner": "consistent_random", "acks": "all"}\n'
+
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic()), record=record))
+
+    assert result.returncode == 1, result.stdout
+    assert "partitioner is consistent_random, the record says murmur2_random" in result.stdout
+
+
+def test_ingest_record_with_no_partitioner_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), record='PRODUCER = {"acks": "all"}\n')
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "no partitioner literal found" in result.stdout
+
+
+def test_ingest_partitioner_is_read_whatever_the_formatting(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    record = "options = dict(\n    x=1,\n)\nother = {\n  'partitioner' :\n 'murmur2_random'}\n"
+
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic()), record=record))
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_phase_one_subject_with_no_schema_file_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    subject = {
+        "name": "hfp.vehicle-position.v1-value",
+        "schema": "schemas/VehiclePosition.avsc",
+        "register_in_phase": 1,
+    }
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log(subjects=[subject]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        "subject hfp.vehicle-position.v1-value: schema file schemas/VehiclePosition.avsc "
+        "does not exist" in result.stdout
+    )
+
+
+def test_phase_one_subject_with_its_schema_file_passes(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    subject = {
+        "name": "hfp.vehicle-position.v1-value",
+        "schema": "schemas/VehiclePosition.avsc",
+        "register_in_phase": 1,
+    }
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic()),
+            log=event_log(subjects=[subject]),
+            schemas=("schemas/VehiclePosition.avsc",),
+        ),
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_later_phase_subject_may_have_no_schema_file_yet(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    subject = {"name": "x-value", "schema": "schemas/Later.avsc", "register_in_phase": 2}
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log(subjects=[subject]))
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("setting", [True, "true", None])
+def test_kafka_with_automatic_topic_creation_on_fails(
+    run_check: RunCheck, fixture: Fixture, setting: object
+) -> None:
+    config: dict[str, object] = {}
+    if setting is not None:
+        config["auto.create.topics.enable"] = setting
+    kafka = {
+        "apiVersion": "kafka.strimzi.io/v1",
+        "kind": "Kafka",
+        "metadata": {"name": "hsl"},
+        "spec": {"kafka": {"config": config}},
+    }
+
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic(), kafka)))
+
+    assert result.returncode == 1, result.stdout
+    assert "Kafka/hsl: auto.create.topics.enable is not false" in result.stdout
+
+
+def test_kafka_with_automatic_topic_creation_off_passes(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    kafka = {
+        "apiVersion": "kafka.strimzi.io/v1",
+        "kind": "Kafka",
+        "metadata": {"name": "hsl"},
+        "spec": {"kafka": {"config": {"auto.create.topics.enable": False}}},
+    }
+
+    result = run_check(SCRIPT, *fixture.arguments(render(kafka_topic(), kafka)))
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_input_with_no_kafka_topic_exits_2(run_check: RunCheck, fixture: Fixture) -> None:
+    unrelated = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "x"}}
+
+    result = run_check(SCRIPT, *fixture.arguments(render(unrelated)))
+
+    assert result.returncode == 2, result.stdout
+    assert "checked 0 topics" in result.stdout
+
+
+def test_unreadable_event_log_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    arguments = fixture.arguments(render(kafka_topic()))
+    (fixture.root / "event-log.json").write_text("{not json", encoding="utf-8")
+
+    result = run_check(SCRIPT, *arguments)
+
+    assert result.returncode == 1, result.stdout
+    assert "event log" in result.stdout

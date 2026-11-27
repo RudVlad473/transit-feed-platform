@@ -1,0 +1,19 @@
+# The one topic Phase 1 creates; the broker creates no other (auto.create.topics.enable is false).
+# Every number here is recorded in contracts/event-log.json, with the decision behind it, and
+# scripts/checks/check_event_log_registry.py fails when the two differ. Never lower the partition
+# count of a live topic; raising it moves every Vehicle's key.
+# retention.bytes caps the single partition: 82.6 GB of event-log budget minus one 1 GiB segment.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: hfp.vehicle-position.v1
+  labels:
+    strimzi.io/cluster: hsl
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    cleanup.policy: delete
+    min.insync.replicas: 1
+    retention.ms: 172800000
+    retention.bytes: 81500000000

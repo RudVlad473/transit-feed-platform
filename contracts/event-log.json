@@ -15,10 +15,19 @@
       "lane": "live",
       "key": "<operator_id>/<vehicle_number>",
       "value_subject": "hfp.vehicle-position.v1-value",
-      "partitions": null,
-      "retention_days": null,
+      "partitions": 1,
+      "retention_days": 2,
+      "retention_bytes": 81500000000,
       "created_in_phase": 1,
-      "source": "adr"
+      "source": "adr",
+      "decision": {
+        "option": "custom",
+        "date": "2026-11-27",
+        "source": "docs/spikes/C-019-partitions-and-retention.md",
+        "partitions_basis": "a judgment, not a measured pick: no partition count held the maximum lag under 10 s at 1.5 times the average rate, one partition held at 5 and 10 times, and more partitions did not help (one run per cell, on a shared machine). The cost is one processor thread per consumer group; adding partitions later moves every Vehicle's key to another partition",
+        "retention_basis": "two days (retention.ms 172800000) covers the one-hour fixed Replay, a 24-hour measured day read from the log, and 24 hours for a repaired consumer. retention_bytes is the per-partition cap for one partition from the spike's budget of 82.6 GB of a 256 GB disk, less one 1 GiB segment. The target is a VPS with 8 GB of memory and 256 GB of disk, not the machine the spike ran on. Long-term history goes to Iceberg on SeaweedFS in Release 2, which is deferred",
+        "on_disk_bytes_per_message": "137.5 as the harness sent JSON, 85.0 as Avro"
+      }
     },
     {
       "name": "hfp.dlq.v1",
@@ -27,6 +36,7 @@
       "value_subject": null,
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 2,
       "source": "adr"
     },
@@ -37,6 +47,7 @@
       "value_subject": "hfp.stop-event.v1-value",
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 2,
       "source": "derived"
     },
@@ -47,6 +58,7 @@
       "value_subject": null,
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 2,
       "source": "derived"
     },
@@ -57,6 +69,7 @@
       "value_subject": null,
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 2,
       "source": "derived"
     },
@@ -67,6 +80,7 @@
       "value_subject": null,
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 2,
       "source": "derived"
     },
@@ -77,6 +91,7 @@
       "value_subject": "drill.hfp.vehicle-position.v1-value",
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 4,
       "source": "derived"
     },
@@ -87,6 +102,7 @@
       "value_subject": null,
       "partitions": null,
       "retention_days": null,
+      "retention_bytes": null,
       "created_in_phase": 4,
       "source": "derived"
     }

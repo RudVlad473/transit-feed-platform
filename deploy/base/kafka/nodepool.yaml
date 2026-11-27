@@ -1,5 +1,5 @@
-# The one node of the cluster, holding both KRaft roles (ADR 0013). Sizes are starting figures:
-# SPIKE-04 (Phase 5) measures memory, plan 01-15 sizes the volume from the SPIKE-02 retention result.
+# The one node of the cluster, holding both KRaft roles (ADR 0013). The memory figures are starting
+# values that SPIKE-04 (Phase 5) measures; the volume size is derived below.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaNodePool
 metadata:
@@ -16,7 +16,15 @@ spec:
     volumes:
       - id: 0
         type: persistent-claim
-        size: 20Gi
+        # The VPS disk minus every other reserve, not the spike machine's disk. Decimal GB, reserves
+        # from the Retention section of docs/spikes/C-019-partitions-and-retention.md:
+        #   256 - 168.4 reserved for everything but Kafka (OS 20, k3s and images 30, PostgreSQL 10,
+        #   timetable files 5, Prometheus and logs 5, free-space floor 38.4, Release 2 Iceberg 60)
+        #   = 87.6 GB = 81.58 GiB, rounded up to 82 Gi (88.0 GB: 0.4 GB over, inside the floor).
+        # It holds the event log at its cap (retention.bytes 81.5 GB plus one open 1 GiB segment,
+        # 82.6 GB) and the other topics (5 GB). k3d's local-path storage does not reserve the
+        # space, so only the VPS checks this number.
+        size: 82Gi
         deleteClaim: false
         kraftMetadata: shared
   resources:

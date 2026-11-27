@@ -81,6 +81,12 @@ function check_overlay --argument-names overlay
     test $spec_status -eq 0 -a $schema_status -eq 0
 end
 
+# The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
+function check_event_log
+    set -l rendered (kustomize build deploy/overlays/local | string collect); or return 1
+    printf '%s\n' $rendered | uv run python scripts/checks/check_event_log_registry.py
+end
+
 # mypy reads its configuration from the working directory, so it runs inside the service.
 function check_types
     uv --directory services/hfp-feed-ingest run mypy hfp_feed_ingest
@@ -130,6 +136,7 @@ if test $mode != e2e
     step test-map uv run python scripts/checks/check_test_map.py
     step workload-local-operators check_overlay deploy/overlays/local-operators
     step workload-local check_overlay deploy/overlays/local
+    step event-log-registry check_event_log
     step hadolint lint_dockerfiles
     step actionlint lint_workflows
 end
