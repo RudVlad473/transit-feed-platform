@@ -1,0 +1,91 @@
+# Accepted Trivy findings (policy is in trivy.yaml). An entry is for a finding that cannot be fixed
+# here; a finding that can be fixed is fixed. Each entry states why and expires, so it is read again
+# when it does: after `expired_at` Trivy stops honouring it and the gate fails on the finding.
+# `paths` keeps an entry from hiding the same finding in a file of ours.
+#
+# `local-operators.yaml` is the rendered deploy/overlays/local-operators (written by the gate to
+# build/scan/); it holds the vendored, unedited Strimzi 1.3.1 operator manifest.
+
+misconfigurations:
+  - id: KSV-0041
+    paths: ["local-operators.yaml"]
+    statement: >-
+      The Strimzi operator creates and manages the Secrets of the Kafka cluster (its CA and
+      certificates), so its Role must allow secrets. The role is bound by RoleBindings in the
+      hsl-platform namespace, not cluster-wide.
+    expired_at: 2027-05-27
+  - id: KSV-0048
+    paths: ["local-operators.yaml"]
+    statement: >-
+      The operator creates the Kafka pods, StatefulSets or StrimziPodSets and Deployments of the
+      entity operator, which needs these verbs on them. Namespace-scoped through its RoleBindings.
+    expired_at: 2027-05-27
+  - id: KSV-0049
+    paths: ["local-operators.yaml"]
+    statement: >-
+      The operator writes the ConfigMaps that carry each Kafka pod's configuration. Namespace-scoped.
+    expired_at: 2027-05-27
+  - id: KSV-0056
+    paths: ["local-operators.yaml"]
+    statement: >-
+      The operator creates the Services of the Kafka cluster (the bootstrap and headless Services).
+      Namespace-scoped.
+    expired_at: 2027-05-27
+  - id: KSV-0036
+    paths: ["local-operators.yaml"]
+    statement: >-
+      The operator is a controller and calls the Kubernetes API, so its pod mounts the service
+      account token through the projected volume of the vendored manifest. No other workload of
+      this repository mounts one.
+    expired_at: 2027-05-27
+  - id: KSV-0125
+    paths: ["local-operators.yaml", "local.yaml"]
+    statement: >-
+      The images come from quay.io (Strimzi) and docker.io (Confluent), which Trivy's default list of
+      trusted registries does not hold. Each reference carries a sha256 digest, which
+      scripts/checks/check_image_digests.py enforces, so the content is pinned whatever the registry.
+    expired_at: 2027-05-27
+  - id: KSV-01010
+    paths: ["local-services.yaml"]
+    statement: >-
+      False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
+      sensitive; they are port numbers. The ConfigMap holds no credential, which
+      scripts/checks/check_workload_spec.py checks by name.
+    expired_at: 2027-05-27
+  - id: DS-0026
+    paths: ["**/Dockerfile"]
+    statement: >-
+      A HEALTHCHECK instruction is ignored by Kubernetes, which runs the images; liveness and
+      readiness probes in the manifests do the job, and check_workload_spec.py requires them.
+    expired_at: 2027-05-27
+
+# Licenses of dependencies, from the Gradle lockfile. The repository publishes nothing, so a
+# copyleft licence matters only for what ships in an image: the console-server jar. Each entry
+# is narrowed to its package.
+licenses:
+  - id: LGPL-2.1-or-later
+    purls: ["pkg:maven/com.puppycrawl.tools/checkstyle"]
+    statement: Checkstyle runs in the build only (the `checkstyle` configuration) and is not in the jar.
+    expired_at: 2027-05-27
+  - id: LGPL-2.1-only
+    purls: ["pkg:maven/org.javassist/javassist"]
+    statement: Javassist is a dependency of Checkstyle only, not in the jar.
+    expired_at: 2027-05-27
+  - id: WTFPL
+    purls: ["pkg:maven/org.reflections/reflections"]
+    statement: >-
+      Reflections is a dependency of Checkstyle only, not in the jar. WTFPL is permissive; Trivy's
+      list calls it forbidden because it is not an OSI-approved text.
+    expired_at: 2027-05-27
+  - id: GPL-2.0-with-classpath-exception
+    purls:
+      - pkg:maven/io.github.eisop/dataflow-errorprone
+      - pkg:maven/org.checkerframework/dataflow-nullaway
+    statement: Annotation processors of the compile step (NullAway, Error Prone), not in the jar.
+    expired_at: 2027-05-27
+  - id: GPL-2.0-with-classpath-exception
+    purls: ["pkg:maven/jakarta.annotation/jakarta.annotation-api"]
+    statement: >-
+      Shipped in the console-server jar (a Spring dependency). Its Classpath Exception allows linking
+      from software under another licence without copyleft obligation on that software.
+    expired_at: 2027-05-27

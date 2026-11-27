@@ -1,7 +1,8 @@
 name: thin-path-e2e
 
 # The Testcontainers end-to-end test of the thin path. It builds the first-party images, so it
-# needs Docker, which the runner image has. It has not run on GitHub yet: no remote exists.
+# needs Docker, which the runner image has, scans each built image with Trivy, and then runs the
+# test. It has not run on GitHub yet: no remote exists.
 
 on:
   push:

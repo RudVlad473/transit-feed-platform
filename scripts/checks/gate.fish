@@ -3,7 +3,8 @@
 #
 #   fish scripts/checks/gate.fish [--fast]   static checks; the pre-commit hook runs this
 #   fish scripts/checks/gate.fish --full     --fast plus the test suites, the build and the regen check
-#   fish scripts/checks/gate.fish --e2e      the Testcontainers end-to-end test (needs Docker)
+#   fish scripts/checks/gate.fish --e2e      build the images, scan them, then the Testcontainers end-to-end test
+#   fish scripts/checks/gate.fish --scan     the supply-chain scans alone (lockfiles, tree, built images); the scheduled workflow
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
 # PASS or FAIL line names it, and the exit status is 1 when any step failed, so one run reports
@@ -21,8 +22,10 @@ for argument in $argv
             set mode full
         case --e2e
             set mode e2e
+        case --scan
+            set mode scan
         case '*'
-            echo "usage: gate.fish [--fast | --full | --e2e]" >&2
+            echo "usage: gate.fish [--fast | --full | --e2e | --scan]" >&2
             exit 2
     end
 end
@@ -107,6 +110,26 @@ function check_exposed_services
     end
 end
 
+# A pod naming a ServiceAccount that no manifest creates is never admitted (the ReplicaSet reports
+# `serviceaccount not found` and the rollout waits for nothing), and neither kubeconform nor Trivy
+# looks across documents. Every serviceAccountName of a Deployment must be a ServiceAccount of the
+# same render.
+function check_service_accounts
+    for overlay in deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+        set -l rendered (kustomize build $overlay | string collect); or return 1
+        set -l missing (printf '%s\n' $rendered | yq ea -r '
+            [select(.kind == "Deployment") | .spec.template.spec.serviceAccountName] as $used
+            | [select(.kind == "ServiceAccount") | .metadata.name] as $made
+            | ($used - $made)[]'
+        )
+        or return 1
+        if test -n "$missing"
+            echo "check_service_accounts: $overlay renders no ServiceAccount named: $missing" >&2
+            return 1
+        end
+    end
+end
+
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
     set -l rendered (kustomize build deploy/overlays/local | string collect); or return 1
@@ -140,6 +163,63 @@ function check_pin_gate_fails
     end
 end
 
+# Trivy's misconfiguration checks (least privilege among them) over what the cluster would run: the
+# rendered overlays, written to build/scan/ (ignored by git, overwritten each run, which is also the
+# path .trivyignore.yaml names), and over the Dockerfiles. Every severity fails here, because the
+# LOW checks (a user id at or below 10000) are the ones that decide least privilege. The Kafka custom
+# resource is not covered by Trivy's Kubernetes checks: its security context comes from the same
+# hardened-workload component, which this step proves only for the workloads it renders.
+function check_trivy_config
+    mkdir -p build/scan; or return 1
+    for overlay in deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+        kustomize build $overlay >build/scan/(path basename $overlay).yaml; or return 1
+    end
+    set -l failed 0
+    trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL build/scan; or set failed 1
+    trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL services; or set failed 1
+    test $failed -eq 0
+end
+
+# Every tracked lockfile of a known ecosystem, so a lockfile added later is scanned without an edit
+# here; a run that found none is a failure, not a pass.
+function lockfiles
+    git ls-files --cached --others --exclude-standard -- '*uv.lock' '*pnpm-lock.yaml' '*package-lock.json' '*yarn.lock' '*gradle.lockfile' '*poetry.lock' '*Cargo.lock' '*go.sum' '*pom.xml' '*requirements*.txt'
+end
+
+function check_osv
+    set -l files (lockfiles)
+    if test (count $files) -eq 0
+        echo "check_osv: no lockfile found, so nothing was checked" >&2
+        return 1
+    end
+    set -l arguments
+    for file in $files
+        set -a arguments -L $file
+    end
+    osv-scanner scan source --config osv-scanner.toml $arguments
+end
+
+# Vulnerabilities, secrets and licences over the working tree (policy: trivy.yaml).
+function check_trivy_fs
+    trivy fs --scanners vuln,secret,license .
+end
+
+# Every image the repository builds (one per services/*/Dockerfile, named <service>:dev by
+# scripts/cluster/build_images.fish) must exist and pass: a missing image is a failure.
+function check_trivy_images
+    set -l files (dockerfiles)
+    if test (count $files) -eq 0
+        echo "check_trivy_images: no Dockerfile found, so nothing was scanned" >&2
+        return 1
+    end
+    set -l failed 0
+    for file in $files
+        set -l image (path basename (path dirname $file)):dev
+        trivy image --quiet --scanners vuln,secret $image; or set failed 1
+    end
+    test $failed -eq 0
+end
+
 function check_style
     ruff check .; or return 1
     ruff format --check .
@@ -151,7 +231,7 @@ end
 
 # Fast: the static checks, in the order the Constitution lists them. --e2e skips them: it runs in
 # its own CI job beside the --full one.
-if test $mode != e2e
+if test $mode = fast -o $mode = full
     step ruff check_style
     step mypy check_types
     step gitleaks check_secrets
@@ -164,9 +244,11 @@ if test $mode != e2e
     step workload-local check_overlay deploy/overlays/local
     step workload-local-services check_overlay deploy/overlays/local-services
     step exposed-services check_exposed_services
+    step service-accounts check_service_accounts
     step event-log-registry check_event_log
     step hadolint lint_dockerfiles
     step actionlint lint_workflows
+    step trivy-config check_trivy_config
 end
 
 if test $mode = full
@@ -180,8 +262,20 @@ if test $mode = full
     step schema-regen fish scripts/checks/check_schema_regen.fish
 end
 
-if test $mode = e2e
+# The scans are the same commands wherever they run: --full takes the lockfiles and the tree, --e2e
+# the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
+# licence from the Gradle cache, so the tree scan runs after gradle-check has filled it.
+if test $mode = full -o $mode = scan
+    step osv-scanner check_osv
+    step trivy-fs check_trivy_fs
+end
+
+if test $mode = e2e -o $mode = scan
     step build-images fish scripts/cluster/build_images.fish
+    step trivy-images check_trivy_images
+end
+
+if test $mode = e2e
     step e2e ./gradlew :tests:e2e:test
 end
 

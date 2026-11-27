@@ -1,0 +1,15 @@
+# The one place for OSV-Scanner's policy: scripts/checks/gate.fish and every CI workflow pass this
+# file with --config. Which lockfiles are scanned is not listed here: the gate takes every tracked
+# lockfile of a known ecosystem, so a new one is scanned without an edit. The tool version is
+# pinned in mise.toml.
+#
+# An advisory that has no fixed release is accepted here, never one that has: upgrade the
+# dependency instead. Each entry carries a reason and an expiry (`ignoreUntil`), so it is read
+# again; the form is:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-xxxx-xxxx-xxxx"
+#   ignoreUntil = 2027-05-27
+#   reason = "no fixed release; the vulnerable code path is not reached because ..."
+#
+# Entries as of 2026-11-27: none.

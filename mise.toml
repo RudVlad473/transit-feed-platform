@@ -11,6 +11,9 @@ gradle = "9.9.2"
 kubeconform = "0.8.0"
 hadolint = "2.15.1"
 actionlint = "1.7.12"
-# The two checks of Constitution Sections 3 and 4 that scripts/checks/gate.fish runs; CI has neither.
+# The checks of Constitution Sections 3 and 4 that scripts/checks/gate.fish runs. mise's aqua
+# backend verifies each download's checksum (and its signature where the project publishes one).
 ruff = "0.16.8"
 gitleaks = "8.30.1"
+trivy = "0.76.2"
+osv-scanner = "2.7.1"

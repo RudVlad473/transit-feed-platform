@@ -1,0 +1,32 @@
+# The one place for Trivy's policy: scripts/checks/gate.fish and every CI workflow read this file
+# (Trivy loads trivy.yaml from the working directory), so the two cannot drift. What each command
+# scans (image, filesystem, config) is chosen by the gate step; what counts as a failure is here.
+# The tool version is pinned in mise.toml. Findings that cannot be fixed are accepted in
+# .trivyignore.yaml, one entry each with a statement and an expiry.
+
+# Only a finding of these severities fails a run. The misconfiguration step widens this to every
+# severity on its command line, because its LOW checks (a user id at or below 10000) are the ones
+# that decide least privilege.
+severity:
+  - HIGH
+  - CRITICAL
+exit-code: 1
+ignorefile: .trivyignore.yaml
+
+scan:
+  # data/ is sampled feed files that gitleaks scans; the rest is tool state or build output, and
+  # .claude/ holds the other worktrees of this repository.
+  skip-dirs:
+    - data
+    - .planning
+    - .claude
+    - .git
+    - build
+    - node_modules
+    - .venv
+    - .gradle
+
+vulnerability:
+  # A finding with no fixed release cannot be acted on, so it does not fail the gate. The images
+  # step prints the unfixed count so it stays visible.
+  ignore-unfixed: true
