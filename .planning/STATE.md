@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
 status: executing
-stopped_at: Completed 01-15-PLAN.md
-last_updated: "2026-11-27T13:05:22.037Z"
+stopped_at: Completed 01-16-PLAN.md
+last_updated: "2026-11-27T14:05:55.585Z"
 last_activity: 2026-11-27
 last_activity_desc: Plan 01-15 complete
-state_head: ac3032d562f657e99e8d7c9505ca9faeb62bdbe0
+state_head: a96ccc6004bb6035af1f41b3ba950dade21f9a00
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 17
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01 (Thin path) — EXECUTING
-Plan: 15 of 17 complete (01-16, 01-17 remain)
+Plan: 16 of 17 complete (01-16, 01-17 remain)
 Status: Ready to execute
 Last activity: 2026-11-27 — Plan 01-15 complete
 
@@ -57,6 +57,7 @@ Progress: [█████████░] 88%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P15 | 32min | 3 tasks | 11 files |
+| Phase 01 P16 | 2h30m | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -70,6 +71,8 @@ Recent decisions affecting current work:
 - [Roadmap]: The Drill and Replay surfaces are Release 1 (the acceptance test needs drills 1 to 6 and a replay check), although the intel's architecture entry lists them under the Release 2 heading.
 - [Phase 01]: hfp.vehicle-position.v1 has 1 partition, a judgment by the user not a measured pick (C-019); retention 2 days plus a retention.bytes cap of 81.5 GB for a VPS with 8 GB memory and 256 GB disk
 - [Phase 01]: Kafka volume 82Gi: 256 GB minus 168.4 GB of stated reserves; register-all seeds the baseline schema from a git ref so a fresh registry still compares a change
+- [Phase 01]: 01-16: console-client runs as init containers of the console-server pod (assets plus config.json copied into a shared emptyDir); no separate web server pod, so console-server is the only exposed Service.
+- [Phase 01]: 01-16: first-party images are built before the k3d cluster is created, because builds beside the starting Kafka made probes time out and pods restart.
 
 ### Pending Todos
 
@@ -95,6 +98,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-27T13:05:21.983Z
-Stopped at: Completed 01-15-PLAN.md
+Last session: 2026-11-27T14:05:55.507Z
+Stopped at: Completed 01-16-PLAN.md
 Resume file: None

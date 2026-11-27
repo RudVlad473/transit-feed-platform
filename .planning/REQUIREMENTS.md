@@ -52,7 +52,7 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Platform and delivery (PLAT)
 
-- [ ] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command.
+- [x] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command.
   *Src: ADR-tech-0012; HLA-Dev (Delivery); PROTO-Accept; CTX-6 Known Constraints (the whole platform runs as Kubernetes workloads, user-imposed).*
 - [ ] **PLAT-02**: Kafka 4.3.2 (KRaft) is deployed by the Strimzi operator 1.3.1 as one `KafkaNodePool` with the controller and broker roles and replication factor 1 everywhere, including internal topics. The cluster, Kafka version and Strimzi version are pinned together before the first topic exists (Strimzi 1.3.1 supports Kafka only up to 4.3.2; Kafka 4.3.0 is never used); the `version` field of the Strimzi `Kafka` resource is the enforcement.
   *Src: ADR-tech-0001; ADR-tech-0013; CTX-2 (Versions and pins); CTX-4 (Prerequisites).*
@@ -64,11 +64,11 @@ Where the prototype text in the intel still names an earlier object store or lea
   *Src: CTX-2 (Versions and pins); CTX-5 (C-037); HLA-Dev (Delivery).*
 - [ ] **PLAT-06**: `kafka-clients` resolves to 4.3.2 in `console-server` and `live-processor` (a Gradle dependency constraint overrides Spring Boot's dependency management in `console-server`), enforced by a CI task that fails on any other version. OPEN: the convention also names `hfp-feed-ingest`, which is a Python service; a Gradle task cannot cover it, and its client library is decided by SPIKE-01.
   *Src: CTX-2 (Versions and pins); ADR-tech-0003; ADR-tech-0009; CONFLICTS (INFO, Kafka 4.3.2 pin lists a Python service).*
-- [ ] **PLAT-07**: Every workload declares resource requests and limits and readiness and liveness probes, takes its configuration from outside the image, and keeps state on a volume where the state must survive.
+- [x] **PLAT-07**: Every workload declares resource requests and limits and readiness and liveness probes, takes its configuration from outside the image, and keeps state on a volume where the state must survive.
   *Src: HLA-Dev (Delivery).*
 - [ ] **PLAT-08**: A rolling update of `live-processor` loses no processor state or progress.
   *Src: PROTO-Accept; HLA-Dev (Delivery).*
-- [ ] **PLAT-09**: Secrets live in Kubernetes Secret objects (mounted as files or environment variables), never in images or in the repository; the Feed and the OpenFreeMap tiles need no key. Enforcement is "none" in the source: secret scanning is chosen in a later engineering-hygiene step outside this roadmap.
+- [x] **PLAT-09**: Secrets live in Kubernetes Secret objects (mounted as files or environment variables), never in images or in the repository; the Feed and the OpenFreeMap tiles need no key. Enforcement is "none" in the source: secret scanning is chosen in a later engineering-hygiene step outside this roadmap.
   *Src: HLA-Trust (Secrets); CTX-2 (Lanes and public surface); CTX-5 (C-034).*
 
 ### Event log and schemas (EVT)
@@ -123,11 +123,11 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Console server and client (SERVE)
 
-- [ ] **SERVE-01**: `console-server` (Spring Boot 4.2.0, MVC with `SseEmitter` on virtual threads) is the only service browsers call and the only path to the data; no browser reaches the event log, the stores or other internals. In the first path it consumes `hfp.vehicle-position.v1` and pushes to the browser over server-sent events.
+- [x] **SERVE-01**: `console-server` (Spring Boot 4.2.0, MVC with `SseEmitter` on virtual threads) is the only service browsers call and the only path to the data; no browser reaches the event log, the stores or other internals. In the first path it consumes `hfp.vehicle-position.v1` and pushes to the browser over server-sent events.
   *Src: PROTO-Thin; ADR-tech-0009; HLA-Bound; HLA-Trust.*
-- [ ] **SERVE-02**: `console-client` (React, `react-map-gl` 8.1.3, MapLibre, deck.gl) shows live vehicles on a map from the server-sent events.
+- [x] **SERVE-02**: `console-client` (React, `react-map-gl` 8.1.3, MapLibre, deck.gl) shows live vehicles on a map from the server-sent events.
   *Src: PROTO-Thin; PROTO-Accept; ADR-tech-0010.*
-- [ ] **SERVE-03**: The basemap comes from the OpenFreeMap public instance (the style URL is configuration), and the attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map.
+- [x] **SERVE-03**: The basemap comes from the OpenFreeMap public instance (the style URL is configuration), and the attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map.
   *Src: ADR-tech-0011; CTX-3 (Accessibility).*
 - [ ] **SERVE-04**: `console-server` consumes live results and pipeline measurements (not the raw topic) and pushes them to browsers. Sends use a bounded pool, heartbeats and a drop policy for slow clients, and sends to one emitter are serialised. OPEN: ADR-tech-0009's unwind trigger (browser connections above a few thousand, or slow clients stalling sends in the capacity spike) would move the push path to WebFlux.
   *Src: HLA-Live (stage 9); ADR-tech-0009; HLA-State (Movement).*
@@ -210,7 +210,7 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Acceptance (ACC)
 
-- [ ] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
+- [x] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
   *Src: PROTO-Accept; PROTO-Thin; CTX-5 (C-026); CTX-4 (Prerequisites).*
 - [ ] **ACC-02**: By the end of Release 1, before any historical-path work begins: the map shows live vehicles and a stale-data banner; the health panel shows lag, dead-letter count and duplicates; drills 1 to 6 pass in the Drill lane with nothing injected into the Live lane; a replay of a fixed hour twice gives identical output in CI; and a rolling update of `live-processor` loses no state. Meeting ACC-02 is the trigger for Release 2.
   *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred).*
@@ -298,15 +298,15 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PLAT-01 | Phase 1 | Pending |
+| PLAT-01 | Phase 1 | Complete |
 | PLAT-02 | Phase 1 | Pending |
 | PLAT-03 | Phase 1 | Pending |
 | PLAT-04 | Phase 1 | Pending |
 | PLAT-05 | Phase 1 | Pending |
 | PLAT-06 | Phase 1 | Pending |
-| PLAT-07 | Phase 1 | Pending |
+| PLAT-07 | Phase 1 | Complete |
 | PLAT-08 | Phase 2 | Pending |
-| PLAT-09 | Phase 1 | Pending |
+| PLAT-09 | Phase 1 | Complete |
 | EVT-01 | Phase 1 | Complete |
 | EVT-02 | Phase 1 | Pending |
 | EVT-03 | Phase 1 | Complete |
@@ -326,9 +326,9 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 | LIVE-04 | Phase 2 | Pending |
 | LIVE-05 | Phase 2 | Pending |
 | LIVE-06 | Phase 2 | Pending |
-| SERVE-01 | Phase 1 | Pending |
-| SERVE-02 | Phase 1 | Pending |
-| SERVE-03 | Phase 1 | Pending |
+| SERVE-01 | Phase 1 | Complete |
+| SERVE-02 | Phase 1 | Complete |
+| SERVE-03 | Phase 1 | Complete |
 | SERVE-04 | Phase 3 | Pending |
 | SERVE-05 | Phase 3 | Pending |
 | SERVE-06 | Phase 3 | Pending |
@@ -359,7 +359,7 @@ Each requirement maps to exactly one phase. Phase names are in ROADMAP.md.
 | SPIKE-03 | Phase 2 | Pending |
 | SPIKE-04 | Phase 5 | Pending |
 | TUNE-01 | Phase 5 | Pending |
-| ACC-01 | Phase 1 | Pending |
+| ACC-01 | Phase 1 | Complete |
 | ACC-02 | Phase 5 | Pending |
 | SPIKE-05 | Phase 6 | Pending |
 | HIST-01 | Phase 6 | Pending |
