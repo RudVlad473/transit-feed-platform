@@ -10,7 +10,7 @@ function position(overrides: Partial<VehiclePositionEvent> = {}): VehiclePositio
     latitude: 60.1699,
     longitude: 24.9384,
     event_time: "2026-11-25T10:00:00Z",
-    ingest_time: "2026-11-25T10:00:01Z",
+    ingest_time: "2026-11-25T11:00:00Z",
     ...overrides,
   };
 }
@@ -161,6 +161,25 @@ describe("VehicleStore trails", () => {
     expect(store.trails()[0]?.eventSeconds).toEqual([60, 130, 140]);
   });
 
+  it("keeps a point exactly the trail window behind the newest report", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:02:00Z" }));
+
+    expect(store.trails()[0]?.eventSeconds).toEqual([0, 120]);
+  });
+
+  it("drops a point one second beyond the trail window behind the newest report", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:02:01Z" }));
+
+    expect(store.trails()[0]?.eventSeconds).toEqual([1, 121]);
+  });
+
   it("keeps at most the newest maxPoints points of a vehicle", () => {
     const store = new VehicleStore({ trailSeconds: 3600, maxPoints: 3 });
     for (const time of ["10:00:00", "10:00:01", "10:00:02", "10:00:03", "10:00:04"]) {
@@ -201,6 +220,38 @@ describe("VehicleStore trails", () => {
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:03Z" }));
 
     expect(store.newestEventSeconds()).toBe(7);
+  });
+
+  it("caps the Event time of a report at its Ingest time plus the allowed lead, so one fast clock does not move the playhead", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:05Z" }));
+
+    store.apply(
+      position({
+        vehicle_number: "00003",
+        event_time: "2026-11-25T10:10:00Z",
+        ingest_time: "2026-11-25T10:00:07Z",
+      }),
+    );
+
+    expect(store.newestEventSeconds()).toBe(12);
+  });
+
+  it("caps the Event time of a first report that is ahead of its Ingest time, so it does not fix the timeline origin ahead of the others", () => {
+    const store = new VehicleStore();
+    store.apply(
+      position({
+        vehicle_number: "00001",
+        event_time: "2026-11-25T10:10:00Z",
+        ingest_time: "2026-11-25T10:00:01Z",
+      }),
+    );
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:02Z" }));
+
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" }));
+
+    expect(store.trails()[0]?.eventSeconds).toEqual([-4, 1]);
   });
 
   it("does not let a report with an unparseable event time fix the timeline origin", () => {

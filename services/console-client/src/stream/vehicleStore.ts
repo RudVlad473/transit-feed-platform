@@ -9,7 +9,8 @@ export interface TrailOptions {
 /**
  * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
  * time of each point in seconds from the first report the store saw, because the layer keeps them
- * as 32-bit floats and an epoch time would lose precision.
+ * as 32-bit floats and an epoch time would lose precision. The Event time is capped at the
+ * report's Ingest time plus TRAIL.MAX_EVENT_AHEAD_SECONDS.
  */
 export interface VehicleTrail {
   readonly key: string;
@@ -53,13 +54,18 @@ export class VehicleStore {
 
   private extendTrail(key: string, message: VehiclePositionEvent): void {
     const eventMs = Date.parse(message.event_time);
-    // An event time that does not parse is NaN, and as the origin it would keep every later
-    // value of event seconds and the playhead at NaN for the rest of the session.
-    if (!Number.isFinite(eventMs)) {
+    const ingestMs = Date.parse(message.ingest_time);
+    // The platform's clock is the one to trust, so an Event time more than the allowed lead past
+    // its Ingest time is placed at that limit instead.
+    const placedMs = Math.min(eventMs, ingestMs + TRAIL.MAX_EVENT_AHEAD_SECONDS * 1000);
+    // A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
+    // it would keep every later value of event seconds and the playhead at NaN for the rest of the
+    // session, so such a report is skipped.
+    if (!Number.isFinite(placedMs)) {
       return;
     }
-    this.firstEventMs ??= eventMs;
-    const seconds = (eventMs - this.firstEventMs) / 1000;
+    this.firstEventMs ??= placedMs;
+    const seconds = (placedMs - this.firstEventMs) / 1000;
     this.newestSeconds = Math.max(this.newestSeconds ?? seconds, seconds);
 
     let trail = this.points.get(key);
