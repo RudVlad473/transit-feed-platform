@@ -73,18 +73,18 @@ Third-party text: the map attribution is styled by `maplibre-gl.css` (`.maplibre
 | Role | Value | Usage |
 |------|-------|-------|
 | Dominant | `#ffffff` | `body` background; the table cells and the header sit on it unfilled; skip link background |
-| Secondary | none defined | no cards, sidebar or nav exist. The second large surface is the map, whose colours come from the OpenFreeMap liberty style fetched from `map_style_url`, not from this repository |
+| Secondary | none defined | no cards, sidebar or nav exist. The second large surface is the map, whose colours come from the OpenFreeMap liberty style fetched from `map_style_url` and darkened in the client by the `BASEMAP` palette in `constants.ts` (plan 01-20, UAT item 1); the palette is a first guess chosen without seeing the page |
 | Accent | `#0b3d91` | skip link text; the 3 px keyboard focus outline on links, the map container and the map canvas |
 | Text | `#1a1a1a` | `body` text colour |
 | Border | `#767676` | table and cell borders, 1 px |
-| Data mark | `rgb(0, 90, 170)` = `#005aaa` | the vehicle dots and their trails on the map, one colour for every vehicle |
+| Data mark | trail `rgb(253, 128, 93)` (`TRAIL.COLOUR`, the first trail colour of deck.gl's trips example); moving dot `rgb(240, 240, 240)` (`VEHICLE.COLOUR`); stopped dot `rgb(120, 120, 120)` with a ring `rgb(240, 240, 240)` 2 px wide (`STOPPED`) | the trails, the moving vehicle dots and the stopped vehicle dots on the dark map; contrast against the basemap was not measured and none of the three was seen |
 | Destructive | none | the page has no destructive action |
 
-Contrast against `#ffffff`, computed with the WCAG 2.x relative-luminance formula on 2026-11-28: text `#1a1a1a` 17.40:1; accent `#0b3d91` 10.04:1; border `#767676` 4.54:1; data mark `#005aaa` 6.90:1. The data mark is drawn on the basemap, not on white, so its contrast against the map was not measured. The attribution text sits on `hsla(0,0%,100%,.5)` over the basemap; its contrast was not measured either.
+Contrast against `#ffffff`, computed with the WCAG 2.x relative-luminance formula on 2026-11-28: text `#1a1a1a` 17.40:1; accent `#0b3d91` 10.04:1; border `#767676` 4.54:1. The figure the earlier blue data mark (`#005aaa`) had, 6.90:1, was against white, not against the map, and the mark no longer exists. The three data marks are drawn on the dark basemap, not on white, so their contrast against the map was not measured. The attribution text sits on `hsla(0,0%,100%,.5)` over the basemap, MapLibre's own light box, which stays light over the dark map; its contrast was not measured either.
 
-Accent reserved for: the skip link text and the keyboard focus outline. The vehicle dots and trails use a different blue (`#005aaa`); it is a data colour, not an interaction accent, and the two blues are not related.
+Accent reserved for: the skip link text and the keyboard focus outline. The trail, dot and stopped-dot colours are data colours, not an interaction accent, and none is related to the accent blue.
 
-A 60/30/10 split is not a property of this page as built: it is a heading, a map and a table on white. Colour carries no information in Phase 1: every vehicle has the same colour regardless of mode, route or Delay, because Delay colouring (SERVE-05) is Descoped. "Colour is never the only carrier of information" (ADR 0010) therefore holds trivially; every per-vehicle fact is in the table as text.
+A 60/30/10 split is not a property of this page as built: it is a heading, a map and a table on white. Colour carries no per-vehicle information except one fact, decided by the user (decision B, plan 01-20): a vehicle that has had a speed under 0.5 m/s for 10 s is drawn grey with a ring, a moving one light without a ring; the ring is a second carrier beside the colour, but the fact is not in the table (the table gets no new column), so it is the one per-vehicle fact the page shows only on the map. Every other vehicle has the same colour regardless of mode, route or Delay, because Delay colouring (SERVE-05) is Descoped.
 
 ---
 
@@ -195,15 +195,15 @@ The map (user decisions, with the source constants):
 
 | Property | Value |
 |----------|-------|
-| Basemap | OpenFreeMap `liberty` style, URL read at run time from `/config.json` key `map_style_url` (must be an absolute `https` URL); configuration, not code (ADR 0011) |
+| Basemap | OpenFreeMap `liberty` style, URL read at run time from `/config.json` key `map_style_url` (must be an absolute `https` URL); configuration, not code (ADR 0011). The page fetches the style itself and darkens every paint colour (`BASEMAP`); MapLibre receives the object. A style that cannot be fetched, is not JSON or has no layers replaces the map with a `role="alert"` message and the table still lists the vehicles |
 | Initial view | centre longitude 24.9384, latitude 60.1699 (Helsinki), zoom 14, pitch 45, bearing 0; passed as `initialViewState`, so it applies on load only and nothing resets or recentres it |
 | Why zoom 14 | the `building-3d` layer of the liberty style has `minzoom` 14; below it the basemap draws no 3D buildings (read from the live style on 2026-11-28). The check is the zoom comparison in `tests/browser/cluster-smoke.spec.ts`, which reads the zoom from the running map and compares it with the live style's `minzoom`; it runs by hand against the cluster |
 | Rendering | deck.gl overlay in interleaved mode (`MapLibreOverlay`, `@deck.gl/maplibre`); `@deck.gl/mapbox` is not used |
 | Layer order | `TripsLayer` (id `trails`) first, `ScatterplotLayer` (id `vehicles`) second, so each dot is drawn over its trail |
-| Vehicle dot | flat fill `rgb(0, 90, 170)`, radius 6 px (`radiusUnits: "pixels"`, so 12 px across), no stroke, default opacity 1 |
-| Trail | colour `rgb(0, 90, 170)`, opacity 0.6, minimum width 3 px, rounded caps and joints, `trailLength` 120 s, fading from the head (the `TripsLayer` default), as in <https://deck.gl/examples/trips-layer>. The deck.gl example uses 2 px and 0.3; they were faint against the 3D buildings in a screenshot at zoom 14, so 3 px and 0.6 were kept |
-| Trail data | built in the browser from the pushed messages: at most 120 points and 120 s per vehicle, drawn only for a vehicle with two or more reports in that window; the stream contract is unchanged |
-| Redraw | playhead from an animation clock refreshed at most every 33 ms (about 30 frames a second); the table and the layers' data update at most once a second, and only when a message arrived |
+| Vehicle dot | radius 6 px (`radiusUnits: "pixels"`, so 12 px across), default opacity 1; a moving dot is flat `rgb(240, 240, 240)` with no ring; a stopped dot (10 s under 0.5 m/s of Event time) is `rgb(120, 120, 120)` with a ring `rgb(240, 240, 240)` 2 px wide |
+| Trail | colour `rgb(253, 128, 93)`, opacity 0.6, minimum width 3 px, rounded caps and joints, `trailLength` 120 s, fading from the head (the `TripsLayer` default), as in <https://deck.gl/examples/trips-layer>. The deck.gl example uses 2 px and 0.3; they were faint against the 3D buildings in a screenshot at zoom 14, so 3 px and 0.6 were kept until the second look. A trail breaks at a gap of more than 10 s or a move implying more than 60 m/s between two consecutive points and restarts at the offending point; both are guesses from one sample |
+| Trail data | built in the browser from the pushed messages: at most 120 points and 120 s per vehicle, one trail item per unbroken run of two or more points, so a vehicle can have several trail items; the stream contract is unchanged |
+| Redraw | each dot is recomputed every 33 ms (about 30 frames a second) from the live motion map by dead reckoning from its last report (heading and speed, bounded at 1.5 s past the report, eased onto the next report over 400 ms), with no React state; the table and the trails update at most once a second, and only when a message arrived |
 | Attribution | `AttributionControl` with `compact={false}`: always expanded, never behind a button, at react-map-gl's default position (no `position` prop is passed). Required by the OpenFreeMap terms (ADR 0011) |
 | Other map chrome | none: no navigation (zoom or compass) control, no scale, no legend, no popup, no tooltip, no click selection |
 | Interaction | MapLibre's default handlers only (drag to pan, scroll or pinch to zoom, rotate and tilt with the pointer, keyboard handler); no custom control and no setting is changed |
@@ -247,14 +247,15 @@ Stated so no later reader takes them as built.
 |------|-------|-------|
 | Without WebGL2 the page throws and the vehicle table renders zero rows, with no message and no map | Known gap, recorded in STATE as a blocker for SERVE-09. Observed once on 2026-11-28 with `--disable-gpu --disable-3d-apis --disable-software-rasterizer`; not tested against the pre-01-18 build, so it is probably not new but that is unverified | SERVE-09, Phase 2 (graphics-context degrade; every control keyboard operable with visible focus) |
 | Staleness banner and the "last data N s ago" label | not built | SERVE-06, SERVE-07, Phase 2 |
-| A vehicle that repeats a frozen report leaves the map after 30 s (an assumption) | not built; a silent vehicle keeps its dot, its faded trail and its table row | SERVE-08, Phase 2 |
+| A vehicle that repeats a frozen report leaves the map after 30 s (an assumption) | not built as a display rule; a vehicle leaves the map, its trail and its table row once its newest Ingest time is more than 120 s behind the newest Ingest time of any vehicle (plan 01-20, a storage bound; a dead stream evicts nothing and keeps its last picture); the 30 s and the display rule remain | SERVE-08, Phase 2 |
 | axe through Playwright, the manual keyboard pass, a Playwright assertion on the attribution element in CI | the attribution assertion exists as `@live attribution is visible in full` against the local cluster; the CI job and axe do not | VER-10, VER-09, Phase 2 |
 | Time cursor to move back and forth and return to the current state; Helsinki-time display | not built; the exact controls (scrubber, step buttons, playback) are decided in Phase 4 | PLAN-01, PLAN-02, Phase 4 |
 | Colouring vehicles by Delay | Descoped on 2026-11-27 | SERVE-05 (Descoped) |
 | Health panel, Drill controls, Replay | Descoped on 2026-11-27 | OBS-01 and others (Descoped) |
-| Stream-failure copy, basemap-failure copy, overflow and long-text rules for the table | not built (see the unresolved rows above) | not assigned to a phase |
+| Stream-failure copy, overflow and long-text rules for the table; basemap-failure copy for a tile or sprite that fails after the style loaded | not built (see the unresolved rows above); only a style that cannot be fetched has a message (plan 01-20) | not assigned to a phase |
 | Frame rate on a real GPU with about 320 to 650 moving vehicles | unmeasured; headless software rendering is not that measurement (ADR 0010 unwind trigger) | Phase 5 measurement |
 | Human look at the page in a non-headless browser (tilt, buildings, trail fade) | open: `01-UAT.md` item 1 | verify-phase |
+| The dark look, the motion of the dots, the grey ring of a stopped dot and a restarted trail; the loading screen of the pending todo is not built | open until the user's second look at `01-UAT.md` items 1 and 8 (plan 01-20); no test asserts any of them | the user |
 | A 60/30/10 colour split, a spacing scale, a type scale | none is declared; the page uses browser defaults and the literals above | a decision for the phase that adds more UI |
 
 ---
