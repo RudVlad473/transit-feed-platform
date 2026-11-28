@@ -20,7 +20,10 @@ if not k3d cluster list hsl >/dev/null 2>&1
     exit 0
 end
 
-if test (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null) != running
+# Quoted: a missing container prints nothing, and an unquoted empty substitution leaves `test` one
+# argument short.
+set -l balancer_state (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null)
+if test "$balancer_state" != running
     echo "cluster hsl is already stopped"
     exit 0
 end
