@@ -29,3 +29,5 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 ## Engineering preferences
 
 A reviewer reads `docs/engineering-practices/ENGINEERING_PREFERENCES.md` and the preset it names (`/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`) before judging a diff; those rules have no runnable check.
+
+The phase verification step also runs `/rushmore review` over the phase's diff (the commits of its plans), next to `/review-tests`. The review looks for the preset under `docs/reference/engineering-preferences/` of this project, which this project does not carry, so the run is given the preset path above as well. Its BLOCKER and ERROR findings are fixed or accepted by the user before the phase closes; its WARNING findings are listed in the SUMMARY of the plan that caused them.
