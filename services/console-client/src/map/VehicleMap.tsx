@@ -1,15 +1,16 @@
 import { TripsLayer } from "@deck.gl/geo-layers";
 import { ScatterplotLayer } from "@deck.gl/layers";
-import { MapLibreOverlay, type MapLibreOverlayProps } from "@deck.gl/maplibre";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { AttributionControl, Map as MapView, useControl } from "react-map-gl/maplibre";
-import { FRAME_MS, TRAIL, VEHICLE } from "../constants";
-import type { LiveSnapshot } from "../stream/useVehicleStream";
+import { FRAME_MS, STOPPED, TRAIL, VEHICLE } from "../constants";
+import type { LiveStream } from "../stream/useVehicleStream";
 import type { VehicleTrail } from "../stream/vehicleStore";
 import type { BasemapStyle } from "./darkBasemap";
+import { type DrawnVehicle, drawnVehicles } from "./drawnVehicles";
 import { trailPlayhead } from "./trailPlayhead";
 import { useBasemapStyle } from "./useBasemapStyle";
 
@@ -25,29 +26,60 @@ setWorkerUrl(workerUrl);
 // running map and compares it with the live style's minzoom; it runs by hand against the cluster.
 const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 14, pitch: 45, bearing: 0 };
 
-function DeckOverlay(props: MapLibreOverlayProps) {
-  const overlay = useControl<MapLibreOverlay>(() => new MapLibreOverlay(props));
-  overlay.setProps(props);
-  return null;
+/** The two layers at `nowMs`: the trails, then the dots of the table's vehicles. */
+function frameLayers(live: LiveStream, nowMs: number) {
+  return [
+    new TripsLayer<VehicleTrail>({
+      id: "trails",
+      data: live.trails,
+      getPath: (trail) => trail.path as [number, number][],
+      getTimestamps: (trail) => trail.eventSeconds as number[],
+      getColor: [...TRAIL.COLOUR],
+      opacity: TRAIL.OPACITY,
+      widthMinPixels: TRAIL.WIDTH_PIXELS,
+      capRounded: true,
+      jointRounded: true,
+      trailLength: TRAIL.SECONDS,
+      currentTime: trailPlayhead(live, nowMs),
+    }),
+    new ScatterplotLayer<DrawnVehicle>({
+      id: "vehicles",
+      data: drawnVehicles(live.vehicles, live.motion, nowMs),
+      getPosition: (vehicle) => vehicle.position,
+      getFillColor: (vehicle) => [...(vehicle.stopped ? STOPPED.COLOUR : VEHICLE.COLOUR)],
+      stroked: true,
+      getLineColor: [...STOPPED.RING_COLOUR],
+      getLineWidth: (vehicle) => (vehicle.stopped ? STOPPED.RING_WIDTH_PIXELS : 0),
+      lineWidthUnits: "pixels",
+      radiusUnits: "pixels",
+      getRadius: VEHICLE.RADIUS_PIXELS,
+    }),
+  ];
 }
 
-/** The wall-clock time in ms, refreshed every animation frame at most every FRAME_MS. */
-function useAnimationClock(): number {
-  const [now, setNow] = useState(() => Date.now());
+// The dots are recomputed every FRAME_MS from the live motion map; the trails and the table change
+// once a second, when the snapshot changes and this effect restarts. setProps is called directly,
+// not through React state: no render per frame, and the interleaved overlay repaints the map through
+// its own _customRender. The layer groups are only re-resolved when the layer ids change.
+function DeckOverlay({ live }: { readonly live: LiveStream }) {
+  const overlay = useControl<MapLibreOverlay>(
+    () => new MapLibreOverlay({ interleaved: true, layers: [] }),
+  );
   useEffect(() => {
+    overlay.setProps({ layers: frameLayers(live, Date.now()) });
     let frame = 0;
     let last = 0;
     const tick = (time: number) => {
       if (time - last >= FRAME_MS) {
         last = time;
-        setNow(Date.now());
+        overlay.setProps({ layers: frameLayers(live, Date.now()) });
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
-  return now;
+  }, [overlay, live]);
+  return null;
 }
 
 export function VehicleMap({
@@ -55,7 +87,7 @@ export function VehicleMap({
   live,
 }: {
   readonly styleUrl: string;
-  readonly live: LiveSnapshot;
+  readonly live: LiveStream;
 }) {
   const style = useBasemapStyle(styleUrl);
   if (style.status === "loading") {
@@ -71,38 +103,7 @@ export function VehicleMap({
   return <DarkMap style={style.style} live={live} />;
 }
 
-function DarkMap({ style, live }: { readonly style: BasemapStyle; readonly live: LiveSnapshot }) {
-  const now = useAnimationClock();
-  const currentTime = trailPlayhead(live, now);
-  const { vehicles, trails } = live;
-
-  const layers = useMemo(
-    () => [
-      new TripsLayer<VehicleTrail>({
-        id: "trails",
-        data: trails,
-        getPath: (trail) => trail.path as [number, number][],
-        getTimestamps: (trail) => trail.eventSeconds as number[],
-        getColor: [...TRAIL.COLOUR],
-        opacity: TRAIL.OPACITY,
-        widthMinPixels: TRAIL.WIDTH_PIXELS,
-        capRounded: true,
-        jointRounded: true,
-        trailLength: TRAIL.SECONDS,
-        currentTime,
-      }),
-      new ScatterplotLayer({
-        id: "vehicles",
-        data: vehicles,
-        getPosition: (vehicle) => [vehicle.longitude, vehicle.latitude],
-        getFillColor: [...VEHICLE.COLOUR],
-        radiusUnits: "pixels",
-        getRadius: VEHICLE.RADIUS_PIXELS,
-      }),
-    ],
-    [vehicles, trails, currentTime],
-  );
-
+function DarkMap({ style, live }: { readonly style: BasemapStyle; readonly live: LiveStream }) {
   return (
     <MapView
       initialViewState={HELSINKI}
@@ -112,7 +113,7 @@ function DarkMap({ style, live }: { readonly style: BasemapStyle; readonly live:
     >
       {/* The expanded text is the OpenFreeMap terms of use (ADR 0011): never behind a button. */}
       <AttributionControl compact={false} />
-      <DeckOverlay interleaved layers={layers} />
+      <DeckOverlay live={live} />
     </MapView>
   );
 }

@@ -41,6 +41,10 @@ export const TRAIL = {
 export const STOPPED = {
   BELOW_SPEED_MS: 0.5,
   FOR_SECONDS: 10,
+  /** The grey fill of a stopped dot; the look was not seen and is for the second look to tune. */
+  COLOUR: [120, 120, 120],
+  RING_COLOUR: [240, 240, 240],
+  RING_WIDTH_PIXELS: 2,
 } as const;
 
 /**
