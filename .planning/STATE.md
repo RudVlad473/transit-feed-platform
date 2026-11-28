@@ -83,7 +83,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
+- [2026-11-28] [ui] Add a loading screen and animation for the console — [todo file](.planning/todos/pending/2026-11-28-add-a-loading-screen-and-animation-for-the-console.md)
 
 ### Blockers/Concerns
 
