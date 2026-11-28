@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-28T19:38:55.299Z",
+  "phase": "01",
+  "phase_name": "Thin path",
+  "phase_dir": ".planning/phases/01-thin-path",
+  "plan": 18,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "01-18 task 1: adopt the trails code, review the 92 packages, pin fflate and image-size past their advisories", "status": "done", "commit": "727a4ea, cefb8dd"},
+    {"id": 2, "name": "01-18 task 2: zoom 14, browser evidence, three @live tests", "status": "done", "commit": "f0c9b44, fdf5f9e"},
+    {"id": 3, "name": "01-18 task 3: README, Constitution, router row, ADR 0010", "status": "done", "commit": "57f438d"},
+    {"id": 4, "name": "phase verification gates after plan 01-18: secure-phase, validate-phase, ui-phase (retrospective UI-SPEC), ui-review, code-review, verifier, review-tests, rushmore review", "status": "done", "commit": "c81f4b6, b224b9d, 5d3ca38, eec2d29, 7cec86c, b7f945e, 6977660, fe2c562"}
+  ],
+  "remaining_tasks": [
+    {"id": 5, "name": "user decision on the review findings (options 1, 2 or 3 in the last orchestrator message): plan 01-19 to fix what 01-18 introduced, accept all, or fix only the review-tests FAILs", "status": "not_started"},
+    {"id": 6, "name": "UAT in 01-UAT.md (8 items, all pending): look at the page, cold start, core.hooksPath, SPIKE-02 override, poison-pill record G1, trails view", "status": "not_started"},
+    {"id": 7, "name": "re-run /gsd-verify-work 1 until verification status is passed, then phase.complete", "status": "not_started"},
+    {"id": 8, "name": "reformat the project to docs/reference/language-presets (in /home/andre/dev/custom-ai-skills) and wire lint and format into the pre-commit hook, as one GSD batch", "status": "not_started"},
+    {"id": 9, "name": "answer 1 or 2 on wiring /rushmore review as a real capability hook (default kept: CLAUDE.md wiring, option 2)", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Phase 1 verification status is human_needed (23/26): a person must look at the trails view and decide the open UAT items", "type": "human_action", "workaround": "none; the phase is not marked complete"},
+    {"description": "Host memory: 94 MB free of 8.9 GB with the k3d stack running; strimzi-cluster-operator is in CrashLoopBackOff (27 restarts), and a no-op start once took 921 s", "type": "technical", "workaround": "stop the cluster when not in use (Zed task 'Stop stack' or `fish scripts/cluster/down_cluster.fish`)"},
+    {"description": "With WebGL2 off the page throws and the vehicle table renders zero rows (no error boundary)", "type": "technical", "workaround": "accepted risk AR-14 in 01-SECURITY.md; SERVE-09 in Phase 2 owns the degrade"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Open http://127.0.0.1:18473 in a normal browser on a real GPU and watch the map for a minute (tilt, 3D buildings, tapering trails behind the dots)", "context": "fading and trail geometry are asserted by no test", "blocking": true},
+    {"action": "Decide the review findings: code review 35 open (0 critical), review-tests 5 rule FAILs, rushmore review 9 warnings", "context": "project rule: FAILs are fixed or accepted by the user before the phase closes", "blocking": true},
+    {"action": "git config core.hooksPath .githooks, or record that it stays off", "context": "UAT item 3; the fast gate takes about 11 minutes while data/ holds the recordings", "blocking": false},
+    {"action": "Accept or reject the SPIKE-02 deviations (partitions=1, 2-day retention); accept or close the poison-pill Kafka record gap G1", "context": "UAT items 5 and 7; partition count is a one-way door", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Plan 01-18 added SERVE-10 (tilted trips view) to Phase 1; the console opens at pitch 45, zoom 14; trails 120 s, 3 px, opacity 0.6", "rationale": "user decision 2026-11-28: the deck.gl trips-layer example is the intended view; zoom 14 is where the OpenFreeMap liberty building-3d layer draws", "phase": "01"},
+    {"decision": "Engineering preferences: project file follows preset EP-01 to EP-13 and keeps X-01 to X-03 (X-03 arrange-act-assert); X-04 removed because it is now EP-13 in the preset", "rationale": "user asked for the constants-group rule in both places", "phase": "01"},
+    {"decision": "Retrospective 01-UI-SPEC.md written and approved with 7 non-blocking flags so the ui.safety-gate clears; plan 01-18 had been planned with --skip-ui", "rationale": "the gate blocks wave completion without a UI-SPEC", "phase": "01"},
+    {"decision": "/rushmore review is wired beside /review-tests as a sentence in the project CLAUDE.md, not as a capability hook", "rationale": "review-tests is wired the same way; a project capability needs a consent step and its manifest schema is not installed", "phase": "01"},
+    {"decision": "Zed tasks .zed/tasks.json: only 'Start stack' and 'Stop stack'; down_cluster.fish is idempotent; up_cluster.fish waits 900 s for the schema-registry rollout", "rationale": "user asked for two readable commands; a start after a stop failed at 300 s", "phase": "01"}
+  ],
+  "uncommitted_files": [" M .planning/config.json", "?? .planning/state.json"],
+  "next_action": "Reply to the pending decision (1, 2 or 3). With 1, run /gsd-plan-phase 1 for a plan 01-19 that fixes the findings plan 01-18 introduced (EP-13 constants group, EP-10 constants module, X-01 rename of timestamps, X-03 multi-act tests, 120 s boundary test, down_cluster.fish test or recorded reason, EP-03 comment, WR-14 playhead), then /gsd-execute-phase 1. Then do the UAT and /gsd-verify-work 1.",
+  "context_notes": "Everything for plan 01-18 is committed on main (nothing pushed). .planning/config.json (modified) and .planning/state.json (untracked) were already pending before this session and are the user's; never stage them. The k3d cluster hsl is running with a console-client image built from the adopted code. Subagents ran one at a time (project limit 2). Phase work should go through the GSD skills, not inline: the user asked why it was not, mid-session."
+}
