@@ -9,7 +9,7 @@ FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1
 # corepack installs the pnpm version named by the packageManager field of package.json.
 RUN corepack enable
 WORKDIR /workspace/services/console-client
-COPY services/console-client/package.json services/console-client/pnpm-lock.yaml ./
+COPY services/console-client/package.json services/console-client/pnpm-lock.yaml services/console-client/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY services/console-client/ ./
 RUN pnpm run build

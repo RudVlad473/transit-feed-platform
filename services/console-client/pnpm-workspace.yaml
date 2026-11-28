@@ -1,0 +1,8 @@
+# pnpm 11 reads its settings only from this file, not from the pnpm field of package.json.
+# Exact-version overrides pin two transitive packages of @deck.gl/geo-layers past advisories that
+# have a fixed version (Constitution Section 4: a fixed version is upgraded, never ignored).
+overrides:
+  # GHSA-px8p-9vwx-vf98, fixed in 0.7.5
+  fflate: 0.7.5
+  # GHSA-w3rx-r6r6-pgpr and CVE-2025-71330, fixed in 2.0.3
+  image-size: 2.0.3
