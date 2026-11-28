@@ -6,8 +6,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useMemo, useState } from "react";
 import { AttributionControl, Map as MapView, useControl } from "react-map-gl/maplibre";
+import { FRAME_MS, TRAIL } from "../constants";
 import type { LiveSnapshot } from "../stream/useVehicleStream";
-import { TRAIL_SECONDS, type VehicleTrail } from "../stream/vehicleStore";
+import type { VehicleTrail } from "../stream/vehicleStore";
 import { trailPlayhead } from "./trailPlayhead";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
@@ -17,17 +18,12 @@ setWorkerUrl(workerUrl);
 
 // Tilted, as in deck.gl's trips example, so the basemap's 3D buildings stand up and the trails read
 // as paths on the ground. The zoom is the one at which the OpenFreeMap liberty style starts to draw
-// those buildings (its building-3d layer has minzoom 14); a lower zoom shows a flat map. A check
-// reads this literal from the source and compares it with the live style, so keep it a number.
+// those buildings (its building-3d layer has minzoom 14); a lower zoom shows a flat map. The check
+// is the zoom comparison in tests/browser/cluster-smoke.spec.ts, which reads the zoom from the
+// running map and compares it with the live style's minzoom; it runs by hand against the cluster.
 const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 14, pitch: 45, bearing: 0 };
 const VEHICLE_COLOUR: [number, number, number] = [0, 90, 170];
 const VEHICLE_RADIUS_PIXELS = 6;
-// The trips example draws its trails 2 px wide at opacity 0.3, which is faint against this busy
-// basemap with its 3D buildings (seen in a screenshot at zoom 14), so the trails are wider and denser.
-const TRAIL_WIDTH_PIXELS = 3;
-const TRAIL_OPACITY = 0.6;
-// Redraw the playhead about 30 times a second; the trails fade smoothly and the page stays light.
-const FRAME_MS = 33;
 
 function DeckOverlay(props: MapLibreOverlayProps) {
   const overlay = useControl<MapLibreOverlay>(() => new MapLibreOverlay(props));
@@ -71,13 +67,13 @@ export function VehicleMap({
         id: "trails",
         data: trails,
         getPath: (trail) => trail.path as [number, number][],
-        getTimestamps: (trail) => trail.timestamps as number[],
+        getTimestamps: (trail) => trail.eventSeconds as number[],
         getColor: VEHICLE_COLOUR,
-        opacity: TRAIL_OPACITY,
-        widthMinPixels: TRAIL_WIDTH_PIXELS,
+        opacity: TRAIL.OPACITY,
+        widthMinPixels: TRAIL.WIDTH_PIXELS,
         capRounded: true,
         jointRounded: true,
-        trailLength: TRAIL_SECONDS,
+        trailLength: TRAIL.SECONDS,
         currentTime,
       }),
       new ScatterplotLayer({

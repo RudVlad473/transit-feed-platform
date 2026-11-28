@@ -99,7 +99,7 @@ describe("VehicleStore trails", () => {
     expect(store.trails()).toEqual([]);
   });
 
-  it("joins the positions of one vehicle into a path, timestamped in seconds from the first report", () => {
+  it("joins the positions of one vehicle into a path, counted in event seconds from the first report", () => {
     const store = new VehicleStore();
     store.apply(position({ longitude: 24.9384, latitude: 60.1699 }));
 
@@ -114,19 +114,19 @@ describe("VehicleStore trails", () => {
           [24.9384, 60.1699],
           [24.939, 60.17],
         ],
-        timestamps: [0, 5],
+        eventSeconds: [0, 5],
       },
     ]);
   });
 
-  it("measures timestamps from the first report of any vehicle, not of its own", () => {
+  it("measures event seconds from the first report of any vehicle, not of its own", () => {
     const store = new VehicleStore();
     store.apply(position({ vehicle_number: "00001" }));
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:20Z" }));
 
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:30Z" }));
 
-    expect(store.trails()[0]?.timestamps).toEqual([20, 30]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([20, 30]);
   });
 
   it("leaves an older report out of the trail", () => {
@@ -136,7 +136,7 @@ describe("VehicleStore trails", () => {
 
     store.apply(position({ longitude: 24.2, event_time: "2026-11-25T10:00:05Z" }));
 
-    expect(store.trails()[0]?.timestamps).toEqual([0, 10]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([0, 10]);
   });
 
   it("replaces the last point when a report has the same event time", () => {
@@ -158,7 +158,7 @@ describe("VehicleStore trails", () => {
       store.apply(position({ event_time: `2026-11-25T${time}Z` }));
     }
 
-    expect(store.trails()[0]?.timestamps).toEqual([60, 130, 140]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([60, 130, 140]);
   });
 
   it("keeps at most the newest maxPoints points of a vehicle", () => {
@@ -167,7 +167,7 @@ describe("VehicleStore trails", () => {
       store.apply(position({ event_time: `2026-11-25T${time}Z` }));
     }
 
-    expect(store.trails()[0]?.timestamps).toEqual([2, 3, 4]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([2, 3, 4]);
   });
 
   it("keeps a separate trail per vehicle, ordered by key", () => {
@@ -188,8 +188,8 @@ describe("VehicleStore trails", () => {
 
     store.apply(position({ event_time: "2026-11-25T10:00:02Z" }));
 
-    expect(before[0]?.timestamps).toEqual([0, 1]);
-    expect(store.trails()[0]?.timestamps).toEqual([0, 1, 2]);
+    expect(before[0]?.eventSeconds).toEqual([0, 1]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([0, 1, 2]);
   });
 
   it("reports the newest event time of any vehicle in seconds from the first report", () => {
@@ -217,7 +217,7 @@ describe("VehicleStore trails", () => {
           [24.9384, 60.1699],
           [24.9384, 60.1699],
         ],
-        timestamps: [0, 5],
+        eventSeconds: [0, 5],
       },
     ]);
     expect(store.newestEventSeconds()).toBe(5);

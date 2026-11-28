@@ -78,7 +78,7 @@ describe("useVehicleStream", () => {
           [24.9384, 60.1699],
           [24.94, 60.1699],
         ],
-        timestamps: [0, 4],
+        eventSeconds: [0, 4],
       },
     ]);
     expect(result.current.newestEventSeconds).toBe(4);

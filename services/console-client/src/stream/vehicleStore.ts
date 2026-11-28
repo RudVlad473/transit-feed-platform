@@ -1,9 +1,5 @@
+import { TRAIL } from "../constants";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-
-/** How far behind a vehicle's newest report its trail reaches. */
-export const TRAIL_SECONDS = 120;
-/** The most points one trail holds, whatever the report rate. */
-export const TRAIL_MAX_POINTS = 120;
 
 export interface TrailOptions {
   readonly trailSeconds?: number;
@@ -11,19 +7,19 @@ export interface TrailOptions {
 }
 
 /**
- * The recent positions of one vehicle, for deck.gl's TripsLayer. Timestamps are seconds from the
- * first report the store saw, because the layer keeps them as 32-bit floats and an epoch time
- * would lose precision.
+ * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
+ * time of each point in seconds from the first report the store saw, because the layer keeps them
+ * as 32-bit floats and an epoch time would lose precision.
  */
 export interface VehicleTrail {
   readonly key: string;
   readonly path: readonly (readonly [number, number])[];
-  readonly timestamps: readonly number[];
+  readonly eventSeconds: readonly number[];
 }
 
 interface Points {
   readonly path: [number, number][];
-  readonly timestamps: number[];
+  readonly eventSeconds: number[];
 }
 
 function keyOf(message: VehiclePositionEvent): string {
@@ -40,8 +36,8 @@ export class VehicleStore {
   private newestSeconds: number | null = null;
 
   constructor(options: TrailOptions = {}) {
-    this.trailSeconds = options.trailSeconds ?? TRAIL_SECONDS;
-    this.maxPoints = options.maxPoints ?? TRAIL_MAX_POINTS;
+    this.trailSeconds = options.trailSeconds ?? TRAIL.SECONDS;
+    this.maxPoints = options.maxPoints ?? TRAIL.MAX_POINTS;
   }
 
   /** A message older by event time than the one held is ignored; an equal one replaces it. */
@@ -58,7 +54,7 @@ export class VehicleStore {
   private extendTrail(key: string, message: VehiclePositionEvent): void {
     const eventMs = Date.parse(message.event_time);
     // An event time that does not parse is NaN, and as the origin it would keep every later
-    // timestamp and the playhead at NaN for the rest of the session.
+    // value of event seconds and the playhead at NaN for the rest of the session.
     if (!Number.isFinite(eventMs)) {
       return;
     }
@@ -68,24 +64,24 @@ export class VehicleStore {
 
     let trail = this.points.get(key);
     if (trail === undefined) {
-      trail = { path: [], timestamps: [] };
+      trail = { path: [], eventSeconds: [] };
       this.points.set(key, trail);
     }
     const point: [number, number] = [message.longitude, message.latitude];
-    if (trail.timestamps.at(-1) === seconds) {
+    if (trail.eventSeconds.at(-1) === seconds) {
       trail.path[trail.path.length - 1] = point;
       return;
     }
     trail.path.push(point);
-    trail.timestamps.push(seconds);
+    trail.eventSeconds.push(seconds);
 
     const cutoff = seconds - this.trailSeconds;
-    let drop = Math.max(0, trail.timestamps.length - this.maxPoints);
-    while (drop < trail.timestamps.length && (trail.timestamps[drop] ?? seconds) < cutoff) {
+    let drop = Math.max(0, trail.eventSeconds.length - this.maxPoints);
+    while (drop < trail.eventSeconds.length && (trail.eventSeconds[drop] ?? seconds) < cutoff) {
       drop += 1;
     }
     trail.path.splice(0, drop);
-    trail.timestamps.splice(0, drop);
+    trail.eventSeconds.splice(0, drop);
   }
 
   /** The held messages ordered by key, as a new array on every call. */
@@ -103,7 +99,7 @@ export class VehicleStore {
       .map(([key, trail]) => ({
         key,
         path: trail.path.map(([longitude, latitude]) => [longitude, latitude] as const),
-        timestamps: [...trail.timestamps],
+        eventSeconds: [...trail.eventSeconds],
       }));
   }
 
