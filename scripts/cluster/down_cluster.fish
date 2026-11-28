@@ -21,7 +21,11 @@ if not k3d cluster list hsl >/dev/null 2>&1
 end
 
 # Quoted: a missing container prints nothing, and an unquoted empty substitution leaves `test` one
-# argument short.
+# argument short. No test pins this fix (plan 01-19): the state it needs is a cluster named hsl
+# whose load balancer container is gone, and this script names hsl on every line, so a test would
+# have to destroy the running cluster, while a stub of docker or k3d would test the stub. What it
+# would take is the cluster name as a parameter of both cluster scripts, then a real test that
+# creates a throwaway cluster with `k3d cluster create <name> --no-lb`.
 set -l balancer_state (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null)
 if test "$balancer_state" != running
     echo "cluster hsl is already stopped"

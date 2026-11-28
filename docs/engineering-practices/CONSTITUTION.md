@@ -171,7 +171,7 @@ uv --directory services/hfp-feed-ingest run pytest
 pnpm --dir services/console-client run test
 ```
 
-These three run the unit and logic tests of the three services that have code; each was run on 2026-11-27 and exited 0 (199 pytest cases, 27 JUnit cases); only the console figures were re-measured after plan 01-18, on 2026-11-28, when the Vitest suite held 53 cases and the Playwright suite 9. Two more suites need more than the process: `./gradlew :tests:e2e:test` (Testcontainers; gate `--e2e`) and `pnpm --dir tests/browser exec playwright test` (Playwright against the one-command cluster and the live feed; run by hand). `uv run pytest` from the repository root runs a different suite, the repository checks in `scripts/checks/tests`, because the root `pyproject.toml` sets `testpaths`; the service suite needs `--directory services/hfp-feed-ingest`, or a path that is inside the service.
+These three run the unit and logic tests of the three services that have code; each was run on 2026-11-27 and exited 0 (199 pytest cases, 27 JUnit cases); only the console figures were re-measured after plan 01-19, on 2026-11-28, when the Vitest suite held 63 cases; the Playwright suite (9 cases) keeps the figure plan 01-18 measured. Two more suites need more than the process: `./gradlew :tests:e2e:test` (Testcontainers; gate `--e2e`) and `pnpm --dir tests/browser exec playwright test` (Playwright against the one-command cluster and the live feed; run by hand). `uv run pytest` from the repository root runs a different suite, the repository checks in `scripts/checks/tests`, because the root `pyproject.toml` sets `testpaths`; the service suite needs `--directory services/hfp-feed-ingest`, or a path that is inside the service.
 
 - Tiers: unit and logic (JUnit 5, pytest, Vitest), topology (Kafka Streams test driver, no broker), integration (Testcontainers), boundary (the three contract tests of `ADR-tech-0017` against the real other side in the local cluster), end-to-end (Testcontainers in `tests/e2e`; Playwright against the cluster in `tests/browser`). `docs/stack/DEFAULTS.md` C-024 to C-028.
 - Placement: Java keeps the Gradle layout, `src/test/java` mirroring `src/main/java`, which is that ecosystem's split convention. Python takes nested `tests/` folders in the package of the module under test (rushmore ADR 0017). The console keeps `<Unit>.test.ts(x)` beside its unit. Cross-service tests live in a top-level `tests/` tree for integration and end-to-end only, one project per toolchain: `tests/e2e` is a Gradle project, so the Node project of the browser check is its sibling `tests/browser` and not a folder inside it.
@@ -186,7 +186,7 @@ These three run the unit and logic tests of the three services that have code; e
     | --------------------- | -------- | ----------------- | ----------------------------------------------------- |
     | Python (pytest)       | 1.1 s    | 1.1 s             | 1.5 s (199 cases); the repository checks 25.1 s (266) |
     | Java (Gradle, JUnit)  | 9.7 s    | 9.7 s             | 39.8 s (27 cases)                                     |
-    | Console (Vitest)      | none     | 2.1 s             | 4.5 s (53 cases, 2026-11-28)                          |
+    | Console (Vitest)      | none     | 2.7 s             | 4.4 s (63 cases, 2026-11-28)                          |
     | End-to-end (Gradle)   | none     | none              | 43.3 s (5 cases, one run, images already built)       |
     | Browser (Playwright)  | none     | none              | 2.9 min (9 cases, one run, 2026-11-28)                |
 

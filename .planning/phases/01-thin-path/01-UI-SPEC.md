@@ -197,7 +197,7 @@ The map (user decisions, with the source constants):
 |----------|-------|
 | Basemap | OpenFreeMap `liberty` style, URL read at run time from `/config.json` key `map_style_url` (must be an absolute `https` URL); configuration, not code (ADR 0011) |
 | Initial view | centre longitude 24.9384, latitude 60.1699 (Helsinki), zoom 14, pitch 45, bearing 0; passed as `initialViewState`, so it applies on load only and nothing resets or recentres it |
-| Why zoom 14 | the `building-3d` layer of the liberty style has `minzoom` 14; below it the basemap draws no 3D buildings (read from the live style on 2026-11-28). The zoom is kept a numeric literal because a check reads it from the source and compares it with the live style |
+| Why zoom 14 | the `building-3d` layer of the liberty style has `minzoom` 14; below it the basemap draws no 3D buildings (read from the live style on 2026-11-28). The check is the zoom comparison in `tests/browser/cluster-smoke.spec.ts`, which reads the zoom from the running map and compares it with the live style's `minzoom`; it runs by hand against the cluster |
 | Rendering | deck.gl overlay in interleaved mode (`MapLibreOverlay`, `@deck.gl/maplibre`); `@deck.gl/mapbox` is not used |
 | Layer order | `TripsLayer` (id `trails`) first, `ScatterplotLayer` (id `vehicles`) second, so each dot is drawn over its trail |
 | Vehicle dot | flat fill `rgb(0, 90, 170)`, radius 6 px (`radiusUnits: "pixels"`, so 12 px across), no stroke, default opacity 1 |
