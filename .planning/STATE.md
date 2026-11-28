@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 01
+current_phase: 1
 current_phase_name: Thin path
 status: verifying
-stopped_at: Completed 01-17-PLAN.md
-last_updated: "2026-11-27T22:20:35.807Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 01 execution started
-state_head: 10c3d25d19f564249b6bea7b2acf44fee260e1ce
+stopped_at: Completed 01-18-PLAN.md
+last_updated: "2026-11-28T18:39:21.221Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase 1 execution started
+state_head: 9aabe342f36f6b990ed2c07876a81e78d7475d64
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 17
-  completed_plans: 17
+  total_plans: 18
+  completed_plans: 18
 ---
 
 # Project State
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 01 — Thin path
+**Current focus:** Phase 1 — Thin path
 
 ## Current Position
 
-Phase: 01 (Thin path) — EXECUTING
-Plan: 17 of 17
+Phase: 1 (Thin path) — EXECUTING
+Plan: 18 of 18
 Status: Phase complete — ready for verification
-Last activity: 2026-11-27 — Phase 01 execution started
+Last activity: 2026-11-28 — Phase 1 execution started
 
 Progress: [█████████░] 88%
 
@@ -59,6 +59,7 @@ Progress: [█████████░] 88%
 | Phase 01 P15 | 32min | 3 tasks | 11 files |
 | Phase 01 P16 | 2h30m | 2 tasks | 12 files |
 | Phase 01 P17 | 83min | 2 tasks | 21 files |
+| Phase 01 P18 | 78 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-17: the Playwright project is tests/browser, beside the Gradle project tests/e2e; a Node project does not live inside a Gradle one
 - [Phase 01]: 01-17: client-side Ajv dropped (user decision); console-server is the validating party and the page parses the SSE text with JSON.parse; Ajv's new Function blanked the page under script-src 'self'
 - [Phase 01]: 01-17: MapLibre's worker is bundled with ?worker&url and the page sends worker-src 'self' blob:; the browser check runs by hand after changes to console dependencies or the CSP, not in the gate
+- [Phase 01]: 01-18: the console opens at zoom 14 (the building-3d minzoom of the OpenFreeMap liberty style) with trails 3 px at opacity 0.6
+- [Phase 01]: 01-18: fflate and image-size are pinned past their advisories by exact overrides in services/console-client/pnpm-workspace.yaml, no ignore entry
 
 ### Pending Todos
 
@@ -90,6 +93,7 @@ None yet.
 - [Phase 2/5]: CONVENTIONS wants spikes C-020 and C-022 before the grace period is fixed, but C-022 needs `live-processor`; the grace value is provisional until Phase 5.
 - [All]: Memory (about 7.2 GB of 8 GB), disk (256 GB), the 810 reports/s rate and every threshold (30 s, 10 s, 60 s, 7,200 s, 5 min) are assumptions or single samples.
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
+- 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 
 ### Roadmap Evolution
 
@@ -106,6 +110,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-27T20:58:02.639Z
-Stopped at: Completed 01-17-PLAN.md
+Last session: 2026-11-28T18:39:21.033Z
+Stopped at: Completed 01-18-PLAN.md
 Resume file: None
