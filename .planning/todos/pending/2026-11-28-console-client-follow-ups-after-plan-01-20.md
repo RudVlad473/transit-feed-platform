@@ -31,7 +31,8 @@ tree, so each goes through the plan 01-01 gate: one human review of the package 
    was never applied. There is no ESLint, no Prettier, no `lint` or `format` script, and no frontend step in
    `.githooks/pre-commit`; `CONSTITUTION.md:214` records "no frontend linter or formatter is chosen".
 
-4. **Stop tracking test timings in the Constitution** (user, 2026-11-28: "a useless metric that can be computed
+4. **DONE 2026-11-28 (table, case counts and re-measure sentence removed from Section 2; `rushmore audit` not yet
+   run over it).** **Stop tracking test timings in the Constitution** (user, 2026-11-28: "a useless metric that can be computed
    whenever we need it"). Section 2 of `CONSTITUTION.md` carries a "Wall times" table (Python, Java, Console,
    end-to-end, Browser: one case, one file, whole suite) and a sentence that gives the date and case count of each
    suite run (199 pytest, 27 JUnit, 121 Vitest, 9 Playwright). Delete the table, its explanatory paragraph and
@@ -41,10 +42,7 @@ tree, so each goes through the plan 01-01 gate: one human review of the package 
 
 ## Solution
 
-Item 4 first, as one small docs commit, as soon as the 01-20 executor is done (it edited the table in its task
-12, so the file is not free before then).
-
-Then three plans, in this order, each with its own package-name review:
+Item 4 is done. Three plans remain, in this order, each with its own package-name review:
 
 1. zustand store (its tests are the safety net; do it first because it rewrites the file the others touch most).
 2. es-toolkit null checks (small, mechanical, one `Edit` per site or a codemod; add the lint rule for it in 3).
