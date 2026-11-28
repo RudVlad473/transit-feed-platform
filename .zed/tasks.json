@@ -1,19 +1,17 @@
-// Project tasks for the local k3d platform (cluster "hsl", console at http://127.0.0.1:18473).
-// Run one with `task: spawn` (alt-shift-r in Zed's default keymap) and pick it by label.
-// k3d, kubectl and kustomize are pinned in mise.toml, so they run under `mise exec`.
+// Run with `task: spawn` (alt-shift-r) and pick one by name.
+// k3d is pinned in mise.toml, so it runs under `mise exec`.
 [
   {
-    "label": "Stack: up",
+    "label": "Start stack",
     "command": "fish",
     "args": ["scripts/cluster/up_cluster.fish"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
-    "reveal": "always",
-    "hide": "never"
+    "reveal": "always"
   },
   {
-    // Stops the cluster's containers and keeps its state; "Stack: up" starts it again.
-    "label": "Stack: stop (keeps state)",
+    // Keeps the cluster's state; "Start stack" brings it back.
+    "label": "Stop stack",
     "command": "mise",
     "args": ["exec", "--", "k3d", "cluster", "stop", "hsl"],
     "use_new_terminal": false,
@@ -22,49 +20,12 @@
     "hide": "on_success"
   },
   {
-    // Removes the cluster and everything in it; the next "Stack: up" starts from nothing.
-    "label": "Stack: delete cluster",
-    "command": "mise",
-    "args": ["exec", "--", "k3d", "cluster", "delete", "hsl"],
-    "use_new_terminal": false,
-    "allow_concurrent_runs": false,
-    "reveal": "always",
-    "hide": "on_success"
-  },
-  {
-    "label": "Stack: status",
-    "command": "mise",
-    "args": ["exec", "--", "kubectl", "--context", "k3d-hsl", "-n", "hsl-platform", "get", "pods"],
-    "use_new_terminal": false,
-    "allow_concurrent_runs": true,
-    "reveal": "always",
-    "hide": "never"
-  },
-  {
-    "label": "Stack: open console in browser",
+    "label": "Open frontend",
     "command": "wslview",
     "args": ["http://127.0.0.1:18473"],
     "use_new_terminal": false,
     "allow_concurrent_runs": true,
     "reveal": "no_focus",
     "hide": "on_success"
-  },
-  {
-    "label": "Stack: console-server logs (follow)",
-    "command": "mise",
-    "args": ["exec", "--", "kubectl", "--context", "k3d-hsl", "-n", "hsl-platform", "logs", "-f", "--tail=100", "deploy/console-server"],
-    "use_new_terminal": true,
-    "allow_concurrent_runs": true,
-    "reveal": "always",
-    "hide": "never"
-  },
-  {
-    "label": "Stack: hfp-feed-ingest logs (follow)",
-    "command": "mise",
-    "args": ["exec", "--", "kubectl", "--context", "k3d-hsl", "-n", "hsl-platform", "logs", "-f", "--tail=100", "deploy/hfp-feed-ingest"],
-    "use_new_terminal": true,
-    "allow_concurrent_runs": true,
-    "reveal": "always",
-    "hide": "never"
   }
 ]
