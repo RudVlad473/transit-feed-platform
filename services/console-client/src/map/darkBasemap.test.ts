@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import recording from "./libertyStyle.fixture.json";
 import { type BasemapStyle, darkenBasemapStyle, parseBasemapStyle } from "./darkBasemap";
 
+// A fresh copy per case: the imported module is one shared object, so a darkening that mutated it
+// would change the input of every later case and the no-mutation case could not see it.
 function recordedStyle(): BasemapStyle {
-  const result = parseBasemapStyle(recording as unknown);
+  const result = parseBasemapStyle(structuredClone(recording) as unknown);
   if (!result.ok) {
     throw new Error(`the recorded style was rejected: ${result.reason}`);
   }
