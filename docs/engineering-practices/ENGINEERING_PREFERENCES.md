@@ -48,3 +48,15 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 - **Mechanical:** `review-only`, read by `review-tests` over the test files a phase adds (project `CLAUDE.md`, "Test tasks")
 - **Gap:** No check counts acts per case: telling an act from an arrange step needs the meaning of the call, and a grep for two `expect` blocks separated by a call would flag a case that only reads state twice. Test files written before this rule are not retrofitted; a case is brought into the form when its file is next changed for another reason
 - **Source:** user decision 2026-11-28
+
+### X-04 closed-sets-are-enums-not-strings
+
+- **Rule:** A value that comes from a closed set of strings is named once as an enum and compared by member, never by a string literal written at the use site. This extends `EP-09`, which names the set only when it is written to durable storage, to every closed set: a status, a kind, a mode, a reason code, a message type. In TypeScript the enum is an `as const` object with a type derived from it (`const KIND = { MOVING: "moving" } as const;` and `type Kind = (typeof KIND)[keyof typeof KIND]`), in a group of one concept as `EP-13` asks; the `enum` keyword is not used because it emits runtime code that `isolatedModules` and erasable-syntax setups do not allow. In Java it is an `enum`, in Python an `Enum`. A value that crosses a boundary (a wire field, a stored row) is parsed into the enum once at the edge, and the member's string is the exact wire or stored string, which `EP-09` keeps unchanged. A lone value or free text is not a closed set and stays a string.
+- **Why:** A literal repeated at each use site can drift by one character with no error from the compiler or the linter, and a rename means finding every copy by text search. A named member is one definition the type checker follows, so a typo fails the build and a rename is one edit.
+- **Accomplishes:** Every comparison against a closed set is checked by the compiler, and the full list of values is readable in one place.
+- **Bad:** `if (event.kind === "position")` and `case "position":` in three files, where one of them later reads `"postion"` and never matches.
+- **Good:** `if (event.kind === MESSAGE_KIND.POSITION)` with `MESSAGE_KIND` defined once; the wire string stays `"position"`. (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check tells a closed set from free text: a lint rule on string-literal comparisons would flag a comparison against a user-entered string, and would miss a set held in a `switch`. In TypeScript a literal union can carry the same guarantee, so a union written once and used by member name passes. Existing code is not retrofitted; a comparison is brought into the form when its file is next changed for another reason
+- **Source:** user decision 2026-11-28, extending `EP-09`
