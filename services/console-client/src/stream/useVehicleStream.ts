@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { type VehicleTrail, VehicleStore } from "./vehicleStore";
+import { type VehicleMotion, type VehicleTrail, VehicleStore } from "./vehicleStore";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
@@ -19,17 +19,26 @@ export interface LiveSnapshot {
   readonly takenAtMs: number;
 }
 
+/**
+ * The snapshot plus the store's live per-vehicle motion map. The map holds a new fix as soon as its
+ * message arrives, before the next one-second tick, so the dots can be drawn from it every frame
+ * without a React render; the snapshot's other fields change once a second.
+ */
+export interface LiveStream extends LiveSnapshot {
+  readonly motion: ReadonlyMap<string, VehicleMotion>;
+}
+
 const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0 };
 
 /**
  * The vehicles pushed by console-server. The store is updated per message, React is told once a
  * second and only when something changed, so a render per message is avoided.
  */
-export function useVehicleStream(): LiveSnapshot {
+export function useVehicleStream(): LiveStream {
   const [snapshot, setSnapshot] = useState<LiveSnapshot>(EMPTY);
+  const [store] = useState(() => new VehicleStore());
 
   useEffect(() => {
-    const store = new VehicleStore();
     let changed = false;
     const source = new EventSource(STREAM_PATH);
 
@@ -71,7 +80,7 @@ export function useVehicleStream(): LiveSnapshot {
       clearInterval(tick);
       source.close();
     };
-  }, []);
+  }, [store]);
 
-  return snapshot;
+  return useMemo(() => ({ ...snapshot, motion: store.motion() }), [snapshot, store]);
 }

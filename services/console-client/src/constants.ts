@@ -33,6 +33,16 @@ export const TRAIL = {
   MAX_SPEED_MS: 60,
 } as const;
 
+/**
+ * When a vehicle counts as stopped: its speed_ms under BELOW_SPEED_MS for FOR_SECONDS of Event
+ * time (the user's decision B). Evidence: 27% of the reports in a 60 s sample of the live stream
+ * had a speed under 0.5; in a 3,000-report sample 787 had exactly 0 and 15 had none.
+ */
+export const STOPPED = {
+  BELOW_SPEED_MS: 0.5,
+  FOR_SECONDS: 10,
+} as const;
+
 /** The moving vehicle's dot. A light dot for the dark basemap; how it reads was not seen. */
 export const VEHICLE = {
   COLOUR: [240, 240, 240],

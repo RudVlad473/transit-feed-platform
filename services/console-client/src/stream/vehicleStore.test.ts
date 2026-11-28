@@ -135,6 +135,187 @@ describe("VehicleStore eviction", () => {
   });
 });
 
+describe("VehicleStore motion", () => {
+  it("records the fix of a report with the time it was received", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+
+    store.apply(position({ heading_degrees: 90, speed_ms: 10 }));
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current).toEqual({
+      longitude: 24.9384,
+      latitude: 60.1699,
+      headingDegrees: 90,
+      speedMs: 10,
+      receivedAtMs: 5000,
+    });
+    expect(motion?.previous).toBeUndefined();
+  });
+
+  it("keeps the previous fix beside the current one", () => {
+    let nowMs = 5000;
+    const store = new VehicleStore({ now: () => nowMs });
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    nowMs = 6000;
+
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.previous?.receivedAtMs).toBe(5000);
+    expect(motion?.current.receivedAtMs).toBe(6000);
+  });
+
+  it("holds a report that broke the trail where it was reported, with no heading, speed or previous fix", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:00Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+
+    store.apply(
+      position({
+        event_time: "2026-11-25T10:00:01Z",
+        latitude: 60.1799,
+        heading_degrees: 90,
+        speed_ms: 10,
+      }),
+    );
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current.headingDegrees).toBeNull();
+    expect(motion?.current.speedMs).toBeNull();
+    expect(motion?.previous).toBeUndefined();
+  });
+
+  it("gives a missing heading and speed no value", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+
+    store.apply(position());
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current.headingDegrees).toBeNull();
+    expect(motion?.current.speedMs).toBeNull();
+  });
+});
+
+describe("VehicleStore stopped", () => {
+  function stoppedAfter(reports: readonly (readonly [string, number | null])[]): boolean | undefined {
+    const store = new VehicleStore();
+    for (const [eventTime, speed] of reports) {
+      store.apply(position({ event_time: eventTime, speed_ms: speed }));
+    }
+    return store.motion().get("0055/01216")?.stopped;
+  }
+
+  it("marks a vehicle stopped once its speed has stayed below the limit for the whole spell", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", speed_ms: 0.2 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:05Z", speed_ms: 0.2 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", speed_ms: 0.1 }));
+
+    expect(store.motion().get("0055/01216")?.stopped).toBe(true);
+  });
+
+  it("does not mark a vehicle stopped 9 s into a slow spell", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", speed_ms: 0.2 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:05Z", speed_ms: 0.2 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:09Z", speed_ms: 0.1 }));
+
+    expect(store.motion().get("0055/01216")?.stopped).toBe(false);
+  });
+
+  it("does not count a speed of exactly the limit as slow", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", speed_ms: 0.5 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", speed_ms: 0.5 }));
+
+    expect(store.motion().get("0055/01216")?.stopped).toBe(false);
+  });
+
+  it("counts a speed just under the limit as slow", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", speed_ms: 0.49 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", speed_ms: 0.49 }));
+
+    expect(store.motion().get("0055/01216")?.stopped).toBe(true);
+  });
+
+  it("unmarks a vehicle when it speeds up", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", speed_ms: 0.2 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", speed_ms: 0.2 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:11Z", speed_ms: 3 }));
+
+    expect(store.motion().get("0055/01216")?.stopped).toBe(false);
+  });
+
+  it("never marks a vehicle whose speed is missing", () => {
+    const stopped = stoppedAfter([
+      ["2026-11-25T10:00:00Z", null],
+      ["2026-11-25T10:00:10Z", null],
+      ["2026-11-25T10:00:20Z", null],
+    ]);
+
+    expect(stopped).toBe(false);
+  });
+
+  it("restarts the spell after a report with no speed", () => {
+    const stopped = stoppedAfter([
+      ["2026-11-25T10:00:00Z", 0.2],
+      ["2026-11-25T10:00:05Z", null],
+      ["2026-11-25T10:00:10Z", 0.2],
+    ]);
+
+    expect(stopped).toBe(false);
+  });
+
+  it("starts a vehicle's motion afresh when it reports again after it was evicted", () => {
+    const store = new VehicleStore();
+    store.apply(
+      position({
+        vehicle_number: "00001",
+        event_time: "2026-11-25T10:00:00Z",
+        ingest_time: "2026-11-25T10:00:00Z",
+        speed_ms: 0.2,
+      }),
+    );
+    store.apply(
+      position({
+        vehicle_number: "00001",
+        event_time: "2026-11-25T10:00:10Z",
+        ingest_time: "2026-11-25T10:00:10Z",
+        speed_ms: 0.2,
+      }),
+    );
+    store.apply(
+      position({
+        vehicle_number: "00002",
+        event_time: "2026-11-25T10:02:30Z",
+        ingest_time: "2026-11-25T10:02:30Z",
+      }),
+    );
+    store.evictSilent();
+
+    store.apply(
+      position({
+        vehicle_number: "00001",
+        event_time: "2026-11-25T10:03:00Z",
+        ingest_time: "2026-11-25T10:03:00Z",
+        speed_ms: 0.2,
+      }),
+    );
+
+    const motion = store.motion().get("0055/00001");
+    expect(motion?.previous).toBeUndefined();
+    expect(motion?.stopped).toBe(false);
+  });
+});
+
 describe("VehicleStore trails", () => {
   it("has no trail before a vehicle has two positions", () => {
     const store = new VehicleStore();

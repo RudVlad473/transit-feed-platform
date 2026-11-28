@@ -111,6 +111,18 @@ describe("useVehicleStream", () => {
     expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["09999"]);
   });
 
+  it("returns the motion of a vehicle as soon as its message arrives, before the one-second tick", () => {
+    vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
+    const { result } = renderHook(() => useVehicleStream());
+
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+
+    expect(result.current.motion.get("0055/01216")?.current.receivedAtMs).toBe(
+      Date.parse("2026-11-25T12:00:00Z"),
+    );
+    expect(result.current.vehicles).toEqual([]);
+  });
+
   it("warns once, naming the reason, when a message is not valid JSON", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     renderHook(() => useVehicleStream());

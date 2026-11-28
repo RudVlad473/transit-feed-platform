@@ -1,10 +1,32 @@
-import { TRAIL } from "../constants";
+import { STOPPED, TRAIL } from "../constants";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
 import { metresBetween } from "../equirectangular";
 
-export interface TrailOptions {
+export interface VehicleStoreOptions {
   readonly trailSeconds?: number;
   readonly maxPoints?: number;
+  /** The clock that stamps the arrival of a report, in ms; the system clock when absent. */
+  readonly now?: () => number;
+}
+
+/**
+ * Where a vehicle was reported and how it was moving, with the browser's clock at the moment the
+ * report arrived: the frame that draws the dot reads the same clock, which the vehicle's own Event
+ * time cannot be compared with.
+ */
+export interface VehicleFix {
+  readonly longitude: number;
+  readonly latitude: number;
+  readonly headingDegrees: number | null;
+  readonly speedMs: number | null;
+  readonly receivedAtMs: number;
+}
+
+/** A vehicle's newest fix, the one before it, and whether it counts as stopped. */
+export interface VehicleMotion {
+  readonly current: VehicleFix;
+  readonly previous: VehicleFix | undefined;
+  readonly stopped: boolean;
 }
 
 /**
@@ -27,7 +49,8 @@ interface Points {
   readonly joinedToPrevious: boolean[];
 }
 
-function keyOf(message: VehiclePositionEvent): string {
+/** The key of a vehicle: operator_id/vehicle_number. */
+export function vehicleKey(message: VehiclePositionEvent): string {
   return `${message.operator_id}/${message.vehicle_number}`;
 }
 
@@ -35,25 +58,76 @@ function keyOf(message: VehiclePositionEvent): string {
 export class VehicleStore {
   private readonly latest = new Map<string, VehiclePositionEvent>();
   private readonly points = new Map<string, Points>();
+  private readonly motions = new Map<string, VehicleMotion>();
+  /** Per vehicle: the Event time (ms) of the first report of its current slow spell. */
+  private readonly slowSinceMs = new Map<string, number>();
   private readonly trailSeconds: number;
   private readonly maxPoints: number;
+  private readonly now: () => number;
   private firstEventMs: number | null = null;
   private newestSeconds: number | null = null;
 
-  constructor(options: TrailOptions = {}) {
+  constructor(options: VehicleStoreOptions = {}) {
     this.trailSeconds = options.trailSeconds ?? TRAIL.SECONDS;
     this.maxPoints = options.maxPoints ?? TRAIL.MAX_POINTS;
+    this.now = options.now ?? (() => Date.now());
   }
 
   /** A message older by event time than the one held is ignored; an equal one replaces it. */
   apply(message: VehiclePositionEvent): void {
-    const key = keyOf(message);
+    const key = vehicleKey(message);
     const held = this.latest.get(key);
     if (held !== undefined && Date.parse(message.event_time) < Date.parse(held.event_time)) {
       return;
     }
     this.latest.set(key, message);
-    this.extendTrail(key, message);
+    const brokeTrail = this.extendTrail(key, message);
+    // A report that broke a trail carries no heading or speed and no previous fix: the dot is not
+    // extrapolated from it and does not slide to it, it is held where it was reported.
+    const fix: VehicleFix = {
+      longitude: message.longitude,
+      latitude: message.latitude,
+      headingDegrees: brokeTrail ? null : (message.heading_degrees ?? null),
+      speedMs: brokeTrail ? null : (message.speed_ms ?? null),
+      receivedAtMs: this.now(),
+    };
+    this.motions.set(key, {
+      current: fix,
+      previous: brokeTrail ? undefined : this.motions.get(key)?.current,
+      stopped: this.updateStopped(key, message),
+    });
+  }
+
+  /**
+   * Whether the vehicle is stopped after this report: its speed has stayed under
+   * STOPPED.BELOW_SPEED_MS for STOPPED.FOR_SECONDS of Event time. A report with no speed, or one
+   * not below the limit, ends the spell. A vehicle that goes silent while slow is never marked
+   * later, because no report arrives to mark it.
+   */
+  private updateStopped(key: string, message: VehiclePositionEvent): boolean {
+    const speed = message.speed_ms;
+    const eventMs = Date.parse(message.event_time);
+    if (
+      speed === null ||
+      speed === undefined ||
+      !Number.isFinite(speed) ||
+      speed >= STOPPED.BELOW_SPEED_MS ||
+      !Number.isFinite(eventMs)
+    ) {
+      this.slowSinceMs.delete(key);
+      return false;
+    }
+    const since = this.slowSinceMs.get(key) ?? eventMs;
+    this.slowSinceMs.set(key, since);
+    return eventMs - since >= STOPPED.FOR_SECONDS * 1000;
+  }
+
+  /**
+   * The live motion of each vehicle by key, not a copy: the frame loop reads it every frame. An
+   * entry is replaced when a report arrives and never mutated.
+   */
+  motion(): ReadonlyMap<string, VehicleMotion> {
+    return this.motions;
   }
 
   /** Adds the report's point to the vehicle's trail; true when it is not the first and did not join. */
@@ -174,6 +248,8 @@ export class VehicleStore {
   private forget(key: string): void {
     this.latest.delete(key);
     this.points.delete(key);
+    this.motions.delete(key);
+    this.slowSinceMs.delete(key);
   }
 
   /** The newest event time of any vehicle, in seconds from the first report; null before one. */
