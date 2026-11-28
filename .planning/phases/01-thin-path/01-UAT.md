@@ -46,12 +46,16 @@ result: [pending]
 expected: Either an accepted note that this stays untested in Phase 1, or a poison-pill case added to tests/e2e (produce foreign bytes, then a valid record, assert the valid one arrives), or a seam in VehiclePositionConsumer. Supersedes the VER-05 wording of test 6; test 4 is satisfied by 01-SECURITY.md (status verified, threats_open 0) per the 2026-11-28 re-verification.
 result: [pending]
 
+### 8. SERVE-10, the view of the trails: watch the map for a minute in a normal browser on a machine with a real GPU
+expected: The map is tilted over extruded 3D buildings at zoom 14, each vehicle dot has a trail behind it that tapers from a dark head to a faint tail and follows the streets, and the trails keep moving. Fading, trail geometry and the dot at the head are not asserted by any test (01-VERIFICATION.md, `PRESENT_BEHAVIOR_UNVERIFIED`). Test 4 is satisfied by 01-SECURITY.md (verified, `threats_open: 0`, re-run 2026-11-28 for T-01-46 to T-01-50).
+result: [pending]
+
 ## Summary
 
-total: 7
+total: 8
 passed: 0
 issues: 0
-pending: 7
+pending: 8
 skipped: 0
 blocked: 0
 
