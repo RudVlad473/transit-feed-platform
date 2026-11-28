@@ -152,6 +152,8 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: HLA-5C; CTX-1 (Vehicle age).*
 - [ ] **SERVE-09**: Every control is keyboard operable with a visible focus, and where the map uses 3D it degrades when the graphics context is unavailable. OPEN: ADR-tech-0010 records WCAG 2.2 AA conformance as "partial, not verified".
   *Src: CTX-3 (Accessibility); HLA-Obs (Interaction); ADR-tech-0010.*
+- [ ] **SERVE-10**: The map is tilted (pitch 45) over the basemap's 3D buildings, and each vehicle leaves a fading trail of its last 120 s of reported positions, drawn by deck.gl's `TripsLayer` as in https://deck.gl/examples/trips-layer; the vehicle itself stays drawn as a dot at the head of its trail. The trails are built in the browser from the pushed messages, so the server and the stream contract do not change.
+  *Src: user decision 2026-11-28 (the deck.gl trips example is the intended view); ADR-tech-0010 (interleaved rendering, vehicles behind 3D buildings); ADR-tech-0011 (basemap with 3D buildings).*
 
 ### Contracts (CONTRACT)
 
@@ -345,6 +347,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-07 | Phase 2 | Pending |
 | SERVE-08 | Phase 2 | Pending |
 | SERVE-09 | Phase 2 | Pending |
+| SERVE-10 | Phase 1 | Pending |
 | CONTRACT-01 | Phase 1 | Pending |
 | CONTRACT-02 | Descoped | Descoped |
 | OBS-01 | Descoped | Descoped |
@@ -391,9 +394,9 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | PLAN-05 | Phase 4 | Pending |
 
 **Coverage:**
-- Requirements: 81 total (51 mapped to phases 1 to 5, 30 Descoped)
+- Requirements: 82 total (52 mapped to phases 1 to 5, 30 Descoped)
 - Unmapped other than Descoped: 0
 
 ---
 *Requirements defined: 2026-11-24*
-*Last updated: 2026-11-27 after descoping to a live map plus history (user decision); first written 2026-11-24 from the ingest set*
+*Last updated: 2026-11-28 after adding SERVE-10, the tilted trips view, to phase 1 (user decision); descoped to a live map plus history on 2026-11-27; first written 2026-11-24 from the ingest set*
