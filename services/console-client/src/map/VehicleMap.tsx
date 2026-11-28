@@ -12,7 +12,7 @@ import type { VehicleTrail } from "../stream/vehicleStore";
 import type { BasemapStyle } from "./darkBasemap";
 import { type DrawnVehicle, drawnVehicles } from "./drawnVehicles";
 import { trailPlayhead } from "./trailPlayhead";
-import { useBasemapStyle } from "./useBasemapStyle";
+import { STYLE_STATUS, useBasemapStyle } from "./useBasemapStyle";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
 // build emitted no worker and the basemap stayed blank. This has Vite bundle the worker and hands
@@ -90,10 +90,10 @@ export function VehicleMap({
   readonly live: LiveStream;
 }) {
   const style = useBasemapStyle(styleUrl);
-  if (style.status === "loading") {
+  if (style.status === STYLE_STATUS.LOADING) {
     return <p>Loading the map style</p>;
   }
-  if (style.status === "failed") {
+  if (style.status === STYLE_STATUS.FAILED) {
     return (
       <p role="alert">
         The map is unavailable: {style.reason}. The table below still lists the vehicles.

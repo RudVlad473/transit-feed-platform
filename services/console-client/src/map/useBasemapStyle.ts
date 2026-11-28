@@ -23,14 +23,17 @@ export async function loadBasemapStyle(styleUrl: string): Promise<BasemapStyleRe
   return parsed.ok ? { ok: true, style: darkenBasemapStyle(parsed.style) } : parsed;
 }
 
+/** Where the load of the style stands (a closed set, named once, ENGINEERING_PREFERENCES X-04). */
+export const STYLE_STATUS = { LOADING: "loading", READY: "ready", FAILED: "failed" } as const;
+
 export type BasemapStyleState =
-  | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly style: BasemapStyle }
-  | { readonly status: "failed"; readonly reason: string };
+  | { readonly status: typeof STYLE_STATUS.LOADING }
+  | { readonly status: typeof STYLE_STATUS.READY; readonly style: BasemapStyle }
+  | { readonly status: typeof STYLE_STATUS.FAILED; readonly reason: string };
 
 /** The dark style for `styleUrl`: loading, then ready with the style or failed with the reason. */
 export function useBasemapStyle(styleUrl: string): BasemapStyleState {
-  const [state, setState] = useState<BasemapStyleState>({ status: "loading" });
+  const [state, setState] = useState<BasemapStyleState>({ status: STYLE_STATUS.LOADING });
 
   useEffect(() => {
     let current = true;
@@ -38,8 +41,8 @@ export function useBasemapStyle(styleUrl: string): BasemapStyleState {
       if (current) {
         setState(
           result.ok
-            ? { status: "ready", style: result.style }
-            : { status: "failed", reason: result.reason },
+            ? { status: STYLE_STATUS.READY, style: result.style }
+            : { status: STYLE_STATUS.FAILED, reason: result.reason },
         );
       }
     });
