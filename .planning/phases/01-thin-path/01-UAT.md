@@ -20,7 +20,7 @@ awaiting: user response
 
 ### 1. Open the console page in a normal browser against the one-command cluster
 expected: See "Current Test" above; full wording in 01-VERIFICATION.md `human_verification`.
-result: [pending]
+result: issue (2026-11-28, user, in a normal browser). The look differs from the deck.gl trips example: our basemap is the light OpenFreeMap liberty style with blue dots, the example is dark with grey 3D buildings and orange trails. The motion is not smooth: dots jump once a second, and the user wants the map to feel like watching the buses move in near real time. Plan 01-20 answers both.
 
 ### 2. Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
 expected: Exit 0; six pods 1/1 Running (console-server, hfp-feed-ingest, hsl-dual-0, hsl-entity-operator, schema-registry, strimzi-cluster-operator); the script ends with `console: http://127.0.0.1:18473`; the health endpoint answers. Verified by the verifier only from SUMMARY claims (five cold starts, 381 s to 552 s), not re-run.
@@ -48,7 +48,7 @@ result: [pending]
 
 ### 8. SERVE-10, the view of the trails: watch the map for a minute in a normal browser on a machine with a real GPU
 expected: The map is tilted over extruded 3D buildings at zoom 14, each vehicle dot has a trail behind it that tapers from a dark head to a faint tail and follows the streets, and the trails keep moving. Fading, trail geometry and the dot at the head are not asserted by any test (01-VERIFICATION.md, `PRESENT_BEHAVIOR_UNVERIFIED`). Test 4 is satisfied by 01-SECURITY.md (verified, `threats_open: 0`, re-run 2026-11-28 for T-01-46 to T-01-50).
-result: [pending]
+result: issue (2026-11-28, user). Seen in a normal browser: the dots jump instead of flowing (see test 1). The user also asked whether the frontend keeps too much history: the store is capped at 120 points and 120 s per vehicle, but a vehicle that stops reporting is never removed. Plan 01-20 answers both.
 
 ## Summary
 
