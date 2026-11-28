@@ -24,6 +24,53 @@ async function mapOrigin(request: APIRequestContext): Promise<string> {
   return new URL((config as { map_style_url: string }).map_style_url).origin;
 }
 
+// The zoom from which the basemap style draws its 3D buildings, read from the live style document
+// the cluster's configuration points at: an external source, never a literal here.
+async function building3dMinZoom(request: APIRequestContext): Promise<number> {
+  const config = (await (await request.get("/config.json")).json()) as { map_style_url: string };
+  const response = await request.get(config.map_style_url);
+  expect(response.ok()).toBe(true);
+  const style = (await response.json()) as { layers: { id: string; minzoom?: number }[] };
+  const minzoom = style.layers.find((layer) => layer.id === "building-3d")?.minzoom;
+  expect(minzoom, "the style has a building-3d layer with a minzoom").toBeGreaterThan(0);
+  return minzoom ?? Number.NaN;
+}
+
+interface ReactFiber {
+  child?: ReactFiber | null;
+  sibling?: ReactFiber | null;
+  return?: ReactFiber | null;
+  memoizedProps?: { value?: { map?: { getPitch?: () => number; getZoom?: () => number } } } | null;
+}
+
+// The map instance, without production code to expose it: react-map-gl puts it in a context value
+// held by the fiber tree under the container element, which is read here through React's own
+// property on the DOM node.
+async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } | null> {
+  return page.evaluate(() => {
+    const container = document.querySelector(".maplibregl-map");
+    const key = container ? Object.keys(container).find((name) => name.startsWith("__reactFiber$")) : undefined;
+    if (!container || !key) {
+      return null;
+    }
+    const seen = new Set<ReactFiber>();
+    const queue: (ReactFiber | null | undefined)[] = [(container as unknown as Record<string, ReactFiber>)[key]];
+    while (queue.length > 0) {
+      const fiber = queue.shift();
+      if (!fiber || seen.has(fiber)) {
+        continue;
+      }
+      seen.add(fiber);
+      const map = fiber.memoizedProps?.value?.map;
+      if (map?.getPitch && map.getZoom) {
+        return { pitch: map.getPitch(), zoom: map.getZoom() };
+      }
+      queue.push(fiber.child, fiber.sibling, fiber.return);
+    }
+    return null;
+  });
+}
+
 // Vehicle key (first column) to "latitude,longitude" for the first rows of the table.
 async function samplePositions(page: Page): Promise<Map<string, string>> {
   const rows = await page.locator(TABLE_ROW).evaluateAll(
@@ -133,5 +180,82 @@ test.describe("console against the local cluster", () => {
     // toBeVisible alone passes for an element parked off-screen, so the link must be on screen.
     await expect(skipLink).toBeVisible();
     await expect(skipLink).toBeInViewport({ ratio: 1 });
+  });
+
+  test("@live the map opens tilted at a zoom that draws 3D buildings", async ({ page, request }) => {
+    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
+    const minzoom = await building3dMinZoom(request);
+    await openConsoleAndWaitForRows(page);
+
+    const view = await readMapView(page);
+
+    expect(view, "the map instance is reachable through the React fiber tree").not.toBeNull();
+    // SERVE-10: the pitch of deck.gl's trips example.
+    expect.soft(view?.pitch, "pitch of the first view").toBe(45);
+    expect.soft(view?.zoom, "zoom of the first view against the building-3d minzoom").toBeGreaterThanOrEqual(minzoom);
+  });
+
+  test("@live the trips layer is compiled in the page", async ({ page }) => {
+    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
+    // Every shader source the page hands to WebGL, collected by a test-only wrapper.
+    await page.addInitScript(() => {
+      const sources: string[] = [];
+      (window as unknown as { __shaderSources: string[] }).__shaderSources = sources;
+      for (const context of [WebGL2RenderingContext, WebGLRenderingContext]) {
+        const original = context.prototype.shaderSource;
+        context.prototype.shaderSource = function (shader: WebGLShader, source: string) {
+          sources.push(source);
+          return original.call(this, shader, source);
+        };
+      }
+    });
+    await openConsoleAndWaitForRows(page);
+
+    const sources = await page.evaluate(
+      () => (window as unknown as { __shaderSources: string[] }).__shaderSources,
+    );
+
+    // The uniform block TripsLayer's shaders read (@deck.gl/geo-layers 9.4.2). It proves the layer
+    // exists in the shipped bundle and initialises, not that a trail is visible or fades.
+    expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
+  });
+
+  test("@live the trails run without a console error, page error or policy violation", async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 60_000);
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    const consoleWarnings: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        consoleErrors.push(message.text());
+      } else if (message.type() === "warning") {
+        consoleWarnings.push(message.text());
+      }
+    });
+    await page.addInitScript(() => {
+      const violations: string[] = [];
+      (window as unknown as { __violations: string[] }).__violations = violations;
+      document.addEventListener("securitypolicyviolation", (event) => {
+        violations.push(`${event.violatedDirective} blocked ${event.blockedURI}`);
+      });
+    });
+    await openConsoleAndWaitForRows(page);
+
+    // Trails exist after a few reports per vehicle; the layer draws and animates meanwhile.
+    await page.waitForTimeout(20_000);
+    const violations = await page.evaluate(
+      () => (window as unknown as { __violations: string[] }).__violations,
+    );
+    await testInfo.attach("console-warnings", {
+      body: consoleWarnings.join("\n"),
+      contentType: "text/plain",
+    });
+
+    expect.soft(violations, "Content-Security-Policy violations (directive and blocked URI)").toEqual([]);
+    expect.soft(pageErrors, "page errors while the trails animate").toEqual([]);
+    expect.soft(consoleErrors, "console errors while the trails animate").toEqual([]);
   });
 });
