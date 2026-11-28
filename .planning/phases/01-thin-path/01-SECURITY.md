@@ -13,7 +13,7 @@ created: "2026-11-27"
 
 > Per-phase security contract: threat register, accepted risks, and audit trail.
 
-Register authored at plan time (all 17 PLAN files carry a `<threat_model>`). Verified by `gsd-security-auditor` on 2026-11-27 against the tree at the time of the run. The auditor ran the gate scripts (`check_image_digests.py` 45 references, `check_workload_spec.py` 3 overlays, `check_event_log_registry.py`, check test-suite 266 passed), the rendered-overlay exposure query (and an injected NodePort/Ingress/external listener, which it flagged), and gitleaks 8.30.1 (123 commits, tree: no leaks). It did **not** run Gradle (`verifyKafkaClients`), the e2e suite, the browser suite or a live cluster; rows that depend on those are verified by code presence only.
+Register authored at plan time (all 18 PLAN files carry a `<threat_model>`). Verified by `gsd-security-auditor` on 2026-11-27 against the tree at the time of the run; plan 01-18's threats T-01-46 to T-01-50 were verified on 2026-11-28 (see the dated audit block at the end). The auditor ran the gate scripts (`check_image_digests.py` 45 references, `check_workload_spec.py` 3 overlays, `check_event_log_registry.py`, check test-suite 266 passed), the rendered-overlay exposure query (and an injected NodePort/Ingress/external listener, which it flagged), and gitleaks 8.30.1 (123 commits, tree: no leaks). It did **not** run Gradle (`verifyKafkaClients`), the e2e suite, the browser suite or a live cluster; rows that depend on those are verified by code presence only.
 
 ---
 
@@ -78,7 +78,12 @@ Register authored at plan time (all 17 PLAN files carry a `<threat_model>`). Ver
 | T-01-43 | Info disclosure | page contacts unexpected origin | high | mitigate | `cluster-smoke.spec.ts:92-117` (`@live` only, point in time); CSP `connect-src 'self'` plus map origin at runtime; not executed here | closed |
 | T-01-44 | Elevation | playwright apt as root | low | accept | developer tool, narrower than planned | closed (accepted) |
 | T-01-45 | DoS | basemap unavailable in check | low | accept | `retries: 1`, `@live` only | closed (accepted) |
-| T-01-SC | Tampering | npm/pip/cargo installs | high | mitigate | package gate (`01-01-SUMMARY.md`), `uv sync --frozen`, `pnpm install --frozen-lockfile`, `uv lock --check` | closed |
+| T-01-46 | Tampering | the 92 packages `@deck.gl/geo-layers` 9.4.2 adds to `pnpm-lock.yaml` (plan 01-18) | high | mitigate | exact pin `package.json:14`; the lockfile gained 92 entries and all 92 are in the review table of `01-18-SUMMARY.md` (set comparison); a walk of the lockfile graph from geo-layers reaches 92 of 92; no `requiresBuild`, no tarball or git source, sha512 on 321 of 321; frozen installs at `Dockerfile:13` and `gate.fish:259`; 8 registry rows re-queried by the auditor, integrity equal to the lockfile | closed |
+| T-01-47 | Tampering | `fflate` 0.7.4 and `image-size` 0.7.4, HIGH advisories with fixes (plan 01-18) | high | mitigate | exact overrides 0.7.5 and 2.0.3 in `pnpm-workspace.yaml:4-8`, copied before the frozen install (`Dockerfile:12-13`); `osv-scanner` over the lockfile exit 0 and `trivy fs --scanners vuln` 0 vulnerabilities (run by the auditor); a temp copy with 0.7.4 reinjected made osv-scanner report both advisories; no ignore entry; neither package is in the served bundle | closed |
+| T-01-48 | Info disclosure | third-party fetch or code load at run time from loaders.gl or other geo-layers code (plan 01-18) | medium | mitigate | CSP unchanged (`SecurityHeadersFilter.java:29-41`; no diff against `3d07726` in `services/console-server`, `contracts`, `deploy`); the live header equals the source string; `SecurityHeadersFilterTest.java:58-64`; origin test `cluster-smoke.spec.ts:139-164` and violation test `:223-260`; the only CDN string in the bundle is the loaders.gl default, never called from `src` | closed |
+| T-01-49 | DoS | unbounded trail memory, and an unparseable event time fixing the timeline origin at NaN (plan 01-18) | medium | mitigate | `TRAIL_SECONDS` and `TRAIL_MAX_POINTS` 120 (`vehicleStore.ts:4-6`, cap at `:82-88`); one `Map` entry per vehicle key; non-finite time skipped before the origin is set (`:62-65`), pinned by `vehicleStore.test.ts:206-234` with literal expected values; residual accepted as AR-15 | closed |
+| T-01-50 | DoS | a visitor without WebGL2: MapLibre and deck.gl cannot start (plan 01-18) | low | accept | probe in `01-18-SUMMARY.md:311-313`: no canvas, no table rows, an uncaught error; the requirement predates the plan (`MapLibreOverlay` interleaved at `3d07726`); SERVE-09 in Phase 2 owns the degrade; accepted as AR-14 | closed (accepted) |
+| T-01-SC | Tampering | npm/pip/cargo installs | high | mitigate | package gate (`01-01-SUMMARY.md`), `uv sync --frozen`, `pnpm install --frozen-lockfile`, `uv lock --check`; re-verified for the 92 packages of plan 01-18 (T-01-46) | closed |
 | W1 (flag) | Info disclosure | Testcontainers ports (`ThinPathStack.java:75-102`, anonymous Mosquitto) | low | unregistered flag | no loopback binding in `tests/e2e`; random host ports on all interfaces for one test run on a dev host; not measured | open — below high threshold (non-blocking) |
 | W2 (flag) | Tampering | Ryuk image pulled by tag (`testcontainers/ryuk:0.14.0`) | low | unregistered flag | no `ryuk.container.image` override; `check_image_digests.py` cannot see it | open — below high threshold (non-blocking) |
 | F3 (flag) | Info disclosure | k3d API server host binding | medium | unregistered flag | `deploy/k3d/cluster.yaml:13-14` `kubeAPI.hostIP: 127.0.0.1`; live `docker port` not re-read (cluster down) | closed |
@@ -116,6 +121,8 @@ Register authored at plan time (all 17 PLAN files carry a `<threat_model>`). Ver
 | AR-11 | T-01-44 | developer tool, run once | plan 01-17 | 2026-11-27 |
 | AR-12 | T-01-45 | ADR 0011, `@live` only | plan 01-17 | 2026-11-27 |
 | AR-13 | D1, D2 | deviations above | user | 2026-11-27 |
+| AR-14 | T-01-50 | a visitor without WebGL2 gets a blank page, with no map and no vehicle table, because an uncaught error from the map tree takes the page down (probe 2026-11-28); the WebGL2 requirement predates plan 01-18; SERVE-09 in Phase 2 owns the degrade | plan 01-18 | 2026-11-28 |
+| AR-15 | T-01-49 (residual) | a vehicle that stops reporting keeps its faded trail in memory until reload; the number of trails is bounded by the fleet and each trail by 120 points; SERVE-08 in Phase 2 removes silent vehicles | plan 01-18 | 2026-11-28 |
 
 ---
 
@@ -134,4 +141,12 @@ Register authored at plan time (all 17 PLAN files carry a `<threat_model>`). Ver
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-11-27
+**Approval:** verified 2026-11-27; re-verified for plan 01-18 (T-01-46 to T-01-50) on 2026-11-28
+
+## Security Audit 2026-11-28
+
+| Metric | Count |
+|---|---|
+| Threats found | 6 |
+| Closed | 6 |
+| Open | 0 |
