@@ -67,7 +67,8 @@ Task IDs were not reconstructed; rows are keyed by requirement. Status: ✅ auto
 | EVT-05 | 15 | `manage_schema_registry.py check-compat` in `ThinPathStack.start()`; limit IN-09 (push baseline equals HEAD) | ✅ |
 | ING-01, ING-03 | 09 | ingest suite, `ThinPathEndToEndIT` | ✅ |
 | SERVE-01 | 10, 16 | `VehicleStreamBroadcasterTest`, `VehicleStreamControllerTest`, e2e, `gate.fish check_exposed_services` | ✅ |
-| SERVE-02, SERVE-03 | 11, 16, 17 | vitest (36), `tests/browser/cluster-smoke.spec.ts` (`@live`, needs the cluster); live look is manual | ✅ (live: 🖐) |
+| SERVE-02, SERVE-03 | 11, 16, 17, 18 | vitest (53 after plan 01-18), `tests/browser/cluster-smoke.spec.ts` (9 `@live` tests, need the cluster); live look is manual | ✅ (live: 🖐) |
+| SERVE-10 | 18 | trail logic: `vehicleStore.test.ts` (trail cases, window, `maxPoints`, non-finite time), `useVehicleStream.test.ts` (trails and playhead anchor), `trailPlayhead.test.ts`; browser: tilt and zoom, the trips layer compiled in the page, no console error or policy violation (3 `@live` tests); trail fading, trail geometry and the head dot are seen in screenshots only | ⚠️ (look: 🖐) |
 | CONTRACT-01 | 07, 11 | `PushContract` in `VehicleStreamControllerTest` and e2e | ✅ |
 | VER-01 | 04, 10 | `ArchitectureTest`, `NullMarkedPackagesTest`, `verifyClosedSetRule`, Checkstyle | ✅ |
 | VER-02 | 02, 09 | `mypy --strict`, ruff rules in `pyproject.toml` | ✅ |
@@ -104,6 +105,7 @@ Existing infrastructure covers all phase requirements. No framework install need
 | Client stream error and reconnect | VER-05 | `useVehicleStream.ts` defines no `onerror` or reconnect logic; only the browser's native `EventSource` retry exists | Nothing to assert until the client defines the behaviour |
 | One-command cold start | PLAT-01 | 6 to 14 minutes, about 3 GB of the 8 GB host | `fish scripts/cluster/up_cluster.fish`; expect exit 0, six pods 1/1 Running, last line `console: http://127.0.0.1:18473`, readiness 200 |
 | The page in a normal browser | SERVE-02, SERVE-03 | the only evidence is headless software-WebGL Chromium and a screenshot | Open `http://127.0.0.1:18473` against a running cluster: Helsinki basemap, vehicle dots shifting, attribution line readable, table matching |
+| G4: trails fade from a dark head to a faint tail, follow the streets, and the vehicle dot sits at the head of its trail | SERVE-10 | nothing in the page exposes opacity or trail geometry; a golden-image check needs a pinned tile source and a replayed feed, and the live feed and live tiles move | Open `http://127.0.0.1:18473` against a running cluster and watch for a minute at zoom 14: tilted map, extruded buildings, a tapering trail behind each dot (`01-18-SUMMARY.md` records what `look-48s.png` showed) |
 | Partitions=1 and 2-day retention | EVT-03, EVT-06, SPIKE-02 | the count rests on a user judgment, not a measured pass | Record accept or reject (suggested override in 01-VERIFICATION.md) |
 | Pre-commit hook not enabled | PLAT-04 | `git config core.hooksPath` is unset; enabling it is the user's call | `git config core.hooksPath .githooks`, or record that it stays off (fast gate is about 11 min while `data/` holds recordings) |
 
@@ -125,4 +127,12 @@ Existing infrastructure covers all phase requirements. No framework install need
 |--------|-------|
 | Gaps found | 3 |
 | Resolved | 2 |
+| Escalated | 1 |
+
+## Validation Audit 2026-11-28
+
+| Metric | Count |
+|---|---|
+| Gaps found | 1 |
+| Resolved | 0 |
 | Escalated | 1 |
