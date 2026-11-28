@@ -6,10 +6,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useMemo, useState } from "react";
 import { AttributionControl, Map as MapView, useControl } from "react-map-gl/maplibre";
-import { FRAME_MS, TRAIL } from "../constants";
+import { FRAME_MS, TRAIL, VEHICLE } from "../constants";
 import type { LiveSnapshot } from "../stream/useVehicleStream";
 import type { VehicleTrail } from "../stream/vehicleStore";
+import type { BasemapStyle } from "./darkBasemap";
 import { trailPlayhead } from "./trailPlayhead";
+import { useBasemapStyle } from "./useBasemapStyle";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
 // build emitted no worker and the basemap stayed blank. This has Vite bundle the worker and hands
@@ -22,8 +24,6 @@ setWorkerUrl(workerUrl);
 // is the zoom comparison in tests/browser/cluster-smoke.spec.ts, which reads the zoom from the
 // running map and compares it with the live style's minzoom; it runs by hand against the cluster.
 const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 14, pitch: 45, bearing: 0 };
-const VEHICLE_COLOUR: [number, number, number] = [0, 90, 170];
-const VEHICLE_RADIUS_PIXELS = 6;
 
 function DeckOverlay(props: MapLibreOverlayProps) {
   const overlay = useControl<MapLibreOverlay>(() => new MapLibreOverlay(props));
@@ -57,6 +57,21 @@ export function VehicleMap({
   readonly styleUrl: string;
   readonly live: LiveSnapshot;
 }) {
+  const style = useBasemapStyle(styleUrl);
+  if (style.status === "loading") {
+    return <p>Loading the map style</p>;
+  }
+  if (style.status === "failed") {
+    return (
+      <p role="alert">
+        The map is unavailable: {style.reason}. The table below still lists the vehicles.
+      </p>
+    );
+  }
+  return <DarkMap style={style.style} live={live} />;
+}
+
+function DarkMap({ style, live }: { readonly style: BasemapStyle; readonly live: LiveSnapshot }) {
   const now = useAnimationClock();
   const currentTime = trailPlayhead(live, now);
   const { vehicles, trails } = live;
@@ -68,7 +83,7 @@ export function VehicleMap({
         data: trails,
         getPath: (trail) => trail.path as [number, number][],
         getTimestamps: (trail) => trail.eventSeconds as number[],
-        getColor: VEHICLE_COLOUR,
+        getColor: [...TRAIL.COLOUR],
         opacity: TRAIL.OPACITY,
         widthMinPixels: TRAIL.WIDTH_PIXELS,
         capRounded: true,
@@ -80,9 +95,9 @@ export function VehicleMap({
         id: "vehicles",
         data: vehicles,
         getPosition: (vehicle) => [vehicle.longitude, vehicle.latitude],
-        getFillColor: VEHICLE_COLOUR,
+        getFillColor: [...VEHICLE.COLOUR],
         radiusUnits: "pixels",
-        getRadius: VEHICLE_RADIUS_PIXELS,
+        getRadius: VEHICLE.RADIUS_PIXELS,
       }),
     ],
     [vehicles, trails, currentTime],
@@ -91,7 +106,7 @@ export function VehicleMap({
   return (
     <MapView
       initialViewState={HELSINKI}
-      mapStyle={styleUrl}
+      mapStyle={style}
       attributionControl={false}
       style={{ width: "100%", height: "100%" }}
     >

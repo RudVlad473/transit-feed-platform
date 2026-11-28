@@ -8,6 +8,8 @@ export const TRAIL = {
   // basemap with its 3D buildings (seen in a screenshot at zoom 14), so the trails are wider and denser.
   WIDTH_PIXELS: 3,
   OPACITY: 0.6,
+  /** The first trail colour of deck.gl's trips example; how it reads on the dark basemap was not seen. */
+  COLOUR: [253, 128, 93],
   /**
    * The most a report's Event time may be after its Ingest time before it is capped there, so one
    * vehicle with a fast clock cannot move the shared playhead and stop every other trail.
@@ -15,6 +17,12 @@ export const TRAIL = {
    * A tunable chosen from three windows, not from the population.
    */
   MAX_EVENT_AHEAD_SECONDS: 5,
+} as const;
+
+/** The moving vehicle's dot. A light dot for the dark basemap; how it reads was not seen. */
+export const VEHICLE = {
+  COLOUR: [240, 240, 240],
+  RADIUS_PIXELS: 6,
 } as const;
 
 /**
