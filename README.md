@@ -71,7 +71,7 @@ The live map reads the latest positions straight from the event log, so a duplic
 - **[Apache Kafka](https://kafka.apache.org/)** (KRaft, one node, deployed by [Strimzi](https://strimzi.io/)): the event log; replication factor 1.
 - **[Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/)**: Avro subjects with compatibility set per subject.
 - **[Spring Boot](https://spring.io/projects/spring-boot)** (`console-server`): reads Kafka and pushes to browsers over server-sent events.
-- **[MapLibre GL JS](https://maplibre.org/) and [deck.gl](https://deck.gl/)** (`console-client`): the map and the vehicle layer, on [OpenFreeMap](https://openfreemap.org/) tiles.
+- **[MapLibre GL JS](https://maplibre.org/) and [deck.gl](https://deck.gl/)** (`console-client`): a tilted map with 3D buildings, the vehicle dots and a fading 120 s trail behind each vehicle, on [OpenFreeMap](https://openfreemap.org/) tiles.
 - **[k3d](https://k3d.io/)**: Kubernetes in Docker, started from manifests in `deploy/`.
 
 ## Tech stack
@@ -82,7 +82,7 @@ The live map reads the latest positions straight from the event log, so a duplic
 | Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; its CI check lands in plan 01-15 |
 | Ingest | Python, `paho-mqtt`, `confluent-kafka` | Plain client libraries; every dependency pinned as `name==version` |
 | Gateway | Spring Boot 4.2.0, `SseEmitter` on virtual threads | One-way push to browsers with a bounded pool and heartbeats |
-| Console | React, MapLibre GL JS, deck.gl | A WebGL vehicle layer on a vector basemap; the browser talks only to the gateway |
+| Console | React, MapLibre GL JS, deck.gl | A tilted vector basemap with 3D buildings, the vehicle dots and a fading 120 s trail behind each vehicle drawn with deck.gl; the browser talks only to the gateway |
 | Runtime | k3d | The whole platform starts from manifests in the repository |
 | Tooling | mise, uv, Gradle, pnpm, ruff, mypy, gitleaks | Pinned, and enforced by one gate |
 | History | PySpark + Iceberg on SeaweedFS | Every position kept and deduplicated; not built yet. How the console reads it is still open (DuckDB is the candidate) |
