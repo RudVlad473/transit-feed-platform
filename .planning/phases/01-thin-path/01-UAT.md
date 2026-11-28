@@ -3,7 +3,7 @@ status: testing
 phase: 01-thin-path
 source: [01-VERIFICATION.md]
 started: 2026-11-27T22:50:00Z
-updated: 2026-11-27T22:50:00Z
+updated: 2026-11-28T00:00:00Z
 ---
 
 ## Current Test
@@ -42,12 +42,16 @@ result: [pending]
 expected: Either an accepted note that about 3:1 is held for ingest and the check scripts and is under that for console-server and console-client, or added tests.
 result: [pending]
 
+### 7. Decide whether the remaining VER-05 gap is acceptable for Phase 1: an undeserializable Kafka record is skipped and the next record still arrives (VALIDATION G1)
+expected: Either an accepted note that this stays untested in Phase 1, or a poison-pill case added to tests/e2e (produce foreign bytes, then a valid record, assert the valid one arrives), or a seam in VehiclePositionConsumer. Supersedes the VER-05 wording of test 6; test 4 is satisfied by 01-SECURITY.md (status verified, threats_open 0) per the 2026-11-28 re-verification.
+result: [pending]
+
 ## Summary
 
-total: 6
+total: 7
 passed: 0
 issues: 0
-pending: 6
+pending: 7
 skipped: 0
 blocked: 0
 
