@@ -36,3 +36,15 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 - **Mechanical:** `review-only`, run by `review-tests` as a phase gate (project `CLAUDE.md`, "Test tasks")
 - **Gap:** No script can tell an expected value derived from the input from one that merely equals it; a grep for `field(` in assertions would miss the next spelling of the same mistake
 - **Source:** `docs/stack/CONVENTIONS.md` Test rigor, oracle provenance and black-box; plan 01-12 review, 2026-11-26
+
+### X-03 test-is-arrange-act-assert
+
+- **Rule:** A test case has three phases in this order, each set apart by a blank line and none labelled by a comment: arrange (build the input and the system under test), act (one call or one event that is the behaviour under test), assert (every expectation, written after the act). A case has one act. An assertion before the act is allowed only as a precondition that the arranged state holds, and a case that needs a second act is split into two cases. The case name states the behaviour in the form "<subject> <does what> <under which condition>".
+- **Why:** With one act per case, a red test names one behaviour, and the arrange phase is the only place that can explain why the act produced that result. Acts and assertions interleaved in one case hide which step broke, and a later assertion can pass only because an earlier act left state behind.
+- **Accomplishes:** A reader finds the behaviour under test on one line, and a failure points at one act and its assertions.
+- **Bad:** `store.apply(first); expect(store.snapshot()).toHaveLength(1); store.apply(second); expect(store.snapshot()).toHaveLength(2);` in one case: two acts, and the second assertion depends on the first act.
+- **Good:** `const store = new VehicleStore(); store.apply(position({ latitude: 60.1 }));` then a blank line, `store.apply(position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" }));` then a blank line, `expect(store.snapshot()).toEqual([position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" })]);` (`vehicleStore.test.ts`, "replaces the entry of a vehicle when a newer message arrives").
+- **Severity:** WARNING
+- **Mechanical:** `review-only`, read by `review-tests` over the test files a phase adds (project `CLAUDE.md`, "Test tasks")
+- **Gap:** No check counts acts per case: telling an act from an arrange step needs the meaning of the call, and a grep for two `expect` blocks separated by a call would flag a case that only reads state twice. Test files written before this rule are not retrofitted; a case is brought into the form when its file is next changed for another reason
+- **Source:** user decision 2026-11-28
