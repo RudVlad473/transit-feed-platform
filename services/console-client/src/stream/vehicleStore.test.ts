@@ -176,55 +176,56 @@ describe("VehicleStore trails", () => {
 
   it("leaves an older report out of the trail", () => {
     const store = new VehicleStore();
-    store.apply(position({ longitude: 24.1, event_time: "2026-11-25T10:00:00Z" }));
-    store.apply(position({ longitude: 24.3, event_time: "2026-11-25T10:00:10Z" }));
+    store.apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ longitude: 24.9386, event_time: "2026-11-25T10:00:10Z" }));
 
-    store.apply(position({ longitude: 24.2, event_time: "2026-11-25T10:00:05Z" }));
+    store.apply(position({ longitude: 24.9385, event_time: "2026-11-25T10:00:05Z" }));
 
     expect(store.trails()[0]?.eventSeconds).toEqual([0, 10]);
   });
 
   it("replaces the last point when a report has the same event time", () => {
     const store = new VehicleStore();
-    store.apply(position({ longitude: 24.1, event_time: "2026-11-25T10:00:00Z" }));
-    store.apply(position({ longitude: 24.2, event_time: "2026-11-25T10:00:05Z" }));
+    store.apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ longitude: 24.9385, event_time: "2026-11-25T10:00:05Z" }));
 
-    store.apply(position({ longitude: 24.3, event_time: "2026-11-25T10:00:05Z" }));
+    store.apply(position({ longitude: 24.9386, event_time: "2026-11-25T10:00:05Z" }));
 
     expect(store.trails()[0]?.path).toEqual([
-      [24.1, 60.1699],
-      [24.3, 60.1699],
+      [24.9384, 60.1699],
+      [24.9386, 60.1699],
     ]);
   });
 
   it("drops points older than the trail window behind the newest report", () => {
-    const store = new VehicleStore({ trailSeconds: 120, maxPoints: 100 });
+    // Reports are at most TRAIL.MAX_GAP_SECONDS apart, so no break hides the window's effect.
+    const store = new VehicleStore({ trailSeconds: 15, maxPoints: 100 });
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
-    store.apply(position({ event_time: "2026-11-25T10:01:00Z" }));
-    store.apply(position({ event_time: "2026-11-25T10:02:10Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:20Z" }));
 
-    store.apply(position({ event_time: "2026-11-25T10:02:20Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:30Z" }));
 
-    expect(store.trails()[0]?.eventSeconds).toEqual([60, 130, 140]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([20, 30]);
   });
 
   it("keeps a point exactly the trail window behind the newest report", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 10 });
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
 
-    store.apply(position({ event_time: "2026-11-25T10:02:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z" }));
 
-    expect(store.trails()[0]?.eventSeconds).toEqual([0, 120]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([0, 10]);
   });
 
   it("drops a point one second beyond the trail window behind the newest report", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 10 });
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
 
-    store.apply(position({ event_time: "2026-11-25T10:02:01Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:11Z" }));
 
-    expect(store.trails()[0]?.eventSeconds).toEqual([1, 121]);
+    expect(store.trails()[0]?.eventSeconds).toEqual([1, 11]);
   });
 
   it("keeps at most the newest maxPoints points of a vehicle", () => {
@@ -344,6 +345,72 @@ describe("VehicleStore trails", () => {
     store.apply(position({ event_time: "2026-11-25T10:00:05Z" }));
 
     expect(store.newestEventSeconds()).toBe(5);
+  });
+
+  it("starts a new trail at the report that arrives more than the allowed gap after the previous one", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:12Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:13Z" }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([
+      [0, 1],
+      [12, 13],
+    ]);
+  });
+
+  it("joins reports exactly the allowed gap apart", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z" }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[0, 10]]);
+  });
+
+  it("starts a new trail at a report whose move implies more than the allowed speed", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1699 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:02Z", latitude: 60.1799 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:03Z", latitude: 60.1799 }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([
+      [0, 1],
+      [2, 3],
+    ]);
+  });
+
+  it("joins a move that implies 58.9 m/s", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17043 }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
+  });
+
+  it("breaks at a move that implies 60.05 m/s", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17044 }));
+
+    expect(store.trails()).toEqual([]);
+  });
+
+  it("drops the join flags with the points that maxPoints trims", () => {
+    const store = new VehicleStore({ trailSeconds: 3600, maxPoints: 3 });
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:12Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:13Z" }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[12, 13]]);
   });
 
   it("still shows a vehicle whose report has an unparseable event time, without a trail", () => {

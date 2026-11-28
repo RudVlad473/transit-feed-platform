@@ -1,5 +1,6 @@
 import { TRAIL } from "../constants";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
+import { metresBetween } from "../equirectangular";
 
 export interface TrailOptions {
   readonly trailSeconds?: number;
@@ -10,7 +11,8 @@ export interface TrailOptions {
  * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
  * time of each point in seconds from the first report the store saw, because the layer keeps them
  * as 32-bit floats and an epoch time would lose precision. The Event time is capped at the
- * report's Ingest time plus TRAIL.MAX_EVENT_AHEAD_SECONDS.
+ * report's Ingest time plus TRAIL.MAX_EVENT_AHEAD_SECONDS. A vehicle has one trail item per
+ * unbroken run of points, because a gap or a jump between two points breaks the trail.
  */
 export interface VehicleTrail {
   readonly key: string;
@@ -21,6 +23,8 @@ export interface VehicleTrail {
 interface Points {
   readonly path: [number, number][];
   readonly eventSeconds: number[];
+  /** Per point: joined to the previous point, aligned with `path`. False for a first point and a break. */
+  readonly joinedToPrevious: boolean[];
 }
 
 function keyOf(message: VehiclePositionEvent): string {
@@ -52,7 +56,8 @@ export class VehicleStore {
     this.extendTrail(key, message);
   }
 
-  private extendTrail(key: string, message: VehiclePositionEvent): void {
+  /** Adds the report's point to the vehicle's trail; true when it is not the first and did not join. */
+  private extendTrail(key: string, message: VehiclePositionEvent): boolean {
     const eventMs = Date.parse(message.event_time);
     const ingestMs = Date.parse(message.ingest_time);
     // The platform's clock is the one to trust, so an Event time more than the allowed lead past
@@ -62,7 +67,7 @@ export class VehicleStore {
     // it would keep every later value of event seconds and the playhead at NaN for the rest of the
     // session, so such a report is skipped.
     if (!Number.isFinite(placedMs)) {
-      return;
+      return false;
     }
     this.firstEventMs ??= placedMs;
     const seconds = (placedMs - this.firstEventMs) / 1000;
@@ -70,16 +75,28 @@ export class VehicleStore {
 
     let trail = this.points.get(key);
     if (trail === undefined) {
-      trail = { path: [], eventSeconds: [] };
+      trail = { path: [], eventSeconds: [], joinedToPrevious: [] };
       this.points.set(key, trail);
     }
     const point: [number, number] = [message.longitude, message.latitude];
     if (trail.eventSeconds.at(-1) === seconds) {
       trail.path[trail.path.length - 1] = point;
-      return;
+      return false;
+    }
+    const last = trail.path.at(-1);
+    const lastSeconds = trail.eventSeconds.at(-1);
+    let joined = false;
+    if (last !== undefined && lastSeconds !== undefined) {
+      const elapsed = seconds - lastSeconds;
+      // By multiplication, so an elapsed time of zero cannot divide.
+      joined =
+        elapsed > 0 &&
+        elapsed <= TRAIL.MAX_GAP_SECONDS &&
+        metresBetween(last, point) <= TRAIL.MAX_SPEED_MS * elapsed;
     }
     trail.path.push(point);
     trail.eventSeconds.push(seconds);
+    trail.joinedToPrevious.push(joined);
 
     const cutoff = seconds - this.trailSeconds;
     let drop = Math.max(0, trail.eventSeconds.length - this.maxPoints);
@@ -88,6 +105,8 @@ export class VehicleStore {
     }
     trail.path.splice(0, drop);
     trail.eventSeconds.splice(0, drop);
+    trail.joinedToPrevious.splice(0, drop);
+    return last !== undefined && !joined;
   }
 
   /** The held messages ordered by key, as a new array on every call. */
@@ -97,16 +116,32 @@ export class VehicleStore {
       .map(([, message]) => message);
   }
 
-  /** The trails of the vehicles with two or more points, ordered by key, as new arrays. */
+  /**
+   * One trail per unbroken run of two or more points of each vehicle, ordered by key and then by
+   * time, as new arrays. A point that is not joined to the previous one starts a new run.
+   */
   trails(): readonly VehicleTrail[] {
-    return [...this.points.entries()]
-      .filter(([, trail]) => trail.path.length >= 2)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, trail]) => ({
-        key,
-        path: trail.path.map(([longitude, latitude]) => [longitude, latitude] as const),
-        eventSeconds: [...trail.eventSeconds],
-      }));
+    const trails: VehicleTrail[] = [];
+    const entries = [...this.points.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const [key, trail] of entries) {
+      let start = 0;
+      for (let end = 1; end <= trail.path.length; end += 1) {
+        if (end < trail.path.length && trail.joinedToPrevious[end] === true) {
+          continue;
+        }
+        if (end - start >= 2) {
+          trails.push({
+            key,
+            path: trail.path
+              .slice(start, end)
+              .map(([longitude, latitude]) => [longitude, latitude] as const),
+            eventSeconds: trail.eventSeconds.slice(start, end),
+          });
+        }
+        start = end;
+      }
+    }
+    return trails;
   }
 
   /**
