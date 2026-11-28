@@ -16,10 +16,14 @@ import { trailPlayhead } from "./trailPlayhead";
 setWorkerUrl(workerUrl);
 
 // Tilted, as in deck.gl's trips example, so the basemap's 3D buildings stand up and the trails read
-// as paths on the ground.
-const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 12.5, pitch: 45, bearing: 0 };
+// as paths on the ground. The zoom is the one at which the OpenFreeMap liberty style starts to draw
+// those buildings (its building-3d layer has minzoom 14); a lower zoom shows a flat map. A check
+// reads this literal from the source and compares it with the live style, so keep it a number.
+const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 14, pitch: 45, bearing: 0 };
 const VEHICLE_COLOUR: [number, number, number] = [0, 90, 170];
 const VEHICLE_RADIUS_PIXELS = 6;
+// The trips example draws its trails 2 px wide at opacity 0.3, which is faint against this busy
+// basemap with its 3D buildings (seen in a screenshot at zoom 14), so the trails are wider and denser.
 const TRAIL_WIDTH_PIXELS = 3;
 const TRAIL_OPACITY = 0.6;
 // Redraw the playhead about 30 times a second; the trails fade smoothly and the page stays light.
