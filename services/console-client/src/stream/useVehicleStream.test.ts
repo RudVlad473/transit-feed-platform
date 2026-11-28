@@ -96,6 +96,21 @@ describe("useVehicleStream", () => {
     expect(result.current.takenAtMs).toBe(Date.parse("2026-11-25T12:00:01Z"));
   });
 
+  it("drops a vehicle from the table when the stream's newest Ingest time is more than the window past its own", () => {
+    const { result } = renderHook(() => useVehicleStream());
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+    act(() =>
+      FakeEventSource.instances[0]?.emit(
+        "vehicle-position",
+        VALID.replace("01216", "09999").replace("10:00:00Z", "10:02:02Z").replace("10:00:01Z", "10:02:02Z"),
+      ),
+    );
+
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["09999"]);
+  });
+
   it("warns once, naming the reason, when a message is not valid JSON", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     renderHook(() => useVehicleStream());

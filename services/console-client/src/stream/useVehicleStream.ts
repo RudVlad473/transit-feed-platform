@@ -57,6 +57,7 @@ export function useVehicleStream(): LiveSnapshot {
     const tick = setInterval(() => {
       if (changed) {
         changed = false;
+        store.evictSilent();
         setSnapshot({
           vehicles: store.snapshot(),
           trails: store.trails(),

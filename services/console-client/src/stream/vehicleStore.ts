@@ -109,6 +109,38 @@ export class VehicleStore {
       }));
   }
 
+  /**
+   * Removes every vehicle whose newest report's Ingest time is more than `trailSeconds` behind the
+   * newest Ingest time of any vehicle in the store. Silent is measured by Ingest time, the
+   * platform's clock (the glossary's Vehicle age), against the stream's own newest Ingest time and
+   * not the browser's clock; so a dead stream, whose newest Ingest time stops advancing, evicts
+   * nothing and keeps its last picture. This bounds memory; it is not SERVE-08's 30 s display rule.
+   * A vehicle whose Ingest time does not parse cannot be measured and is kept.
+   */
+  evictSilent(): void {
+    const ingestMs = new Map<string, number>();
+    for (const [key, message] of this.latest) {
+      ingestMs.set(key, Date.parse(message.ingest_time));
+    }
+    // A NaN would poison the maximum and stop every eviction, so only finite times count.
+    const finite = [...ingestMs.values()].filter(Number.isFinite);
+    if (finite.length === 0) {
+      return;
+    }
+    const newest = Math.max(...finite);
+    for (const [key, ms] of ingestMs) {
+      if (Number.isFinite(ms) && newest - ms > this.trailSeconds * 1000) {
+        this.forget(key);
+      }
+    }
+  }
+
+  /** Removes everything held for one vehicle. */
+  private forget(key: string): void {
+    this.latest.delete(key);
+    this.points.delete(key);
+  }
+
   /** The newest event time of any vehicle, in seconds from the first report; null before one. */
   newestEventSeconds(): number | null {
     return this.newestSeconds;

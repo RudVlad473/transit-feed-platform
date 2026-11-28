@@ -90,6 +90,51 @@ describe("VehicleStore", () => {
   });
 });
 
+describe("VehicleStore eviction", () => {
+  it("evicts a vehicle whose newest Ingest time is more than the window behind the newest of any vehicle", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z", ingest_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:00Z", ingest_time: "2026-11-25T10:02:01Z" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:01Z", ingest_time: "2026-11-25T10:02:01Z" }));
+
+    store.evictSilent();
+
+    expect(store.snapshot().map((p) => p.vehicle_number)).toEqual(["00002"]);
+    expect(store.trails().map((trail) => trail.key)).toEqual(["0055/00002"]);
+  });
+
+  it("keeps a vehicle whose newest Ingest time is exactly the window behind the newest", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:00Z", ingest_time: "2026-11-25T10:02:00Z" }));
+
+    store.evictSilent();
+
+    expect(store.snapshot().map((p) => p.vehicle_number)).toEqual(["00001", "00002"]);
+  });
+
+  it("evicts nothing when no vehicle has reported since", () => {
+    const store = new VehicleStore();
+    store.apply(position({ ingest_time: "2026-11-25T10:00:00Z" }));
+
+    store.evictSilent();
+
+    expect(store.snapshot().map((p) => p.vehicle_number)).toEqual(["01216"]);
+  });
+
+  it("evicts a silent vehicle although another vehicle's Ingest time does not parse", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00003", event_time: "2026-11-25T10:00:00Z", ingest_time: "not a time" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:01Z", ingest_time: "2026-11-25T10:02:01Z" }));
+
+    store.evictSilent();
+
+    expect(store.snapshot().map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
+  });
+});
+
 describe("VehicleStore trails", () => {
   it("has no trail before a vehicle has two positions", () => {
     const store = new VehicleStore();
