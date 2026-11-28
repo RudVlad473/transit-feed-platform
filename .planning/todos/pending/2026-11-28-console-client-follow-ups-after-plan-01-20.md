@@ -1,6 +1,6 @@
 ---
 created: 2026-11-28T22:00:00.000Z
-title: Console client follow-ups after plan 01-20 (zustand store, es-toolkit null checks, lint and format)
+title: Console client follow-ups after plan 01-20 (drop timing table, zustand store, es-toolkit null checks, lint and format)
 area: tooling
 severity: structural
 files:
@@ -12,7 +12,7 @@ files:
 
 ## Problem
 
-One place that tracks three changes the user asked for on 2026-11-28, all to be executed after the plan 01-20
+One place that tracks four changes the user asked for on 2026-11-28, all to be executed after the plan 01-20
 executor finishes (it is editing `vehicleStore.ts` and most of `src/`). Each needs a package from outside the
 tree, so each goes through the plan 01-01 gate: one human review of the package names before any install.
 
@@ -31,9 +31,20 @@ tree, so each goes through the plan 01-01 gate: one human review of the package 
    was never applied. There is no ESLint, no Prettier, no `lint` or `format` script, and no frontend step in
    `.githooks/pre-commit`; `CONSTITUTION.md:214` records "no frontend linter or formatter is chosen".
 
+4. **Stop tracking test timings in the Constitution** (user, 2026-11-28: "a useless metric that can be computed
+   whenever we need it"). Section 2 of `CONSTITUTION.md` carries a "Wall times" table (Python, Java, Console,
+   end-to-end, Browser: one case, one file, whole suite) and a sentence that gives the date and case count of each
+   suite run (199 pytest, 27 JUnit, 121 Vitest, 9 Playwright). Delete the table, its explanatory paragraph and
+   those figures; keep the commands that run one case, one file or the suite. No package is involved, so this one
+   can run as soon as the 01-20 executor returns, before the three plans below. Plans 01-19 and 01-20 told their
+   executors to re-measure these figures; no later plan should. Check `rushmore audit` does not read the table.
+
 ## Solution
 
-Three plans, in this order, each with its own package-name review:
+Item 4 first, as one small docs commit, as soon as the 01-20 executor is done (it edited the table in its task
+12, so the file is not free before then).
+
+Then three plans, in this order, each with its own package-name review:
 
 1. zustand store (its tests are the safety net; do it first because it rewrites the file the others touch most).
 2. es-toolkit null checks (small, mechanical, one `Edit` per site or a codemod; add the lint rule for it in 3).
