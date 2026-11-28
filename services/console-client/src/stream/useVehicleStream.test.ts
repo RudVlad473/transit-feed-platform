@@ -45,12 +45,25 @@ describe("useVehicleStream", () => {
     vi.restoreAllMocks();
   });
 
-  it("publishes a received vehicle after the one-second tick", () => {
-    const { result } = renderHook(() => useVehicleStream());
-    expect(FakeEventSource.instances[0]?.url).toBe("/api/v1/vehicle-positions/stream");
+  it("opens the stream at the page's own origin", () => {
+    renderHook(() => useVehicleStream());
 
+    expect(FakeEventSource.instances[0]?.url).toBe("/api/v1/vehicle-positions/stream");
+  });
+
+  it("starts with no vehicles, no trails and no newest event time", () => {
+    const { result } = renderHook(() => useVehicleStream());
+
+    expect(result.current.vehicles).toEqual([]);
+    expect(result.current.trails).toEqual([]);
+    expect(result.current.newestEventSeconds).toBeNull();
+  });
+
+  it("publishes a received vehicle at the one-second tick", () => {
+    const { result } = renderHook(() => useVehicleStream());
     act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
     expect(result.current.vehicles).toEqual([]);
+
     act(() => vi.advanceTimersByTime(1000));
 
     expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
@@ -59,9 +72,6 @@ describe("useVehicleStream", () => {
   it("publishes the trail of a vehicle with the time it was taken, for the map's playhead", () => {
     vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
     const { result } = renderHook(() => useVehicleStream());
-    expect(result.current.trails).toEqual([]);
-    expect(result.current.newestEventSeconds).toBeNull();
-
     act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
     act(() =>
       FakeEventSource.instances[0]?.emit(
@@ -69,6 +79,7 @@ describe("useVehicleStream", () => {
         VALID.replace("10:00:00Z", "10:00:04Z").replace("24.9384", "24.94"),
       ),
     );
+
     act(() => vi.advanceTimersByTime(1000));
 
     expect(result.current.trails).toEqual([
@@ -85,19 +96,24 @@ describe("useVehicleStream", () => {
     expect(result.current.takenAtMs).toBe(Date.parse("2026-11-25T12:00:01Z"));
   });
 
-  it("drops a message that is not valid JSON, warns, and keeps serving later messages", () => {
+  it("warns once, naming the reason, when a message is not valid JSON", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { result } = renderHook(() => useVehicleStream());
-    const source = FakeEventSource.instances[0];
+    renderHook(() => useVehicleStream());
 
-    act(() => source?.emit("vehicle-position", "{not json"));
-    act(() => vi.advanceTimersByTime(1000));
-    expect(result.current.vehicles).toEqual([]);
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "{not json"));
+
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain("not valid JSON");
+  });
 
-    act(() => source?.emit("vehicle-position", VALID));
+  it("publishes the message that follows one that is not valid JSON", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { result } = renderHook(() => useVehicleStream());
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "{not json"));
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+
     act(() => vi.advanceTimersByTime(1000));
+
     expect(result.current.vehicles).toHaveLength(1);
   });
 

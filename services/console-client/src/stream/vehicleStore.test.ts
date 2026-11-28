@@ -154,9 +154,11 @@ describe("VehicleStore trails", () => {
 
   it("drops points older than the trail window behind the newest report", () => {
     const store = new VehicleStore({ trailSeconds: 120, maxPoints: 100 });
-    for (const time of ["10:00:00", "10:01:00", "10:02:10", "10:02:20"]) {
-      store.apply(position({ event_time: `2026-11-25T${time}Z` }));
-    }
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:01:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:02:10Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:02:20Z" }));
 
     expect(store.trails()[0]?.eventSeconds).toEqual([60, 130, 140]);
   });
@@ -182,19 +184,23 @@ describe("VehicleStore trails", () => {
 
   it("keeps at most the newest maxPoints points of a vehicle", () => {
     const store = new VehicleStore({ trailSeconds: 3600, maxPoints: 3 });
-    for (const time of ["10:00:00", "10:00:01", "10:00:02", "10:00:03", "10:00:04"]) {
-      store.apply(position({ event_time: `2026-11-25T${time}Z` }));
-    }
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:02Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:03Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:04Z" }));
 
     expect(store.trails()[0]?.eventSeconds).toEqual([2, 3, 4]);
   });
 
   it("keeps a separate trail per vehicle, ordered by key", () => {
     const store = new VehicleStore();
-    for (const vehicle of ["09999", "00001"]) {
-      store.apply(position({ vehicle_number: vehicle, event_time: "2026-11-25T10:00:00Z" }));
-      store.apply(position({ vehicle_number: vehicle, event_time: "2026-11-25T10:00:01Z" }));
-    }
+    store.apply(position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" }));
 
     expect(store.trails().map((trail) => trail.key)).toEqual(["0055/00001", "0055/09999"]);
   });
@@ -211,12 +217,24 @@ describe("VehicleStore trails", () => {
     expect(store.trails()[0]?.eventSeconds).toEqual([0, 1, 2]);
   });
 
+  it("has no newest event time before any report", () => {
+    expect(new VehicleStore().newestEventSeconds()).toBeNull();
+  });
+
   it("reports the newest event time of any vehicle in seconds from the first report", () => {
     const store = new VehicleStore();
-    expect(store.newestEventSeconds()).toBeNull();
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
 
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" }));
+
+    expect(store.newestEventSeconds()).toBe(7);
+  });
+
+  it("keeps the newest event time when an older report arrives afterwards", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" }));
+
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:03Z" }));
 
     expect(store.newestEventSeconds()).toBe(7);
@@ -257,8 +275,8 @@ describe("VehicleStore trails", () => {
   it("does not let a report with an unparseable event time fix the timeline origin", () => {
     const store = new VehicleStore();
     store.apply(position({ vehicle_number: "00009", event_time: "not a time" }));
-
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+
     store.apply(position({ event_time: "2026-11-25T10:00:05Z" }));
 
     expect(store.trails()).toEqual([
@@ -271,6 +289,15 @@ describe("VehicleStore trails", () => {
         eventSeconds: [0, 5],
       },
     ]);
+  });
+
+  it("does not let a report with an unparseable event time move the newest event time", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00009", event_time: "not a time" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:05Z" }));
+
     expect(store.newestEventSeconds()).toBe(5);
   });
 
