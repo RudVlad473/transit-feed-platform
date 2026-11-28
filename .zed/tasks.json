@@ -1,7 +1,7 @@
-// Run with `task: spawn` (alt-shift-r) and pick one by name.
-// k3d is pinned in mise.toml, so it runs under `mise exec`.
+// Run with `task: spawn` (alt-shift-r) and pick one by name. Both are safe to run twice.
 [
   {
+    // Creates, restarts or leaves running the cluster, then prints the frontend URL.
     "label": "Start stack",
     "command": "fish",
     "args": ["scripts/cluster/up_cluster.fish"],
@@ -12,20 +12,10 @@
   {
     // Keeps the cluster's state; "Start stack" brings it back.
     "label": "Stop stack",
-    "command": "mise",
-    "args": ["exec", "--", "k3d", "cluster", "stop", "hsl"],
+    "command": "fish",
+    "args": ["scripts/cluster/down_cluster.fish"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
-    "reveal": "always",
-    "hide": "on_success"
-  },
-  {
-    "label": "Open frontend",
-    "command": "wslview",
-    "args": ["http://127.0.0.1:18473"],
-    "use_new_terminal": false,
-    "allow_concurrent_runs": true,
-    "reveal": "no_focus",
-    "hide": "on_success"
+    "reveal": "always"
   }
 ]

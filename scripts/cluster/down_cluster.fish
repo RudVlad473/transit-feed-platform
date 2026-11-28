@@ -1,0 +1,29 @@
+#!/usr/bin/env fish
+# Stop the local platform's k3d cluster hsl and keep its state; up_cluster.fish starts it again.
+# Safe to run twice: a cluster that is already stopped, or was never created, is reported and
+# the script exits 0. Run it from the repository root; it takes no argument. To remove the
+# cluster instead, run `k3d cluster delete hsl`.
+
+# k3d is pinned in mise.toml and is not on PATH outside `mise exec`.
+if not command -q k3d; and command -q mise; and not set -q HSL_DOWN_UNDER_MISE
+    set -lx HSL_DOWN_UNDER_MISE 1
+    exec mise exec -- fish (status filename) $argv
+end
+
+if test (count $argv) -ne 0
+    echo "usage: down_cluster.fish (no argument)" >&2
+    exit 2
+end
+
+if not k3d cluster list hsl >/dev/null 2>&1
+    echo "cluster hsl does not exist, nothing to stop"
+    exit 0
+end
+
+if test (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null) != running
+    echo "cluster hsl is already stopped"
+    exit 0
+end
+
+k3d cluster stop hsl; or exit 1
+echo "cluster hsl stopped; start it again with up_cluster.fish"

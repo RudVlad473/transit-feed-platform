@@ -130,7 +130,10 @@ end
 echo "[6/10] waiting for Kafka and the Schema Registry"
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s
-wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/schema-registry --timeout=300s
+# After a stop and start the two waits above return at once on the Ready status Kafka had before the
+# stop, so this rollout, whose init container waits for Kafka, has to cover the whole Kafka restart:
+# it gets the same 900 s as the Kafka wait (a restart took over 5 minutes, which 300 s failed).
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/schema-registry --timeout=900s
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result.
