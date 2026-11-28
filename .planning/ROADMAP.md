@@ -42,9 +42,12 @@ v1.0:
   3. The Testcontainers end-to-end test for the thin path passes (ACC-01, the developer-facing success metric).
   4. The one-way doors are fixed and checkable in the repository: the `0055/01216` producer test shows the key is the topic's `operator_id` plus `vehicle_number`, not the payload's `oper`; topic and subject names (including the Drill subject) are recorded; compatibility is set per subject and its CI check passes; the Avro schemas regenerate for Java and Python with no diff; the partition count and event-log retention in days come from the recorded SPIKE-02 result; the SPIKE-01 result naming the ingest libraries is recorded before `hfp-feed-ingest` is written; the push-stream JSON Schema exists; the `normalize` unit tests (`dl` -57, 0, 84; Direction "1", "2") pass.
   5. CI fails on an image reference without a digest, an unpinned Python dependency, a `kafka-clients` version other than 4.3.2, a module with no test or `test-map.json` entry, and a Java or Python totality violation; the suites pass alone and in randomized order with an injected clock and no live network.
-**Plans:** 18/18 plans executed in 10 waves
+**Plans:** 20/20 plans executed in 10 waves
 
 Plans:
+- [x] 01-19-PLAN.md
+- [x] 01-20-PLAN.md
+
 **Wave 1**
 - [x] 01-01-PLAN.md — package legitimacy gate: one blocking human review of every pip and npm package the phase installs
 - [x] 01-02-PLAN.md — pin k3d, kubectl, kustomize, gradle, kubeconform, hadolint, actionlint; ruff config; Section 3 Command green
@@ -142,7 +145,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Thin path | v1.0 | 18/18 | In Progress | - |
+| 1. Thin path | v1.0 | 20/20 | In Progress | - |
 | 2. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 3. History capture | v1.0 | 0/TBD | Not started | - |
 | 4. History in the UI | v1.0 | 0/TBD | Not started | - |

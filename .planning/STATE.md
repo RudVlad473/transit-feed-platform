@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 1
+current_phase: 01
 current_phase_name: Thin path
 status: verifying
-stopped_at: Completed 01-18-PLAN.md
-last_updated: "2026-11-28T18:39:21.221Z"
+stopped_at: Completed 01-20-PLAN.md
+last_updated: "2026-11-28T22:56:24.672Z"
 last_activity: 2026-11-28
-last_activity_desc: Phase 1 execution started
-state_head: 9aabe342f36f6b990ed2c07876a81e78d7475d64
+last_activity_desc: Phase 01 execution started
+state_head: 9221a612169b740bfcd10d8bfa544db6bd8e0974
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 18
-  completed_plans: 18
+  total_plans: 20
+  completed_plans: 20
 ---
 
 # Project State
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 1 — Thin path
+**Current focus:** Phase 01 — Thin path
 
 ## Current Position
 
-Phase: 1 (Thin path) — EXECUTING
-Plan: 18 of 18
+Phase: 01 (Thin path) — EXECUTING
+Plan: 20 of 20
 Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 1 execution started
+Last activity: 2026-11-28 — Phase 01 execution started
 
 Progress: [█████████░] 88%
 
@@ -60,6 +60,7 @@ Progress: [█████████░] 88%
 | Phase 01 P16 | 2h30m | 2 tasks | 12 files |
 | Phase 01 P17 | 83min | 2 tasks | 21 files |
 | Phase 01 P18 | 78 min | 3 tasks | 17 files |
+| Phase 01 P20 | 48 min | 12 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,9 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-17: MapLibre's worker is bundled with ?worker&url and the page sends worker-src 'self' blob:; the browser check runs by hand after changes to console dependencies or the CSP, not in the gate
 - [Phase 01]: 01-18: the console opens at zoom 14 (the building-3d minzoom of the OpenFreeMap liberty style) with trails 3 px at opacity 0.6
 - [Phase 01]: 01-18: fflate and image-size are pinned past their advisories by exact overrides in services/console-client/pnpm-workspace.yaml, no ignore entry
+- [Phase 01]: 01-20: the page fetches and darkens the liberty style and hands MapLibre the object; same provider, URL value and connect-src entry, no CSP change
+- [Phase 01]: 01-20: dots move by dead reckoning (at most 1.5 s past the report, eased over 400 ms) from the store's live motion map, drawn by an animation-frame loop that calls setProps with no React state
+- [Phase 01]: 01-20: a vehicle is evicted when its newest Ingest time is over 120 s behind the newest of any vehicle (stream-relative; a dead stream evicts nothing); a trail breaks at a gap over 10 s or a move over 60 m/s; stopped is under 0.5 m/s for 10 s
 
 ### Pending Todos
 
@@ -110,6 +114,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T18:39:21.033Z
-Stopped at: Completed 01-18-PLAN.md
+Last session: 2026-11-28T22:56:24.395Z
+Stopped at: Completed 01-20-PLAN.md
 Resume file: None
