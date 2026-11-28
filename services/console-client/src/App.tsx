@@ -5,7 +5,7 @@ import { useVehicleStream } from "./stream/useVehicleStream";
 import { VehicleTable } from "./table/VehicleTable";
 
 export function App() {
-  const vehicles = useVehicleStream();
+  const live = useVehicleStream();
   const [config, setConfig] = useState<ClientConfigResult | null>(null);
 
   useEffect(() => {
@@ -33,13 +33,13 @@ export function App() {
           {config === null ? (
             <p>Loading the map configuration</p>
           ) : config.ok ? (
-            <VehicleMap styleUrl={config.config.mapStyleUrl} vehicles={vehicles} />
+            <VehicleMap styleUrl={config.config.mapStyleUrl} live={live} />
           ) : (
             <p role="alert">The map is unavailable: {config.reason}. The table below still lists the vehicles.</p>
           )}
         </section>
         <section aria-label="Vehicle table">
-          <VehicleTable vehicles={vehicles} />
+          <VehicleTable vehicles={live.vehicles} />
         </section>
       </main>
     </>

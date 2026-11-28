@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { VehicleStore } from "./vehicleStore";
+import { type VehicleTrail, VehicleStore } from "./vehicleStore";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
@@ -8,11 +8,25 @@ const EVENT_NAME = "vehicle-position";
 const TICK_MS = 1000;
 
 /**
+ * What the page shows at one tick. `newestEventSeconds` is the newest event time on the trails'
+ * timeline and `takenAtMs` the wall-clock time of the tick, so the map can carry the playhead
+ * forward between ticks.
+ */
+export interface LiveSnapshot {
+  readonly vehicles: readonly VehiclePositionEvent[];
+  readonly trails: readonly VehicleTrail[];
+  readonly newestEventSeconds: number | null;
+  readonly takenAtMs: number;
+}
+
+const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0 };
+
+/**
  * The vehicles pushed by console-server. The store is updated per message, React is told once a
  * second and only when something changed, so a render per message is avoided.
  */
-export function useVehicleStream(): readonly VehiclePositionEvent[] {
-  const [snapshot, setSnapshot] = useState<readonly VehiclePositionEvent[]>([]);
+export function useVehicleStream(): LiveSnapshot {
+  const [snapshot, setSnapshot] = useState<LiveSnapshot>(EMPTY);
 
   useEffect(() => {
     const store = new VehicleStore();
@@ -43,7 +57,12 @@ export function useVehicleStream(): readonly VehiclePositionEvent[] {
     const tick = setInterval(() => {
       if (changed) {
         changed = false;
-        setSnapshot(store.snapshot());
+        setSnapshot({
+          vehicles: store.snapshot(),
+          trails: store.trails(),
+          newestEventSeconds: store.newestEventSeconds(),
+          takenAtMs: Date.now(),
+        });
       }
     }, TICK_MS);
 

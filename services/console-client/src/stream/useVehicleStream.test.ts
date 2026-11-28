@@ -50,10 +50,39 @@ describe("useVehicleStream", () => {
     expect(FakeEventSource.instances[0]?.url).toBe("/api/v1/vehicle-positions/stream");
 
     act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
-    expect(result.current).toEqual([]);
+    expect(result.current.vehicles).toEqual([]);
     act(() => vi.advanceTimersByTime(1000));
 
-    expect(result.current.map((v) => v.vehicle_number)).toEqual(["01216"]);
+    expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+  });
+
+  it("publishes the trail of a vehicle with the time it was taken, for the map's playhead", () => {
+    vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
+    const { result } = renderHook(() => useVehicleStream());
+    expect(result.current.trails).toEqual([]);
+    expect(result.current.newestEventSeconds).toBeNull();
+
+    act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+    act(() =>
+      FakeEventSource.instances[0]?.emit(
+        "vehicle-position",
+        VALID.replace("10:00:00Z", "10:00:04Z").replace("24.9384", "24.94"),
+      ),
+    );
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(result.current.trails).toEqual([
+      {
+        key: "0055/01216",
+        path: [
+          [24.9384, 60.1699],
+          [24.94, 60.1699],
+        ],
+        timestamps: [0, 4],
+      },
+    ]);
+    expect(result.current.newestEventSeconds).toBe(4);
+    expect(result.current.takenAtMs).toBe(Date.parse("2026-11-25T12:00:01Z"));
   });
 
   it("drops a message that is not valid JSON, warns, and keeps serving later messages", () => {
@@ -63,13 +92,13 @@ describe("useVehicleStream", () => {
 
     act(() => source?.emit("vehicle-position", "{not json"));
     act(() => vi.advanceTimersByTime(1000));
-    expect(result.current).toEqual([]);
+    expect(result.current.vehicles).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toContain("not valid JSON");
 
     act(() => source?.emit("vehicle-position", VALID));
     act(() => vi.advanceTimersByTime(1000));
-    expect(result.current).toHaveLength(1);
+    expect(result.current.vehicles).toHaveLength(1);
   });
 
   it("closes the stream when the component unmounts", () => {

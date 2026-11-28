@@ -89,3 +89,147 @@ describe("VehicleStore", () => {
     expect(store.snapshot()).toHaveLength(2);
   });
 });
+
+describe("VehicleStore trails", () => {
+  it("has no trail before a vehicle has two positions", () => {
+    const store = new VehicleStore();
+
+    store.apply(position());
+
+    expect(store.trails()).toEqual([]);
+  });
+
+  it("joins the positions of one vehicle into a path, timestamped in seconds from the first report", () => {
+    const store = new VehicleStore();
+    store.apply(position({ longitude: 24.9384, latitude: 60.1699 }));
+
+    store.apply(
+      position({ longitude: 24.939, latitude: 60.17, event_time: "2026-11-25T10:00:05Z" }),
+    );
+
+    expect(store.trails()).toEqual([
+      {
+        key: "0055/01216",
+        path: [
+          [24.9384, 60.1699],
+          [24.939, 60.17],
+        ],
+        timestamps: [0, 5],
+      },
+    ]);
+  });
+
+  it("measures timestamps from the first report of any vehicle, not of its own", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00001" }));
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:20Z" }));
+
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:30Z" }));
+
+    expect(store.trails()[0]?.timestamps).toEqual([20, 30]);
+  });
+
+  it("leaves an older report out of the trail", () => {
+    const store = new VehicleStore();
+    store.apply(position({ longitude: 24.1, event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ longitude: 24.3, event_time: "2026-11-25T10:00:10Z" }));
+
+    store.apply(position({ longitude: 24.2, event_time: "2026-11-25T10:00:05Z" }));
+
+    expect(store.trails()[0]?.timestamps).toEqual([0, 10]);
+  });
+
+  it("replaces the last point when a report has the same event time", () => {
+    const store = new VehicleStore();
+    store.apply(position({ longitude: 24.1, event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ longitude: 24.2, event_time: "2026-11-25T10:00:05Z" }));
+
+    store.apply(position({ longitude: 24.3, event_time: "2026-11-25T10:00:05Z" }));
+
+    expect(store.trails()[0]?.path).toEqual([
+      [24.1, 60.1699],
+      [24.3, 60.1699],
+    ]);
+  });
+
+  it("drops points older than the trail window behind the newest report", () => {
+    const store = new VehicleStore({ trailSeconds: 120, maxPoints: 100 });
+    for (const time of ["10:00:00", "10:01:00", "10:02:10", "10:02:20"]) {
+      store.apply(position({ event_time: `2026-11-25T${time}Z` }));
+    }
+
+    expect(store.trails()[0]?.timestamps).toEqual([60, 130, 140]);
+  });
+
+  it("keeps at most the newest maxPoints points of a vehicle", () => {
+    const store = new VehicleStore({ trailSeconds: 3600, maxPoints: 3 });
+    for (const time of ["10:00:00", "10:00:01", "10:00:02", "10:00:03", "10:00:04"]) {
+      store.apply(position({ event_time: `2026-11-25T${time}Z` }));
+    }
+
+    expect(store.trails()[0]?.timestamps).toEqual([2, 3, 4]);
+  });
+
+  it("keeps a separate trail per vehicle, ordered by key", () => {
+    const store = new VehicleStore();
+    for (const vehicle of ["09999", "00001"]) {
+      store.apply(position({ vehicle_number: vehicle, event_time: "2026-11-25T10:00:00Z" }));
+      store.apply(position({ vehicle_number: vehicle, event_time: "2026-11-25T10:00:01Z" }));
+    }
+
+    expect(store.trails().map((trail) => trail.key)).toEqual(["0055/00001", "0055/09999"]);
+  });
+
+  it("returns trails that later messages do not change", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z" }));
+    const before = store.trails();
+
+    store.apply(position({ event_time: "2026-11-25T10:00:02Z" }));
+
+    expect(before[0]?.timestamps).toEqual([0, 1]);
+    expect(store.trails()[0]?.timestamps).toEqual([0, 1, 2]);
+  });
+
+  it("reports the newest event time of any vehicle in seconds from the first report", () => {
+    const store = new VehicleStore();
+    expect(store.newestEventSeconds()).toBeNull();
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" }));
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:03Z" }));
+
+    expect(store.newestEventSeconds()).toBe(7);
+  });
+
+  it("does not let a report with an unparseable event time fix the timeline origin", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "00009", event_time: "not a time" }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ event_time: "2026-11-25T10:00:05Z" }));
+
+    expect(store.trails()).toEqual([
+      {
+        key: "0055/01216",
+        path: [
+          [24.9384, 60.1699],
+          [24.9384, 60.1699],
+        ],
+        timestamps: [0, 5],
+      },
+    ]);
+    expect(store.newestEventSeconds()).toBe(5);
+  });
+
+  it("still shows a vehicle whose report has an unparseable event time, without a trail", () => {
+    const store = new VehicleStore();
+
+    store.apply(position({ event_time: "not a time" }));
+
+    expect(store.snapshot()).toEqual([position({ event_time: "not a time" })]);
+    expect(store.trails()).toEqual([]);
+    expect(store.newestEventSeconds()).toBeNull();
+  });
+});

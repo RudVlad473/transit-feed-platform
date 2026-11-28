@@ -1,20 +1,29 @@
+import { TripsLayer } from "@deck.gl/geo-layers";
 import { ScatterplotLayer } from "@deck.gl/layers";
 import { MapLibreOverlay, type MapLibreOverlayProps } from "@deck.gl/maplibre";
 import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AttributionControl, Map as MapView, useControl } from "react-map-gl/maplibre";
-import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
+import type { LiveSnapshot } from "../stream/useVehicleStream";
+import { TRAIL_SECONDS, type VehicleTrail } from "../stream/vehicleStore";
+import { trailPlayhead } from "./trailPlayhead";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
 // build emitted no worker and the basemap stayed blank. This has Vite bundle the worker and hands
 // MapLibre its URL (same origin, so the page's worker-src 'self' allows it).
 setWorkerUrl(workerUrl);
 
-const HELSINKI ={ longitude: 24.9384, latitude: 60.1699, zoom: 11 };
+// Tilted, as in deck.gl's trips example, so the basemap's 3D buildings stand up and the trails read
+// as paths on the ground.
+const HELSINKI = { longitude: 24.9384, latitude: 60.1699, zoom: 12.5, pitch: 45, bearing: 0 };
 const VEHICLE_COLOUR: [number, number, number] = [0, 90, 170];
 const VEHICLE_RADIUS_PIXELS = 6;
+const TRAIL_WIDTH_PIXELS = 3;
+const TRAIL_OPACITY = 0.6;
+// Redraw the playhead about 30 times a second; the trails fade smoothly and the page stays light.
+const FRAME_MS = 33;
 
 function DeckOverlay(props: MapLibreOverlayProps) {
   const overlay = useControl<MapLibreOverlay>(() => new MapLibreOverlay(props));
@@ -22,16 +31,52 @@ function DeckOverlay(props: MapLibreOverlayProps) {
   return null;
 }
 
+/** The wall-clock time in ms, refreshed every animation frame at most every FRAME_MS. */
+function useAnimationClock(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let frame = 0;
+    let last = 0;
+    const tick = (time: number) => {
+      if (time - last >= FRAME_MS) {
+        last = time;
+        setNow(Date.now());
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return now;
+}
+
 export function VehicleMap({
   styleUrl,
-  vehicles,
+  live,
 }: {
   readonly styleUrl: string;
-  readonly vehicles: readonly VehiclePositionEvent[];
+  readonly live: LiveSnapshot;
 }) {
+  const now = useAnimationClock();
+  const currentTime = trailPlayhead(live, now);
+  const { vehicles, trails } = live;
+
   const layers = useMemo(
     () => [
-      new ScatterplotLayer<VehiclePositionEvent>({
+      new TripsLayer<VehicleTrail>({
+        id: "trails",
+        data: trails,
+        getPath: (trail) => trail.path as [number, number][],
+        getTimestamps: (trail) => trail.timestamps as number[],
+        getColor: VEHICLE_COLOUR,
+        opacity: TRAIL_OPACITY,
+        widthMinPixels: TRAIL_WIDTH_PIXELS,
+        capRounded: true,
+        jointRounded: true,
+        trailLength: TRAIL_SECONDS,
+        currentTime,
+      }),
+      new ScatterplotLayer({
         id: "vehicles",
         data: vehicles,
         getPosition: (vehicle) => [vehicle.longitude, vehicle.latitude],
@@ -40,7 +85,7 @@ export function VehicleMap({
         getRadius: VEHICLE_RADIUS_PIXELS,
       }),
     ],
-    [vehicles],
+    [vehicles, trails, currentTime],
   );
 
   return (
