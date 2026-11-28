@@ -48,3 +48,15 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 - **Mechanical:** `review-only`, read by `review-tests` over the test files a phase adds (project `CLAUDE.md`, "Test tasks")
 - **Gap:** No check counts acts per case: telling an act from an arrange step needs the meaning of the call, and a grep for two `expect` blocks separated by a call would flag a case that only reads state twice. Test files written before this rule are not retrofitted; a case is brought into the form when its file is next changed for another reason
 - **Source:** user decision 2026-11-28
+
+### X-04 related-constants-are-one-named-group
+
+- **Rule:** Two or more constants that belong to one concept are declared as one named group, not as separate top-level constants. In TypeScript the group is an `as const` object with upper-case keys, `const MAP_VIEW = { ZOOM: 14, PITCH: 45 } as const;`, and a type derived from it, `type MapView = (typeof MAP_VIEW)[keyof typeof MAP_VIEW];`, where the values themselves are a closed set that is passed around. In Java it is an `enum`, and in Python an `Enum` subclass (`StrEnum` or `IntEnum` where every member is a string or an integer). The TypeScript `enum` keyword is not used. A constant that has no sibling stays a single constant.
+- **Why:** Constants declared apart drift: a name prefix is the only thing that ties them, a new sibling is added in another place, and a reader cannot see the whole set at one glance. A group gives the set a name, one place to add a member, and one import.
+- **Accomplishes:** A reader finds every value of a concept under one name, and an added or removed value changes one declaration.
+- **Bad:** `const TRAIL_SECONDS = 120; const TRAIL_MAX_POINTS = 120; const TRAIL_WIDTH_PIXELS = 2; const TRAIL_OPACITY = 0.3;`, four constants tied only by the prefix `TRAIL_`.
+- **Good:** `const TRAIL = { SECONDS: 120, MAX_POINTS: 120, WIDTH_PIXELS: 2, OPACITY: 0.3 } as const;`, read as `TRAIL.SECONDS`. (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check can tell which constants belong to one concept: a lint for a shared name prefix would flag `MAX_RETRIES` and `MAX_POINTS` as one group and would miss siblings with different prefixes. Constants written before this rule are not retrofitted; a group is made when its file is next changed for another reason. Where the members of a Python or Java concept have different types (a width, an opacity, a label), the rule asks for the grouping and not a particular keyword: use the nearest form the language has for a named set of values, for example a frozen dataclass or a record, and name the reason on the line
+- **Source:** user decision 2026-11-28
