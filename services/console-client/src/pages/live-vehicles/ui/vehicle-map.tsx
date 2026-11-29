@@ -7,7 +7,7 @@ import { MVTLoader } from "@loaders.gl/mvt";
 import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
 
 import { type LiveSnapshot, type VehicleTrail } from "@/entities/vehicle";
@@ -15,6 +15,8 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
+import { formatMetrics, type MetricsSample } from "../lib/format-metrics";
+import { isMetricsRequested } from "../lib/metrics-flag";
 import { trailColour } from "../lib/trail-colour";
 import { createPlayhead } from "../lib/trail-playhead";
 
@@ -53,6 +55,9 @@ const NO_SHADOW = { shadowEnabled: false };
 
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
 const colourOfTrail = (trail: VehicleTrail): Color => trailColour(trail.mode);
+
+// `?metrics` in the page address turns on deck.gl's experimental once-a-second metrics; read once per page load.
+const METRICS_REQUESTED = isMetricsRequested(window.location.search);
 
 type BuildingFeature = { readonly properties: BuildingProperties };
 
@@ -163,16 +168,45 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
         };
     }, [playhead]);
 
+    const [metricsLine, setMetricsLine] = useState("");
+    // With no `?metrics` in the address this is an empty object, so deck.gl gets neither prop and does no metrics work.
+    const metricsProps = useMemo(
+        () =>
+            METRICS_REQUESTED
+                ? {
+                      _onMetrics: (metrics: MetricsSample) => {
+                          const line = formatMetrics(metrics);
+                          console.info(line);
+                          setMetricsLine(line);
+                      },
+                      deviceProps: { debugGPUTime: true },
+                  }
+                : {},
+        [],
+    );
+
     return (
         <>
-            <DeckGL layers={frameLayers(live, time)} effects={EFFECTS} initialViewState={VIEW} controller={true}>
+            <DeckGL
+                layers={frameLayers(live, time)}
+                effects={EFFECTS}
+                initialViewState={VIEW}
+                controller={true}
+                {...metricsProps}
+            >
                 <MapView reuseMaps={true} mapStyle={styleUrl} attributionControl={false} />
             </DeckGL>
+
+            {METRICS_REQUESTED ? <MetricsReadout line={metricsLine} /> : null}
 
             <Attribution />
         </>
     );
 };
+
+const MetricsReadout = ({ line }: { readonly line: string }) => (
+    <p className="absolute top-0 left-0 z-1 m-0 bg-surface/50 px-1.25 font-mono text-xs/5 text-ink">{line}</p>
+);
 
 /*
  * DeckGL forces its Map child under the deck.gl canvas (z-index -1), so MapLibre's own attribution
