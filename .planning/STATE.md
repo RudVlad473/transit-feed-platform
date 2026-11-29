@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
-status: executing
-stopped_at: Completed 01-26-PLAN.md
-last_updated: "2026-11-29T16:30:41.665Z"
+status: verifying
+stopped_at: Completed 01-27-PLAN.md
+last_updated: "2026-11-29T16:58:13.979Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: 8df665f76bc35220ad5b0207704432d5673cd23d
+state_head: 4a1c09de1162a57173fe4be2805289b942374ac7
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 27
-  completed_plans: 26
+  completed_plans: 27
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 01 (Thin path) — EXECUTING
 Plan: 21 of 21
-Status: Executing Phase 01
+Status: Phase complete — ready for verification
 Last activity: 2026-11-29 — Phase 01 execution started
 
 Progress: [█████████░] 88%
@@ -66,6 +66,7 @@ Progress: [█████████░] 88%
 | Phase 01 P24 | 24min | 3 tasks | 9 files |
 | Phase 01 P25 | 40 min | 2 tasks | 7 files |
 | Phase 01 P26 | 30 min | 3 tasks | 18 files |
+| Phase 01 P27 | 35min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-24: the store keeps 180 s of trail (user's real-time decision) with a 300-point memory bound; trails are coloured by mode, bus [23,184,190], every other mode [253,128,93]
 - [Phase 01]: Plan 01-25: the example's lights and ground square are placed from VIEW by the example's offsets; building shells (hide_3d) are dropped with DataFilterExtension; a missing render_height is a height of 0
 - [Phase 01]: 01-26: the alert for a style the page could not read is deleted with its loader; extendTrail returns nothing; LiveStream removed, the hook returns LiveSnapshot
+- [Phase 01]: 01-27: ADR-tech-0010 amended in place (DeckGL root, non-interleaved Map) rather than superseded; retained records carry a one-line superseded note
 
 ### Pending Todos
 
@@ -126,6 +128,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T16:30:41.421Z
-Stopped at: Completed 01-26-PLAN.md
+Last session: 2026-11-29T16:58:13.725Z
+Stopped at: Completed 01-27-PLAN.md
 Resume file: None
