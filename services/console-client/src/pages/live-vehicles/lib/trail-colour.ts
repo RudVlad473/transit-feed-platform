@@ -8,5 +8,5 @@ import { TRAIL_STYLE } from "../config/map";
  * lists it.
  */
 export function trailColour(mode: string): Color {
-  return mode === "bus" ? [...TRAIL_STYLE.COLOUR_BUS] : [...TRAIL_STYLE.COLOUR_OTHER];
+    return mode === "bus" ? [...TRAIL_STYLE.COLOUR_BUS] : [...TRAIL_STYLE.COLOUR_OTHER];
 }

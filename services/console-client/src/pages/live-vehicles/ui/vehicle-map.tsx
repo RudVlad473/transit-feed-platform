@@ -25,16 +25,16 @@ setWorkerUrl(workerUrl);
 // does not reload tiles: deck.gl compares these by reference.
 const BUILDING_LOADERS = [MVTLoader];
 const BUILDING_LOAD_OPTIONS = {
-  // MVTLayer's default loader asks a CDN for its worker script, which the page's
-  // Content-Security-Policy refuses; this keeps the parse on the main thread.
-  core: { worker: false },
-  // Only the building layer of a tile is read; the rest of the tile is not parsed.
-  mvt: { layers: ["building"] },
+    // MVTLayer's default loader asks a CDN for its worker script, which the page's
+    // Content-Security-Policy refuses; this keeps the parse on the main thread.
+    core: { worker: false },
+    // Only the building layer of a tile is read; the rest of the tile is not parsed.
+    mvt: { layers: ["building"] },
 };
 const BUILDING_FILL = [...BUILDINGS.FILL_COLOUR] as [number, number, number];
 const BUILDING_MATERIAL = {
-  ...BUILDINGS.MATERIAL,
-  specularColor: [...BUILDINGS.MATERIAL.specularColor] as [number, number, number],
+    ...BUILDINGS.MATERIAL,
+    specularColor: [...BUILDINGS.MATERIAL.specularColor] as [number, number, number],
 };
 // The example sets shadowEnabled: false on its trails. deck.gl 9.4.2 reads that prop in its shadow
 // pass but does not declare it in TripsLayer's props, so a literal would not type-check; spreading
@@ -43,19 +43,19 @@ const NO_SHADOW = { shadowEnabled: false };
 
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
 function colourOfTrail(trail: VehicleTrail): Color {
-  return trailColour(trail.mode);
+    return trailColour(trail.mode);
 }
 
 type BuildingFeature = { readonly properties: BuildingProperties };
 
 /** A building's height in metres, from its tile feature's render_height. */
 function heightOfBuilding(feature: BuildingFeature): number {
-  return buildingHeight(feature.properties);
+    return buildingHeight(feature.properties);
 }
 
 /** 1 for the shell of a building whose parts are drawn instead, 0 for a feature that is drawn. */
 function hiddenFlagOfBuilding(feature: BuildingFeature): number {
-  return isHidden3d(feature.properties) ? 1 : 0;
+    return isHidden3d(feature.properties) ? 1 : 0;
 }
 
 // The buildings keep the features whose flag is inside this range, which is the flag 0.
@@ -64,110 +64,104 @@ const BUILDING_EXTENSIONS = [new DataFilterExtension({ filterSize: 1 })];
 
 // The trips example's lights, placed from the view centre as the example places them from its own.
 const LIGHTS = new LightingEffect({
-  ambientLight: new AmbientLight({
-    color: [...LIGHTING.AMBIENT.COLOUR],
-    intensity: LIGHTING.AMBIENT.INTENSITY,
-  }),
-  pointLight: new PointLight({
-    color: [...LIGHTING.POINT.COLOUR],
-    intensity: LIGHTING.POINT.INTENSITY,
-    position: [
-      VIEW.longitude + LIGHTING.POINT.LONGITUDE_OFFSET,
-      VIEW.latitude + LIGHTING.POINT.LATITUDE_OFFSET,
-      LIGHTING.POINT.HEIGHT_METRES,
-    ],
-  }),
+    ambientLight: new AmbientLight({
+        color: [...LIGHTING.AMBIENT.COLOUR],
+        intensity: LIGHTING.AMBIENT.INTENSITY,
+    }),
+    pointLight: new PointLight({
+        color: [...LIGHTING.POINT.COLOUR],
+        intensity: LIGHTING.POINT.INTENSITY,
+        position: [
+            VIEW.longitude + LIGHTING.POINT.LONGITUDE_OFFSET,
+            VIEW.latitude + LIGHTING.POINT.LATITUDE_OFFSET,
+            LIGHTING.POINT.HEIGHT_METRES,
+        ],
+    }),
 });
 const EFFECTS = [LIGHTS];
 
 // The example's ground layer: its square has the view centre as its north-east corner.
 type GroundPolygon = [number, number][];
 const GROUND_POLYGONS: GroundPolygon[] = [
-  [
-    [VIEW.longitude, VIEW.latitude - GROUND.SIZE_DEGREES],
-    [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude - GROUND.SIZE_DEGREES],
-    [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude],
-    [VIEW.longitude, VIEW.latitude],
-  ],
+    [
+        [VIEW.longitude, VIEW.latitude - GROUND.SIZE_DEGREES],
+        [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude - GROUND.SIZE_DEGREES],
+        [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude],
+        [VIEW.longitude, VIEW.latitude],
+    ],
 ];
 const GROUND_FILL = [...GROUND.FILL_COLOUR] as [number, number, number, number];
 
 function groundPolygon(polygon: GroundPolygon): GroundPolygon {
-  return polygon;
+    return polygon;
 }
 
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
 function frameLayers(live: LiveSnapshot, time: number) {
-  return [
-    new PolygonLayer<GroundPolygon>({
-      id: "ground",
-      data: GROUND_POLYGONS,
-      getPolygon: groundPolygon,
-      stroked: false,
-      getFillColor: GROUND_FILL,
-    }),
-    new TripsLayer<VehicleTrail>({
-      id: "trails",
-      data: live.trails,
-      getPath: (trail) => trail.path as [number, number][],
-      getTimestamps: (trail) => trail.eventSeconds as number[],
-      getColor: colourOfTrail,
-      opacity: TRAIL_STYLE.OPACITY,
-      widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
-      capRounded: true,
-      jointRounded: true,
-      trailLength: PROJECT_SETTINGS.trail.seconds,
-      currentTime: time,
-      ...NO_SHADOW,
-    }),
-    new MVTLayer<BuildingProperties, DataFilterExtensionProps<BuildingFeature>>({
-      id: "buildings",
-      data: BUILDINGS.TILEJSON_URL,
-      minZoom: BUILDINGS.MIN_ZOOM,
-      zoomOffset: BUILDINGS.ZOOM_OFFSET,
-      loaders: BUILDING_LOADERS,
-      loadOptions: BUILDING_LOAD_OPTIONS,
-      extruded: true,
-      wireframe: false,
-      opacity: BUILDINGS.OPACITY,
-      getFillColor: BUILDING_FILL,
-      material: BUILDING_MATERIAL,
-      getElevation: heightOfBuilding,
-      extensions: BUILDING_EXTENSIONS,
-      getFilterValue: hiddenFlagOfBuilding,
-      filterRange: BUILDING_FILTER_RANGE,
-    }),
-  ];
+    return [
+        new PolygonLayer<GroundPolygon>({
+            id: "ground",
+            data: GROUND_POLYGONS,
+            getPolygon: groundPolygon,
+            stroked: false,
+            getFillColor: GROUND_FILL,
+        }),
+        new TripsLayer<VehicleTrail>({
+            id: "trails",
+            data: live.trails,
+            getPath: (trail) => trail.path as [number, number][],
+            getTimestamps: (trail) => trail.eventSeconds as number[],
+            getColor: colourOfTrail,
+            opacity: TRAIL_STYLE.OPACITY,
+            widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
+            capRounded: true,
+            jointRounded: true,
+            trailLength: PROJECT_SETTINGS.trail.seconds,
+            currentTime: time,
+            ...NO_SHADOW,
+        }),
+        new MVTLayer<BuildingProperties, DataFilterExtensionProps<BuildingFeature>>({
+            id: "buildings",
+            data: BUILDINGS.TILEJSON_URL,
+            minZoom: BUILDINGS.MIN_ZOOM,
+            zoomOffset: BUILDINGS.ZOOM_OFFSET,
+            loaders: BUILDING_LOADERS,
+            loadOptions: BUILDING_LOAD_OPTIONS,
+            extruded: true,
+            wireframe: false,
+            opacity: BUILDINGS.OPACITY,
+            getFillColor: BUILDING_FILL,
+            material: BUILDING_MATERIAL,
+            getElevation: heightOfBuilding,
+            extensions: BUILDING_EXTENSIONS,
+            getFilterValue: hiddenFlagOfBuilding,
+            filterRange: BUILDING_FILTER_RANGE,
+        }),
+    ];
 }
 
-export function VehicleMap({
-  styleUrl,
-  live,
-}: {
-  readonly styleUrl: string;
-  readonly live: LiveSnapshot;
-}) {
-  // The playhead is React state set once per animation frame, as the example sets its own time;
-  // deck.gl diffs the layers' props, so unchanged data is not uploaded again.
-  const [time, setTime] = useState(() => trailPlayhead(live, Date.now()));
-  useEffect(() => {
-    let frame = 0;
-    const tick = () => {
-      setTime(trailPlayhead(live, Date.now()));
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [live]);
+export function VehicleMap({ styleUrl, live }: { readonly styleUrl: string; readonly live: LiveSnapshot }) {
+    // The playhead is React state set once per animation frame, as the example sets its own time;
+    // deck.gl diffs the layers' props, so unchanged data is not uploaded again.
+    const [time, setTime] = useState(() => trailPlayhead(live, Date.now()));
+    useEffect(() => {
+        let frame = 0;
+        const tick = () => {
+            setTime(trailPlayhead(live, Date.now()));
+            frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [live]);
 
-  return (
-    <>
-      <DeckGL layers={frameLayers(live, time)} effects={EFFECTS} initialViewState={VIEW} controller={true}>
-        <MapView reuseMaps mapStyle={styleUrl} attributionControl={false} />
-      </DeckGL>
-      <Attribution />
-    </>
-  );
+    return (
+        <>
+            <DeckGL layers={frameLayers(live, time)} effects={EFFECTS} initialViewState={VIEW} controller={true}>
+                <MapView reuseMaps mapStyle={styleUrl} attributionControl={false} />
+            </DeckGL>
+            <Attribution />
+        </>
+    );
 }
 
 // DeckGL forces its Map child under the deck.gl canvas (z-index -1), so MapLibre's own attribution
@@ -178,23 +172,23 @@ export function VehicleMap({
 const ATTRIBUTION_LINK = "text-attribution-link";
 
 function Attribution() {
-  return (
-    <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/50 px-1.25 font-attribution text-xs/5">
-      <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">
-        OpenFreeMap
-      </a>{" "}
-      <a className={ATTRIBUTION_LINK} href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
-        © OpenMapTiles
-      </a>{" "}
-      Data from{" "}
-      <a
-        className={ATTRIBUTION_LINK}
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noreferrer"
-      >
-        OpenStreetMap
-      </a>
-    </p>
-  );
+    return (
+        <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/50 px-1.25 font-attribution text-xs/5">
+            <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">
+                OpenFreeMap
+            </a>{" "}
+            <a className={ATTRIBUTION_LINK} href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
+                © OpenMapTiles
+            </a>{" "}
+            Data from{" "}
+            <a
+                className={ATTRIBUTION_LINK}
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+            >
+                OpenStreetMap
+            </a>
+        </p>
+    );
 }

@@ -14,10 +14,10 @@ const TICK_MS = 1000;
  * wall-clock time of the tick, so the map can carry the playhead forward between ticks.
  */
 export interface LiveSnapshot {
-  readonly vehicles: readonly VehiclePositionEvent[];
-  readonly trails: readonly VehicleTrail[];
-  readonly newestEventSeconds: number | null;
-  readonly takenAtMs: number;
+    readonly vehicles: readonly VehiclePositionEvent[];
+    readonly trails: readonly VehicleTrail[];
+    readonly newestEventSeconds: number | null;
+    readonly takenAtMs: number;
 }
 
 const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0 };
@@ -27,54 +27,54 @@ const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null
  * second and only when something changed, so a render per message is avoided.
  */
 export function useVehicleStream(): LiveSnapshot {
-  // One zustand store per mounted hook holds what the page shows; the domain store below stays a
-  // plain mutable object because it is written per message and read once a second.
-  const [live] = useState(() => createStore<LiveSnapshot>(() => EMPTY));
-  const [store] = useState(() => new VehicleStore());
+    // One zustand store per mounted hook holds what the page shows; the domain store below stays a
+    // plain mutable object because it is written per message and read once a second.
+    const [live] = useState(() => createStore<LiveSnapshot>(() => EMPTY));
+    const [store] = useState(() => new VehicleStore());
 
-  useEffect(() => {
-    let changed = false;
-    const source = new EventSource(STREAM_PATH);
+    useEffect(() => {
+        let changed = false;
+        const source = new EventSource(STREAM_PATH);
 
-    source.addEventListener(EVENT_NAME, (event) => {
-      const data: unknown = event instanceof MessageEvent ? event.data : undefined;
-      if (typeof data !== "string") {
-        console.warn(`${EVENT_NAME} rejected: event carried no text data`);
-        return;
-      }
-      let message: VehiclePositionEvent;
-      try {
-        // The type is generated from the schema; console-server is the party that validates.
-        message = JSON.parse(data) as VehiclePositionEvent;
-      } catch (error) {
-        if (error instanceof SyntaxError) {
-          console.warn(`${EVENT_NAME} rejected: message is not valid JSON: ${error.message}`);
-          return;
-        }
-        throw error;
-      }
-      store.apply(message);
-      changed = true;
-    });
-
-    const tick = setInterval(() => {
-      if (changed) {
-        changed = false;
-        store.evictSilent();
-        live.setState({
-          vehicles: store.snapshot(),
-          trails: store.trails(),
-          newestEventSeconds: store.newestEventSeconds(),
-          takenAtMs: Date.now(),
+        source.addEventListener(EVENT_NAME, (event) => {
+            const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+            if (typeof data !== "string") {
+                console.warn(`${EVENT_NAME} rejected: event carried no text data`);
+                return;
+            }
+            let message: VehiclePositionEvent;
+            try {
+                // The type is generated from the schema; console-server is the party that validates.
+                message = JSON.parse(data) as VehiclePositionEvent;
+            } catch (error) {
+                if (error instanceof SyntaxError) {
+                    console.warn(`${EVENT_NAME} rejected: message is not valid JSON: ${error.message}`);
+                    return;
+                }
+                throw error;
+            }
+            store.apply(message);
+            changed = true;
         });
-      }
-    }, TICK_MS);
 
-    return () => {
-      clearInterval(tick);
-      source.close();
-    };
-  }, [store, live]);
+        const tick = setInterval(() => {
+            if (changed) {
+                changed = false;
+                store.evictSilent();
+                live.setState({
+                    vehicles: store.snapshot(),
+                    trails: store.trails(),
+                    newestEventSeconds: store.newestEventSeconds(),
+                    takenAtMs: Date.now(),
+                });
+            }
+        }, TICK_MS);
 
-  return useStore(live);
+        return () => {
+            clearInterval(tick);
+            source.close();
+        };
+    }, [store, live]);
+
+    return useStore(live);
 }

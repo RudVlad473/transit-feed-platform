@@ -3,11 +3,11 @@
  * example's centre is Manhattan; this is the same view over the centre of the city (spec values).
  */
 export const VIEW = {
-  longitude: 24.9384,
-  latitude: 60.1699,
-  zoom: 13,
-  pitch: 45,
-  bearing: 0,
+    longitude: 24.9384,
+    latitude: 60.1699,
+    zoom: 13,
+    pitch: 45,
+    bearing: 0,
 } as const;
 
 /**
@@ -16,23 +16,23 @@ export const VIEW = {
  * shininess 32, specular 60, 64, 70).
  */
 export const BUILDINGS = {
-  /** OpenFreeMap's TileJSON for the planet; the basemap style is a separate document (ADR 0011). */
-  TILEJSON_URL: "https://tiles.openfreemap.org/planet",
-  /**
-   * Heights exist only in zoom 14 tiles: the zoom 13 tile holds one merged polygon with no
-   * properties. With ZOOM_OFFSET 1 and a 512 px tile, a map at zoom 12.5 or above reads zoom 14
-   * tiles, and MIN_ZOOM 14 keeps it from asking for the zoom 13 tile.
-   */
-  MIN_ZOOM: 14,
-  ZOOM_OFFSET: 1,
-  FILL_COLOUR: [74, 80, 87],
-  OPACITY: 0.5,
-  MATERIAL: {
-    ambient: 0.1,
-    diffuse: 0.6,
-    shininess: 32,
-    specularColor: [60, 64, 70],
-  },
+    /** OpenFreeMap's TileJSON for the planet; the basemap style is a separate document (ADR 0011). */
+    TILEJSON_URL: "https://tiles.openfreemap.org/planet",
+    /**
+     * Heights exist only in zoom 14 tiles: the zoom 13 tile holds one merged polygon with no
+     * properties. With ZOOM_OFFSET 1 and a 512 px tile, a map at zoom 12.5 or above reads zoom 14
+     * tiles, and MIN_ZOOM 14 keeps it from asking for the zoom 13 tile.
+     */
+    MIN_ZOOM: 14,
+    ZOOM_OFFSET: 1,
+    FILL_COLOUR: [74, 80, 87],
+    OPACITY: 0.5,
+    MATERIAL: {
+        ambient: 0.1,
+        diffuse: 0.6,
+        shininess: 32,
+        specularColor: [60, 64, 70],
+    },
 } as const;
 
 /**
@@ -43,16 +43,16 @@ export const BUILDINGS = {
  * with the view centre.
  */
 export const LIGHTING = {
-  AMBIENT: { COLOUR: [255, 255, 255], INTENSITY: 1.0 },
-  POINT: {
-    COLOUR: [255, 255, 255],
-    INTENSITY: 2.0,
-    HEIGHT_METRES: 8000,
-    /** The example's -74.05 against its centre -74. */
-    LONGITUDE_OFFSET: -0.05,
-    /** The example's 40.7 against its centre 40.72. */
-    LATITUDE_OFFSET: -0.02,
-  },
+    AMBIENT: { COLOUR: [255, 255, 255], INTENSITY: 1.0 },
+    POINT: {
+        COLOUR: [255, 255, 255],
+        INTENSITY: 2.0,
+        HEIGHT_METRES: 8000,
+        /** The example's -74.05 against its centre -74. */
+        LONGITUDE_OFFSET: -0.05,
+        /** The example's 40.7 against its centre 40.72. */
+        LATITUDE_OFFSET: -0.02,
+    },
 } as const;
 
 /**
@@ -62,23 +62,23 @@ export const LIGHTING = {
  * does this page: it draws nothing visible.
  */
 export const GROUND = {
-  SIZE_DEGREES: 0.02,
-  FILL_COLOUR: [0, 0, 0, 0],
+    SIZE_DEGREES: 0.02,
+    FILL_COLOUR: [0, 0, 0, 0],
 } as const;
 
 /** How the map draws a trail; the limits of what a trail holds are project.toml's [trail]. */
 export const TRAIL_STYLE = {
-  // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
-  WIDTH_PIXELS: 2,
-  OPACITY: 0.3,
-  /**
-   * The trail colour of a bus: `trailColor1` of deck.gl's trips example, the user's Q1 mapping of
-   * 2026-11-29. How it reads on the dark basemap was not seen.
-   */
-  COLOUR_BUS: [23, 184, 190],
-  /**
-   * The trail colour of tram, metro, train, ferry and any mode not seen yet: `trailColor0` of the
-   * trips example, the user's Q1 mapping of 2026-11-29.
-   */
-  COLOUR_OTHER: [253, 128, 93],
+    // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
+    WIDTH_PIXELS: 2,
+    OPACITY: 0.3,
+    /**
+     * The trail colour of a bus: `trailColor1` of deck.gl's trips example, the user's Q1 mapping of
+     * 2026-11-29. How it reads on the dark basemap was not seen.
+     */
+    COLOUR_BUS: [23, 184, 190],
+    /**
+     * The trail colour of tram, metro, train, ferry and any mode not seen yet: `trailColor0` of the
+     * trips example, the user's Q1 mapping of 2026-11-29.
+     */
+    COLOUR_OTHER: [253, 128, 93],
 } as const;

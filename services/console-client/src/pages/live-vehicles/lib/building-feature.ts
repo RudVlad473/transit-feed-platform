@@ -4,10 +4,10 @@
  * instead of sending false.
  */
 export interface BuildingProperties {
-  /** The height of the building part in metres. */
-  readonly render_height?: number;
-  /** Present and true on the shell of a building whose parts are separate features. */
-  readonly hide_3d?: boolean;
+    /** The height of the building part in metres. */
+    readonly render_height?: number;
+    /** Present and true on the shell of a building whose parts are separate features. */
+    readonly hide_3d?: boolean;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface BuildingProperties {
  * part is drawn from the ground.
  */
 export function buildingHeight(properties: BuildingProperties): number {
-  return typeof properties.render_height === "number" ? properties.render_height : 0;
+    return typeof properties.render_height === "number" ? properties.render_height : 0;
 }
 
 /**
@@ -26,5 +26,5 @@ export function buildingHeight(properties: BuildingProperties): number {
  * volume; OpenFreeMap's own 3D building layer filters it out the same way.
  */
 export function isHidden3d(properties: BuildingProperties): boolean {
-  return properties.hide_3d === true;
+    return properties.hide_3d === true;
 }

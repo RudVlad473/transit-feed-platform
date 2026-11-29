@@ -4,29 +4,29 @@
    colour outside this list has no class to reach for. The values are the ones the page used before
    Tailwind, each under the name of its job. */
 @theme {
-  --color-*: initial;
-  --color-ink: #1a1a1a;
-  --color-surface: #ffffff;
-  --color-link: #0b3d91;
-  --color-border: #767676;
-  --color-attribution-link: rgb(0 0 0 / 75%);
+    --color-*: initial;
+    --color-ink: #1a1a1a;
+    --color-surface: #ffffff;
+    --color-link: #0b3d91;
+    --color-border: #767676;
+    --color-attribution-link: rgb(0 0 0 / 75%);
 
-  /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so
+    /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so
      the map region has a height of its own: 60% of the viewport. */
-  --spacing-map: 60vh;
+    --spacing-map: 60vh;
 
-  --font-sans: system-ui, sans-serif;
+    --font-sans: system-ui, sans-serif;
 
-  /* The font of MapLibre's own attribution control, which the attribution element imitates. */
-  --font-attribution: "Helvetica Neue", Arial, Helvetica, sans-serif;
+    /* The font of MapLibre's own attribution control, which the attribution element imitates. */
+    --font-attribution: "Helvetica Neue", Arial, Helvetica, sans-serif;
 }
 
 /* Third-party class names cannot carry utilities, and a focus ring belongs to every link. */
 @layer base {
-  a:focus-visible,
-  .maplibregl-map:focus-visible,
-  .maplibregl-canvas:focus-visible {
-    outline: 3px solid var(--color-link);
-    outline-offset: 2px;
-  }
+    a:focus-visible,
+    .maplibregl-map:focus-visible,
+    .maplibregl-canvas:focus-visible {
+        outline: 3px solid var(--color-link);
+        outline-offset: 2px;
+    }
 }
