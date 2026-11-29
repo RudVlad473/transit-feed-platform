@@ -3,21 +3,26 @@ import { describe, expect, it } from "vitest";
 import { trailColour } from "./trail-colour";
 
 describe("trailColour", () => {
-    it.each(["tram", "metro", "train", "ferry"])("colours a %s trail [253,128,93]", (mode) => {
-        const colour = trailColour(mode);
-
-        expect(colour).toEqual([253, 128, 93]);
+    it.each([
+        ["bus", [23, 184, 190]],
+        ["tram", [253, 128, 93]],
+        ["train", [178, 141, 255]],
+        ["metro", [255, 87, 170]],
+        ["ferry", [190, 214, 70]],
+    ])("colours a %s trail %j", (mode, expected) => {
+        expect(trailColour(mode)).toEqual(expected);
     });
 
-    it("colours a bus trail [23,184,190]", () => {
-        const colour = trailColour("bus");
+    it("gives the five modes five different colours", () => {
+        const colours = ["bus", "tram", "train", "metro", "ferry"].map((mode) => trailColour(mode).join(","));
 
-        expect(colour).toEqual([23, 184, 190]);
+        expect(new Set(colours).size).toBe(5);
     });
 
-    it("colours a mode it has not seen like the rail and water modes", () => {
+    it("draws a mode it has not seen in a neutral colour that no known mode uses", () => {
         const colour = trailColour("ubus");
 
-        expect(colour).toEqual([253, 128, 93]);
+        expect(colour).toEqual([200, 200, 210]);
+        expect(["bus", "tram", "train", "metro", "ferry"].map((mode) => trailColour(mode))).not.toContainEqual(colour);
     });
 });

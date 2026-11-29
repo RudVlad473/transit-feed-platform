@@ -72,13 +72,18 @@ export const TRAIL_STYLE = {
     WIDTH_PIXELS: 2,
     OPACITY: 0.3,
     /**
-     * The trail colour of a bus: `trailColor1` of deck.gl's trips example, the user's Q1 mapping of
-     * 2026-11-29. How it reads on the dark basemap was not seen.
+     * One colour per mode of the feed. Bus and tram are the two colours of deck.gl's trips example
+     * (`trailColor1`, `trailColor0`) as the user chose them on 2026-11-29; the three others were added
+     * the same day after the user saw that a quarter of the feed was not buses. How they read on the
+     * dark basemap was not seen.
      */
-    COLOUR_BUS: [23, 184, 190],
-    /**
-     * The trail colour of tram, metro, train, ferry and any mode not seen yet: `trailColor0` of the
-     * trips example, the user's Q1 mapping of 2026-11-29.
-     */
-    COLOUR_OTHER: [253, 128, 93],
+    COLOURS: {
+        bus: [23, 184, 190],
+        tram: [253, 128, 93],
+        train: [178, 141, 255],
+        metro: [255, 87, 170],
+        ferry: [190, 214, 70],
+    } as Readonly<Record<string, readonly [number, number, number]>>,
+    /** A mode the client has not seen: the contract leaves the mode an open set, so it is drawn, not dropped. */
+    COLOUR_UNKNOWN: [200, 200, 210] as readonly [number, number, number],
 } as const;
