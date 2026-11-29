@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
 status: executing
-stopped_at: Completed 01-24-PLAN.md
-last_updated: "2026-11-29T15:21:47.895Z"
+stopped_at: Completed 01-25-PLAN.md
+last_updated: "2026-11-29T16:00:08.044Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: fa7e92075b6bdab10ad7900e1772963114c0c4da
+state_head: 8483162b4b418b36742e745a2efb2d1c0497c22e
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 27
-  completed_plans: 24
+  completed_plans: 25
 ---
 
 # Project State
@@ -64,6 +64,7 @@ Progress: [█████████░] 88%
 | Phase 01 P22 | 21min | 2 tasks | 7 files |
 | Phase 01 P23 | 26min | 2 tasks | 0 files |
 | Phase 01 P24 | 24min | 3 tasks | 9 files |
+| Phase 01 P25 | 40 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-23: no package override; gate --scan found nothing in the npm packages 01-22 added, and one HIGH Debian package (libzstd1, CVE-2026-124851) in the hfp-feed-ingest base image is logged in deferred-items.md for the user
 - [Phase 01]: 01-24: the trails' playhead is the newest report time minus 3 s (PLAYHEAD.DELAY_SECONDS), re-anchored at each snapshot and not smoothed; its step at a snapshot is unmeasured
 - [Phase 01]: 01-24: the store keeps 180 s of trail (user's real-time decision) with a 300-point memory bound; trails are coloured by mode, bus [23,184,190], every other mode [253,128,93]
+- [Phase 01]: Plan 01-25: the example's lights and ground square are placed from VIEW by the example's offsets; building shells (hide_3d) are dropped with DataFilterExtension; a missing render_height is a height of 0
 
 ### Pending Todos
 
@@ -122,6 +124,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T15:21:47.663Z
-Stopped at: Completed 01-24-PLAN.md
+Last session: 2026-11-29T16:00:07.822Z
+Stopped at: Completed 01-25-PLAN.md
 Resume file: None

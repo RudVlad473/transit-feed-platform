@@ -44,6 +44,8 @@ key-decisions:
 
 requirements-completed: [SERVE-10]
 # VER-04 and VER-05 are cited by this plan but left unmarked in REQUIREMENTS.md, as plan 01-24 did: they are phase-wide rules over every layer, and this plan covers only the console client's new cases.
+# SERVE-10 was NOT marked complete in REQUIREMENTS.md: `requirements.ready-ids` blocked it because plans 01-26 and 01-27 still declare it without a SUMMARY.
+# `state advance-plan` and `state update-progress` declined (01-26 and 01-27 have no SUMMARY; STATE.md names milestone "v1.0" but ROADMAP.md has no milestone headings), so STATE.md's plan counter and progress bar are unchanged; the decision, metric and session lines were recorded.
 
 duration: about 40 min (about 15:22Z to 16:02Z), of which the fast gate was 14.5 min
 completed: 2026-11-29
