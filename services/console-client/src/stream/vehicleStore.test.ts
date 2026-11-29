@@ -186,6 +186,30 @@ describe("VehicleStore motion", () => {
     expect(motion?.previous).toBeUndefined();
   });
 
+  it("holds a same-time replacement that broke the trail where it was reported, with no heading, speed or previous fix", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:00Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:01Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+
+    store.apply(
+      position({
+        event_time: "2026-11-25T10:00:01Z",
+        latitude: 60.1799,
+        heading_degrees: 90,
+        speed_ms: 10,
+      }),
+    );
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current.headingDegrees).toBeNull();
+    expect(motion?.current.speedMs).toBeNull();
+    expect(motion?.previous).toBeUndefined();
+  });
+
   it("gives a missing heading and speed no value", () => {
     const store = new VehicleStore({ now: () => 5000 });
 
@@ -563,6 +587,26 @@ describe("VehicleStore trails", () => {
       [0, 1],
       [2, 3],
     ]);
+  });
+
+  it("starts a new trail at a same-time replacement whose move implies more than the allowed speed", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1699 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 }));
+
+    expect(store.trails()).toEqual([]);
+  });
+
+  it("joins a trail again when a same-time replacement comes back within the allowed speed", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17 }));
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
   });
 
   it("joins a move that implies 58.9 m/s", () => {

@@ -73,7 +73,10 @@ export class VehicleStore {
     this.now = options.now ?? (() => Date.now());
   }
 
-  /** A message older by event time than the one held is ignored; an equal one replaces it. */
+  /**
+   * A message older by event time than the one held is ignored; an equal one replaces it, and its
+   * point is joined to the trail or breaks it like any other report's.
+   */
   apply(message: VehiclePositionEvent): void {
     const key = vehicleKey(message);
     const held = this.latest.get(key);
@@ -130,7 +133,33 @@ export class VehicleStore {
     return this.motions;
   }
 
-  /** Adds the report's point to the vehicle's trail; true when it is not the first and did not join. */
+  /**
+   * Whether a point joins the point before it: there is one, the time since it is above 0 and at
+   * most TRAIL.MAX_GAP_SECONDS, and the move implies at most TRAIL.MAX_SPEED_MS.
+   */
+  private joinsPrevious(
+    earlier: readonly [number, number] | undefined,
+    earlierSeconds: number | undefined,
+    point: readonly [number, number],
+    seconds: number,
+  ): boolean {
+    if (earlier === undefined || earlierSeconds === undefined) {
+      return false;
+    }
+    const elapsed = seconds - earlierSeconds;
+    // By multiplication, so an elapsed time of zero cannot divide.
+    return (
+      elapsed > 0 &&
+      elapsed <= TRAIL.MAX_GAP_SECONDS &&
+      metresBetween(earlier, point) <= TRAIL.MAX_SPEED_MS * elapsed
+    );
+  }
+
+  /**
+   * Adds the report's point to the vehicle's trail; true when it is not the first and did not join.
+   * A report with the same event time as the last point replaces that point, which is then joined
+   * or broken against the point before it like any other report.
+   */
   private extendTrail(key: string, message: VehiclePositionEvent): boolean {
     const eventMs = Date.parse(message.event_time);
     const ingestMs = Date.parse(message.ingest_time);
@@ -154,20 +183,15 @@ export class VehicleStore {
     }
     const point: [number, number] = [message.longitude, message.latitude];
     if (trail.eventSeconds.at(-1) === seconds) {
+      // The replaced point is joined or broken against the point before it, like any report.
+      const before = trail.path.at(-2);
+      const replacementJoined = this.joinsPrevious(before, trail.eventSeconds.at(-2), point, seconds);
       trail.path[trail.path.length - 1] = point;
-      return false;
+      trail.joinedToPrevious[trail.joinedToPrevious.length - 1] = replacementJoined;
+      return before !== undefined && !replacementJoined;
     }
     const last = trail.path.at(-1);
-    const lastSeconds = trail.eventSeconds.at(-1);
-    let joined = false;
-    if (last !== undefined && lastSeconds !== undefined) {
-      const elapsed = seconds - lastSeconds;
-      // By multiplication, so an elapsed time of zero cannot divide.
-      joined =
-        elapsed > 0 &&
-        elapsed <= TRAIL.MAX_GAP_SECONDS &&
-        metresBetween(last, point) <= TRAIL.MAX_SPEED_MS * elapsed;
-    }
+    const joined = this.joinsPrevious(last, trail.eventSeconds.at(-1), point, seconds);
     trail.path.push(point);
     trail.eventSeconds.push(seconds);
     trail.joinedToPrevious.push(joined);
