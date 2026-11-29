@@ -3,7 +3,7 @@ status: testing
 phase: 01-thin-path
 source: [01-VERIFICATION.md]
 started: 2026-11-27T22:50:00Z
-updated: 2026-11-28T00:00:00Z
+updated: 2026-11-29T13:30:00Z
 ---
 
 ## Current Test
@@ -20,7 +20,11 @@ awaiting: user response
 
 ### 1. Open the console page in a normal browser against the one-command cluster
 expected: See "Current Test" above; full wording in 01-VERIFICATION.md `human_verification`.
-result: issue (2026-11-28, user, in a normal browser). The look differs from the deck.gl trips example: our basemap is the light OpenFreeMap liberty style with blue dots, the example is dark with grey 3D buildings and orange trails. The motion is not smooth: dots jump once a second, and the user wants the map to feel like watching the buses move in near real time. Plan 01-20 answers both.
+result: issue
+reported: "the styling is still different from what i'd expect from tripslayer - https://deck.gl/examples/trips-layer 1) the vehicle pointer style is different, heads are too big, tail is delayed and doesnt follow the vehicle pointer exactly 2) i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky 3) original map feels a lot smoother, the buildings look sharper and less laggy. when we zoom out of our map, it feels like laggy. i want the style to replicate the example in trips layer exactly, not us inventing our own style"
+severity: major
+seen_on: 2026-11-29, normal browser, cluster image rebuilt from HEAD 4ebf86d (plan 01-21 code)
+previous: issue (2026-11-28) on the light liberty style and once-a-second jumps; plan 01-20 answered it with the client-side darkening and dead reckoning this report rejects.
 
 ### 2. Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
 expected: Exit 0; six pods 1/1 Running (console-server, hfp-feed-ingest, hsl-dual-0, hsl-entity-operator, schema-registry, strimzi-cluster-operator); the script ends with `console: http://127.0.0.1:18473`; the health endpoint answers. Verified by the verifier only from SUMMARY claims (five cold starts, 381 s to 552 s), not re-run.
@@ -48,15 +52,70 @@ result: [pending]
 
 ### 8. SERVE-10, the view of the trails: watch the map for a minute in a normal browser on a machine with a real GPU
 expected: The map is tilted over extruded 3D buildings at zoom 14, each vehicle dot has a trail behind it that tapers from a dark head to a faint tail and follows the streets, and the trails keep moving. Fading, trail geometry and the dot at the head are not asserted by any test (01-VERIFICATION.md, `PRESENT_BEHAVIOR_UNVERIFIED`). Test 4 is satisfied by 01-SECURITY.md (verified, `threats_open: 0`, re-run 2026-11-28 for T-01-46 to T-01-50).
-result: issue (2026-11-28, user). Seen in a normal browser: the dots jump instead of flowing (see test 1). The user also asked whether the frontend keeps too much history: the store is capped at 120 points and 120 s per vehicle, but a vehicle that stops reporting is never removed. Plan 01-20 answers both.
+result: issue
+reported: "i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky" (same report as test 1, items 1 and 2)
+severity: major
+seen_on: 2026-11-29, normal browser, cluster image rebuilt from HEAD 4ebf86d
+previous: issue (2026-11-28), dots jumping once a second and unbounded history; plan 01-20 answered it with dead reckoning and eviction.
 
 ## Summary
 
 total: 8
 passed: 0
-issues: 0
-pending: 8
+issues: 2
+pending: 6
 skipped: 0
 blocked: 0
 
 ## Gaps
+
+- gap_id: G-01-1
+  truth: "The console looks like deck.gl's trips example (https://deck.gl/examples/trips-layer), copied rather than restyled: its basemap, its lit 3D buildings, its trail styling and no separate head marker, and the map pans and zooms as smoothly as the example"
+  status: failed
+  reason: "User reported: the styling is still different from the trips example; heads too big, tail delayed and not following the pointer; the example is smoother, its buildings sharper and less laggy, and zooming out of ours lags. Replicate the example exactly, not our own style."
+  severity: major
+  test: 1
+  root_cause: |
+    Read against the example's source (github.com/visgl/deck.gl examples/website/trips/app.tsx, fetched 2026-11-29):
+    1. Basemap: the example sets mapStyle 'https://tiles.openfreemap.org/styles/dark', the same provider as ours. We fetch the liberty style and repaint it with an invented palette (darkBasemap.ts, useBasemapStyle.ts, BASEMAP in constants.ts).
+    2. Buildings: the example draws them as a deck.gl PolygonLayer (extruded, opacity 0.5, fill [74,80,87], material ambient 0.1 / diffuse 0.6 / shininess 32 / specular [60,64,70]) lit by a LightingEffect (AmbientLight intensity 1, PointLight intensity 2 at 8000 m). Ours are the liberty style's MapLibre fill-extrusion, darkened. The OpenFreeMap dark style has flat buildings only (layer `building`, type fill, checked 2026-11-29), so a copy needs the buildings drawn by deck.gl from building footprints with heights (the example's data is Manhattan only).
+    3. Trails: the example uses opacity 0.3, widthMinPixels 2, rounded, trailLength 180, colours [253,128,93] and [23,184,190] picked by a two-valued attribute (vendor), shadowEnabled false. Ours: opacity 0.6, 3 px, 120 s, one colour.
+    4. Head marker: the example has none; the bright end of the trail is the vehicle. Ours adds a ScatterplotLayer dot (6 px radius, ring when stopped), which is the "heads too big".
+    5. Tail lag: the dot is dead-reckoned up to 1.5 s past the newest report (deadReckoning.ts, drawnVehicles.ts), while the trail's playhead is the newest event time plus wall-clock time since the snapshot (trailPlayhead.ts) and the path ends at the newest report, so dot and trail head separate.
+    6. Lag: VehicleMap.tsx runs MapLibreOverlay with interleaved: true and calls setProps every 33 ms, so MapLibre repaints the whole map, its fill-extrusion buildings included, on every animation frame. The example makes DeckGL the root with react-map-gl's Map as a non-interleaved child, so the basemap repaints only when the view changes. This is ADR-tech-0010's unwind trigger ("frame rate too low in interleaved mode").
+  artifacts:
+    - path: "services/console-client/src/map/VehicleMap.tsx"
+      issue: "interleaved overlay redrawn every frame; ScatterplotLayer head dots; trail props differ from the example"
+    - path: "services/console-client/src/map/darkBasemap.ts"
+      issue: "invented dark palette over liberty instead of the example's OpenFreeMap dark style"
+    - path: "services/console-client/src/map/useBasemapStyle.ts"
+      issue: "fetches and rewrites the style; the example hands the style URL to the map"
+    - path: "services/console-client/src/constants.ts"
+      issue: "TRAIL, VEHICLE, STOPPED and BASEMAP values differ from the example"
+  missing:
+    - "Map style URL is OpenFreeMap's dark style as the example; delete the client-side darkening (darkBasemap.ts, useBasemapStyle.ts, their tests, the liberty fixture, BASEMAP) and every doc line naming it"
+    - "3D buildings drawn by deck.gl with the example's PolygonLayer props, material and LightingEffect, from building footprints with heights for Helsinki (open question for the planner: OpenFreeMap vector tiles through MVTLayer, or another source)"
+    - "TripsLayer with the example's props; the two colours picked by a two-valued attribute of ours (assumption to confirm: mode, rail modes one colour and buses the other)"
+    - "No head marker layer"
+    - "DeckGL as the root with a non-interleaved Map, as the example; ADR-tech-0010 and 0011 updated"
+  debug_session: ""
+
+- gap_id: G-01-8
+  truth: "Each vehicle moves smoothly along its trail with its head exactly at the trail's end, with no jumps or corrections"
+  status: failed
+  reason: "User reported: our prediction mechanism is a bit off the mark, the pointer feels jerky; the tail is delayed and does not follow the pointer"
+  severity: major
+  test: 8
+  root_cause: |
+    The example has no prediction: it plays recorded paths with known timestamps, and TripsLayer interpolates between them on the GPU. We extrapolate each vehicle up to 1.5 s past its newest report and ease 400 ms toward each new report (deadReckoning.ts, drawnVehicles.ts, the motion map in vehicleStore.ts), so every report that disagrees with the guess shows as a correction. The live counterpart of the example is a playhead held a fixed delay behind the newest report time, so TripsLayer only ever interpolates between real reports. The cost is that the map runs that delay behind the table.
+  artifacts:
+    - path: "services/console-client/src/map/deadReckoning.ts"
+      issue: "extrapolation past the newest report"
+    - path: "services/console-client/src/map/drawnVehicles.ts"
+      issue: "draws the extrapolated dots"
+    - path: "services/console-client/src/map/trailPlayhead.ts"
+      issue: "playhead runs at the newest event time plus wall clock, with no buffer behind it"
+  missing:
+    - "Playhead = newest report time minus a fixed delay that covers the report interval plus the 1 s snapshot cadence (value for the planner to measure; assumption about 2 to 3 s)"
+    - "Delete dead reckoning, drawnVehicles and the motion map with their tests, if nothing else reads them"
+  debug_session: ""
