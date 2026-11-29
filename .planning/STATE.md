@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
 status: executing
-stopped_at: Completed 01-23-PLAN.md
-last_updated: "2026-11-29T14:56:14.674Z"
+stopped_at: Completed 01-24-PLAN.md
+last_updated: "2026-11-29T15:21:47.895Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: f36ecc25dbb81d6d495b9bb61b880464f8e03795
+state_head: fa7e92075b6bdab10ad7900e1772963114c0c4da
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 27
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State
@@ -63,6 +63,7 @@ Progress: [█████████░] 88%
 | Phase 01 P20 | 48 min | 12 tasks | 20 files |
 | Phase 01 P22 | 21min | 2 tasks | 7 files |
 | Phase 01 P23 | 26min | 2 tasks | 0 files |
+| Phase 01 P24 | 24min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-22: attribution is an element above the deck.gl canvas, not MapLibre's AttributionControl, because DeckGL forces its Map child to z-index -1 and covers the control's links (departs from Design decision 3; ADR 0011 text to be updated in 01-27)
 - [Phase 01]: 01-22: @deck.gl/react 9.4.2, @deck.gl/widgets (peer), preact, @floating-ui/*, @loaders.gl/mvt 4.5.5 approved by the user; @deck.gl/extensions 9.4.2 approved for plan 01-25; scan in 01-23
 - [Phase 01]: 01-23: no package override; gate --scan found nothing in the npm packages 01-22 added, and one HIGH Debian package (libzstd1, CVE-2026-124851) in the hfp-feed-ingest base image is logged in deferred-items.md for the user
+- [Phase 01]: 01-24: the trails' playhead is the newest report time minus 3 s (PLAYHEAD.DELAY_SECONDS), re-anchored at each snapshot and not smoothed; its step at a snapshot is unmeasured
+- [Phase 01]: 01-24: the store keeps 180 s of trail (user's real-time decision) with a 300-point memory bound; trails are coloured by mode, bus [23,184,190], every other mode [253,128,93]
 
 ### Pending Todos
 
@@ -119,6 +122,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T14:56:14.439Z
-Stopped at: Completed 01-23-PLAN.md
+Last session: 2026-11-29T15:21:47.663Z
+Stopped at: Completed 01-24-PLAN.md
 Resume file: None
