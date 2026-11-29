@@ -1,6 +1,6 @@
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import type { VehiclePositionEvent } from "@/shared/api";
 import { VehicleTable } from "./vehicle-table";
 
 afterEach(cleanup);

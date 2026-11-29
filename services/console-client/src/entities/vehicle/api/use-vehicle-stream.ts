@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
-import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import type { VehiclePositionEvent } from "@/shared/api";
 import { type VehicleTrail, VehicleStore } from "../model/vehicle-store";
 
 // A relative URL, so the page contacts only its own origin.

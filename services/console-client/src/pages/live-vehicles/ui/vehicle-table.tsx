@@ -1,4 +1,4 @@
-import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import type { VehiclePositionEvent } from "@/shared/api";
 
 const COLUMNS = [
   "Vehicle",
