@@ -9,6 +9,10 @@ const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const OBSERVATION_MS = 30_000;
 
+// deck.gl creates the canvas, so it has no role, label or test id to be selected by.
+// eslint-disable-next-line playwright/no-raw-locators -- the one element the page does not mark itself
+const mapCanvas = (page: Page) => page.getByRole("region", { name: "Vehicle map" }).locator("canvas").first();
+
 // The page has no vehicle table to read data arrival from, so a loaded console is one whose stream
 // request was answered and whose map canvas exists. That the stream carries vehicles is not seen here.
 async function openConsoleAndWaitForMap(page: Page): Promise<void> {
@@ -17,7 +21,7 @@ async function openConsoleAndWaitForMap(page: Page): Promise<void> {
   });
   await page.goto("/");
   expect((await stream).status()).toBe(200);
-  await expect(page.locator('[aria-label="Vehicle map"] canvas').first()).toBeAttached({ timeout: 30_000 });
+  await expect(mapCanvas(page)).toBeAttached({ timeout: 30_000 });
 }
 
 // The map origin comes from the configuration the cluster serves, never from a literal here.
@@ -67,7 +71,7 @@ async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } 
 test.describe("console against the local cluster", () => {
   test("@live attribution is visible in full", async ({ page }) => {
     await page.goto("/");
-    const attribution = page.locator('[aria-label="Vehicle map"] p:has(> a[href^="https://openfreemap.org"])');
+    const attribution = page.getByRole("region", { name: "Vehicle map" }).getByText(ATTRIBUTION);
     await expect(attribution).toBeVisible({ timeout: 30_000 });
     // toHaveText normalises whitespace, so the three links and their spaces compare as one line.
     // The full text is shown as text, not behind a button.
@@ -86,7 +90,7 @@ test.describe("console against the local cluster", () => {
     );
     await page.goto("/");
     expect((await tile).status()).toBe(200);
-    await expect(page.locator('[aria-label="Vehicle map"] canvas').first()).toBeAttached({ timeout: 30_000 });
+    await expect(mapCanvas(page)).toBeAttached({ timeout: 30_000 });
     await page.screenshot({ path: testInfo.outputPath("map.png") });
   });
 
@@ -99,6 +103,7 @@ test.describe("console against the local cluster", () => {
     page.on("request", (pageRequest) => requested.push(pageRequest.url()));
 
     await openConsoleAndWaitForMap(page);
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- a fixed observation window of the live stream, not a wait for a condition
     await page.waitForTimeout(OBSERVATION_MS);
 
     const allowedOrigins = new Set([new URL(page.url()).origin, await mapOrigin(request)]);
@@ -142,7 +147,7 @@ test.describe("console against the local cluster", () => {
     await openConsoleAndWaitForMap(page);
     const first = await readMapView(page);
     expect(first, "the map instance is reachable through the React fiber tree").not.toBeNull();
-    const region = await page.locator('[aria-label="Vehicle map"]').boundingBox();
+    const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
     expect(region, "the map region has a box").not.toBeNull();
 
     // The behaviour of the trips example's controller={true}: the wheel zooms the map in.
@@ -178,7 +183,7 @@ test.describe("console against the local cluster", () => {
 
   test("@live the attribution links are not covered by the map canvas", async ({ page }) => {
     await page.goto("/");
-    const link = page.locator('[aria-label="Vehicle map"] p:has(> a[href^="https://openfreemap.org"]) a').first();
+    const link = page.getByRole("region", { name: "Vehicle map" }).getByRole("link", { name: "OpenFreeMap" });
     await expect(link).toBeVisible({ timeout: 30_000 });
     // The element at the link's centre must be the link or inside it: a canvas laid over the
     // attribution (the deck.gl canvas above the map's controls) would be returned instead.
@@ -254,6 +259,7 @@ test.describe("console against the local cluster", () => {
     await openConsoleAndWaitForMap(page);
 
     // Trails exist after a few reports per vehicle; the layer draws and animates meanwhile.
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- trails exist only after a few reports per vehicle, so the layer is left to run for a fixed window
     await page.waitForTimeout(20_000);
     const violations = await page.evaluate(
       () => (window as unknown as { __violations: string[] }).__violations,

@@ -238,6 +238,7 @@ if test $mode = fast -o $mode = full
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
     step eslint pnpm --dir services/console-client run lint
     step prettier pnpm --dir services/console-client run format:check
+    step eslint-browser pnpm --dir tests/browser run lint
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
@@ -261,6 +262,7 @@ if test $mode = full
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-checks uv run pytest scripts/checks/tests
     step pnpm-install pnpm --dir services/console-client install --frozen-lockfile
+    step pnpm-install-browser pnpm --dir tests/browser install --frozen-lockfile
     step vitest pnpm --dir services/console-client run test
     step vite-build build_client
     step schema-regen fish scripts/checks/check_schema_regen.fish
