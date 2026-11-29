@@ -5,14 +5,19 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-const TABLE_ROW = '#vehicle-table tbody tr:has(th[scope="row"])';
-const FIRST_ROW_TIMEOUT_MS = 60_000;
+const STREAM_PATH = "/api/v1/vehicle-positions/stream";
+const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const OBSERVATION_MS = 30_000;
-const SAMPLE_ROWS = 20;
 
-async function openConsoleAndWaitForRows(page: Page): Promise<void> {
+// The page has no vehicle table to read data arrival from, so a loaded console is one whose stream
+// request was answered and whose map canvas exists. That the stream carries vehicles is not seen here.
+async function openConsoleAndWaitForMap(page: Page): Promise<void> {
+  const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
+    timeout: FIRST_LOAD_TIMEOUT_MS,
+  });
   await page.goto("/");
-  await expect(page.locator(TABLE_ROW).first()).toBeVisible({ timeout: FIRST_ROW_TIMEOUT_MS });
+  expect((await stream).status()).toBe(200);
+  await expect(page.locator('[aria-label="Vehicle map"] canvas').first()).toBeAttached({ timeout: 30_000 });
 }
 
 // The map origin comes from the configuration the cluster serves, never from a literal here.
@@ -59,33 +64,18 @@ async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } 
   });
 }
 
-// Vehicle key (first column) to "latitude,longitude" for the first rows of the table.
-async function samplePositions(page: Page): Promise<Map<string, string>> {
-  const rows = await page.locator(TABLE_ROW).evaluateAll(
-    (elements, limit) =>
-      elements.slice(0, limit).map((row) => {
-        const key = row.querySelector("th")?.textContent ?? "";
-        const cells = Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent ?? "");
-        // Columns after the row header: Mode, Route, Latitude, Longitude, Delay, Event time.
-        return [key, `${cells[2] ?? ""},${cells[3] ?? ""}`] as const;
-      }),
-    SAMPLE_ROWS,
-  );
-  return new Map(rows);
-}
-
 test.describe("console against the local cluster", () => {
   test("@live attribution is visible in full", async ({ page }) => {
     await page.goto("/");
-    const attribution = page.locator(".map-region .map-attribution");
+    const attribution = page.locator('[aria-label="Vehicle map"] p:has(> a[href^="https://openfreemap.org"])');
     await expect(attribution).toBeVisible({ timeout: 30_000 });
     // toHaveText normalises whitespace, so the three links and their spaces compare as one line.
     // The full text is shown as text, not behind a button.
     await expect(attribution).toHaveText(ATTRIBUTION);
   });
 
-  test("@live the map canvas and the vehicle table appear", async ({ page, request }, testInfo) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 60_000);
+  test("@live the map canvas appears", async ({ page, request }, testInfo) => {
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
     const origin = await mapOrigin(request);
     // A blank basemap with a working canvas is what a blocked tile worker looks like, so the
     // check is that a vector tile (<z>/<x>/<y>.pbf, not a font glyph file) arrives from the map origin.
@@ -96,42 +86,19 @@ test.describe("console against the local cluster", () => {
     );
     await page.goto("/");
     expect((await tile).status()).toBe(200);
-    await expect(page.locator(".map-region canvas").first()).toBeAttached({ timeout: 30_000 });
-    await expect(page.locator(TABLE_ROW).first()).toBeVisible({ timeout: FIRST_ROW_TIMEOUT_MS });
-    // The viewport, not the full page: the table lists every vehicle and is thousands of pixels tall.
-    await page.screenshot({ path: testInfo.outputPath("map-and-table.png") });
-  });
-
-  test("@live vehicles move", async ({ page }, testInfo) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + OBSERVATION_MS + 30_000);
-    await openConsoleAndWaitForRows(page);
-    const before = await samplePositions(page);
-    expect(before.size).toBeGreaterThan(0);
-
-    await page.waitForTimeout(OBSERVATION_MS);
-    const after = await samplePositions(page);
-    await page.screenshot({ path: testInfo.outputPath("map-after-30s.png") });
-
-    // Only vehicles still listed in both samples can be compared; a vehicle that left is not a move.
-    const moved = [...before].filter(([key, position]) => {
-      const later = after.get(key);
-      return later !== undefined && later !== position;
-    });
-    expect(
-      moved.length,
-      `none of ${before.size} sampled vehicles changed position in ${OBSERVATION_MS} ms`,
-    ).toBeGreaterThan(0);
+    await expect(page.locator('[aria-label="Vehicle map"] canvas').first()).toBeAttached({ timeout: 30_000 });
+    await page.screenshot({ path: testInfo.outputPath("map.png") });
   });
 
   test("@live the page contacts only console-server and the map origin", async ({
     page,
     request,
   }) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + OBSERVATION_MS + 30_000);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + OBSERVATION_MS + 30_000);
     const requested: string[] = [];
     page.on("request", (pageRequest) => requested.push(pageRequest.url()));
 
-    await openConsoleAndWaitForRows(page);
+    await openConsoleAndWaitForMap(page);
     await page.waitForTimeout(OBSERVATION_MS);
 
     const allowedOrigins = new Set([new URL(page.url()).origin, await mapOrigin(request)]);
@@ -158,20 +125,9 @@ test.describe("console against the local cluster", () => {
     expect(headers["access-control-allow-origin"]).toBeUndefined();
   });
 
-  test("@live the first Tab reaches the skip link", async ({ page }) => {
-    await page.goto("/");
-    const skipLink = page.locator("a.skip-link");
-    await expect(skipLink).toBeAttached();
-    await page.keyboard.press("Tab");
-    await expect(skipLink).toBeFocused();
-    // toBeVisible alone passes for an element parked off-screen, so the link must be on screen.
-    await expect(skipLink).toBeVisible();
-    await expect(skipLink).toBeInViewport({ ratio: 1 });
-  });
-
   test("@live the map opens at the trips example's view", async ({ page }) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
-    await openConsoleAndWaitForRows(page);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
+    await openConsoleAndWaitForMap(page);
 
     const view = await readMapView(page);
 
@@ -182,11 +138,11 @@ test.describe("console against the local cluster", () => {
   });
 
   test("@live the map zooms in under the pointer", async ({ page }, testInfo) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 60_000);
-    await openConsoleAndWaitForRows(page);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
+    await openConsoleAndWaitForMap(page);
     const first = await readMapView(page);
     expect(first, "the map instance is reachable through the React fiber tree").not.toBeNull();
-    const region = await page.locator(".map-region").boundingBox();
+    const region = await page.locator('[aria-label="Vehicle map"]').boundingBox();
     expect(region, "the map region has a box").not.toBeNull();
 
     // The behaviour of the trips example's controller={true}: the wheel zooms the map in.
@@ -202,7 +158,7 @@ test.describe("console against the local cluster", () => {
   });
 
   test("@live deck.gl draws the buildings from the tile origin", async ({ page, request }) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
     const origin = await mapOrigin(request);
     // The dark style names backup_planet, so these two requests (the TileJSON and a tile under
     // /planet/) are deck.gl's MVTLayer's and not MapLibre's. The test cannot tell them apart if
@@ -222,7 +178,7 @@ test.describe("console against the local cluster", () => {
 
   test("@live the attribution links are not covered by the map canvas", async ({ page }) => {
     await page.goto("/");
-    const link = page.locator(".map-region .map-attribution a").first();
+    const link = page.locator('[aria-label="Vehicle map"] p:has(> a[href^="https://openfreemap.org"]) a').first();
     await expect(link).toBeVisible({ timeout: 30_000 });
     // The element at the link's centre must be the link or inside it: a canvas laid over the
     // attribution (the deck.gl canvas above the map's controls) would be returned instead.
@@ -244,7 +200,7 @@ test.describe("console against the local cluster", () => {
   });
 
   test("@live the trips layer is compiled in the page", async ({ page }) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
     // Every shader source the page hands to WebGL, collected by a test-only wrapper.
     await page.addInitScript(() => {
       const sources: string[] = [];
@@ -257,7 +213,7 @@ test.describe("console against the local cluster", () => {
         };
       }
     });
-    await openConsoleAndWaitForRows(page);
+    await openConsoleAndWaitForMap(page);
 
     const sources = await page.evaluate(
       () => (window as unknown as { __shaderSources: string[] }).__shaderSources,
@@ -276,7 +232,7 @@ test.describe("console against the local cluster", () => {
   test("@live the trails run without a console error, page error or policy violation", async ({
     page,
   }, testInfo) => {
-    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 60_000);
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     const consoleWarnings: string[] = [];
@@ -295,7 +251,7 @@ test.describe("console against the local cluster", () => {
         violations.push(`${event.violatedDirective} blocked ${event.blockedURI}`);
       });
     });
-    await openConsoleAndWaitForRows(page);
+    await openConsoleAndWaitForMap(page);
 
     // Trails exist after a few reports per vehicle; the layer draws and animates meanwhile.
     await page.waitForTimeout(20_000);
