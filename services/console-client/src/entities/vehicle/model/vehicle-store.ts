@@ -1,4 +1,4 @@
-import { TRAIL } from "../config/trail";
+import { PROJECT_SETTINGS } from "@/shared/config";
 import type { VehiclePositionEvent } from "@/shared/api";
 import { metresBetween } from "@/shared/lib";
 
@@ -11,7 +11,7 @@ export interface VehicleStoreOptions {
  * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
  * time of each point in seconds from the first report the store saw, because the layer keeps them
  * as 32-bit floats and an epoch time would lose precision. The Event time is capped at the
- * report's Ingest time plus TRAIL.MAX_EVENT_AHEAD_SECONDS. A vehicle has one trail item per
+ * report's Ingest time plus PROJECT_SETTINGS.trail.max_event_ahead_seconds. A vehicle has one trail item per
  * unbroken run of points, because a gap or a jump between two points breaks the trail. The map
  * colours a trail by `mode`, the mode of the vehicle's first report.
  */
@@ -45,8 +45,8 @@ export class VehicleStore {
   private newestSeconds: number | null = null;
 
   constructor(options: VehicleStoreOptions = {}) {
-    this.trailSeconds = options.trailSeconds ?? TRAIL.SECONDS;
-    this.maxPoints = options.maxPoints ?? TRAIL.MAX_POINTS;
+    this.trailSeconds = options.trailSeconds ?? PROJECT_SETTINGS.trail.seconds;
+    this.maxPoints = options.maxPoints ?? PROJECT_SETTINGS.trail.max_points;
   }
 
   /**
@@ -65,7 +65,7 @@ export class VehicleStore {
 
   /**
    * Whether a point joins the point before it: there is one, the time since it is above 0 and at
-   * most TRAIL.MAX_GAP_SECONDS, and the move implies at most TRAIL.MAX_SPEED_MS.
+   * most PROJECT_SETTINGS.trail.max_gap_seconds, and the move implies at most PROJECT_SETTINGS.trail.max_speed_ms.
    */
   private joinsPrevious(
     earlier: readonly [number, number] | undefined,
@@ -80,8 +80,8 @@ export class VehicleStore {
     // By multiplication, so an elapsed time of zero cannot divide.
     return (
       elapsed > 0 &&
-      elapsed <= TRAIL.MAX_GAP_SECONDS &&
-      metresBetween(earlier, point) <= TRAIL.MAX_SPEED_MS * elapsed
+      elapsed <= PROJECT_SETTINGS.trail.max_gap_seconds &&
+      metresBetween(earlier, point) <= PROJECT_SETTINGS.trail.max_speed_ms * elapsed
     );
   }
 
@@ -95,7 +95,7 @@ export class VehicleStore {
     const ingestMs = Date.parse(message.ingest_time);
     // The platform's clock is the one to trust, so an Event time more than the allowed lead past
     // its Ingest time is placed at that limit instead.
-    const placedMs = Math.min(eventMs, ingestMs + TRAIL.MAX_EVENT_AHEAD_SECONDS * 1000);
+    const placedMs = Math.min(eventMs, ingestMs + PROJECT_SETTINGS.trail.max_event_ahead_seconds * 1000);
     // A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
     // it would keep every later value of event seconds and the playhead at NaN for the rest of the
     // session, so such a report is skipped.

@@ -33,6 +33,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.1",
     "json-schema-to-typescript": "16.0.0",
+    "smol-toml": "1.9.1",
     "steiger": "0.10.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",

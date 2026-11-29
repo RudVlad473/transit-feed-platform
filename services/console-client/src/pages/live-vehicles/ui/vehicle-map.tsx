@@ -9,7 +9,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
-import { type LiveSnapshot, TRAIL, type VehicleTrail } from "@/entities/vehicle";
+import { type LiveSnapshot, type VehicleTrail } from "@/entities/vehicle";
+import { PROJECT_SETTINGS } from "@/shared/config";
 import { BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
 import { trailColour } from "../lib/trail-colour";
@@ -115,7 +116,7 @@ function frameLayers(live: LiveSnapshot, time: number) {
       widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
       capRounded: true,
       jointRounded: true,
-      trailLength: TRAIL.SECONDS,
+      trailLength: PROJECT_SETTINGS.trail.seconds,
       currentTime: time,
       ...NO_SHADOW,
     }),

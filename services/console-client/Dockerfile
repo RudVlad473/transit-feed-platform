@@ -12,6 +12,8 @@ WORKDIR /workspace/services/console-client
 COPY services/console-client/package.json services/console-client/pnpm-lock.yaml services/console-client/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY services/console-client/ ./
+# vite.config.ts reads the project-wide settings from ../../project.toml.
+COPY project.toml /workspace/project.toml
 RUN pnpm run build
 
 FROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec

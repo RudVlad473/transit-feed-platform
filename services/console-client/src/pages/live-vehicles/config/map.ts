@@ -66,20 +66,7 @@ export const GROUND = {
   FILL_COLOUR: [0, 0, 0, 0],
 } as const;
 
-/**
- * Where the trails' playhead stands against the data: the newest report time minus DELAY_SECONDS,
- * so TripsLayer only interpolates between two reports that have arrived and nothing is
- * extrapolated. The user chose 3 s on 2026-11-29. Evidence for the size, from one sample and not
- * the population: in a 26 s window of the live stream (387 vehicles, 13,983 reports) the gap
- * between two reports of one vehicle had median 0.97 s, p90 1.07 s, p99 1.17 s and maximum 11.89 s,
- * and the page takes a snapshot once a second, so 3 s covers the p99 gap and the cadence with a
- * second to spare.
- */
-export const PLAYHEAD = {
-  DELAY_SECONDS: 3,
-} as const;
-
-/** How the map draws a trail; the limits of what a trail holds are the vehicle entity's TRAIL. */
+/** How the map draws a trail; the limits of what a trail holds are project.toml's [trail]. */
 export const TRAIL_STYLE = {
   // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
   WIDTH_PIXELS: 2,

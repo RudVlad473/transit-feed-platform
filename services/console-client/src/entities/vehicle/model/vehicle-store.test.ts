@@ -204,7 +204,7 @@ describe("VehicleStore trails", () => {
   });
 
   it("drops points older than the trail window behind the newest report", () => {
-    // Reports are at most TRAIL.MAX_GAP_SECONDS apart, so no break hides the window's effect.
+    // Reports are at most PROJECT_SETTINGS.trail.max_gap_seconds apart, so no break hides the window's effect.
     const store = new VehicleStore({ trailSeconds: 15, maxPoints: 100 });
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ event_time: "2026-11-25T10:00:10Z" }));

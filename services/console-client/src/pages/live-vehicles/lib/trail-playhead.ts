@@ -1,8 +1,8 @@
-import { PLAYHEAD } from "../config/map";
+import { PROJECT_SETTINGS } from "@/shared/config";
 
 /**
  * Where the trails' playhead stands at `nowMs`, in the seconds of the trails' timeline: the newest
- * event time of the last snapshot minus PLAYHEAD.DELAY_SECONDS, carried forward by the wall-clock
+ * event time of the last snapshot minus PROJECT_SETTINGS.playhead.delay_seconds, carried forward by the wall-clock
  * time since that snapshot.
  *
  * Being behind the newest report, TripsLayer only interpolates between reports that have arrived:
@@ -17,7 +17,7 @@ export function trailPlayhead(
   }
   return (
     snapshot.newestEventSeconds -
-    PLAYHEAD.DELAY_SECONDS +
+    PROJECT_SETTINGS.playhead.delay_seconds +
     Math.max(0, nowMs - snapshot.takenAtMs) / 1000
   );
 }
