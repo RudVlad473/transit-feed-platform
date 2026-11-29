@@ -116,6 +116,12 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261129-tin | Show a little history on load so trails are visible at once (vehicle-backlog SSE frame) | 2026-11-29 | cbf3d3c | [261129-tin-show-a-little-history-on-load-so-trails-](./quick/261129-tin-show-a-little-history-on-load-so-trails-/) |
+
 ### Roadmap Evolution
 
 - Phase 2 edited: 2026-11-27 user descoped to a live map plus history in the UI: phases 2-5 rewritten, 6-8 removed, 30 requirements Descoped (see REQUIREMENTS.md)
