@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Thin path
 status: executing
-stopped_at: Completed 01-22-PLAN.md
-last_updated: "2026-11-29T14:28:03.933Z"
+stopped_at: Completed 01-23-PLAN.md
+last_updated: "2026-11-29T14:56:14.674Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: 3050d7fadee868deb461de0f16672ff81dd97edf
+state_head: f36ecc25dbb81d6d495b9bb61b880464f8e03795
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 27
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Project State
@@ -62,6 +62,7 @@ Progress: [█████████░] 88%
 | Phase 01 P18 | 78 min | 3 tasks | 17 files |
 | Phase 01 P20 | 48 min | 12 tasks | 20 files |
 | Phase 01 P22 | 21min | 2 tasks | 7 files |
+| Phase 01 P23 | 26min | 2 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,7 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-20: a vehicle is evicted when its newest Ingest time is over 120 s behind the newest of any vehicle (stream-relative; a dead stream evicts nothing); a trail breaks at a gap over 10 s or a move over 60 m/s; stopped is under 0.5 m/s for 10 s
 - [Phase 01]: 01-22: attribution is an element above the deck.gl canvas, not MapLibre's AttributionControl, because DeckGL forces its Map child to z-index -1 and covers the control's links (departs from Design decision 3; ADR 0011 text to be updated in 01-27)
 - [Phase 01]: 01-22: @deck.gl/react 9.4.2, @deck.gl/widgets (peer), preact, @floating-ui/*, @loaders.gl/mvt 4.5.5 approved by the user; @deck.gl/extensions 9.4.2 approved for plan 01-25; scan in 01-23
+- [Phase 01]: 01-23: no package override; gate --scan found nothing in the npm packages 01-22 added, and one HIGH Debian package (libzstd1, CVE-2026-124851) in the hfp-feed-ingest base image is logged in deferred-items.md for the user
 
 ### Pending Todos
 
@@ -117,6 +119,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T14:28:03.698Z
-Stopped at: Completed 01-22-PLAN.md
+Last session: 2026-11-29T14:56:14.439Z
+Stopped at: Completed 01-23-PLAN.md
 Resume file: None
