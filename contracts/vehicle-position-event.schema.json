@@ -3,7 +3,7 @@
   "$id": "urn:transitfeed:contracts:vehicle-position-event",
   "title": "VehiclePositionEvent",
   "description": "One vehicle-position message pushed by console-server to the browser. The fields are a subset of schemas/VehiclePosition.avsc, with the same names and meanings.",
-  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-position, one message per event, the data line holds this JSON object. A heartbeat is sent as the SSE comment line ': heartbeat'. A report with no latitude or longitude is not sent: the server drops it (Flagged handling is Phase 2).",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-position, one message per event, the data line holds this JSON object. On connect the server first sends one vehicle-backlog event (contracts/vehicle-backlog-event.schema.json) holding the recent points of every vehicle, and vehicle-position events follow it. A heartbeat is sent as the SSE comment line ': heartbeat'. A report with no latitude or longitude is not sent: the server drops it (Flagged handling is Phase 2).",
   "type": "object",
   "additionalProperties": false,
   "required": [

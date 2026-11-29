@@ -16,8 +16,8 @@ import tseslint from "typescript-eslint";
 import pkg from "./package.json" with { type: "json" };
 
 export default defineConfig([
-    // The generated contract type is regenerated, never edited, and has its own gate.
-    { ignores: ["dist/**", "src/shared/api/vehicle-position-event.d.ts"] },
+    // The generated contract types are regenerated, never edited, and have their own gate.
+    { ignores: ["dist/**", "src/shared/api/vehicle-position-event.d.ts", "src/shared/api/vehicle-backlog-event.d.ts"] },
 
     // 1. Type-aware strict and stylistic tiers; projectService supplies real type information.
     ...tseslint.configs.strictTypeChecked,

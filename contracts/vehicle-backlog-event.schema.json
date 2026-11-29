@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:transitfeed:contracts:vehicle-backlog-event",
+  "title": "VehicleBacklogEvent",
+  "description": "The recent history of every Vehicle, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["vehicles"],
+  "properties": {
+    "vehicles": {
+      "description": "One entry per Vehicle that reported within the server's backlog window, in no particular order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operator_id", "vehicle_number", "mode", "points"],
+        "properties": {
+          "operator_id": {
+            "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
+            "type": "string",
+            "minLength": 1
+          },
+          "vehicle_number": {
+            "description": "The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).",
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "description": "The Mode of the Vehicle's newest report, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.",
+            "type": "string",
+            "minLength": 1
+          },
+          "points": {
+            "description": "The Vehicle's recent positions, oldest first. Each point is an array of three numbers: time_ms, latitude, longitude. time_ms is the report's Event time in milliseconds since the Unix epoch and never after its Ingest time, so a Vehicle clock that runs fast cannot place a trail in the future. latitude and longitude are WGS 84 degrees. Times strictly increase within one Vehicle. The server may thin the points to a minimum spacing.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        }
+      }
+    }
+  }
+}

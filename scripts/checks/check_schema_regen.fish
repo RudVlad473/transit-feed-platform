@@ -1,6 +1,6 @@
 #!/usr/bin/env fish
 # EVT-04 gate: regenerate the Java and Python event classes from schemas/*.avsc and the TypeScript
-# message type from contracts/, and exit 1 when the result differs from the index, or when a
+# message types from contracts/, and exit 1 when the result differs from the index, or when a
 # generated file is untracked.
 #
 # The comparison is against the index and not HEAD, so a pre-commit run with the regenerated files
@@ -12,12 +12,13 @@ cd $root; or exit 1
 set -l generated_paths \
     services/console-server/src/generated \
     services/hfp-feed-ingest/hfp_feed_ingest/generated \
-    services/console-client/src/shared/api/vehicle-position-event.d.ts
+    services/console-client/src/shared/api/vehicle-position-event.d.ts \
+    services/console-client/src/shared/api/vehicle-backlog-event.d.ts
 
 ./gradlew -q :console-server:generateAvroJava; or exit 1
 uv run scripts/generate/generate_python_models.py; or exit 1
-# The TypeScript message type comes from contracts/vehicle-position-event.schema.json, not from
-# the Avro files, so a change to either source is caught by the same diff. The install is part of
+# The TypeScript message types come from contracts/vehicle-position-event.schema.json and
+# contracts/vehicle-backlog-event.schema.json, not from the Avro files, so a change to either source is caught by the same diff. The install is part of
 # the check: a missing json2ts fails the gate and never passes it.
 pnpm --dir services/console-client install --frozen-lockfile; or exit 1
 pnpm --dir services/console-client run generate:contracts; or exit 1
@@ -35,4 +36,4 @@ or begin
     exit 1
 end
 
-echo "check_schema_regen: generated Java and Python match schemas/*.avsc, the TypeScript type matches contracts/"
+echo "check_schema_regen: generated Java and Python match schemas/*.avsc, the TypeScript types match contracts/"
