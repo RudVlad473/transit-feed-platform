@@ -22,7 +22,7 @@ The phase boundaries of the original roadmap came from the ingest set; phases 2 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-v1.0:
+### 🚧 v1.0 Live map and history (In Progress)
 
 - [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
 - [ ] **Phase 2: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic

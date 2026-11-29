@@ -1,19 +1,21 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
+milestone_name: Live map and history (In Progress)
 current_phase: 01
 current_phase_name: Thin path
 status: verifying
 stopped_at: Completed 01-27-PLAN.md
-last_updated: "2026-11-29T16:58:13.979Z"
+last_updated: "2026-11-29T17:00:55.814Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: 4a1c09de1162a57173fe4be2805289b942374ac7
+state_head: 0e17b67d150c8526b7fdb1a04f4842e76f28b394
 progress:
   total_phases: 5
   completed_phases: 0
   total_plans: 27
   completed_plans: 27
+  percent: 0
 ---
 
 # Project State
@@ -27,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 01 (Thin path) — EXECUTING
-Plan: 21 of 21
-Status: Phase complete — ready for verification
-Last activity: 2026-11-29 — Phase 01 execution started
+Phase: 01 (Thin path) — VERIFYING
+Plan: 27 of 27
+Status: Gap plans 01-22 to 01-27 executed — phase verification gates running
+Last activity: 2026-11-29 — gap closure 01-22 to 01-27 executed (UAT gaps G-01-1, G-01-8)
 
-Progress: [█████████░] 88%
+Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
@@ -102,6 +104,7 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - [2026-11-28] [ui] Add a loading screen and animation for the console — [todo file](.planning/todos/pending/2026-11-28-add-a-loading-screen-and-animation-for-the-console.md)
+- [2026-11-29] [ingest] Make the ingest producer recover after a Kafka broker restart — [todo file](.planning/todos/pending/2026-11-29-make-the-ingest-producer-recover-after-a-kafka-broker-restar.md)
 
 ### Blockers/Concerns
 
