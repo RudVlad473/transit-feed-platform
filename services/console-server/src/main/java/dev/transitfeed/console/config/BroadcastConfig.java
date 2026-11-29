@@ -1,5 +1,6 @@
 package dev.transitfeed.console.config;
 
+import dev.transitfeed.console.domain.RecentPositions;
 import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -20,7 +21,11 @@ public class BroadcastConfig {
         ScheduledExecutorService scheduler =
                 Executors.newSingleThreadScheduledExecutor(
                         Thread.ofPlatform().name("stream-scheduler").daemon().factory());
+        PlatformSettings.Backlog backlog = settings.backlog();
         return new VehicleStreamBroadcaster(
-                settings.stream(), Executors.newVirtualThreadPerTaskExecutor(), scheduler);
+                settings.stream(),
+                new RecentPositions(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                Executors.newVirtualThreadPerTaskExecutor(),
+                scheduler);
     }
 }

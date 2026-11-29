@@ -83,8 +83,10 @@ class VehicleStreamBroadcasterTest {
                 broadcaster.publish(SamplePositions.report("B" + i, bulky));
                 Thread.sleep(2);
             }
+            // A few fixed vehicles: the history persists across the cases of this context, and 20,000
+            // distinct vehicles would make the backlog of every later connection about 2 MB.
             for (int i = 0; i < 20_000; i++) {
-                broadcaster.publish(SamplePositions.report(String.format("%05d", i), null));
+                broadcaster.publish(SamplePositions.report(String.format("%05d", i % 5), null));
             }
             broadcaster.publish(SamplePositions.report("MARKER", null));
 
@@ -131,10 +133,13 @@ class VehicleStreamBroadcasterTest {
             BufferedReader reader =
                     new BufferedReader(new InputStreamReader(stalled.getInputStream(), StandardCharsets.UTF_8));
             Pattern vehicle = Pattern.compile("\"vehicle_number\":\"([^\"]+)\"");
+            String event = "message";
             String line = reader.readLine();
             while (line != null && !received.contains("MARKER")) {
                 Matcher matcher = vehicle.matcher(line);
-                if (line.startsWith("data:") && matcher.find()) {
+                if (line.startsWith("event:")) {
+                    event = line.substring("event:".length()).trim();
+                } else if (event.equals("vehicle-position") && line.startsWith("data:") && matcher.find()) {
                     received.add(matcher.group(1));
                 }
                 line = reader.readLine();

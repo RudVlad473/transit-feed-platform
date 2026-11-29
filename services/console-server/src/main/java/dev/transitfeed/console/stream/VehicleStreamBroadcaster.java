@@ -2,6 +2,7 @@ package dev.transitfeed.console.stream;
 
 import dev.transitfeed.console.config.PlatformSettings;
 import dev.transitfeed.console.domain.PositionReport;
+import dev.transitfeed.console.domain.RecentPositions;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -27,6 +28,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 /**
  * Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
  *
+ * <p>The first event of every connection is one backlog frame, a snapshot of the recent positions
+ * of every vehicle. {@link #publish}, {@link #remember} and {@link #subscribe} take one lock, so a
+ * snapshot and the subscriber's registration are one step: a report is either in the snapshot or
+ * enqueued behind it, never neither and never before it. The snapshot is held outside the bounded
+ * queue, so overflow of live items cannot discard it.
+ *
  * <p>Each subscriber owns a bounded queue that drops its oldest item when full (a position is
  * superseded by the next one), and at most one drain runs for it, which serialises its sends. Drains
  * run on virtual threads; a semaphore holds the number of sends in flight at {@code send-pool-size}.
@@ -39,14 +46,17 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     private static final Logger LOG = LoggerFactory.getLogger(VehicleStreamBroadcaster.class);
 
     static final String EVENT_NAME = "vehicle-position";
+    static final String BACKLOG_EVENT_NAME = "vehicle-backlog";
 
     /**
-     * What a subscriber's queue holds. The set is closed: the switch that turns an item into an
-     * SSE event has no default label, so a third kind of item breaks the build.
+     * What a subscriber sends. The set is closed: the switch that turns an item into an SSE event
+     * has no default label, so a further kind of item breaks the build.
      */
     public sealed interface StreamItem {
 
         record PositionItem(VehiclePositionEvent event) implements StreamItem {}
+
+        record BacklogItem(List<RecentPositions.VehicleTrail> snapshot) implements StreamItem {}
 
         record HeartbeatItem() implements StreamItem {}
     }
@@ -64,6 +74,9 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     private static final StreamItem.HeartbeatItem HEARTBEAT = new StreamItem.HeartbeatItem();
 
     private final PlatformSettings.Stream settings;
+    private final RecentPositions history;
+    /** Guards {@link #history} and {@link #subscribers} against each other. */
+    private final Object lock = new Object();
     private final ExecutorService sendExecutor;
     private final ScheduledExecutorService scheduler;
     private final Semaphore sendPermits;
@@ -74,9 +87,11 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
     public VehicleStreamBroadcaster(
             PlatformSettings.Stream settings,
+            RecentPositions history,
             ExecutorService sendExecutor,
             ScheduledExecutorService scheduler) {
         this.settings = settings;
+        this.history = history;
         this.sendExecutor = sendExecutor;
         this.scheduler = scheduler;
         this.sendPermits = new Semaphore(settings.sendPoolSize());
@@ -88,18 +103,32 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
             subscriberCount.decrementAndGet();
             throw new CapacityExceededException(settings.maxEmitters());
         }
-        Subscriber subscriber = new Subscriber();
-        subscribers.add(subscriber);
+        Subscriber subscriber;
+        synchronized (lock) {
+            subscriber = new Subscriber(history.snapshot());
+            subscribers.add(subscriber);
+        }
         // Sending something at once commits the response headers, so the browser's EventSource opens
         // now and not when the first position arrives.
         subscriber.enqueue(HEARTBEAT);
         return subscriber.emitter;
     }
 
+    /** Sends a live report to every subscriber and keeps it for the backlog of the next one. */
     public void publish(PositionReport report) {
         StreamItem item = new StreamItem.PositionItem(VehiclePositionEvent.from(report));
-        for (Subscriber subscriber : subscribers) {
-            subscriber.enqueue(item);
+        synchronized (lock) {
+            history.add(report);
+            for (Subscriber subscriber : subscribers) {
+                subscriber.enqueue(item);
+            }
+        }
+    }
+
+    /** Keeps a replayed history report for the backlog; it is not a live event, so no subscriber gets it. */
+    public void remember(PositionReport report) {
+        synchronized (lock) {
+            history.add(report);
         }
     }
 
@@ -203,13 +232,16 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
         private final long createdNanos = System.nanoTime();
         private final ArrayDeque<StreamItem> queue = new ArrayDeque<>();
+        /** Sent before the queue's items and kept out of it, so overflow cannot drop it; guarded by {@code queue}. */
+        private StreamItem.@Nullable BacklogItem pendingBacklog;
         private final AtomicBoolean draining = new AtomicBoolean();
         private final AtomicBoolean released = new AtomicBoolean();
         private final AtomicBoolean abandoned = new AtomicBoolean();
         private volatile boolean opened;
         private volatile @Nullable SendInFlight inFlight;
 
-        Subscriber() {
+        Subscriber(List<RecentPositions.VehicleTrail> snapshot) {
+            pendingBacklog = new StreamItem.BacklogItem(snapshot);
             emitter.onCompletion(this::release);
             emitter.onError(failure -> release());
             emitter.onTimeout(
@@ -320,13 +352,18 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
         private @Nullable StreamItem poll() {
             synchronized (queue) {
+                StreamItem.BacklogItem backlog = pendingBacklog;
+                if (backlog != null) {
+                    pendingBacklog = null;
+                    return backlog;
+                }
                 return queue.pollFirst();
             }
         }
 
         private boolean isEmpty() {
             synchronized (queue) {
-                return queue.isEmpty();
+                return pendingBacklog == null && queue.isEmpty();
             }
         }
 
@@ -362,6 +399,10 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
             return switch (item) {
                 case StreamItem.PositionItem position ->
                         SseEmitter.event().name(EVENT_NAME).data(position.event(), MediaType.APPLICATION_JSON);
+                case StreamItem.BacklogItem backlog ->
+                        SseEmitter.event()
+                                .name(BACKLOG_EVENT_NAME)
+                                .data(VehicleBacklogEvent.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
                 case StreamItem.HeartbeatItem heartbeat -> SseEmitter.event().comment("heartbeat");
             };
         }

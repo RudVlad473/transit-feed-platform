@@ -7,14 +7,19 @@ import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.consumer.OffsetAndTimestamp;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.RecordDeserializationException;
@@ -30,10 +35,11 @@ import org.springframework.stereotype.Component;
 /**
  * Reads {@code hfp.vehicle-position.v1} and hands each report with coordinates to the broadcaster.
  *
- * <p>It assigns every partition and starts at the end, with no consumer group: the gateway fans out
- * live data and needs no committed progress. A record that cannot be decoded is skipped, so one
- * foreign record does not stop the stream. Runs on one dedicated platform thread, because the Kafka
- * client blocks in poll.
+ * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
+ * consumer group: the gateway needs no committed progress. The records that were already on the topic
+ * when it started are history and only fill the broadcaster's buffer; every later record is live and
+ * is published. A record that cannot be decoded is skipped, so one foreign record does not stop the
+ * stream. Runs on one dedicated platform thread, because the Kafka client blocks in poll.
  */
 @Component
 public class VehiclePositionConsumer implements SmartLifecycle {
@@ -47,6 +53,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     private static final Duration STOP_WAIT = Duration.ofSeconds(10);
 
     private final PlatformSettings.Kafka settings;
+    private final Duration backlogWindow;
     private final VehiclePositionMapper mapper;
     private final VehicleStreamBroadcaster broadcaster;
     private final CountDownLatch stopRequested = new CountDownLatch(1);
@@ -57,6 +64,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     public VehiclePositionConsumer(
             PlatformSettings settings, VehiclePositionMapper mapper, VehicleStreamBroadcaster broadcaster) {
         this.settings = settings.kafka();
+        this.backlogWindow = settings.backlog().window();
         this.mapper = mapper;
         this.broadcaster = broadcaster;
     }
@@ -134,16 +142,50 @@ public class VehiclePositionConsumer implements SmartLifecycle {
                 return;
             }
             kafka.assign(partitions);
-            kafka.seekToEnd(partitions);
-            LOG.info("consuming {} partition(s) of {} from the end", partitions.size(), settings.vehiclePositionTopic());
+            HistoryReplay replay = seekToBacklogStart(kafka, partitions);
             while (running) {
-                pollOnce(kafka);
+                pollOnce(kafka, replay);
             }
         } catch (WakeupException stopped) {
             LOG.info("the vehicle position consumer was woken to stop");
         } finally {
             consumer = null;
             running = false;
+        }
+    }
+
+    /**
+     * Seeks every partition to the first record at or after now minus the backlog window, and to the
+     * end where no record is that new. When Kafka cannot answer in time the consumer seeks past
+     * all existing records and the backlog stays empty: missing history must not stop the live stream.
+     */
+    private HistoryReplay seekToBacklogStart(KafkaConsumer<String, VehiclePosition> kafka, List<TopicPartition> partitions) {
+        Instant startsAt = Instant.now().minus(backlogWindow);
+        LOG.info(
+                "consuming {} partition(s) of {} from {} (the backlog window of {} before now)",
+                partitions.size(),
+                settings.vehiclePositionTopic(),
+                startsAt,
+                backlogWindow);
+        Map<TopicPartition, Long> timestamps = new HashMap<>();
+        for (TopicPartition partition : partitions) {
+            timestamps.put(partition, startsAt.toEpochMilli());
+        }
+        try {
+            Map<TopicPartition, OffsetAndTimestamp> found = kafka.offsetsForTimes(timestamps, METADATA_TIMEOUT);
+            for (TopicPartition partition : partitions) {
+                @Nullable OffsetAndTimestamp start = found.get(partition);
+                if (start == null) {
+                    kafka.seekToEnd(List.of(partition));
+                } else {
+                    kafka.seek(partition, start.offset());
+                }
+            }
+            return HistoryReplay.begin(kafka, partitions, METADATA_TIMEOUT);
+        } catch (TimeoutException unanswered) {
+            LOG.warn("no offsets for the backlog window within {}; consuming new records only, with no history", METADATA_TIMEOUT, unanswered);
+            kafka.seekToEnd(partitions);
+            return HistoryReplay.none();
         }
     }
 
@@ -179,7 +221,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
         }
     }
 
-    private void pollOnce(KafkaConsumer<String, VehiclePosition> kafka) {
+    private void pollOnce(KafkaConsumer<String, VehiclePosition> kafka, HistoryReplay replay) {
         ConsumerRecords<String, VehiclePosition> records;
         try {
             records = kafka.poll(POLL_TIMEOUT);
@@ -194,7 +236,72 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             if (value == null) {
                 continue;
             }
-            mapper.toDomain(value).ifPresent(broadcaster::publish);
+            if (replay.isHistory(record)) {
+                replay.counted();
+                mapper.toDomain(value).ifPresent(broadcaster::remember);
+            } else {
+                mapper.toDomain(value).ifPresent(broadcaster::publish);
+            }
+        }
+        replay.reportWhenCaughtUp(kafka);
+    }
+
+    /**
+     * Tells history from live records: a record below its partition's end offset at start-up is
+     * history. Logs once when the last history partition has been read.
+     */
+    private static final class HistoryReplay {
+
+        private final Map<TopicPartition, Long> endOffsets;
+        private final Set<TopicPartition> unread;
+        private final long startedNanos = System.nanoTime();
+        private long replayed;
+
+        private HistoryReplay(Map<TopicPartition, Long> endOffsets) {
+            this.endOffsets = endOffsets;
+            this.unread = new HashSet<>(endOffsets.keySet());
+        }
+
+        static HistoryReplay none() {
+            return new HistoryReplay(Map.of());
+        }
+
+        /** Looks at where each partition now starts and ends; those with records in between have history. */
+        static HistoryReplay begin(KafkaConsumer<String, VehiclePosition> kafka, List<TopicPartition> partitions, Duration timeout) {
+            Map<TopicPartition, Long> ends = kafka.endOffsets(partitions, timeout);
+            Map<TopicPartition, Long> withHistory = new HashMap<>();
+            for (TopicPartition partition : partitions) {
+                long end = ends.getOrDefault(partition, 0L);
+                if (kafka.position(partition, timeout) < end) {
+                    withHistory.put(partition, end);
+                }
+            }
+            if (withHistory.isEmpty()) {
+                LOG.info("no history to replay; consuming new records only");
+            }
+            return new HistoryReplay(withHistory);
+        }
+
+        boolean isHistory(ConsumerRecord<String, VehiclePosition> record) {
+            Long end = endOffsets.get(new TopicPartition(record.topic(), record.partition()));
+            return end != null && record.offset() < end;
+        }
+
+        void counted() {
+            replayed++;
+        }
+
+        void reportWhenCaughtUp(KafkaConsumer<String, VehiclePosition> kafka) {
+            if (unread.isEmpty()) {
+                return;
+            }
+            unread.removeIf(partition -> kafka.position(partition) >= endOffsets.getOrDefault(partition, 0L));
+            if (unread.isEmpty()) {
+                LOG.info(
+                        "replayed {} record(s) of history in {} ms",
+                        replayed,
+                        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
+            }
         }
     }
 }
