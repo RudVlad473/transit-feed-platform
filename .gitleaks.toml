@@ -1,0 +1,10 @@
+# gitleaks reads this file from the repository root for both `gitleaks git` and `gitleaks dir`.
+# It keeps the default rules and skips data/, the git-ignored HFP recordings (about 6 GB): reading
+# them took 9 min of every `gate.fish --fast` run (deferred-items 01-13), and no file there is ever
+# committed. Measured 2026-11-29 with gitleaks 8.30.1: `gitleaks dir .` 1.4 s with this file.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "git-ignored HFP recordings"
+paths = ['''^data/''']
