@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createStore, useStore } from "zustand";
 import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
 import { type VehicleTrail, VehicleStore } from "./vehicleStore";
 
@@ -26,7 +27,9 @@ const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null
  * second and only when something changed, so a render per message is avoided.
  */
 export function useVehicleStream(): LiveSnapshot {
-  const [snapshot, setSnapshot] = useState<LiveSnapshot>(EMPTY);
+  // One zustand store per mounted hook holds what the page shows; the domain store below stays a
+  // plain mutable object because it is written per message and read once a second.
+  const [live] = useState(() => createStore<LiveSnapshot>(() => EMPTY));
   const [store] = useState(() => new VehicleStore());
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export function useVehicleStream(): LiveSnapshot {
       if (changed) {
         changed = false;
         store.evictSilent();
-        setSnapshot({
+        live.setState({
           vehicles: store.snapshot(),
           trails: store.trails(),
           newestEventSeconds: store.newestEventSeconds(),
@@ -71,7 +74,7 @@ export function useVehicleStream(): LiveSnapshot {
       clearInterval(tick);
       source.close();
     };
-  }, [store]);
+  }, [store, live]);
 
-  return snapshot;
+  return useStore(live);
 }
