@@ -2,121 +2,115 @@
 phase: 01-thin-path
 reviewed: 2026-11-29T00:00:00Z
 depth: standard
-files_reviewed: 17
+files_reviewed: 19
 files_reviewed_list:
-  - scripts/cluster/down_cluster.fish
+  - deploy/base/console-server/config.json
+  - services/console-client/package.json
+  - services/console-client/src/config/loadClientConfig.test.ts
   - services/console-client/src/constants.ts
   - services/console-client/src/equirectangular.ts
   - services/console-client/src/equirectangular.test.ts
   - services/console-client/src/map/VehicleMap.tsx
-  - services/console-client/src/map/darkBasemap.ts
-  - services/console-client/src/map/darkBasemap.test.ts
-  - services/console-client/src/map/deadReckoning.ts
-  - services/console-client/src/map/deadReckoning.test.ts
-  - services/console-client/src/map/drawnVehicles.ts
-  - services/console-client/src/map/drawnVehicles.test.ts
-  - services/console-client/src/map/useBasemapStyle.ts
-  - services/console-client/src/map/useBasemapStyle.test.ts
+  - services/console-client/src/map/buildingFeature.ts
+  - services/console-client/src/map/buildingFeature.test.ts
+  - services/console-client/src/map/trailColour.ts
+  - services/console-client/src/map/trailColour.test.ts
+  - services/console-client/src/map/trailPlayhead.ts
+  - services/console-client/src/map/trailPlayhead.test.ts
   - services/console-client/src/stream/useVehicleStream.ts
   - services/console-client/src/stream/useVehicleStream.test.ts
   - services/console-client/src/stream/vehicleStore.ts
   - services/console-client/src/stream/vehicleStore.test.ts
+  - services/console-client/src/styles.css
+  - tests/browser/cluster-smoke.spec.ts
 findings:
   critical: 0
-  warning: 3
-  info: 4
-  total: 7
+  warning: 6
+  info: 3
+  total: 9
+  necessity: 1
 status: issues_found
 ---
 
-# Phase 01: Code Review Report
+# Phase 01: Code Review Report (gap-closure plans 01-22 to 01-27)
 
 **Reviewed:** 2026-11-29
 **Depth:** standard
-**Files Reviewed:** 17
-**Status:** issues_found
+**Files Reviewed:** 19
 
 ## Summary
 
-Scope: the 17 files of plans 01-19, 01-20 and 01-21, read in full. I also read `map/trailPlayhead.ts` (imported by `VehicleMap.tsx`), `01-20-REVIEW.md`, and the disposition rows of `01-21-PLAN.md` / `01-21-SUMMARY.md`, and I queried `libertyStyle.fixture.json` with `jq`. Nothing was run: no test, no `tsc`, no script (running `down_cluster.fish` would stop the user's cluster). Every claim below is read from source or from the fixture; none was reproduced by execution.
+Scope: the 19 listed files, changes since 42bd053. I read each file in full. I also read `SecurityHeadersFilter.java`, `deploy/base/console-server/deployment.yaml`, `App.tsx`, the UAT gaps G-01-1 and G-01-8, and, in `node_modules`, deck.gl 9.4.2's `MVTLayer.getTileData`, `TripsLayer`'s prop types and deck.gl's `validateProps`. I did not run the unit tests, the type check or the Playwright suite. Everything below comes from reading the code. The playhead jitter in WR-03 and the freeze in WR-02 are inferred from the code and not observed in a browser.
 
-Not loaded: `necessity-review.md`. No necessity assessment was made, so there is no `necessity:` key and no necessity finding.
+The copy of the trips example is in place as intended: DeckGL is the root, the Map is non-interleaved, and the TripsLayer, lit MVTLayer buildings, mode colours and 3 s playhead are all present. The head markers, dead reckoning and darkening are gone. I found no security defect and no crash on the intended path. The `loadOptions` merge into `MVTLayer.getTileData` keeps `mvt.layers` and `core.worker`, because deck.gl spreads `loadOptions.mvt` and `loadOptions.core`. The loaders.gl versions line up at 4.5.5.
 
-This file replaces the earlier `01-REVIEW.md` (diff base before plan 01-18), as the workflow's `review_path` directs. Its findings stay recorded in `01-REVIEW-DISPOSITION.md`.
+The problems are in how the playhead relates to the data (WR-02, WR-03, WR-04, WR-05), one carried finding (WR-01) and one config coupling (WR-06).
 
-The fixes of 01-21 hold on reading: the same-time replacement is joined or broken like any report (`vehicleStore.ts:185-192`), the empty-layers and darkening-failure paths end in a reason, the hook has a `.catch`, and the dead-reckoning arithmetic (heading 0 is north, clamp to 1500 ms, ease weight 1 to 0) is correct. No security problem found: the style JSON reaches only `darkenBasemapStyle` and MapLibre, the failure reason is rendered as a React text node, and the fetch uses default options.
+Carried from the previous review:
+- WR-02 (evictSilent with a far-future Ingest time) is still present, as WR-01 below.
+- WR-01 (darkBasemap) is moot, because the file was deleted.
+- WR-03 (`down_cluster.fish`) is outside this scope and carried only; I did not re-check it.
 
-Findings WR-02, WR-03 and IN-01 to IN-03 are carried over from `01-20-REVIEW.md` and `01-REVIEW.md`: `01-21-PLAN.md` and `01-21-SUMMARY.md` leave them undecided ("not on the user's list"), and the code still has them. They are reported because the instruction is to report what is still wrong, not to re-open a decision; if the user has already accepted them, mark them so in the disposition. WR-01 is new.
+Known and deferred, not re-reported: the libzstd1 CVE in the ingest base image, and the ingest producer that does not reconnect after a broker restart.
 
 ## Warnings
 
-### WR-01: Layers painted by a sprite pattern are not darkened, so they stay light on the dark basemap
+### WR-01: evictSilent lets one far-future Ingest time evict every other vehicle (carried from the previous review's WR-02)
 
-**File:** `services/console-client/src/map/darkBasemap.ts:67-87` (comment at `:35-36` and the doc at `:89-95`), `services/console-client/src/map/darkBasemap.test.ts:172-184`
-**Issue:** `darkenLayer` rewrites only properties that end in `-color`. In the recorded liberty style two layers carry no `-color` property at all: `landcover_wetland` has `paint: {fill-antialias, fill-opacity: 0.8, fill-pattern: "wetland_bg_11", fill-translate-anchor}` (minzoom 12) and `road_area_pattern` has `paint: {fill-pattern: "pedestrian_polygon"}`. `fill-pattern` replaces `fill-color` in MapLibre, so both layers draw their sprite unchanged, and the sprite comes from the light liberty sprite sheet. `road_area_pattern` has no minzoom, so pedestrian areas in central Helsinki at the map's zoom 14 are drawn by it. The code comment promises that "a layer added later does not stay light" and the function doc says "every paint colour replaced"; for these two layers neither holds. The test cannot see it: `colourPaints` (`darkBasemap.test.ts:114-120`) only lists `-color` properties, so the case "leaves no fill, line, background or extrusion colour light" passes while light pattern fills remain. How the two sprites read on the dark ground was not seen (I did not render the map), so the visual cost is unverified; the gap in the code and the test is not.
-**Fix:** For a `fill` or `line` layer whose paint holds `fill-pattern` or `line-pattern`, drop the pattern and set the matching colour from the rules, so the layer follows the palette:
-```ts
-const PATTERNS = { "fill-pattern": "fill-color", "line-pattern": "line-color" } as const;
-for (const [pattern, colour] of Object.entries(PATTERNS)) {
-  if (pattern in darkened) {
-    delete darkened[pattern];
-    darkened[colour] = darkColour(layer.id, colour);
-  }
-}
-```
-Add a case that asserts no `fill-pattern` or `line-pattern` survives in the darkened recording, or that its layers' colour is dark.
+**File:** `services/console-client/src/stream/vehicleStore.ts:183-199`
+**Issue:** `newest` is the maximum Ingest time over all held vehicles. A single message whose `ingest_time` parses but lies far ahead (a corrupt value, or a platform clock step) makes `newest - ms > trailSeconds * 1000` true for every other vehicle. The next tick forgets all of them, and the far-future vehicle stays in the table until some later message goes further ahead. The NaN guard covers unparseable times but not an implausible one. No test covers it. `ingest_time` is the platform's clock, so this needs bad data or a clock fault, which is why it is a warning and not a blocker.
+**Fix:** Measure silence against something a lone value cannot move, for example the browser's own clock for the reference only when it is far past the stream's maximum, or ignore Ingest times more than a bound ahead of the median. A smaller change is to compute `newest` as a high percentile of the finite times instead of the maximum. Add a test with one vehicle at `ingest_time: "2099-01-01T00:00:00Z"` that expects the others to survive.
 
-### WR-02: One stored report with an Ingest time far ahead empties the store and keeps emptying it (carried: WR-04 of 01-20-REVIEW)
+### WR-02: The playhead delay (3 s) is smaller than the Event-time lead the store allows (5 s), so one fast-clock vehicle can freeze the others
 
-**File:** `services/console-client/src/stream/vehicleStore.ts:253-269` (called from `useVehicleStream.ts:69`)
-**Issue:** `newest` is the maximum Ingest time over every held vehicle, and every vehicle more than `trailSeconds` behind it is forgotten. A message whose `ingest_time` parses but lies hours ahead (the schema accepts any `date-time`) becomes `newest` and stays so while that vehicle is held, because the vehicle that holds it is never itself behind. Every tick then forgets every other vehicle, including each one that reports again, until the page is reloaded: the table and the map go empty. The Event time already got a cap (`TRAIL.MAX_EVENT_AHEAD_SECONDS`) for the same class of fault; the Ingest time that drives eviction has none. Likelihood is low (one platform clock stamps every message), the damage is the whole picture.
-**Fix:** Bound `newest` by the page's own clock, for example ignore an Ingest time more than `TRAIL.MAX_EVENT_AHEAD_SECONDS * 1000 + this.trailSeconds * 1000` past `this.now()`, or use a high percentile instead of the maximum. Add a case where one vehicle reports an Ingest time a day ahead and the others stay.
+**File:** `services/console-client/src/constants.ts:78-80` and `:114`, with `services/console-client/src/stream/vehicleStore.ts:98` and `services/console-client/src/map/trailPlayhead.ts:18-22`
+**Issue:** The playhead is the newest event time of any vehicle, minus `PLAYHEAD.DELAY_SECONDS` (3). The cap that is meant to stop one vehicle moving the shared playhead is `MAX_EVENT_AHEAD_SECONDS` (5). A vehicle whose clock is 4 to 5 s ahead of the platform's Ingest time sets `newestSeconds` that far ahead, and the playhead lands 1 to 2 s ahead of the newest real report of every vehicle that is on time. TripsLayer then holds those vehicles at their last report until their next report catches up, and they step forward instead of gliding. That is the symptom G-01-8 set out to remove. The 5 s value rests on three 400-message windows whose largest lead was 434 ms (`constants.ts:111-113`); nothing shows that a lead between 3 and 5 s cannot occur.
+**Fix:** Keep the cap below the delay, so a capped vehicle can never push the playhead past an on-time report. For example `MAX_EVENT_AHEAD_SECONDS: 1`, which is still more than twice the largest lead seen. Alternatively derive the playhead from a robust statistic, such as a high percentile of the vehicles' newest event seconds, and not from the maximum. Pin the relation with a test that applies a report with a 4 s lead and checks that `newestEventSeconds() - PLAYHEAD.DELAY_SECONDS` does not pass the newest on-time report.
 
-### WR-03: `down_cluster.fish` reports a failed `k3d` or `docker` call as "nothing to stop" and exits 0 (carried: second half of IN-17 of 01-REVIEW)
+### WR-03: The playhead can move backwards at each snapshot
 
-**File:** `scripts/cluster/down_cluster.fish:18-21` and `:29-33`
-**Issue:** Two claims are made without being checked, both ending in `exit 0`:
-- Line 18: any non-zero status of `k3d cluster list hsl` prints "cluster hsl does not exist, nothing to stop". That includes `k3d` not being on PATH after the `mise exec` hand-off was skipped (the `HSL_DOWN_UNDER_MISE` guard, or no `mise`): `command not found` is status 127, and the script says the cluster does not exist.
-- Lines 29-33: the only evidence that the cluster is stopped is the state of the container `k3d-hsl-serverlb`. If that one container is not `running` (stopped by hand, crashed, or `docker inspect` failing because the daemon is unreachable) the script prints "already stopped" and exits 0 without touching the server and agent nodes, which can still be running.
-A caller (a task, a test teardown) that trusts exit 0 gets a running cluster.
-**Fix:** Tell "k3d answered, no such cluster" from "k3d failed", and decide on the nodes, not on the balancer alone:
-```fish
-if not command -q k3d
-    echo "k3d is not on PATH and mise is unavailable" >&2
-    exit 1
-end
-set -l listed (k3d cluster list hsl --no-headers 2>&1); or begin
-    string match -q "*No nodes found*" -- $listed; and echo "cluster hsl does not exist, nothing to stop"; and exit 0
-    echo "k3d cluster list failed: $listed" >&2; exit 1
-end
-```
-and call `k3d cluster stop hsl` when any node is running (it is idempotent), reporting "already stopped" only when `k3d cluster list hsl` shows `0/N` servers. The exact `k3d` output text must be read from the pinned version before relying on it.
+**File:** `services/console-client/src/map/trailPlayhead.ts:18-22`, `services/console-client/src/stream/useVehicleStream.ts:57-68`
+**Issue:** Between snapshots the playhead is `newest - 3 + (now - takenAtMs)`, which advances one second per second. At the next snapshot it is reset to `newest' - 3`. The two agree only if `newest' - newest` equals the wall time between the two ticks. `newest` is the maximum event time over all vehicles, so its step is irregular (it only grows when the single newest report grows), and the tick interval is irregular as well (`setInterval` drifts, a background tab throttles it, and a tick only publishes when something changed). Whenever `newest' - newest` is less than the elapsed wall time, the playhead jumps back, and every vehicle's head moves back along its trail for a frame. Before this change the same snapshot-reset design was visible; the new 3 s delay does not remove it, because the delay is a constant offset and not a smoother. The unit test `does not run backwards when the clock reads earlier than the snapshot` only covers a negative `nowMs - takenAtMs`.
+**Fix:** Make the playhead monotonic where it is consumed. Keep the last drawn value in a ref in `VehicleMap` and use `Math.max(previous, trailPlayhead(live, now))`, with a bounded catch-up when the target is far ahead. Add a test that drives two snapshots with a smaller step than the wall time and expects a non-decreasing sequence.
+
+### WR-04: The playhead is negative for the first seconds of a session, outside TripsLayer's declared `currentTime` range
+
+**File:** `services/console-client/src/map/trailPlayhead.ts:18-22`, `services/console-client/src/map/VehicleMap.tsx:120`
+**Issue:** The first report fixes the timeline origin at 0 (`vehicleStore.ts:105-106`), so `newestEventSeconds` is 0 or a few seconds, and the playhead `newest - 3 + elapsed` is negative until about 3 s of event time have passed. TripsLayer declares `currentTime: {type: 'number', min: 0}`. deck.gl's `validateProps` throws `Invalid prop currentTime: -3` when its debug mode is on (`layer-manager.ts:321`), and `_handleError` records it for the layer. A production bundle does not run the check, so this shows only in `vite dev` or with deck.gl's log level raised, where it would also break the first frames. A negative timestamp is also possible in the store (the existing test with `[-4, 1]`).
+**Fix:** Clamp at the point of use: `return Math.max(0, ...)` in `trailPlayhead`. Alternatively start the timeline at an offset past the delay, for example `seconds = (placedMs - firstEventMs) / 1000 + PLAYHEAD.DELAY_SECONDS`, so no point and no playhead can be negative. Update `trailPlayhead.test.ts` (the `null` case is already 0) and add a case for a snapshot at `newestEventSeconds: 1`.
+
+### WR-05: A stalled stream empties the map while the table keeps its picture, against what the store documents
+
+**File:** `services/console-client/src/map/trailPlayhead.ts:18-22`, `services/console-client/src/stream/vehicleStore.ts:176-182`
+**Issue:** `evictSilent` documents that a dead stream "evicts nothing and keeps its last picture". The table does keep it, because the snapshot is only republished when something changed. The map does not: the playhead keeps advancing on the wall clock from the last snapshot. TripsLayer fades a trail by `1 - (currentTime - t) / trailLength`, so with no new reports every trail dims over 180 s and is gone after that, while the table still lists every vehicle. The `trailPlayhead` doc comment says a silent vehicle "stays at its last report", which holds only for the head position and not for visibility.
+**Fix:** Decide the intended behaviour and make both agree. To keep the last picture, cap the carry-forward: `Math.min(Math.max(0, nowMs - snapshot.takenAtMs) / 1000, MAX_CARRY_SECONDS)` with a bound of a few ticks, and add a test for a snapshot older than the bound. Otherwise correct the `evictSilent` comment and show a stale-stream notice.
+
+### WR-06: The buildings' TileJSON origin is hard-coded and has no tie to the configured style origin or the CSP origin
+
+**File:** `services/console-client/src/constants.ts:20`, `deploy/base/console-server/deployment.yaml:71-74`, `tests/browser/cluster-smoke.spec.ts:204-221`
+**Issue:** The basemap comes from `map_style_url` in `config.json`, but `BUILDINGS.TILEJSON_URL` is a literal `https://tiles.openfreemap.org/planet`. The deployment comment says `PLATFORM_CSP_EXTRA_ORIGINS` is "the origin of the map style URL in config.json". If an operator moves `map_style_url` to another provider and updates that CSP value as the comment instructs, the buildings request is refused by `connect-src`, and the page shows no buildings and no error. `loadClientConfig` and the page never learn of it. The browser test builds its expected origin from the config (`mapOrigin`), so it would assert the TileJSON at the new origin and fail with a message that does not point at the cause. ADR 0011 records the two addresses as a decision, but the deployment comment and the config contract still describe one.
+**Fix:** Either put the buildings' TileJSON URL in `config.json` (`building_tilejson_url`), validated by `loadClientConfig` like `map_style_url`, and list both origins in the CSP; or correct the `deployment.yaml` comment to say the value must also cover `tiles.openfreemap.org` for the buildings, and add a line in the Constitution next to the CSP entry.
 
 ## Info
 
-### IN-01: A negative `speed_ms` counts as slow and can mark a vehicle stopped (carried: IN-01 of 01-20-REVIEW)
+### IN-01: Generality without instantiation, the transparent ground layer and `shadowEnabled: false` draw and guard nothing
 
-**File:** `services/console-client/src/stream/vehicleStore.ts:110-126`
-**Issue:** `speed >= STOPPED.BELOW_SPEED_MS` is false for `-3`, so a negative speed starts a slow spell and after 10 s of Event time marks the vehicle stopped. `reckonedPosition` (`deadReckoning.ts:13-19`) treats the same value as untrusted and holds the dot still, and 01-21 pinned that guard with a case. The two modules disagree about one bad value, and only one side has a test.
-**Fix:** Add `speed < 0 ||` to the condition that ends the spell, and a case with `speed_ms: -3` that expects `stopped: false` after a 10 s span.
+**File:** `services/console-client/src/map/VehicleMap.tsx:39-42`, `:83-97`, `:102-108`, `:121`, `services/console-client/src/constants.ts:58-67`
+**Category:** necessity
+**Issue:** The `ground` PolygonLayer is filled `[0, 0, 0, 0]` and, per the constants comment, "draws nothing visible". The comment says the example keeps it for its shadow effects. The page's `LightingEffect` has only an `AmbientLight` and a `PointLight` (`VehicleMap.tsx:66-80`), and no `DirectionalLight`, which is deck.gl's shadow-casting light. So no shadow pass exists for the layer to catch, and `NO_SHADOW` switches off a shadow that is never enabled. Both are copies of the example that serve a feature this page does not have. This rests on my reading of how deck.gl 9 enables shadows (directional lights only), which I did not confirm in the library source, so it is Info and not a warning. The user asked for a copy of the example, which is a reason to keep it; this only records that it has no effect.
+**Fix:** Keep it only if you want the copy exact; otherwise delete the layer, `GROUND`, `GROUND_POLYGONS`, `groundPolygon`, `NO_SHADOW` and the matching ADR text. If kept, say in the comment that it has no effect without a shadow-casting light.
 
-### IN-02: The stopped spell survives a silence and a trail break (carried: IN-02 of 01-20-REVIEW)
+### IN-02: A parsed message is cast without checking that it is an object
 
-**File:** `services/console-client/src/stream/vehicleStore.ts:110-126`
-**Issue:** `slowSinceMs` is cleared only by a fast or missing speed or by eviction. A vehicle that reports 0.2 m/s, is silent for 40 s (the constants cite a 39 s silence that moved 452 m) and reports 0.2 m/s again is stopped on its first report after the gap, although nothing was observed for 10 s. A report that broke the trail (`brokeTrail` in `apply`) does not end the spell either.
-**Fix:** In `apply`, delete `slowSinceMs` for a key when `brokeTrail` is true, before `updateStopped` runs; add a case with a 20 s gap between two slow reports.
+**File:** `services/console-client/src/stream/useVehicleStream.ts:42-53`
+**Issue:** `JSON.parse(data) as VehiclePositionEvent` is trusted, and the comment says console-server validates. A well-formed non-object (`null`, `42`) parses without a `SyntaxError`, then `vehicleKey(message)` throws a `TypeError` inside the event listener. It becomes an uncaught page error on every such event, which the smoke test's `pageerror` assertion would report. A message that lacks `longitude` or `latitude` would put `undefined` into the path and give NaN positions to deck.gl. The server is the same origin and validates, so I rate it Info.
+**Fix:** After the parse, `if (typeof message !== "object" || message === null) { console.warn(...); return; }`. Checking that `latitude` and `longitude` are finite numbers belongs in the same place.
 
-### IN-03: The style fetch has no timeout and no abort (carried: IN-04 of 01-20-REVIEW)
+### IN-03: `apply` lets a report with an unparseable event time replace a valid held report
 
-**File:** `services/console-client/src/map/useBasemapStyle.ts:16` and `:55-81`
-**Issue:** `fetch(styleUrl)` takes no `AbortSignal`. A style host that accepts the connection and never answers leaves "Loading the map style" on screen until the browser gives up, with no `role="alert"`; the effect cleanup only sets `current = false`. The new `.catch` never fires for this case, and `AbortError` (a `DOMException`, not a `TypeError`) would be rethrown by `loadBasemapStyle:24` rather than shown.
-**Fix:** Pass `signal: AbortSignal.timeout(STYLE_TIMEOUT_MS)` (a named constant), abort on cleanup with an `AbortController`, and make the catch at `:22` name `DOMException` with `name` `TimeoutError` or `AbortError` as a failed load with a reason.
-
-### IN-04: Smaller leftovers in `constants.ts` and the restyle rules (carried: IN-03 and IN-05 of 01-20-REVIEW)
-
-**File:** `services/console-client/src/constants.ts:100-101`, `:46` and `:66`; `services/console-client/src/map/darkBasemap.ts:81-85`
-**Issue:** (a) The comment above `FRAME_MS` still says only the playhead is redrawn ("the trails fade smoothly"); `VehicleMap.tsx:73-75` now also recomputes every dot at that rate. (b) `[240, 240, 240]` is written in both `VEHICLE.COLOUR` and `STOPPED.RING_COLOUR`, so tuning one leaves the other behind. (c) The loop rewrites every `-color` property with one hex string, including `icon-color` and `icon-halo-color` (which fall to `LAND`, nearly invisible on an SDF icon) and `heatmap-color` and `color-relief-color` (which take an expression); the recorded style has none of them, so nothing is wrong today, but the comment at `:35-36` claims more than the code does.
-**Fix:** Update the `FRAME_MS` comment; define the ring colour from `VEHICLE.COLOUR`; narrow the comment at `darkBasemap.ts:35-36` to what the recording covers, or skip `-color` properties whose value is not a string.
+**File:** `services/console-client/src/stream/vehicleStore.ts:56-64`
+**Issue:** The stale check is `Date.parse(message.event_time) < Date.parse(held.event_time)`. With a NaN on either side it is false, so the message is stored as the vehicle's latest. The table row then carries the bad event time, and every later report is accepted regardless of order, because comparing against NaN is always false. `extendTrail` does skip such a report, and a test pins that. The test `still shows a vehicle whose report has an unparseable event time` pins the table behaviour for a first report only, not for a replacement of a valid one.
+**Fix:** Treat a NaN message time as not newer: `if (held !== undefined && !(Date.parse(message.event_time) >= Date.parse(held.event_time))) return;`, and decide in a test what a first report with a NaN time shows.
 
 ---
 
