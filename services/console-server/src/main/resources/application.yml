@@ -6,6 +6,11 @@ spring:
     resources:
       # The browser assets are mounted here by the deployment manifest, not baked into the image.
       static-locations: file:${platform.client-assets-dir}/
+      cache:
+        cachecontrol:
+          # Every page and asset is re-checked with a conditional request (Last-Modified), so a browser
+          # never keeps showing an old index.html after the client is replaced.
+          no-cache: true
 
 server:
   shutdown: graceful
