@@ -64,8 +64,16 @@ export const TRAIL = {
   // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
   WIDTH_PIXELS: 2,
   OPACITY: 0.3,
-  /** The first trail colour of deck.gl's trips example; how it reads on the dark basemap was not seen. */
-  COLOUR: [253, 128, 93],
+  /**
+   * The trail colour of a bus: `trailColor1` of deck.gl's trips example, the user's Q1 mapping of
+   * 2026-11-29. How it reads on the dark basemap was not seen.
+   */
+  COLOUR_BUS: [23, 184, 190],
+  /**
+   * The trail colour of tram, metro, train, ferry and any mode not seen yet: `trailColor0` of the
+   * trips example, the user's Q1 mapping of 2026-11-29.
+   */
+  COLOUR_OTHER: [253, 128, 93],
   /**
    * The most a report's Event time may be after its Ingest time before it is capped there, so one
    * vehicle with a fast clock cannot move the shared playhead and stop every other trail.

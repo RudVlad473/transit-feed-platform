@@ -1,3 +1,4 @@
+import type { Color } from "@deck.gl/core";
 import { MVTLayer, TripsLayer } from "@deck.gl/geo-layers";
 import DeckGL from "@deck.gl/react";
 import { MVTLoader } from "@loaders.gl/mvt";
@@ -9,6 +10,7 @@ import { Map as MapView } from "react-map-gl/maplibre";
 import { BUILDINGS, TRAIL, VIEW } from "../constants";
 import type { LiveStream } from "../stream/useVehicleStream";
 import type { VehicleTrail } from "../stream/vehicleStore";
+import { trailColour } from "./trailColour";
 import { trailPlayhead } from "./trailPlayhead";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
@@ -35,7 +37,11 @@ const BUILDING_MATERIAL = {
 // pass but does not declare it in TripsLayer's props, so a literal would not type-check; spreading
 // this object keeps the example's value without a cast.
 const NO_SHADOW = { shadowEnabled: false };
-const TRAIL_COLOUR =[...TRAIL.COLOUR] as [number, number, number];
+
+/** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
+function colourOfTrail(trail: VehicleTrail): Color {
+  return trailColour(trail.mode);
+}
 
 /** A building's height in metres, from OpenFreeMap's render_height field (Number) of its tile. */
 function buildingHeight(feature: { readonly properties: { readonly render_height: number } }): number {
@@ -50,7 +56,7 @@ function frameLayers(live: LiveStream, time: number) {
       data: live.trails,
       getPath: (trail) => trail.path as [number, number][],
       getTimestamps: (trail) => trail.eventSeconds as number[],
-      getColor: TRAIL_COLOUR,
+      getColor: colourOfTrail,
       opacity: TRAIL.OPACITY,
       widthMinPixels: TRAIL.WIDTH_PIXELS,
       capRounded: true,
