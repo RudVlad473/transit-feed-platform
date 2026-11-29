@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { VehicleStore } from "./vehicleStore";
+import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import { VehicleStore } from "./vehicle-store";
 
 function position(overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent {
   return {

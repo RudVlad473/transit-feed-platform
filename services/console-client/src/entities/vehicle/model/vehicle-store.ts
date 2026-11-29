@@ -1,6 +1,6 @@
-import { TRAIL } from "../constants";
-import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { metresBetween } from "../equirectangular";
+import { TRAIL } from "../config/trail";
+import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import { metresBetween } from "@/shared/lib/equirectangular";
 
 export interface VehicleStoreOptions {
   readonly trailSeconds?: number;

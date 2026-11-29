@@ -1,4 +1,4 @@
-import { PLAYHEAD } from "../constants";
+import { PLAYHEAD } from "../config/map";
 
 /**
  * Where the trails' playhead stands at `nowMs`, in the seconds of the trails' timeline: the newest

@@ -1,5 +1,5 @@
 import type { Color } from "@deck.gl/core";
-import { TRAIL } from "../constants";
+import { TRAIL_STYLE } from "../config/map";
 
 /**
  * The colour of a trail by the mode of its vehicle: a bus is one colour, every other mode another.
@@ -8,5 +8,5 @@ import { TRAIL } from "../constants";
  * lists it.
  */
 export function trailColour(mode: string): Color {
-  return mode === "bus" ? [...TRAIL.COLOUR_BUS] : [...TRAIL.COLOUR_OTHER];
+  return mode === "bus" ? [...TRAIL_STYLE.COLOUR_BUS] : [...TRAIL_STYLE.COLOUR_OTHER];
 }

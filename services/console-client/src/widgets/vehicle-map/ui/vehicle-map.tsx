@@ -9,12 +9,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
-import { BUILDINGS, GROUND, LIGHTING, TRAIL, VIEW } from "../constants";
-import type { LiveSnapshot } from "../stream/useVehicleStream";
-import type { VehicleTrail } from "../stream/vehicleStore";
-import { type BuildingProperties, buildingHeight, isHidden3d } from "./buildingFeature";
-import { trailColour } from "./trailColour";
-import { trailPlayhead } from "./trailPlayhead";
+import { type LiveSnapshot, TRAIL, type VehicleTrail } from "@/entities/vehicle";
+import { BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
+import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
+import { trailColour } from "../lib/trail-colour";
+import { trailPlayhead } from "../lib/trail-playhead";
 
 // MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
 // build emitted no worker and the basemap stayed blank. This has Vite bundle the worker and hands
@@ -112,8 +111,8 @@ function frameLayers(live: LiveSnapshot, time: number) {
       getPath: (trail) => trail.path as [number, number][],
       getTimestamps: (trail) => trail.eventSeconds as number[],
       getColor: colourOfTrail,
-      opacity: TRAIL.OPACITY,
-      widthMinPixels: TRAIL.WIDTH_PIXELS,
+      opacity: TRAIL_STYLE.OPACITY,
+      widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
       capRounded: true,
       jointRounded: true,
       trailLength: TRAIL.SECONDS,

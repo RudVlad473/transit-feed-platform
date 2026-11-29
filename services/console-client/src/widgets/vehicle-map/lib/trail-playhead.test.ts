@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trailPlayhead } from "./trailPlayhead";
+import { trailPlayhead } from "./trail-playhead";
 
 describe("trailPlayhead", () => {
   it("is 3 seconds behind the newest event time, plus the seconds since the snapshot was taken", () => {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { type ClientConfigResult, loadClientConfig } from "./config/loadClientConfig";
-import { VehicleMap } from "./map/VehicleMap";
-import { useVehicleStream } from "./stream/useVehicleStream";
-import { VehicleTable } from "./table/VehicleTable";
+import { useVehicleStream } from "@/entities/vehicle";
+import { type ClientConfigResult, loadClientConfig } from "@/shared/api/load-client-config";
+import { VehicleMap } from "@/widgets/vehicle-map";
+import { VehicleTable } from "@/widgets/vehicle-table";
 
-export function App() {
+export function LiveVehiclesPage() {
   const live = useVehicleStream();
   const [config, setConfig] = useState<ClientConfigResult | null>(null);
 

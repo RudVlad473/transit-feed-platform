@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useVehicleStream } from "./useVehicleStream";
+import { useVehicleStream } from "./use-vehicle-stream";
 
 // A stand-in for the browser's EventSource: jsdom has none. The hook is driven through its public
 // surface (the URL it opens, the events it receives, the snapshot it returns).

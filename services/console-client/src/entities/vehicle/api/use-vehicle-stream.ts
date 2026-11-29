@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
-import type { VehiclePositionEvent } from "../contracts/vehicle-position-event";
-import { type VehicleTrail, VehicleStore } from "./vehicleStore";
+import type { VehiclePositionEvent } from "@/shared/api/vehicle-position-event";
+import { type VehicleTrail, VehicleStore } from "../model/vehicle-store";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";

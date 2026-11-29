@@ -12,7 +12,7 @@ cd $root; or exit 1
 set -l generated_paths \
     services/console-server/src/generated \
     services/hfp-feed-ingest/hfp_feed_ingest/generated \
-    services/console-client/src/contracts
+    services/console-client/src/shared/api/vehicle-position-event.d.ts
 
 ./gradlew -q :console-server:generateAvroJava; or exit 1
 uv run scripts/generate/generate_python_models.py; or exit 1

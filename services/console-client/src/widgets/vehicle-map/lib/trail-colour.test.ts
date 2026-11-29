@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trailColour } from "./trailColour";
+import { trailColour } from "./trail-colour";
 
 describe("trailColour", () => {
   it.each(["tram", "metro", "train", "ferry"])("colours a %s trail [253,128,93]", (mode) => {

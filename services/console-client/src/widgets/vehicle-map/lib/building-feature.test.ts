@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildingHeight, isHidden3d } from "./buildingFeature";
+import { buildingHeight, isHidden3d } from "./building-feature";
 
 describe("buildingHeight", () => {
   it("reads the height from render_height", () => {
