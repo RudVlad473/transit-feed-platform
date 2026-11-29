@@ -10,7 +10,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
 import { BUILDINGS, GROUND, LIGHTING, TRAIL, VIEW } from "../constants";
-import type { LiveStream } from "../stream/useVehicleStream";
+import type { LiveSnapshot } from "../stream/useVehicleStream";
 import type { VehicleTrail } from "../stream/vehicleStore";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "./buildingFeature";
 import { trailColour } from "./trailColour";
@@ -97,7 +97,7 @@ function groundPolygon(polygon: GroundPolygon): GroundPolygon {
 }
 
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
-function frameLayers(live: LiveStream, time: number) {
+function frameLayers(live: LiveSnapshot, time: number) {
   return [
     new PolygonLayer<GroundPolygon>({
       id: "ground",
@@ -145,7 +145,7 @@ export function VehicleMap({
   live,
 }: {
   readonly styleUrl: string;
-  readonly live: LiveStream;
+  readonly live: LiveSnapshot;
 }) {
   // The playhead is React state set once per animation frame, as the example sets its own time;
   // deck.gl diffs the layers' props, so unchanged data is not uploaded again.
