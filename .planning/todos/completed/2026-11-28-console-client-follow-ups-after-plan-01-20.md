@@ -40,7 +40,17 @@ tree, so each goes through the plan 01-01 gate: one human review of the package 
    can run as soon as the 01-20 executor returns, before the three plans below. Plans 01-19 and 01-20 told their
    executors to re-measure these figures; no later plan should. Check `rushmore audit` does not read the table.
 
-## Solution
+## Outcome (2026-11-29)
+
+Done: zustand holds the page's snapshot (ee8cff7); the client is laid out in Feature-Sliced Design with
+Steiger as a gate step (ed25cdd, 589f1d4) and styled with Tailwind v4 (b1aa53d); the trail and playhead
+limits are read from `project.toml` (98f77a3); the preset's ESLint and Prettier are applied and gated
+(bbd4a43, 65e6768), with `typescript` aliased to `@typescript/typescript6` because typescript-eslint 8.74.0
+refuses TypeScript 7.0. es-toolkit was installed for one `isNil` (574ea40) and removed when the vehicle
+table, its only user, was removed at the user's request (703425e). The lint rule that would keep
+hand-written null checks from returning was not added.
+
+## Solution (the original plan)
 
 Item 4 is done. Three plans remain, in this order, each with its own package-name review:
 
