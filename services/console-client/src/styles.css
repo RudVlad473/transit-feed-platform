@@ -33,8 +33,26 @@ a:focus-visible,
 }
 
 .map-region {
+  /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor. */
+  position: relative;
   height: 60vh;
   min-height: 20rem;
+}
+
+/* Above the deck.gl canvas (its wrapper is z-index 0), styled like MapLibre's own attribution. */
+.map-attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0 5px;
+  font: 12px/20px "Helvetica Neue", Arial, Helvetica, sans-serif;
+  background: rgb(255 255 255 / 50%);
+}
+
+.map-attribution a {
+  color: rgb(0 0 0 / 75%);
 }
 
 table {

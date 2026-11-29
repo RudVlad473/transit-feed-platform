@@ -1,13 +1,49 @@
+/**
+ * The map's first view: deck.gl's trips example (pitch 45, bearing 0, zoom 13) over Helsinki. The
+ * example's centre is Manhattan; this is the same view over the centre of the city (spec values).
+ */
+export const VIEW = {
+  longitude: 24.9384,
+  latitude: 60.1699,
+  zoom: 13,
+  pitch: 45,
+  bearing: 0,
+} as const;
+
+/**
+ * The 3D buildings, drawn by deck.gl's MVTLayer from OpenFreeMap's own vector tiles with the trips
+ * example's look (its buildings layer: fill 74, 80, 87, opacity 0.5, ambient 0.1, diffuse 0.6,
+ * shininess 32, specular 60, 64, 70).
+ */
+export const BUILDINGS = {
+  /** OpenFreeMap's TileJSON for the planet; the basemap style is a separate document (ADR 0011). */
+  TILEJSON_URL: "https://tiles.openfreemap.org/planet",
+  /**
+   * Heights exist only in zoom 14 tiles: the zoom 13 tile holds one merged polygon with no
+   * properties. With ZOOM_OFFSET 1 and a 512 px tile, a map at zoom 12.5 or above reads zoom 14
+   * tiles, and MIN_ZOOM 14 keeps it from asking for the zoom 13 tile.
+   */
+  MIN_ZOOM: 14,
+  ZOOM_OFFSET: 1,
+  FILL_COLOUR: [74, 80, 87],
+  OPACITY: 0.5,
+  MATERIAL: {
+    ambient: 0.1,
+    diffuse: 0.6,
+    shininess: 32,
+    specularColor: [60, 64, 70],
+  },
+} as const;
+
 /** The console's trail tunables, shared by the store that holds the trails and the map that draws them. */
 export const TRAIL = {
   /** How far behind a vehicle's newest report its trail reaches. */
   SECONDS: 120,
   /** The most points one trail holds, whatever the report rate. */
   MAX_POINTS: 120,
-  // The trips example draws its trails 2 px wide at opacity 0.3, which is faint against this busy
-  // basemap with its 3D buildings (seen in a screenshot at zoom 14), so the trails are wider and denser.
-  WIDTH_PIXELS: 3,
-  OPACITY: 0.6,
+  // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
+  WIDTH_PIXELS: 2,
+  OPACITY: 0.3,
   /** The first trail colour of deck.gl's trips example; how it reads on the dark basemap was not seen. */
   COLOUR: [253, 128, 93],
   /**

@@ -24,18 +24,6 @@ async function mapOrigin(request: APIRequestContext): Promise<string> {
   return new URL((config as { map_style_url: string }).map_style_url).origin;
 }
 
-// The zoom from which the basemap style draws its 3D buildings, read from the live style document
-// the cluster's configuration points at: an external source, never a literal here.
-async function building3dMinZoom(request: APIRequestContext): Promise<number> {
-  const config = (await (await request.get("/config.json")).json()) as { map_style_url: string };
-  const response = await request.get(config.map_style_url);
-  expect(response.ok()).toBe(true);
-  const style = (await response.json()) as { layers: { id: string; minzoom?: number }[] };
-  const minzoom = style.layers.find((layer) => layer.id === "building-3d")?.minzoom;
-  expect(minzoom, "the style has a building-3d layer with a minzoom").toBeGreaterThan(0);
-  return minzoom ?? Number.NaN;
-}
-
 interface ReactFiber {
   child?: ReactFiber | null;
   sibling?: ReactFiber | null;
@@ -89,12 +77,11 @@ async function samplePositions(page: Page): Promise<Map<string, string>> {
 test.describe("console against the local cluster", () => {
   test("@live attribution is visible in full", async ({ page }) => {
     await page.goto("/");
-    const attribution = page.locator(".map-region .maplibregl-ctrl-attrib");
+    const attribution = page.locator(".map-region .map-attribution");
     await expect(attribution).toBeVisible({ timeout: 30_000 });
     // toHaveText normalises whitespace, so the three links and their spaces compare as one line.
+    // The full text is shown as text, not behind a button.
     await expect(attribution).toHaveText(ATTRIBUTION);
-    // The expanded text, not the compact "i" button that hides it.
-    await expect(attribution).not.toHaveClass(/maplibregl-compact/);
   });
 
   test("@live the map canvas and the vehicle table appear", async ({ page, request }, testInfo) => {
@@ -182,17 +169,58 @@ test.describe("console against the local cluster", () => {
     await expect(skipLink).toBeInViewport({ ratio: 1 });
   });
 
-  test("@live the map opens tilted at a zoom that draws 3D buildings", async ({ page, request }) => {
+  test("@live the map opens at the trips example's view", async ({ page }) => {
     test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
-    const minzoom = await building3dMinZoom(request);
     await openConsoleAndWaitForRows(page);
 
     const view = await readMapView(page);
 
     expect(view, "the map instance is reachable through the React fiber tree").not.toBeNull();
-    // SERVE-10: the pitch of deck.gl's trips example.
+    // SERVE-10: the pitch and zoom of deck.gl's trips example (its source sets pitch 45, zoom 13).
     expect.soft(view?.pitch, "pitch of the first view").toBe(45);
-    expect.soft(view?.zoom, "zoom of the first view against the building-3d minzoom").toBeGreaterThanOrEqual(minzoom);
+    expect.soft(view?.zoom, "zoom of the first view").toBe(13);
+  });
+
+  test("@live deck.gl draws the buildings from the tile origin", async ({ page, request }) => {
+    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
+    const origin = await mapOrigin(request);
+    // The dark style names backup_planet, so these two requests (the TileJSON and a tile under
+    // /planet/) are deck.gl's MVTLayer's and not MapLibre's. The test cannot tell them apart if
+    // OpenFreeMap renames either path.
+    const tileJson = page.waitForResponse((response) => response.url() === `${origin}/planet`, {
+      timeout: 30_000,
+    });
+    const tile = page.waitForResponse(
+      (response) =>
+        response.url().startsWith(`${origin}/planet/`) && /\.pbf(\?|$)/.test(response.url()),
+      { timeout: 30_000 },
+    );
+    await page.goto("/");
+    expect((await tileJson).status(), "the buildings' TileJSON").toBe(200);
+    expect((await tile).status(), "a building tile").toBe(200);
+  });
+
+  test("@live the attribution links are not covered by the map canvas", async ({ page }) => {
+    await page.goto("/");
+    const link = page.locator(".map-region .map-attribution a").first();
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    // The element at the link's centre must be the link or inside it: a canvas laid over the
+    // attribution (the deck.gl canvas above the map's controls) would be returned instead.
+    const box = await link.boundingBox();
+    expect(box, "the first attribution link has a box").not.toBeNull();
+    const hit = await page.evaluate(
+      ({ x, y }) => {
+        const element = document.elementFromPoint(x, y);
+        if (!element) {
+          return "none";
+        }
+        // The element's tag, id and class say what covers the link when it is not the link.
+        const name = `${element.tagName.toLowerCase()}#${element.id}.${element.className}`;
+        return `${name}:${element.closest("a") ? "link" : "other"}`;
+      },
+      { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 },
+    );
+    expect(hit, "what the page returns at the centre of the first attribution link").toMatch(/:link$/);
   });
 
   test("@live the trips layer is compiled in the page", async ({ page }) => {
@@ -218,6 +246,11 @@ test.describe("console against the local cluster", () => {
     // The uniform block TripsLayer's shaders read (@deck.gl/geo-layers 9.4.2). It proves the layer
     // exists in the shipped bundle and initialises, not that a trail is visible or fades.
     expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
+    // The example draws no head marker: the dot layer's uniform block (scatterplot.*) is in no shader.
+    expect(
+      sources.some((source) => source.includes("scatterplot.")),
+      "a shader of the dot layer was compiled, so the page draws a head marker",
+    ).toBe(false);
   });
 
   test("@live the trails run without a console error, page error or policy violation", async ({
