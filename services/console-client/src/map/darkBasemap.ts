@@ -11,13 +11,17 @@ export type BasemapStyleResult =
   | { readonly ok: true; readonly style: BasemapStyle }
   | { readonly ok: false; readonly reason: string };
 
-/** Accepts a JSON value as a style when it is an object whose `layers` is an array. */
+/** Accepts a JSON value as a style when it is an object whose `layers` is a non-empty array. */
 export function parseBasemapStyle(value: unknown): BasemapStyleResult {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return { ok: false, reason: "map style must be a JSON object" };
   }
-  if (!Array.isArray((value as Record<string, unknown>)["layers"])) {
+  const layers = (value as Record<string, unknown>)["layers"];
+  if (!Array.isArray(layers)) {
     return { ok: false, reason: "map style has no layers array" };
+  }
+  if (layers.length === 0) {
+    return { ok: false, reason: "map style has an empty layers array" };
   }
   // The one cast of the value: the shape below `layers` is the style's own and MapLibre validates it.
   return { ok: true, style: value as BasemapStyle };

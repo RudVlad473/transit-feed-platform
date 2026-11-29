@@ -76,6 +76,13 @@ describe("parseBasemapStyle", () => {
     expect(!result.ok && result.reason).toContain("map style has no layers array");
   });
 
+  it("rejects an object whose layers array is empty", () => {
+    const result = parseBasemapStyle({ version: 8, layers: [] });
+
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.reason).toContain("map style has an empty layers array");
+  });
+
   it("accepts the recorded liberty style", () => {
     const result = parseBasemapStyle(recording as unknown);
 
