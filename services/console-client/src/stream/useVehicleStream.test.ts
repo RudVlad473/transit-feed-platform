@@ -85,6 +85,7 @@ describe("useVehicleStream", () => {
     expect(result.current.trails).toEqual([
       {
         key: "0055/01216",
+        mode: "tram",
         path: [
           [24.9384, 60.1699],
           [24.94, 60.1699],

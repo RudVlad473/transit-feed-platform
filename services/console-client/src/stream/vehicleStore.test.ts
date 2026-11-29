@@ -393,6 +393,7 @@ describe("VehicleStore trails", () => {
     expect(store.trails()).toEqual([
       {
         key: "0055/01216",
+        mode: "tram",
         path: [
           [24.9384, 60.1699],
           [24.939, 60.17],
@@ -501,6 +502,20 @@ describe("VehicleStore trails", () => {
     expect(store.trails().map((trail) => trail.key)).toEqual(["0055/00001", "0055/09999"]);
   });
 
+  it("carries the mode of its vehicle on each trail", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:00Z" }));
+
+    store.apply(position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:01Z" }));
+
+    expect(store.trails().map((trail) => [trail.key, trail.mode])).toEqual([
+      ["0055/00001", "bus"],
+      ["0055/09999", "tram"],
+    ]);
+  });
+
   it("returns trails that later messages do not change", () => {
     const store = new VehicleStore();
     store.apply(position({ event_time: "2026-11-25T10:00:00Z" }));
@@ -578,6 +593,7 @@ describe("VehicleStore trails", () => {
     expect(store.trails()).toEqual([
       {
         key: "0055/01216",
+        mode: "tram",
         path: [
           [24.9384, 60.1699],
           [24.9384, 60.1699],

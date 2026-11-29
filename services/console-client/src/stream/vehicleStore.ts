@@ -34,15 +34,18 @@ export interface VehicleMotion {
  * time of each point in seconds from the first report the store saw, because the layer keeps them
  * as 32-bit floats and an epoch time would lose precision. The Event time is capped at the
  * report's Ingest time plus TRAIL.MAX_EVENT_AHEAD_SECONDS. A vehicle has one trail item per
- * unbroken run of points, because a gap or a jump between two points breaks the trail.
+ * unbroken run of points, because a gap or a jump between two points breaks the trail. The map
+ * colours a trail by `mode`, the mode of the vehicle's first report.
  */
 export interface VehicleTrail {
   readonly key: string;
+  readonly mode: string;
   readonly path: readonly (readonly [number, number])[];
   readonly eventSeconds: readonly number[];
 }
 
 interface Points {
+  readonly mode: string;
   readonly path: [number, number][];
   readonly eventSeconds: number[];
   /** Per point: joined to the previous point, aligned with `path`. False for a first point and a break. */
@@ -178,7 +181,7 @@ export class VehicleStore {
 
     let trail = this.points.get(key);
     if (trail === undefined) {
-      trail = { path: [], eventSeconds: [], joinedToPrevious: [] };
+      trail = { mode: message.mode, path: [], eventSeconds: [], joinedToPrevious: [] };
       this.points.set(key, trail);
     }
     const point: [number, number] = [message.longitude, message.latitude];
@@ -230,6 +233,7 @@ export class VehicleStore {
         if (end - start >= 2) {
           trails.push({
             key,
+            mode: trail.mode,
             path: trail.path
               .slice(start, end)
               .map(([longitude, latitude]) => [longitude, latitude] as const),
