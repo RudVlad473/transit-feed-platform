@@ -29,6 +29,8 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
         properties = {
             // Large enough that the race case never drops a live item of a client that reads a few dozen.
             "platform.stream.queue-capacity=20000",
+            // Every published report is kept, whatever the default spacing; RecentPositionsTest holds the thinning.
+            "platform.backlog.min-point-spacing=0s",
         })
 class VehicleStreamBacklogTest {
 
@@ -155,7 +157,7 @@ class VehicleStreamBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            properties = "platform.backlog.max-held-points=2")
+            properties = {"platform.backlog.max-held-points=2", "platform.backlog.min-point-spacing=0s"})
     class WithABudgetSmallerThanTheBacklog {
 
         @LocalServerPort private int budgetPort;
@@ -178,7 +180,7 @@ class VehicleStreamBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            properties = "platform.backlog.max-held-points=4")
+            properties = {"platform.backlog.max-held-points=4", "platform.backlog.min-point-spacing=0s"})
     class WithABudgetOfOneBacklogAndAHalf {
 
         @LocalServerPort private int budgetPort;
