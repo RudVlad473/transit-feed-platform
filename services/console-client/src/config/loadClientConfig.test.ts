@@ -3,11 +3,11 @@ import { parseClientConfig } from "./loadClientConfig";
 
 describe("parseClientConfig accepts", () => {
   it("an object whose map_style_url is an https URL, and returns it as mapStyleUrl", () => {
-    const result = parseClientConfig({ map_style_url: "https://tiles.openfreemap.org/styles/liberty" });
+    const result = parseClientConfig({ map_style_url: "https://tiles.openfreemap.org/styles/dark" });
 
     expect(result).toEqual({
       ok: true,
-      config: { mapStyleUrl: "https://tiles.openfreemap.org/styles/liberty" },
+      config: { mapStyleUrl: "https://tiles.openfreemap.org/styles/dark" },
     });
   });
 
@@ -26,7 +26,7 @@ describe("parseClientConfig accepts", () => {
 
 describe("parseClientConfig rejects", () => {
   it("an http URL, naming the https requirement", () => {
-    const result = parseClientConfig({ map_style_url: "http://tiles.openfreemap.org/styles/liberty" });
+    const result = parseClientConfig({ map_style_url: "http://tiles.openfreemap.org/styles/dark" });
 
     expect(result.ok).toBe(false);
     expect(!result.ok && result.reason).toContain("https");
@@ -43,7 +43,7 @@ describe("parseClientConfig rejects", () => {
     expect(!result.ok && result.reason).toContain("map_style_url");
   });
 
-  it.each([42, null, true, ["https://tiles.openfreemap.org/styles/liberty"], {}])(
+  it.each([42, null, true, ["https://tiles.openfreemap.org/styles/dark"], {}])(
     "a map_style_url that is not a string: %j",
     (map_style_url) => {
       const result = parseClientConfig({ map_style_url });
