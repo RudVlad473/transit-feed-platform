@@ -210,6 +210,34 @@ describe("VehicleStore motion", () => {
     expect(motion?.previous).toBeUndefined();
   });
 
+  it("keeps the heading and speed of a same-time replacement that stays within the allowed speed", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:00Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:01Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:01Z", heading_degrees: 90, speed_ms: 10 }),
+    );
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current.headingDegrees).toBe(90);
+    expect(motion?.current.speedMs).toBe(10);
+  });
+
+  it("keeps the heading and speed of a report whose event time does not parse", () => {
+    const store = new VehicleStore({ now: () => 5000 });
+
+    store.apply(position({ event_time: "not a time", heading_degrees: 90, speed_ms: 10 }));
+
+    const motion = store.motion().get("0055/01216");
+    expect(motion?.current.headingDegrees).toBe(90);
+    expect(motion?.current.speedMs).toBe(10);
+  });
+
   it("gives a missing heading and speed no value", () => {
     const store = new VehicleStore({ now: () => 5000 });
 
@@ -616,6 +644,85 @@ describe("VehicleStore trails", () => {
     store.apply(position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17043 }));
 
     expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
+  });
+
+  it("joins a move that implies exactly 60 m/s", () => {
+    const store = new VehicleStore();
+    // 0.0016187778227438284 degrees times 111195 m per degree is exactly 180 m in double
+    // arithmetic: 60 m/s over 3 s (checked with node on 2026-11-29).
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 0 }));
+
+    store.apply(
+      position({ event_time: "2026-11-25T10:00:03Z", latitude: 0.0016187778227438284 }),
+    );
+
+    expect(store.trails().map((trail) => trail.eventSeconds)).toEqual([[0, 3]]);
+  });
+
+  it("keeps only the path points inside the trail window", () => {
+    const store = new VehicleStore({ trailSeconds: 15, maxPoints: 100 });
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9385 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:20Z", longitude: 24.9386 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:30Z", longitude: 24.9387 }));
+
+    expect(store.trails()[0]?.path).toEqual([
+      [24.9386, 60.1699],
+      [24.9387, 60.1699],
+    ]);
+  });
+
+  it("gives each run of a broken trail its own path points", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9385 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:12Z", longitude: 24.9386 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:13Z", longitude: 24.9387 }));
+
+    expect(store.trails().map((trail) => trail.path)).toEqual([
+      [
+        [24.9384, 60.1699],
+        [24.9385, 60.1699],
+      ],
+      [
+        [24.9386, 60.1699],
+        [24.9387, 60.1699],
+      ],
+    ]);
+  });
+
+  it("replaces the last point of a three-point trail when a report repeats its event time", () => {
+    const store = new VehicleStore();
+    store.apply(position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:05Z", longitude: 24.9385 }));
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9386 }));
+
+    store.apply(position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9387 }));
+
+    expect(store.trails()[0]?.path).toEqual([
+      [24.9384, 60.1699],
+      [24.9385, 60.1699],
+      [24.9387, 60.1699],
+    ]);
+  });
+
+  it("orders the trails of three vehicles by key whatever their arrival order", () => {
+    const store = new VehicleStore();
+    store.apply(position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:00Z" }));
+    store.apply(position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" }));
+    store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" }));
+
+    store.apply(position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:01Z" }));
+
+    expect(store.trails().map((trail) => trail.key)).toEqual([
+      "0055/00001",
+      "0055/05555",
+      "0055/09999",
+    ]);
   });
 
   it("breaks at a move that implies 60.05 m/s", () => {
