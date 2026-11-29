@@ -3,17 +3,20 @@ import { useStore } from "zustand";
 
 import type { VehiclePositionEvent } from "@/shared/api";
 
+import { parseBacklog } from "../model/vehicle-backlog";
 import { createVehicleStore, type LiveSnapshot } from "../model/vehicle-store";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const EVENT_NAME = "vehicle-position";
+const BACKLOG_EVENT_NAME = "vehicle-backlog";
 const TICK_MS = 1000;
 
 /**
- * The vehicles pushed by console-server. Messages wait in a buffer and the store takes them as one
- * batch once a second, which is also when React is told and only when something arrived, so
- * neither a state copy nor a render happens per message.
+ * The vehicles pushed by console-server. The backlog event that opens a connection is applied on
+ * arrival, so trails exist on the first render. Live messages wait in a buffer and the store takes
+ * them as one batch once a second, which is also when React is told and only when something
+ * arrived, so neither a state copy nor a render happens per message.
  */
 export const useVehicleStream = (): LiveSnapshot => {
     const [store] = useState(() => createVehicleStore());
@@ -21,6 +24,23 @@ export const useVehicleStream = (): LiveSnapshot => {
     useEffect(() => {
         let pending: VehiclePositionEvent[] = [];
         const source = new EventSource(STREAM_PATH);
+
+        source.addEventListener(BACKLOG_EVENT_NAME, (event) => {
+            const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+            if (typeof data !== "string") {
+                console.warn(`${BACKLOG_EVENT_NAME} rejected: event carried no text data`);
+                return;
+            }
+            const result = parseBacklog(data);
+            if (result.kind === "rejected") {
+                console.warn(`${BACKLOG_EVENT_NAME} rejected: ${result.reason}`);
+                return;
+            }
+            if (result.reports.length > 0) {
+                store.getState().applyAll(result.reports);
+                store.getState().publish(Date.now());
+            }
+        });
 
         source.addEventListener(EVENT_NAME, (event) => {
             const data: unknown = event instanceof MessageEvent ? event.data : undefined;

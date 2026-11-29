@@ -1,0 +1,112 @@
+import type { VehicleBacklogEvent, VehiclePositionEvent } from "@/shared/api";
+
+import { vehicleKey } from "./vehicle-state";
+
+export type BacklogResult =
+    | { readonly kind: "reports"; readonly reports: readonly VehiclePositionEvent[] }
+    | { readonly kind: "rejected"; readonly reason: string };
+
+type BacklogVehicle = VehicleBacklogEvent["vehicles"][number];
+
+type Timed = { readonly timeMs: number; readonly report: VehiclePositionEvent };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/**
+ * A point of the backlog as the report it stands for. The frame holds key, mode and position
+ * only, so every other field is null, as for a report that did not carry it; the point's time
+ * is both Event time and Ingest time, because the server already capped it at the Ingest time.
+ */
+const reportOf = (
+    vehicle: Pick<BacklogVehicle, "operator_id" | "vehicle_number" | "mode">,
+    timeMs: number,
+    latitude: number,
+    longitude: number,
+): VehiclePositionEvent => {
+    const time = new Date(timeMs).toISOString();
+    return {
+        operator_id: vehicle.operator_id,
+        vehicle_number: vehicle.vehicle_number,
+        mode: vehicle.mode,
+        route_id: null,
+        designation: null,
+        direction: null,
+        latitude,
+        longitude,
+        heading_degrees: null,
+        speed_ms: null,
+        delay_seconds: null,
+        event_time: time,
+        ingest_time: time,
+    };
+};
+
+const timedPoints = (entry: unknown): readonly Timed[] => {
+    if (!isRecord(entry)) {
+        return [];
+    }
+    const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, points } = entry;
+    if (
+        typeof operatorId !== "string" ||
+        typeof vehicleNumber !== "string" ||
+        typeof mode !== "string" ||
+        !Array.isArray(points)
+    ) {
+        return [];
+    }
+    const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode };
+    const timed: Timed[] = [];
+    for (const point of points as unknown[]) {
+        if (!Array.isArray(point) || point.length !== 3) {
+            continue;
+        }
+        const [timeMs, latitude, longitude] = point as unknown[];
+        if (!isFiniteNumber(timeMs) || !isFiniteNumber(latitude) || !isFiniteNumber(longitude)) {
+            continue;
+        }
+        // A time outside the range of a Date makes no valid instant; toISOString would throw on it.
+        if (Number.isNaN(new Date(timeMs).getTime())) {
+            continue;
+        }
+        timed.push({ timeMs, report: reportOf(vehicle, timeMs, latitude, longitude) });
+    }
+    return timed;
+};
+
+const byTimeThenKey = (a: Timed, b: Timed): number => {
+    if (a.timeMs !== b.timeMs) {
+        return a.timeMs - b.timeMs;
+    }
+    const keyA = vehicleKey(a.report);
+    const keyB = vehicleKey(b.report);
+    if (keyA < keyB) {
+        return -1;
+    }
+    return keyA > keyB ? 1 : 0;
+};
+
+/**
+ * Turns the text of a vehicle-backlog event into reports, oldest first, so that the store's first
+ * report is the oldest point and every vehicle's points arrive in order (the store ignores a
+ * report older than the one it holds). console-server is the validating party: only what the
+ * conversion needs is checked, and a malformed point is skipped.
+ */
+export const parseBacklog = (data: string): BacklogResult => {
+    let value: unknown;
+    try {
+        value = JSON.parse(data);
+    } catch (error) {
+        if (error instanceof SyntaxError) {
+            return { kind: "rejected", reason: `message is not valid JSON: ${error.message}` };
+        }
+        throw error;
+    }
+    if (!isRecord(value) || !Array.isArray(value.vehicles)) {
+        return { kind: "rejected", reason: "no vehicles list" };
+    }
+    const timed = (value.vehicles as unknown[]).flatMap(timedPoints).sort(byTimeThenKey);
+    return { kind: "reports", reports: timed.map((point) => point.report) };
+};
