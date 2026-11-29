@@ -220,7 +220,11 @@ export const selectTrails = (state: VehicleState): readonly VehicleTrail[] => {
                 trails.push({
                     key,
                     mode: trail.mode,
-                    path: trail.path.slice(start, end).map(([longitude, latitude]) => [longitude, latitude] as const),
+                    /*
+                     * The points are never written after they are made, so a run shares them instead of
+                     * copying each one: a tick would otherwise allocate a pair for every point of every trail.
+                     */
+                    path: trail.path.slice(start, end),
                     eventSeconds: trail.eventSeconds.slice(start, end),
                 });
             }

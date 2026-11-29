@@ -16,7 +16,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
 import { trailColour } from "../lib/trail-colour";
-import { trailPlayhead } from "../lib/trail-playhead";
+import { createPlayhead } from "../lib/trail-playhead";
 
 /*
  * MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
@@ -145,18 +145,23 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
      * The playhead is React state set once per animation frame, as the example sets its own time;
      * deck.gl diffs the layers' props, so unchanged data is not uploaded again.
      */
-    const [time, setTime] = useState(() => trailPlayhead(live, Date.now()));
+    const [playhead] = useState(createPlayhead);
+    const [time, setTime] = useState(0);
+    // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
+    useEffect(() => {
+        playhead.anchor(live);
+    }, [live, playhead]);
     useEffect(() => {
         let frame = 0;
         const tick = () => {
-            setTime(trailPlayhead(live, Date.now()));
+            setTime(playhead.at(Date.now()));
             frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
         return () => {
             cancelAnimationFrame(frame);
         };
-    }, [live]);
+    }, [playhead]);
 
     return (
         <>

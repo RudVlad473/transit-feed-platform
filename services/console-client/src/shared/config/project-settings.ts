@@ -7,7 +7,7 @@ type ProjectSettings = {
         readonly max_gap_seconds: number;
         readonly max_speed_ms: number;
     };
-    readonly playhead: { readonly delay_seconds: number };
+    readonly playhead: { readonly delay_seconds: number; readonly ease: number };
 };
 
 declare const __PROJECT_SETTINGS__: ProjectSettings;
