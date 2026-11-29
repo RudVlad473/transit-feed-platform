@@ -14,6 +14,8 @@ reviewed_at: "2026-11-28"
 
 **Retrospective contract.** The console (`services/console-client`) was built by plans 01-11 and 01-18 with `--skip-ui`; this file was written afterwards because `ui.safety-gate` blocks wave completion of 01-18 until a UI-SPEC.md exists. It records what is built and what the user decided. It adds no new design requirement. Anything not built is listed in "Gaps and Later-Phase Items" and is never stated as met. Values were read from the source at HEAD `2b8c7c1` on 2026-11-28 (`App.tsx`, `src/map/VehicleMap.tsx`, `src/table/VehicleTable.tsx`, `src/config/loadClientConfig.ts`, `src/styles.css`, `index.html`, `package.json`, `pnpm-lock.yaml`).
 
+Updated on 2026-11-29 (plan 01-27) for the copy of deck.gl's trips example: its look sections (Stack, Color, Copywriting Contract, UI Considerations, Built Page Components, Layout and Map Contract, Accessibility, Gaps) now describe the page after plans 01-22 to 01-26, read from those plans' SUMMARYs and from `src/constants.ts` and `src/map/VehicleMap.tsx` at HEAD `b4615cc`. What the page looks like and how smoothly it moves is not asserted here: it is open until the user's second look at `01-UAT.md` items 1 and 8.
+
 ---
 
 ## Design System
@@ -22,11 +24,11 @@ reviewed_at: "2026-11-28"
 |----------|-------|
 | Tool | none (no `components.json`, no Tailwind, no CSS framework in `package.json`) |
 | Preset | not applicable |
-| Component library | none: three hand-written React components and one local helper, listed under "Built Page Components" |
+| Component library | none: hand-written React components, listed under "Built Page Components" |
 | Icon library | none (the page has no icons) |
 | Font | `system-ui, sans-serif` (`body` in `src/styles.css`); no web font is loaded |
 | Styling | one plain stylesheet, `services/console-client/src/styles.css` (57 lines), plus MapLibre's own `maplibre-gl/dist/maplibre-gl.css`, imported by `VehicleMap.tsx` |
-| Stack | React 19.3.1, react-map-gl 8.1.3 (`react-map-gl/maplibre` entry), maplibre-gl 6.4.1, deck.gl 9.4.2 (`@deck.gl/core`, `layers`, `maplibre`, `geo-layers`), Vite 8.3.8, TypeScript 7.0.2. Versions are the resolved ones in `pnpm-lock.yaml`, not the pins' ranges |
+| Stack | React 19.3.1, react-map-gl 8.1.3 (`react-map-gl/maplibre` entry), maplibre-gl 6.4.1, deck.gl 9.4.2 (`@deck.gl/core`, `layers`, `geo-layers`, `react`, `extensions`), `@loaders.gl/mvt` 4.5.5, Vite 8.3.8, TypeScript 7.0.2. The earlier overlay package is gone (ADR-tech-0010, amended 2026-11-29). Versions are the resolved ones in `pnpm-lock.yaml`; every direct dependency is pinned exactly in `package.json` |
 
 The `## Component Inventory` section of the template is omitted: `Tool: none` (template rule). The page's own components are in "Built Page Components" and are not a design-system inventory.
 
@@ -73,18 +75,18 @@ Third-party text: the map attribution is styled by `maplibre-gl.css` (`.maplibre
 | Role | Value | Usage |
 |------|-------|-------|
 | Dominant | `#ffffff` | `body` background; the table cells and the header sit on it unfilled; skip link background |
-| Secondary | none defined | no cards, sidebar or nav exist. The second large surface is the map, whose colours come from the OpenFreeMap liberty style fetched from `map_style_url` and darkened in the client by the `BASEMAP` palette in `constants.ts` (plan 01-20, UAT item 1); the palette is a first guess chosen without seeing the page |
+| Secondary | none defined | no cards, sidebar or nav exist. The second large surface is the map, whose colours are OpenFreeMap's `styles/dark` style, handed to the map by URL from `map_style_url` and not changed by the page, and the example's building fill `[74, 80, 87]` under the example's lights (`BUILDINGS`, `LIGHTING` in `constants.ts`; plans 01-22 and 01-25) |
 | Accent | `#0b3d91` | skip link text; the 3 px keyboard focus outline on links, the map container and the map canvas |
 | Text | `#1a1a1a` | `body` text colour |
 | Border | `#767676` | table and cell borders, 1 px |
-| Data mark | trail `rgb(253, 128, 93)` (`TRAIL.COLOUR`, the first trail colour of deck.gl's trips example); moving dot `rgb(240, 240, 240)` (`VEHICLE.COLOUR`); stopped dot `rgb(120, 120, 120)` with a ring `rgb(240, 240, 240)` 2 px wide (`STOPPED`) | the trails, the moving vehicle dots and the stopped vehicle dots on the dark map; contrast against the basemap was not measured and none of the three was seen |
+| Data mark | trail `[23, 184, 190]` for a bus (`TRAIL.COLOUR_BUS`) and `[253, 128, 93]` for tram, metro, train, ferry and any mode not seen yet (`TRAIL.COLOUR_OTHER`), both at opacity 0.3; these are the two trail colours of deck.gl's trips example, assigned by mode on the user's decision of 2026-11-29 | the trails on the dark map; there is no marker at a trail's head. Contrast against the basemap was not measured and none was seen |
 | Destructive | none | the page has no destructive action |
 
-Contrast against `#ffffff`, computed with the WCAG 2.x relative-luminance formula on 2026-11-28: text `#1a1a1a` 17.40:1; accent `#0b3d91` 10.04:1; border `#767676` 4.54:1. The figure the earlier blue data mark (`#005aaa`) had, 6.90:1, was against white, not against the map, and the mark no longer exists. The three data marks are drawn on the dark basemap, not on white, so their contrast against the map was not measured. The attribution text sits on `hsla(0,0%,100%,.5)` over the basemap, MapLibre's own light box, which stays light over the dark map; its contrast was not measured either.
+Contrast against `#ffffff`, computed with the WCAG 2.x relative-luminance formula on 2026-11-28: text `#1a1a1a` 17.40:1; accent `#0b3d91` 10.04:1; border `#767676` 4.54:1. The figure the earlier blue data mark (`#005aaa`) had, 6.90:1, was against white, not against the map, and the mark no longer exists. The trails are drawn on the dark basemap, not on white, so their contrast against the map was not measured. The attribution element (`.map-attribution`, above the canvas) is styled in `src/styles.css`; its contrast against the dark map was not measured.
 
-Accent reserved for: the skip link text and the keyboard focus outline. The trail, dot and stopped-dot colours are data colours, not an interaction accent, and none is related to the accent blue.
+Accent reserved for: the skip link text and the keyboard focus outline. The trail colours are data colours, not an interaction accent, and neither is related to the accent blue.
 
-A 60/30/10 split is not a property of this page as built: it is a heading, a map and a table on white. Colour carries no per-vehicle information except one fact, decided by the user (decision B, plan 01-20): a vehicle that has had a speed under 0.5 m/s for 10 s is drawn grey with a ring, a moving one light without a ring; the ring is a second carrier beside the colour, but the fact is not in the table (the table gets no new column), so it is the one per-vehicle fact the page shows only on the map. Every other vehicle has the same colour regardless of mode, route or Delay, because Delay colouring (SERVE-05) is Descoped.
+A 60/30/10 split is not a property of this page as built: it is a heading, a map and a table on white. Colour carries one per-vehicle fact, the mode, chosen by the user (Q1, plan 01-24): a bus trail is teal and the trail of every other mode, including a mode not seen yet, is orange. The table's `Mode` column carries the same fact in text, so colour is not its only carrier. There is no marker at a trail's head. Every trail has the same colour regardless of route or Delay, because Delay colouring (SERVE-05) is Descoped.
 
 ---
 
@@ -95,7 +97,7 @@ A 60/30/10 split is not a property of this page as built: it is a heading, a map
 | Primary CTA | none: Phase 1 has no action, button or form |
 | Empty state heading | none |
 | Empty state body | `No vehicles received yet` (a table row spanning all 7 columns; there is no next step to offer) |
-| Error state | `The map is unavailable: {reason}. The table below still lists the vehicles.` (`role="alert"`, replaces the map; see the note below on when the second sentence is true) |
+| Error state | `The map is unavailable: {reason}. The table below still lists the vehicles.` (`role="alert"`, replaces the map only when `/config.json` fails; see the note below on when the second sentence is true) |
 | Destructive confirmation | none: no destructive action exists in this phase |
 
 Every visible or announced string in the page, as built:
@@ -114,11 +116,11 @@ Every visible or announced string in the page, as built:
 | Row header | `{operator_id}/{vehicle_number}`, for example `0055/01216` |
 | Empty table | `No vehicles received yet` |
 | Absent Route or Delay | `unknown` (never `0`: a Delay of 0 is a valid on-time value, shown as `0`) |
-| Map attribution | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap` (text comes from the basemap style's source and is rendered by MapLibre's expanded attribution control; it is not a string in this repository) |
+| Map attribution | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`, with three links (a constant in the `Attribution` component of `VehicleMap.tsx`, in an element above the deck.gl canvas; MapLibre's own attribution control is not used, because DeckGL places the map under its canvas and covers it; plan 01-22) |
 
-`{reason}` is one of, verbatim from `loadClientConfig.ts`: `/config.json answered HTTP {status}`; `/config.json could not be read: {browser error message}`; `config.json must be a JSON object`; `config.json map_style_url must be a string`; `config.json map_style_url must be an absolute URL`; `config.json map_style_url must be an https URL`. These are developer-facing strings, shown to the visitor as they are.
+`{reason}` is one of, verbatim from `loadClientConfig.ts`: `/config.json answered HTTP {status}`; `/config.json could not be read: {browser error message}`; `config.json must be a JSON object`; `config.json map_style_url must be a string`; `config.json map_style_url must be an absolute URL`; `config.json map_style_url must be an https URL`. These are developer-facing strings, shown to the visitor as they are. The reasons the page used to give for a style it could not read (not JSON, no layers, a failed fetch) are gone with the loader that produced them: the page no longer reads the style (plan 01-26).
 
-Note on the error copy: "The table below still lists the vehicles" is true when the map configuration fails (the table renders independently, T-01-27). It is false when the browser has no WebGL2: the page throws and the table renders zero rows with no message (see Gaps). Table values are shown as received: latitude and longitude at full precision, `event_time` as the RFC 3339 UTC string from the message, no time-zone conversion, no rounding, no units.
+Note on the error copy: "The table below still lists the vehicles" is true when the map configuration fails (the table renders independently, T-01-27). What the page does when the browser has no WebGL2 was seen once with the earlier overlay (the page threw and the table rendered zero rows with no message) and was not re-checked on the DeckGL root (see Gaps). Table values are shown as received: latitude and longitude at full precision, `event_time` as the RFC 3339 UTC string from the message, no time-zone conversion, no rounding, no units.
 
 There is no copy for a lost or failed event stream, for a stale feed or for an unreachable basemap; none of those states is built (see UI Considerations and Gaps).
 
@@ -134,7 +136,7 @@ There is no copy for a lost or failed event stream, for a stale feed or for an u
 
 Applicable state considerations resolved: 7 covered, 2 backstop, 7 unresolved
 
-Elements raised: the vehicle table (list-collection) and the map region (media, with its configuration, style and graphics-context loads). Static labels (the `h1`, the skip link, the attribution text) are not asked about loading or empty state, per the probe's relevance filter. This section was written retrospectively from the built source, the Vitest cases in `VehicleTable.test.tsx` and the nine `@live` browser tests in `tests/browser/cluster-smoke.spec.ts`; no probe command was run.
+Elements raised: the vehicle table (list-collection) and the map region (media, with its configuration, style and graphics-context loads). Static labels (the `h1`, the skip link, the attribution text) are not asked about loading or empty state, per the probe's relevance filter. This section was written retrospectively from the built source, the Vitest cases in `VehicleTable.test.tsx` and the `@live` browser tests in `tests/browser/cluster-smoke.spec.ts` (nine when it was written; rows about the map were rewritten on 2026-11-29 for the page after plans 01-22 to 01-26); no probe command was run.
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -146,13 +148,13 @@ Elements raised: the vehicle table (list-collection) and the map region (media, 
 | overflow | list-collection (vehicle table) | ⚠ unresolved | No virtualisation, row cap or scroll container: the table lists every vehicle (the browser test notes it is thousands of pixels tall), and 7 columns at `width: 100%` have no narrow-viewport handling. Nothing asserts either; planner treats this as an assumption |
 | zero-one-many | list-collection (vehicle table) | ✅ covered | Zero renders the empty row; one and many render one row per vehicle; no count or plural copy exists that could disagree with the data |
 | long-text | list-collection (vehicle table) | ⚠ unresolved | Cells use the browser's default wrapping; there is no `overflow-wrap`, truncation or ellipsis rule and no test with a long designation. Planner treats this as an assumption |
-| empty | media (map) | 🧪 backstop | With zero vehicles both deck.gl layers receive empty data and the basemap shows alone; no test runs the map with zero vehicles. Lifts as `{ statement, verification: backstop }` |
+| empty | media (map) | 🧪 backstop | With zero vehicles the trail layer receives empty data and the basemap, the buildings and the ground layer draw alone; no test runs the map with zero vehicles. Lifts as `{ statement, verification: backstop }` |
 | loading | media (map configuration) | ✅ covered | `Loading the map configuration` is shown in the map region until `/config.json` resolves (`App.tsx`), then the map or the alert replaces it |
-| loading | media (basemap style and tiles) | ⚠ unresolved | No custom indicator; MapLibre shows a blank canvas until the style and tiles arrive. Only that a vector tile arrives from the map origin is asserted (`@live the map canvas and the vehicle table appear`) |
+| loading | media (basemap style and tiles) | ⚠ unresolved | No custom indicator; MapLibre shows a blank canvas until the style and tiles arrive, and the buildings appear when their zoom 14 tiles are parsed on the main thread (the cost of the first view's tile load was not measured). Only that a vector tile arrives from the map origin and that the building TileJSON and tile are requested are asserted (`@live` tests) |
 | error | media (map configuration) | ✅ covered | A failed or invalid `/config.json` renders the `role="alert"` message from the Copywriting Contract in place of the map; the table still renders |
-| error | media (no WebGL2) | ⚠ unresolved | KNOWN GAP. With WebGL2 off the page throws (`MapLibreOverlay interleaved rendering requires WebGL2.`), the table renders zero rows, there is no map canvas and no alert (plan 01-18 probe, T-01-50). SERVE-09 (Phase 2) owns the degrade; planner treats this as an assumption |
-| error | media (basemap style or tiles unreachable) | ⚠ unresolved | `MapView` has no `onError`; if the OpenFreeMap public instance is down or blocked (ADR 0011: no SLA) the map is blank and says nothing. Not exercised in a test |
-| populated | media (map) | 🧪 backstop | Dots and trails were seen in screenshots; that the layers compile and the page raises no console error, page error or policy violation is asserted (`@live` tests). Trail visibility, fading and geometry are not assertable and `01-UAT.md` item 1 (a human look in a non-headless browser) is still open. Lifts as `{ statement, verification: backstop }` |
+| error | media (no WebGL2) | ⚠ unresolved | KNOWN GAP. With WebGL2 off, the earlier overlay made the page throw, the table render zero rows and no map canvas or alert appear (plan 01-18 probe, T-01-50). That overlay is gone and what the DeckGL root does without WebGL2 was not re-checked. SERVE-09 (Phase 2) owns the degrade; planner treats this as an assumption |
+| error | media (basemap style or tiles unreachable) | ⚠ unresolved | Unresolved again: the page no longer reads the style (plan 01-22, Design decision 4; the alert and the loader are deleted in plan 01-26), and `MapView` has no `onError`. MapLibre logs a failed style or tile and the trails draw on the dark ground; if the OpenFreeMap public instance is down or blocked (ADR 0011: no SLA) the map is blank and the page says nothing. Not exercised in a test |
+| populated | media (map) | 🧪 backstop | Trails and buildings were seen in screenshots by an agent (not the user's look); that the layers compile and the page raises no console error, page error or policy violation is asserted (`@live` tests). Trail visibility, fading and geometry are not assertable, grey buildings could not be made out at the zoom 13 opening view in a headless screenshot (seen when zoomed in), and `01-UAT.md` items 1 and 8 (a human look in a non-headless browser) are still open. Lifts as `{ statement, verification: backstop }` |
 | long-text | static-content (map-unavailable message) | ⚠ unresolved | `{reason}` can carry a browser-specific error message of any length; it wraps as ordinary paragraph text with no constraint and no test |
 
 ---
@@ -164,7 +166,7 @@ Elements raised: the vehicle table (list-collection) and the map region (media, 
 | shadcn official | none | not applicable (`Tool: none`) |
 | third-party UI component registry | none | not applicable: no third-party UI component registry is used, so no `shadcn view` vetting was needed or run |
 
-Packages are not registry blocks. The npm packages behind the map (92 transitive packages added by `@deck.gl/geo-layers` 9.4.2) were reviewed one by one in plan 01-18's SUMMARY ("Dependency review") and are held by the committed `pnpm-lock.yaml`.
+Packages are not registry blocks. The npm packages behind the map (92 transitive packages added by `@deck.gl/geo-layers` 9.4.2) were reviewed one by one in plan 01-18's SUMMARY ("Dependency review") and are held by the committed `pnpm-lock.yaml`. The packages that plan 01-22 added (`@deck.gl/react`, `@deck.gl/widgets`, `preact`, `@floating-ui/*`) were approved by the user at its checkpoint and scanned in plan 01-23 (no advisory found).
 
 ---
 
@@ -175,11 +177,11 @@ Hand-written, in `services/console-client/src`. Not a design-system inventory. R
 | Component | File | Notes |
 |-----------|------|-------|
 | `App` | `App.tsx` | skip link, `header` with the `h1`, `main` with two labelled `section`s; loads `/config.json`; chooses between loading text, the alert and the map |
-| `VehicleMap` | `map/VehicleMap.tsx` | react-map-gl `Map` with an expanded `AttributionControl` and the interleaved deck.gl overlay |
-| `DeckOverlay` | `map/VehicleMap.tsx` (local) | wraps `MapLibreOverlay` from `@deck.gl/maplibre` through `useControl`; renders nothing itself |
+| `VehicleMap` | `map/VehicleMap.tsx` | the `DeckGL` root (`@deck.gl/react`) with the react-map-gl `Map` as its non-interleaved child; draws the ground, the trails and the buildings, and the playhead is React state set every animation frame |
+| `Attribution` | `map/VehicleMap.tsx` (local) | the attribution text and links, in an element above the deck.gl canvas |
 | `VehicleTable` | `table/VehicleTable.tsx` | the text table of the same vehicles, id `vehicle-table` |
 
-`src/main.tsx` mounts `App` in `StrictMode`. There is no React error boundary anywhere in the tree, which is the mechanism of the WebGL2 gap.
+`src/main.tsx` mounts `App` in `StrictMode`. There is no React error boundary anywhere in the tree, which was the mechanism of the WebGL2 gap with the earlier overlay.
 
 ---
 
@@ -195,21 +197,21 @@ The map (user decisions, with the source constants):
 
 | Property | Value |
 |----------|-------|
-| Basemap | OpenFreeMap `liberty` style, URL read at run time from `/config.json` key `map_style_url` (must be an absolute `https` URL); configuration, not code (ADR 0011). The page fetches the style itself and darkens every paint colour (`BASEMAP`); MapLibre receives the object. A style that cannot be fetched, is not JSON or has no layers replaces the map with a `role="alert"` message and the table still lists the vehicles |
-| Initial view | centre longitude 24.9384, latitude 60.1699 (Helsinki), zoom 14, pitch 45, bearing 0; passed as `initialViewState`, so it applies on load only and nothing resets or recentres it |
-| Why zoom 14 | the `building-3d` layer of the liberty style has `minzoom` 14; below it the basemap draws no 3D buildings (read from the live style on 2026-11-28). The check is the zoom comparison in `tests/browser/cluster-smoke.spec.ts`, which reads the zoom from the running map and compares it with the live style's `minzoom`; it runs by hand against the cluster |
-| Rendering | deck.gl overlay in interleaved mode (`MapLibreOverlay`, `@deck.gl/maplibre`); `@deck.gl/mapbox` is not used |
-| Layer order | `TripsLayer` (id `trails`) first, `ScatterplotLayer` (id `vehicles`) second, so each dot is drawn over its trail |
-| Vehicle dot | radius 6 px (`radiusUnits: "pixels"`, so 12 px across), default opacity 1; a moving dot is flat `rgb(240, 240, 240)` with no ring; a stopped dot (10 s under 0.5 m/s of Event time) is `rgb(120, 120, 120)` with a ring `rgb(240, 240, 240)` 2 px wide |
-| Trail | colour `rgb(253, 128, 93)`, opacity 0.6, minimum width 3 px, rounded caps and joints, `trailLength` 120 s, fading from the head (the `TripsLayer` default), as in <https://deck.gl/examples/trips-layer>. The deck.gl example uses 2 px and 0.3; they were faint against the 3D buildings in a screenshot at zoom 14, so 3 px and 0.6 were kept until the second look. A trail breaks at a gap of more than 10 s or a move implying more than 60 m/s between two consecutive points and restarts at the offending point; both are guesses from one sample |
-| Trail data | built in the browser from the pushed messages: at most 120 points and 120 s per vehicle, one trail item per unbroken run of two or more points, so a vehicle can have several trail items; the stream contract is unchanged |
-| Redraw | each dot is recomputed every 33 ms (about 30 frames a second) from the live motion map by dead reckoning from its last report (heading and speed, bounded at 1.5 s past the report, eased onto the next report over 400 ms), with no React state; the table and the trails update at most once a second, and only when a message arrived |
-| Attribution | `AttributionControl` with `compact={false}`: always expanded, never behind a button, at react-map-gl's default position (no `position` prop is passed). Required by the OpenFreeMap terms (ADR 0011) |
+| Basemap | OpenFreeMap `styles/dark`, the value of `/config.json` key `map_style_url` (must be an absolute `https` URL), handed to the map by URL; configuration, not code (ADR 0011). The page does not fetch, parse or repaint it |
+| Initial view | the example's: centre longitude 24.9384, latitude 60.1699 (Helsinki), zoom 13, pitch 45, bearing 0 (`VIEW` in `constants.ts`); passed as `initialViewState`, so it applies on load only and nothing resets or recentres it |
+| Why the buildings read zoom 14 tiles, and why the playhead is 3 s behind | the dark style draws flat buildings only, so deck.gl's `MVTLayer` draws them from OpenFreeMap's TileJSON (`BUILDINGS.TILEJSON_URL`). Heights exist only in zoom 14 tiles (the zoom 13 tile is one merged polygon with no properties, read 2026-11-29), so the layer reads zoom 14 tiles even at the opening zoom 13 (`zoomOffset` 1, `minZoom` 14). The playhead runs 3 s behind the newest report (`PLAYHEAD.DELAY_SECONDS`, the user's decision of 2026-11-29) so `TripsLayer` only interpolates between reports that have arrived and nothing is extrapolated; the map therefore runs 3 s behind the table. Grey buildings could not be made out at the opening view in an agent's headless screenshot (plan 01-25); they are extruded and shaded when zoomed in |
+| Rendering | `DeckGL` (`@deck.gl/react`) is the root and the react-map-gl `Map` is its non-interleaved child; the layers draw over the basemap, so the basemap repaints only when the view changes. no overlay package is used (ADR-tech-0010, amended 2026-11-29) |
+| Layer order | the `ground` layer first (a `PolygonLayer`, fully transparent, kept as in the example), the `trails` layer (`TripsLayer`) second, the `buildings` layer (`MVTLayer`, extruded, opacity 0.5, fill `[74, 80, 87]`, the example's material) third, under the example's `LightingEffect` (white ambient light 1.0 and a white point light 2.0, 8000 m up). Building shells that carry `hide_3d` are dropped by a `DataFilterExtension` |
+| Vehicle marker | none: nothing is drawn at the head of a trail (the example draws none) |
+| Trail | the example's props with the user's colours: opacity 0.3, minimum width 2 px, rounded caps and joints, `trailLength` 180 (seconds, in real time), `shadowEnabled` false, colour `[23, 184, 190]` for a bus and `[253, 128, 93]` for every other mode, fading from the head (the `TripsLayer` default), as in <https://deck.gl/examples/trips-layer>. How the colours read on the dark basemap was not seen. A trail breaks at a gap of more than 10 s or a move implying more than 60 m/s between two consecutive points and restarts at the offending point; both are guesses from one sample |
+| Trail data | built in the browser from the pushed messages: at most 300 points and 180 s per vehicle, one trail item per unbroken run of two or more points, so a vehicle can have several trail items; each trail carries the mode of its vehicle's first report; the stream contract is unchanged |
+| Redraw | the playhead is React state set on every animation frame (as the example sets its own time), and deck.gl diffs the layers' props; the table and the trails' data update at most once a second, and only when a message arrived. The playhead re-anchors to the newest report at each one-second snapshot, which may step it; that step was not measured (plan 01-24) |
+| Attribution | `OpenFreeMap © OpenMapTiles Data from OpenStreetMap` with three links, in an element above the deck.gl canvas (`.map-attribution`, `z-index` 1), always shown, never behind a button. Required by the OpenFreeMap terms (ADR 0011) |
 | Other map chrome | none: no navigation (zoom or compass) control, no scale, no legend, no popup, no tooltip, no click selection |
-| Interaction | MapLibre's default handlers only (drag to pan, scroll or pinch to zoom, rotate and tilt with the pointer, keyboard handler); no custom control and no setting is changed |
-| Basemap warnings | three MapLibre style-validation warnings from the liberty style (`highway-shield-non-us`, `highway-shield-us-interstate`, `road_shield_us`, `filter[1]`) are seen in the console and are not asserted |
+| Interaction | deck.gl's controller (`controller={true}`): drag to pan, scroll or pinch to zoom, rotate and tilt with the pointer; a live test zooms the map under the pointer. Whether the keyboard handlers work was not checked |
+| Basemap warnings | the three MapLibre style-validation warnings seen with the earlier style (`highway-shield-non-us`, `highway-shield-us-interstate`, `road_shield_us`, `filter[1]`) belonged to that style; they were not looked for on the dark one |
 
-Evidence for the first view (plan 01-18): at zoom 14 about 55 to 60 of 623 to 631 vehicles were in view, about an eighth of the area of the earlier zoom 12.5, where 172 of 640 were in view. The user can pan and zoom out; nothing in the page does it for them.
+Evidence for the first view: plan 01-18 measured, at zoom 14 with the earlier view, about 55 to 60 of 623 to 631 vehicles in view; the opening view is now zoom 13 (the example's), and how many vehicles are in view at it was not measured. The user can pan and zoom out; nothing in the page does it for them.
 
 Data flow the UI depends on: the page opens an `EventSource` on the relative URL `/api/v1/vehicle-positions/stream` (event name `vehicle-position`) and reads `/config.json`; the browser contacts only the console-server origin and the map origin (asserted by `@live the page contacts only console-server and the map origin`).
 
@@ -225,15 +227,15 @@ Built:
 - The text table is the accessible alternative to the WebGL canvas: the same vehicles, with a `caption`, `th scope="col"` for each column header and `th scope="row"` for each vehicle (`VehicleTable.test.tsx`).
 - A skip link to `#vehicle-table`; the first Tab reaches it and it is fully in the viewport (`@live the first Tab reaches the skip link`).
 - A visible focus indicator: `a:focus-visible`, `.maplibregl-map:focus-visible` and `.maplibregl-canvas:focus-visible` get `outline: 3px solid #0b3d91; outline-offset: 2px`. That the outline shows on each of them in a browser was not checked.
-- Colour is never the only carrier of information (it carries none in Phase 1).
+- Colour is never the only carrier of information: the trail colour carries the mode and the table's `Mode` column carries the same fact in text.
 - The map-unavailable message is `role="alert"`.
 - Pushed values render as React text, never markup (`VehicleTable.test.tsx`).
 
 Not built or not verified (no requirement is claimed as met):
 
 - axe and the manual keyboard pass: not run. Operability of the map itself from the keyboard, and the tab order through the map and its attribution links, were not checked.
-- No `prefers-reduced-motion` handling and no pause or stop control: trails and dots animate continuously from page load. Not assessed against WCAG 2.2.2.
-- Contrast of the attribution text and of the vehicle dots against the basemap: not measured.
+- No `prefers-reduced-motion` handling and no pause or stop control: trails animate continuously from page load. Not assessed against WCAG 2.2.2.
+- Contrast of the attribution text and of the trails against the basemap: not measured.
 - Table updates are not announced (the table is not a live region) and rows have no sort order or control; they appear in the order the store gives.
 - No text is shown if the stream fails or the feed goes quiet.
 
@@ -245,17 +247,17 @@ Stated so no later reader takes them as built.
 
 | Item | State | Owner |
 |------|-------|-------|
-| Without WebGL2 the page throws and the vehicle table renders zero rows, with no message and no map | Known gap, recorded in STATE as a blocker for SERVE-09. Observed once on 2026-11-28 with `--disable-gpu --disable-3d-apis --disable-software-rasterizer`; not tested against the pre-01-18 build, so it is probably not new but that is unverified | SERVE-09, Phase 2 (graphics-context degrade; every control keyboard operable with visible focus) |
+| Without WebGL2 the earlier overlay made the page throw and the vehicle table render zero rows, with no message and no map; what the DeckGL root does is not known | Known gap, recorded in STATE as a blocker for SERVE-09. Observed once on 2026-11-28 with `--disable-gpu --disable-3d-apis --disable-software-rasterizer` on the earlier overlay; not re-checked on the page of plans 01-22 to 01-26 | SERVE-09, Phase 2 (graphics-context degrade; every control keyboard operable with visible focus) |
 | Staleness banner and the "last data N s ago" label | not built | SERVE-06, SERVE-07, Phase 2 |
-| A vehicle that repeats a frozen report leaves the map after 30 s (an assumption) | not built as a display rule; a vehicle leaves the map, its trail and its table row once its newest Ingest time is more than 120 s behind the newest Ingest time of any vehicle (plan 01-20, a storage bound; a dead stream evicts nothing and keeps its last picture); the 30 s and the display rule remain | SERVE-08, Phase 2 |
+| A vehicle that repeats a frozen report leaves the map after 30 s (an assumption) | not built as a display rule; a vehicle leaves the map, its trail and its table row once its newest Ingest time is more than 180 s behind the newest Ingest time of any vehicle (a storage bound, raised from 120 to 180 seconds in plan 01-24; a dead stream evicts nothing and keeps its last picture); the 30 s and the display rule remain | SERVE-08, Phase 2 |
 | axe through Playwright, the manual keyboard pass, a Playwright assertion on the attribution element in CI | the attribution assertion exists as `@live attribution is visible in full` against the local cluster; the CI job and axe do not | VER-10, VER-09, Phase 2 |
 | Time cursor to move back and forth and return to the current state; Helsinki-time display | not built; the exact controls (scrubber, step buttons, playback) are decided in Phase 4 | PLAN-01, PLAN-02, Phase 4 |
 | Colouring vehicles by Delay | Descoped on 2026-11-27 | SERVE-05 (Descoped) |
 | Health panel, Drill controls, Replay | Descoped on 2026-11-27 | OBS-01 and others (Descoped) |
-| Stream-failure copy, overflow and long-text rules for the table; basemap-failure copy for a tile or sprite that fails after the style loaded | not built (see the unresolved rows above); only a style that cannot be fetched has a message (plan 01-20) | not assigned to a phase |
+| Stream-failure copy, overflow and long-text rules for the table; basemap-failure copy for a style or tile that fails | not built (see the unresolved rows above); the message for a style the page could not read was deleted with the loader in plan 01-26, and only a failed `/config.json` has a message | not assigned to a phase |
 | Frame rate on a real GPU with about 320 to 650 moving vehicles | unmeasured; headless software rendering is not that measurement (ADR 0010 unwind trigger) | Phase 5 measurement |
 | Human look at the page in a non-headless browser (tilt, buildings, trail fade) | open: `01-UAT.md` item 1 | verify-phase |
-| The dark look, the motion of the dots, the grey ring of a stopped dot and a restarted trail; the loading screen of the pending todo is not built | open until the user's second look at `01-UAT.md` items 1 and 8 (plan 01-20); no test asserts any of them | the user |
+| The look and motion of the example copy: the dark basemap, the lit buildings (at the zoom 13 opening view an agent's headless screenshot showed none), the trail colours by mode, the 3 s delayed playhead and whether trails move smoothly; the loading screen of the pending todo is not built | open until the user's second look at `01-UAT.md` items 1 and 8 (plans 01-22 to 01-26); no test asserts any of them | the user |
 | A 60/30/10 colour split, a spacing scale, a type scale | none is declared; the page uses browser defaults and the literals above | a decision for the phase that adds more UI |
 
 ---

@@ -240,6 +240,7 @@ Posture: **Adopt (open source)**.
 Verified facts: react-map-gl 8.1.3 (2026-09-02) supports MapLibre v4, v5 and v6 through `react-map-gl/maplibre`. deck.gl 9.4 (2026-09-05) is expected to be the final v9 release, with v10 a larger upgrade. The `@deck.gl/maplibre` module (`MapLibreOverlay`) supports MapLibre v4.5.1, v5 and v6, interleaved mode needs WebGL2, and only one interleaved overlay may be attached to a map. With MapLibre v6 and a bundler the worker URL must be set explicitly.
 
 Recommendation: **react-map-gl 8.1.3 with MapLibre 5 (or 6) and `@deck.gl/maplibre`**, pinned exactly; do not use the old `@deck.gl/mapbox` path with MapLibre. The frame-rate question stays open until measured.
+Superseded 2026-11-29: the overlay rendering mode and the overlay package named above were replaced by a DeckGL root with a non-interleaved Map; see ADR-tech-0010 (amended 2026-11-29) and gap G-01-1 in 01-UAT.md.
 
 Sources:
 - https://deck.gl/docs/whats-new — fetched 2026-11-23 (primary-docs). Query: "deck.gl 9 MapboxOverlay interleaved MapLibre react-map-gl v8 maplibre deck.gl/mapbox latest version 2026 ScatterplotLayer ScenegraphLayer 3D buildings", exa.
