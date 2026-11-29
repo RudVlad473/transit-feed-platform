@@ -36,16 +36,22 @@ public record PlatformSettings(
             @DurationMin(millis = 1) @DefaultValue("30m") Duration emitterTimeout) {}
 
     /**
-     * The recent positions kept for the backlog frame that opens every connection. The window and
-     * the point cap are lower-bounded by {@code project.toml} [trail] {@code seconds} and
-     * {@code max_points}: the client trims to those itself, and the server does not parse TOML.
-     * {@code minPointSpacing} is the minimum time between two kept points of one vehicle; 0s keeps
-     * every report.
+     * The recent positions kept for the backlog frame that opens every connection.
+     *
+     * <p>The window and the point cap are lower-bounded by {@code project.toml} [trail]
+     * {@code seconds} and {@code max_points}: the client trims to those itself, and the server does
+     * not parse TOML. {@code minPointSpacing} is the minimum time between two kept points of one
+     * vehicle; 0s keeps every report.
+     *
+     * <p>{@code maxHeldPoints} bounds the memory of connections that are opening: each holds a copy
+     * of the snapshot until its backlog is sent, and a connection that would take the total past it
+     * is refused with 503, as one past {@code stream.max-emitters} is.
      */
     public record Backlog(
             @DurationMin(seconds = 1) @DefaultValue("3m") Duration window,
             @Min(1) @DefaultValue("300") int maxPointsPerVehicle,
-            @DurationMin(millis = 0) @DefaultValue("0s") Duration minPointSpacing) {}
+            @DurationMin(millis = 0) @DefaultValue("0s") Duration minPointSpacing,
+            @Min(1) @DefaultValue("1000000") long maxHeldPoints) {}
 
     /**
      * Origins added to the connect, image and font directives, space-separated. The pattern keeps a

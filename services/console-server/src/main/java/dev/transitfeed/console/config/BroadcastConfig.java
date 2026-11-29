@@ -25,6 +25,7 @@ public class BroadcastConfig {
         return new VehicleStreamBroadcaster(
                 settings.stream(),
                 new RecentPositions(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                backlog.maxHeldPoints(),
                 Executors.newVirtualThreadPerTaskExecutor(),
                 scheduler);
     }

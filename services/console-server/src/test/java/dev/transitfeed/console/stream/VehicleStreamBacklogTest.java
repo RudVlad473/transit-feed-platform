@@ -155,6 +155,62 @@ class VehicleStreamBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = "platform.backlog.max-held-points=2")
+    class WithABudgetSmallerThanTheBacklog {
+
+        @LocalServerPort private int budgetPort;
+
+        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+
+        @Test
+        void connect_backlogOfThreePointsAgainstABudgetOfTwo_gets503() throws Exception {
+            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN, 60.1, 24.9));
+            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN.plusSeconds(1), 60.2, 25.0));
+            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN.plusSeconds(2), 60.3, 25.1));
+
+            try (SseTestClient client = SseTestClient.open(budgetPort)) {
+                assertThat(client.status()).isEqualTo(503);
+            }
+        }
+    }
+
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = "platform.backlog.max-held-points=4")
+    class WithABudgetOfOneBacklogAndAHalf {
+
+        @LocalServerPort private int budgetPort;
+
+        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+
+        @Test
+        void connect_afterAnEarlierConnectionsBacklogWasSent_isAdmittedAgain() throws Exception {
+            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN, 60.1, 24.9));
+            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN.plusSeconds(1), 60.2, 25.0));
+            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN.plusSeconds(2), 60.3, 25.1));
+
+            try (SseTestClient first = SseTestClient.open(budgetPort)) {
+                Frame backlog = first.nextFrame(WAIT);
+
+                assertThat(backlog.event()).isEqualTo("vehicle-backlog");
+                // The first connection stays open: what frees its points is the end of the send, not the disconnect.
+                await().atMost(WAIT)
+                        .until(
+                                () -> {
+                                    try (SseTestClient second = SseTestClient.open(budgetPort)) {
+                                        return second.status() == 200;
+                                    }
+                                });
+            }
+        }
+    }
+
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
             properties = "platform.stream.max-emitters=100")
     class WithNothingPublished {
 

@@ -17,6 +17,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,7 +68,11 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private static final long serialVersionUID = 1L;
 
         CapacityExceededException(int maxEmitters) {
-            super("the stream already has " + maxEmitters + " subscribers");
+            this("the stream already has " + maxEmitters + " subscribers");
+        }
+
+        CapacityExceededException(String message) {
+            super(message);
         }
     }
 
@@ -75,6 +80,9 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
     private final PlatformSettings.Stream settings;
     private final RecentPositions history;
+    private final long backlogBudgetPoints;
+    /** Points of snapshots that connections hold and have not finished sending; bounded by the budget. */
+    private final AtomicLong backlogPointsHeld = new AtomicLong();
     /** Guards {@link #history} and {@link #subscribers} against each other. */
     private final Object lock = new Object();
     private final ExecutorService sendExecutor;
@@ -88,10 +96,12 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     public VehicleStreamBroadcaster(
             PlatformSettings.Stream settings,
             RecentPositions history,
+            long backlogBudgetPoints,
             ExecutorService sendExecutor,
             ScheduledExecutorService scheduler) {
         this.settings = settings;
         this.history = history;
+        this.backlogBudgetPoints = backlogBudgetPoints;
         this.sendExecutor = sendExecutor;
         this.scheduler = scheduler;
         this.sendPermits = new Semaphore(settings.sendPoolSize());
@@ -105,7 +115,16 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         }
         Subscriber subscriber;
         synchronized (lock) {
-            subscriber = new Subscriber(history.snapshot());
+            List<RecentPositions.VehicleTrail> snapshot = history.snapshot();
+            long points = snapshot.stream().mapToLong(trail -> trail.points().size()).sum();
+            if (backlogPointsHeld.get() + points > backlogBudgetPoints) {
+                // Every connection holds its own copy of the snapshot until its backlog is sent, so the
+                // memory of a burst of connections is bounded here and not only by max-emitters.
+                subscriberCount.decrementAndGet();
+                throw new CapacityExceededException("the backlogs being sent already hold " + backlogPointsHeld.get() + " points");
+            }
+            backlogPointsHeld.addAndGet(points);
+            subscriber = new Subscriber(snapshot, points);
             subscribers.add(subscriber);
         }
         // Sending something at once commits the response headers, so the browser's EventSource opens
@@ -234,14 +253,17 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private final ArrayDeque<StreamItem> queue = new ArrayDeque<>();
         /** Sent before the queue's items and kept out of it, so overflow cannot drop it; guarded by {@code queue}. */
         private StreamItem.@Nullable BacklogItem pendingBacklog;
+        /** This subscriber's share of {@link #backlogPointsHeld}, given back once its backlog is sent or it ends. */
+        private final AtomicLong heldBacklogPoints = new AtomicLong();
         private final AtomicBoolean draining = new AtomicBoolean();
         private final AtomicBoolean released = new AtomicBoolean();
         private final AtomicBoolean abandoned = new AtomicBoolean();
         private volatile boolean opened;
         private volatile @Nullable SendInFlight inFlight;
 
-        Subscriber(List<RecentPositions.VehicleTrail> snapshot) {
+        Subscriber(List<RecentPositions.VehicleTrail> snapshot, long snapshotPoints) {
             pendingBacklog = new StreamItem.BacklogItem(snapshot);
+            heldBacklogPoints.set(snapshotPoints);
             emitter.onCompletion(this::release);
             emitter.onError(failure -> release());
             emitter.onTimeout(
@@ -271,7 +293,13 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
             if (released.compareAndSet(false, true)) {
                 subscribers.remove(this);
                 subscriberCount.decrementAndGet();
+                freeBacklogPoints();
             }
+        }
+
+        private void freeBacklogPoints() {
+            long held = heldBacklogPoints.getAndSet(0);
+            backlogPointsHeld.addAndGet(-held);
         }
 
         void finish() {
@@ -392,6 +420,9 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
             } finally {
                 inFlight = null;
                 flight.releasePermit();
+                if (item instanceof StreamItem.BacklogItem) {
+                    freeBacklogPoints();
+                }
             }
         }
 
