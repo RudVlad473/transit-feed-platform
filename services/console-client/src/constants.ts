@@ -121,9 +121,9 @@ export const TRAIL = {
   MAX_GAP_SECONDS: 10,
   /**
    * The highest speed, in m/s, that the move between two consecutive points may imply for a trail
-   * to join them, and the highest reported speed a dot is extrapolated from. A guess from one
-   * sample: in the same window 11 reports moved over 100 m, one kind a GPS glitch of 150 to 343 m in
-   * about 1 s with a reported 15 to 21 m/s; the fastest speed in a 3,000-report sample was 41.4 m/s.
+   * to join them. A guess from one sample: in the same window 11 reports moved over 100 m, one kind
+   * a GPS glitch of 150 to 343 m in about 1 s with a reported 15 to 21 m/s; the fastest speed in a
+   * 3,000-report sample was 41.4 m/s.
    */
   MAX_SPEED_MS: 60,
 } as const;
@@ -140,26 +140,6 @@ export const STOPPED = {
   COLOUR: [120, 120, 120],
   RING_COLOUR: [240, 240, 240],
   RING_WIDTH_PIXELS: 2,
-} as const;
-
-/**
- * How a dot is drawn between reports. Evidence: in a 26 s window of the live stream (387 vehicles,
- * 13,983 reports) the gap between two reports of one vehicle had median 0.97 s, p90 1.07 s, p99
- * 1.17 s and maximum 11.89 s, so 1.5 s covers a normal gap and a silent vehicle stops after 1.5 s;
- * the ease is shorter than the 1 s gap so a blend ends before the next report. Both are guesses to
- * be tuned by the second look, and the report cadence at the browser was not measured.
- */
-export const MOTION = {
-  /** The longest a dot is extrapolated past its vehicle's last report. */
-  MAX_EXTRAPOLATION_MS: 1500,
-  /** The time over which a dot settles from its old track onto the new report's track. */
-  EASE_MS: 400,
-} as const;
-
-/** The moving vehicle's dot. A light dot for the dark basemap; how it reads was not seen. */
-export const VEHICLE = {
-  COLOUR: [240, 240, 240],
-  RADIUS_PIXELS: 6,
 } as const;
 
 /**

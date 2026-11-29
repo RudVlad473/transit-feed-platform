@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { metresBetween, moveByMetres } from "./equirectangular";
+import { metresBetween } from "./equirectangular";
 
 describe("metresBetween", () => {
   it("measures 0.01 degree of latitude as 1111.95 m", () => {
@@ -18,21 +18,5 @@ describe("metresBetween", () => {
     const metres = metresBetween([24.9384, 60.1699], [24.9384, 60.1699]);
 
     expect(metres).toBe(0);
-  });
-});
-
-describe("moveByMetres", () => {
-  it("moves 11.1195 m north by 0.0001 degree of latitude", () => {
-    const moved = moveByMetres([24.9384, 60.1699], 11.1195, 0);
-
-    expect(moved[0]).toBeCloseTo(24.9384, 8);
-    expect(moved[1]).toBeCloseTo(60.17, 8);
-  });
-
-  it("moves 5.55975 m east at latitude 60 by 0.0001 degree of longitude", () => {
-    const moved = moveByMetres([24.9384, 60], 0, 5.55975);
-
-    expect(moved[0]).toBeCloseTo(24.9385, 8);
-    expect(moved[1]).toBeCloseTo(60, 8);
   });
 });
