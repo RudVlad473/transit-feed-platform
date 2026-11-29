@@ -4,6 +4,7 @@ import { MVTLayer, TripsLayer } from "@deck.gl/geo-layers";
 import { PolygonLayer } from "@deck.gl/layers";
 import DeckGL from "@deck.gl/react";
 import { MVTLoader } from "@loaders.gl/mvt";
+import buildingTileWorkerUrl from "@loaders.gl/mvt/mvt-worker.js?worker&url";
 import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
@@ -33,13 +34,17 @@ setWorkerUrl(workerUrl);
  */
 const BUILDING_LOADERS = [MVTLoader];
 const BUILDING_LOAD_OPTIONS = {
-    /*
-     * MVTLayer's default loader asks a CDN for its worker script, which the page's
-     * Content-Security-Policy refuses; this keeps the parse on the main thread.
-     */
-    core: { worker: false },
-    // Only the building layer of a tile is read; the rest of the tile is not parsed.
-    mvt: { layers: ["building"] },
+    mvt: {
+        // Only the building layer of a tile is read; the rest of the tile is not parsed.
+        layers: ["building"],
+        /*
+         * Without a workerUrl, loaders.gl builds an unpkg.com address for its parse worker, which the
+         * page's Content-Security-Policy refuses. The script shipped in @loaders.gl/mvt is bundled by
+         * Vite and served from the page's own origin, which worker-src 'self' allows, so the tile
+         * parse runs off the main thread.
+         */
+        workerUrl: buildingTileWorkerUrl,
+    },
 };
 const BUILDING_FILL = [...BUILDINGS.FILL_COLOUR] as [number, number, number];
 const BUILDING_MATERIAL = {

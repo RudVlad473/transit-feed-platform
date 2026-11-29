@@ -68,6 +68,67 @@ async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } 
   });
 }
 
+// The building layer selects tiles from viewport zoom 12.5 upward (tile zoom is round(zoom + zoomOffset 1),
+// and the layer's minZoom is 14: getTileIndices in @deck.gl/geo-layers), so a walk below 12.5 loads no
+// tile and a walk to 15 is past tile level 14, the only level the layer asks for.
+const BELOW_TILE_MINIMUM_ZOOM = 12.5;
+const PAST_LEVEL_14_ZOOM = 15;
+const MAX_WHEEL_STEPS = 60;
+const WHEEL_STEP = 100;
+const TILE_POLL_INTERVAL_MS = 2_000;
+
+const BUILDING_TILE_PREFIX = "/planet/";
+const isBuildingTileUrl = (url: string, origin: string): boolean =>
+  url.startsWith(`${origin}${BUILDING_TILE_PREFIX}`) && /\.pbf(\?|$)/.test(url);
+
+// The emitted file is mvt-worker-<hash>.js under /assets, on the page's own origin.
+const isBundledMvtWorker = (workerUrl: string, pageOrigin: string): boolean => {
+  const url = new URL(workerUrl);
+  return url.origin === pageOrigin && /^\/assets\/mvt-worker(-[\w-]+)?\.js$/.test(url.pathname);
+};
+
+// Wheels the map under the pointer, one step at a time, until the zoom read from the map satisfies `done`.
+async function wheelUntilZoom(
+  page: Page,
+  deltaY: number,
+  done: (zoom: number) => boolean,
+): Promise<void> {
+  let zoom = Number.NaN;
+  for (let step = 0; step < MAX_WHEEL_STEPS; step += 1) {
+    // Two animation frames let the controller apply the last wheel event before the zoom is read.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    zoom = (await readMapView(page))?.zoom ?? Number.NaN;
+    if (done(zoom)) {
+      return;
+    }
+    await page.mouse.wheel(0, deltaY);
+  }
+  throw new Error(`the zoom did not reach its target in ${MAX_WHEEL_STEPS} wheel steps; last zoom read ${zoom}`);
+}
+
+async function moveToMapCentre(page: Page): Promise<void> {
+  const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
+  expect(region, "the map region has a box").not.toBeNull();
+  await page.mouse.move((region?.x ?? 0) + (region?.width ?? 0) / 2, (region?.y ?? 0) + (region?.height ?? 0) / 2);
+}
+
+// Passes when the count has not changed between two polls, so a request still to be made has had time to appear.
+async function waitUntilTileRequestsAreQuiet(count: () => number): Promise<void> {
+  let previous = -1;
+  await expect
+    .poll(
+      () => {
+        const quiet = count() === previous;
+        previous = count();
+        return quiet;
+      },
+      { message: "building tile requests stopped", intervals: [TILE_POLL_INTERVAL_MS], timeout: 60_000 },
+    )
+    .toBe(true);
+}
+
 test.describe("console against the local cluster", () => {
   test("@live attribution is visible in full", async ({ page }) => {
     await page.goto("/");
@@ -272,5 +333,62 @@ test.describe("console against the local cluster", () => {
     expect.soft(violations, "Content-Security-Policy violations (directive and blocked URI)").toEqual([]);
     expect.soft(pageErrors, "page errors while the trails animate").toEqual([]);
     expect.soft(consoleErrors, "console errors while the trails animate").toEqual([]);
+  });
+
+  test("@live the building tiles are parsed by the bundled worker while the page zooms across level 14", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
+    const origin = await mapOrigin(request);
+    const workerUrls: string[] = [];
+    const consoleTexts: string[] = [];
+    const pageErrors: string[] = [];
+    let tileRequests = 0;
+    page.on("worker", (worker) => {
+      workerUrls.push(worker.url());
+      worker.on("console", (message) => consoleTexts.push(message.text()));
+    });
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (message) => consoleTexts.push(message.text()));
+    page.on("request", (pageRequest) => {
+      tileRequests += isBuildingTileUrl(pageRequest.url(), origin) ? 1 : 0;
+    });
+    await page.addInitScript(() => {
+      const violations: string[] = [];
+      (window as unknown as { __violations: string[] }).__violations = violations;
+      document.addEventListener("securitypolicyviolation", (event) => {
+        violations.push(`${event.violatedDirective} blocked ${event.blockedURI}`);
+      });
+    });
+    const firstTile = page.waitForResponse((response) => isBuildingTileUrl(response.url(), origin), {
+      timeout: 30_000,
+    });
+    await openConsoleAndWaitForMap(page);
+    expect((await firstTile).status(), "a building tile").toBe(200);
+
+    await moveToMapCentre(page);
+    await wheelUntilZoom(page, WHEEL_STEP, (zoom) => zoom < BELOW_TILE_MINIMUM_ZOOM);
+    await wheelUntilZoom(page, -WHEEL_STEP, (zoom) => zoom >= PAST_LEVEL_14_ZOOM);
+    await waitUntilTileRequestsAreQuiet(() => tileRequests);
+
+    const violations = await page.evaluate(
+      () => (window as unknown as { __violations: string[] }).__violations,
+    );
+    const pageOrigin = new URL(page.url()).origin;
+    expect
+      .soft(
+        workerUrls.filter((workerUrl) => isBundledMvtWorker(workerUrl, pageOrigin)),
+        `a worker from the page's own origin at /assets/mvt-worker-*.js; workers seen: ${workerUrls.join(", ")}`,
+      )
+      .not.toEqual([]);
+    expect.soft(violations, "Content-Security-Policy violations (directive and blocked URI)").toEqual([]);
+    expect.soft(pageErrors, "page errors while the page zooms").toEqual([]);
+    expect
+      .soft(
+        consoleTexts.filter((text) => /Content.Security.Policy|Failed to load worker|importScripts/i.test(text)),
+        "console messages (page or worker) about a refused policy or a worker that failed to load",
+      )
+      .toEqual([]);
   });
 });
