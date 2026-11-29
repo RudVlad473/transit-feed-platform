@@ -94,8 +94,8 @@ blocked: 0
       issue: "TRAIL, VEHICLE, STOPPED and BASEMAP values differ from the example"
   missing:
     - "Map style URL is OpenFreeMap's dark style as the example; delete the client-side darkening (darkBasemap.ts, useBasemapStyle.ts, their tests, the liberty fixture, BASEMAP) and every doc line naming it"
-    - "3D buildings drawn by deck.gl with the example's PolygonLayer props, material and LightingEffect, from building footprints with heights for Helsinki (open question for the planner: OpenFreeMap vector tiles through MVTLayer, or another source)"
-    - "TripsLayer with the example's props; the two colours picked by a two-valued attribute of ours (assumption to confirm: mode, rail modes one colour and buses the other)"
+    - "3D buildings drawn by deck.gl with the example's PolygonLayer props, material and LightingEffect, from building footprints with heights for Helsinki: user decision 2026-11-29, deck.gl reads OpenFreeMap's own vector tiles (building layer, render_height; confirm the field from a real tile before building on it)"
+    - "TripsLayer with the example's props; user decision 2026-11-29: colour by mode, tram, metro, train and ferry [253,128,93], bus [23,184,190]"
     - "No head marker layer"
     - "DeckGL as the root with a non-interleaved Map, as the example; ADR-tech-0010 and 0011 updated"
   debug_session: ""
@@ -116,6 +116,6 @@ blocked: 0
     - path: "services/console-client/src/map/trailPlayhead.ts"
       issue: "playhead runs at the newest event time plus wall clock, with no buffer behind it"
   missing:
-    - "Playhead = newest report time minus a fixed delay that covers the report interval plus the 1 s snapshot cadence (value for the planner to measure; assumption about 2 to 3 s)"
+    - "Playhead = newest report time minus a fixed delay that covers the report interval plus the 1 s snapshot cadence (user decision 2026-11-29: 3 s)"
     - "Delete dead reckoning, drawnVehicles and the motion map with their tests, if nothing else reads them"
   debug_session: ""
