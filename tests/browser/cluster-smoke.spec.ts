@@ -181,6 +181,26 @@ test.describe("console against the local cluster", () => {
     expect.soft(view?.zoom, "zoom of the first view").toBe(13);
   });
 
+  test("@live the map zooms in under the pointer", async ({ page }, testInfo) => {
+    test.setTimeout(FIRST_ROW_TIMEOUT_MS + 60_000);
+    await openConsoleAndWaitForRows(page);
+    const first = await readMapView(page);
+    expect(first, "the map instance is reachable through the React fiber tree").not.toBeNull();
+    const region = await page.locator(".map-region").boundingBox();
+    expect(region, "the map region has a box").not.toBeNull();
+
+    // The behaviour of the trips example's controller={true}: the wheel zooms the map in.
+    await page.mouse.move((region?.x ?? 0) + (region?.width ?? 0) / 2, (region?.y ?? 0) + (region?.height ?? 0) / 2);
+    for (let step = 0; step < 8; step += 1) {
+      await page.mouse.wheel(0, -300);
+    }
+
+    await expect
+      .poll(async () => (await readMapView(page))?.zoom ?? 0, { message: "zoom after eight wheel events up" })
+      .toBeGreaterThan((first?.zoom ?? 0) + 1);
+    await page.screenshot({ path: testInfo.outputPath("map-zoomed.png") });
+  });
+
   test("@live deck.gl draws the buildings from the tile origin", async ({ page, request }) => {
     test.setTimeout(FIRST_ROW_TIMEOUT_MS + 30_000);
     const origin = await mapOrigin(request);

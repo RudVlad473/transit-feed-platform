@@ -36,6 +36,37 @@ export const BUILDINGS = {
 } as const;
 
 /**
+ * The lights of deck.gl's trips example (its LightingEffect): a white ambient light of intensity 1.0
+ * and a white point light of intensity 2.0, 8000 m up. The example puts the point light at
+ * [-74.05, 40.7, 8000] for a view centred on [-74, 40.72], which is 0.05 degree west and 0.02
+ * degree south of the centre; the offsets are kept and the light is placed from VIEW, so it moves
+ * with the view centre.
+ */
+export const LIGHTING = {
+  AMBIENT: { COLOUR: [255, 255, 255], INTENSITY: 1.0 },
+  POINT: {
+    COLOUR: [255, 255, 255],
+    INTENSITY: 2.0,
+    HEIGHT_METRES: 8000,
+    /** The example's -74.05 against its centre -74. */
+    LONGITUDE_OFFSET: -0.05,
+    /** The example's 40.7 against its centre 40.72. */
+    LATITUDE_OFFSET: -0.02,
+  },
+} as const;
+
+/**
+ * The example's `ground` layer: a 0.02 degree square whose north-east corner is the view centre
+ * (the example's polygon is [-74.0, 40.7], [-74.02, 40.7], [-74.02, 40.72], [-74.0, 40.72] for the
+ * centre [-74, 40.72]), filled fully transparent. The example keeps it for its shadow effects and so
+ * does this page: it draws nothing visible.
+ */
+export const GROUND = {
+  SIZE_DEGREES: 0.02,
+  FILL_COLOUR: [0, 0, 0, 0],
+} as const;
+
+/**
  * Where the trails' playhead stands against the data: the newest report time minus DELAY_SECONDS,
  * so TripsLayer only interpolates between two reports that have arrived and nothing is
  * extrapolated. The user chose 3 s on 2026-11-29. Evidence for the size, from one sample and not

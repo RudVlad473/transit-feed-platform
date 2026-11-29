@@ -1,5 +1,7 @@
-import type { Color } from "@deck.gl/core";
+import { AmbientLight, type Color, LightingEffect, PointLight } from "@deck.gl/core";
+import { DataFilterExtension, type DataFilterExtensionProps } from "@deck.gl/extensions";
 import { MVTLayer, TripsLayer } from "@deck.gl/geo-layers";
+import { PolygonLayer } from "@deck.gl/layers";
 import DeckGL from "@deck.gl/react";
 import { MVTLoader } from "@loaders.gl/mvt";
 import { setWorkerUrl } from "maplibre-gl";
@@ -7,9 +9,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
-import { BUILDINGS, TRAIL, VIEW } from "../constants";
+import { BUILDINGS, GROUND, LIGHTING, TRAIL, VIEW } from "../constants";
 import type { LiveStream } from "../stream/useVehicleStream";
 import type { VehicleTrail } from "../stream/vehicleStore";
+import { type BuildingProperties, buildingHeight, isHidden3d } from "./buildingFeature";
 import { trailColour } from "./trailColour";
 import { trailPlayhead } from "./trailPlayhead";
 
@@ -43,14 +46,66 @@ function colourOfTrail(trail: VehicleTrail): Color {
   return trailColour(trail.mode);
 }
 
-/** A building's height in metres, from OpenFreeMap's render_height field (Number) of its tile. */
-function buildingHeight(feature: { readonly properties: { readonly render_height: number } }): number {
-  return feature.properties.render_height;
+type BuildingFeature = { readonly properties: BuildingProperties };
+
+/** A building's height in metres, from its tile feature's render_height. */
+function heightOfBuilding(feature: BuildingFeature): number {
+  return buildingHeight(feature.properties);
 }
 
-/** The layers at the playhead `time`: the trails, then the buildings, as in deck.gl's trips example. */
+/** 1 for the shell of a building whose parts are drawn instead, 0 for a feature that is drawn. */
+function hiddenFlagOfBuilding(feature: BuildingFeature): number {
+  return isHidden3d(feature.properties) ? 1 : 0;
+}
+
+// The buildings keep the features whose flag is inside this range, which is the flag 0.
+const BUILDING_FILTER_RANGE: [number, number] = [0, 0];
+const BUILDING_EXTENSIONS = [new DataFilterExtension({ filterSize: 1 })];
+
+// The trips example's lights, placed from the view centre as the example places them from its own.
+const LIGHTS = new LightingEffect({
+  ambientLight: new AmbientLight({
+    color: [...LIGHTING.AMBIENT.COLOUR],
+    intensity: LIGHTING.AMBIENT.INTENSITY,
+  }),
+  pointLight: new PointLight({
+    color: [...LIGHTING.POINT.COLOUR],
+    intensity: LIGHTING.POINT.INTENSITY,
+    position: [
+      VIEW.longitude + LIGHTING.POINT.LONGITUDE_OFFSET,
+      VIEW.latitude + LIGHTING.POINT.LATITUDE_OFFSET,
+      LIGHTING.POINT.HEIGHT_METRES,
+    ],
+  }),
+});
+const EFFECTS = [LIGHTS];
+
+// The example's ground layer: its square has the view centre as its north-east corner.
+type GroundPolygon = [number, number][];
+const GROUND_POLYGONS: GroundPolygon[] = [
+  [
+    [VIEW.longitude, VIEW.latitude - GROUND.SIZE_DEGREES],
+    [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude - GROUND.SIZE_DEGREES],
+    [VIEW.longitude - GROUND.SIZE_DEGREES, VIEW.latitude],
+    [VIEW.longitude, VIEW.latitude],
+  ],
+];
+const GROUND_FILL = [...GROUND.FILL_COLOUR] as [number, number, number, number];
+
+function groundPolygon(polygon: GroundPolygon): GroundPolygon {
+  return polygon;
+}
+
+/** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
 function frameLayers(live: LiveStream, time: number) {
   return [
+    new PolygonLayer<GroundPolygon>({
+      id: "ground",
+      data: GROUND_POLYGONS,
+      getPolygon: groundPolygon,
+      stroked: false,
+      getFillColor: GROUND_FILL,
+    }),
     new TripsLayer<VehicleTrail>({
       id: "trails",
       data: live.trails,
@@ -65,7 +120,7 @@ function frameLayers(live: LiveStream, time: number) {
       currentTime: time,
       ...NO_SHADOW,
     }),
-    new MVTLayer({
+    new MVTLayer<BuildingProperties, DataFilterExtensionProps<BuildingFeature>>({
       id: "buildings",
       data: BUILDINGS.TILEJSON_URL,
       minZoom: BUILDINGS.MIN_ZOOM,
@@ -77,7 +132,10 @@ function frameLayers(live: LiveStream, time: number) {
       opacity: BUILDINGS.OPACITY,
       getFillColor: BUILDING_FILL,
       material: BUILDING_MATERIAL,
-      getElevation: buildingHeight,
+      getElevation: heightOfBuilding,
+      extensions: BUILDING_EXTENSIONS,
+      getFilterValue: hiddenFlagOfBuilding,
+      filterRange: BUILDING_FILTER_RANGE,
     }),
   ];
 }
@@ -104,7 +162,7 @@ export function VehicleMap({
 
   return (
     <>
-      <DeckGL layers={frameLayers(live, time)} initialViewState={VIEW} controller={true}>
+      <DeckGL layers={frameLayers(live, time)} effects={EFFECTS} initialViewState={VIEW} controller={true}>
         <MapView reuseMaps mapStyle={styleUrl} attributionControl={false} />
       </DeckGL>
       <Attribution />
