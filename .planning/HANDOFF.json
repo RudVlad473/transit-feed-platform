@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-29T17:25:15.154Z",
+  "phase": "01",
+  "phase_name": "Thin path",
+  "phase_dir": ".planning/phases/01-thin-path",
+  "plan": 27,
+  "task": 0,
+  "total_tasks": 0,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "Re-verify phase 1 after plans 01-19..01-21 (code review 42bd053, verification 4ebf86d)", "status": "done", "commit": "4ebf86d"},
+    {"id": 2, "name": "Record UAT 1 and 8 issues against the deck.gl trips example, with diagnosis and the user's decisions", "status": "done", "commit": "d6fca09"},
+    {"id": 3, "name": "Plan gap closure 01-22..01-27 (planner, one checker pass, one revision)", "status": "done", "commit": "814f252"},
+    {"id": 4, "name": "Execute 01-22..01-27 (trips example copy: DeckGL root, dark style, TripsLayer by mode, lit MVT buildings, 3 s playhead; old darkening, dead reckoning and dots deleted)", "status": "done", "commit": "0e17b67"},
+    {"id": 5, "name": "Phase code review of the gap plans (0 critical, 6 warnings, 3 info)", "status": "done", "commit": "33fcb1a"},
+    {"id": 6, "name": "Retro fixes: .gitleaks.toml skips data/, tsc in gate --fast, Constitution gate cadence, ROADMAP milestone heading, ingest todo", "status": "done", "commit": "0c7660b"},
+    {"id": 7, "name": "Re-verify phase 1 after the gap plans (human_needed, 32/39, no truth failed)", "status": "done", "commit": "bf85de7"}
+  ],
+  "remaining_tasks": [
+    {"id": 8, "name": "User's second look at UAT 1 and 8 on a real GPU (trail fading, buildings at the zoom-13 opening view, lighting, gliding heads, pan/zoom smoothness)", "status": "not_started"},
+    {"id": 9, "name": "/review-tests --depth full over the test files of plans 01-19..01-27 (buildingFeature, trailColour, trailPlayhead, reshaped store tests)", "status": "not_started"},
+    {"id": 10, "name": "/rushmore review over the diff of plans 01-19..01-27 (preset path /home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md)", "status": "not_started"},
+    {"id": 11, "name": "Triage of review findings (this round 6 warnings + 3 info, earlier 35, rushmore and review-tests warnings) and the remaining UAT items 2-7", "status": "not_started"},
+    {"id": 12, "name": "rushmore update (tooling changed: .gitleaks.toml, tsc in --fast), then /gsd-verify-work 1 until passed, phase.complete and transition", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Verification human_needed: fading, buildings at the opening view, lighting, smoothness and frame rate are seen only by a person", "type": "human_action", "workaround": "none"},
+    {"description": "Agents' headless screenshots show no grey buildings at the zoom-13 opening view, only zoomed in (plans 01-22, 01-25, 01-27, verifier)", "type": "technical", "workaround": "user's look decides; likely the building tiles load from zoom 14 (minZoom 14, zoomOffset 1)"},
+    {"description": "hfp-feed-ingest producer does not recover after a Kafka broker restart (_MSG_TIMED_OUT forever)", "type": "technical", "workaround": "kubectl --context k3d-hsl -n hsl-platform rollout restart deploy/hfp-feed-ingest; tracked as a pending todo"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Look at http://127.0.0.1:18473 in a normal browser on a real GPU and report UAT 1 and 8", "context": "closes or reopens gaps G-01-1 and G-01-8", "blocking": true},
+    {"action": "Answer the pending decision: run /review-tests Full and /rushmore review now in the background (option 1, recommended), after UAT (2), or skip (3, blocks phase close)", "context": "CLAUDE.md requires both before the phase closes", "blocking": true},
+    {"action": "Decide git config core.hooksPath .githooks (gate --fast is now 3 min 38 s)", "context": "UAT 3", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Copy deck.gl's trips example exactly over Helsinki: OpenFreeMap dark style, DeckGL root with non-interleaved Map, TripsLayer opacity 0.3 / 2 px / rounded / 180 s, lit MVT buildings, no head marker", "rationale": "user, 2026-11-29: replicate the example exactly, not our own style", "phase": "01"},
+    {"decision": "Trail colour by mode: tram/metro/train/ferry [253,128,93], bus [23,184,190]", "rationale": "user Q1 = 1", "phase": "01"},
+    {"decision": "Playhead = newest report time minus 3 s, no extrapolation", "rationale": "user Q2 = 1", "phase": "01"},
+    {"decision": "Buildings from OpenFreeMap's vector tiles via deck.gl MVTLayer, main-thread loader (worker: false) to keep the CSP", "rationale": "user Q3 = 1", "phase": "01"},
+    {"decision": "Packages approved: @deck.gl/react 9.4.2 (+ @deck.gl/widgets, preact, @floating-ui/*), @loaders.gl/mvt, @deck.gl/extensions; @deck.gl/maplibre removed", "rationale": "user approved at the 01-22 checkpoint", "phase": "01"},
+    {"decision": "Gate cadence: a plan runs the checks of its own paths; the gate runs once at the end of a sequential run of plans", "rationale": "retro 2026-11-29, Constitution Section 5", "phase": "01"}
+  ],
+  "uncommitted_files": [" M .planning/config.json", "?? .planning/state.json"],
+  "next_action": "Ask the user for UAT 1 and 8 results and the pending review decision (default recommendation: option 1, run /review-tests --depth full and /rushmore review in the background while they look)",
+  "context_notes": "Phase 1 gap closure is executed and re-verified; the phase is not complete. Two uncommitted files are the user's and are never staged. Upstream GSD bug filed as open-gsd/gsd-core#6907 (roadmap milestone bullets vs parser). The rushmore skill and extend-sdd-workflow in custom-ai-skills got the working-tree-scanner rule (034d4f3a)."
+}
