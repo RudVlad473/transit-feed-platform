@@ -17,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
 public record PlatformSettings(
         @Valid @NotNull Kafka kafka,
         @Valid @NotNull @DefaultValue Stream stream,
+        @Valid @NotNull @DefaultValue Backlog backlog,
         @NotBlank @DefaultValue("/srv/console-client") String clientAssetsDir,
         @Valid @NotNull @DefaultValue Csp csp) {
 
@@ -33,6 +34,18 @@ public record PlatformSettings(
             @Min(1) @DefaultValue("8") int sendPoolSize,
             @DurationMin(millis = 1) @DefaultValue("10s") Duration sendTimeout,
             @DurationMin(millis = 1) @DefaultValue("30m") Duration emitterTimeout) {}
+
+    /**
+     * The recent positions kept for the backlog frame that opens every connection. The window and
+     * the point cap are lower-bounded by {@code project.toml} [trail] {@code seconds} and
+     * {@code max_points}: the client trims to those itself, and the server does not parse TOML.
+     * {@code minPointSpacing} is the minimum time between two kept points of one vehicle; 0s keeps
+     * every report.
+     */
+    public record Backlog(
+            @DurationMin(seconds = 1) @DefaultValue("3m") Duration window,
+            @Min(1) @DefaultValue("300") int maxPointsPerVehicle,
+            @DurationMin(millis = 0) @DefaultValue("0s") Duration minPointSpacing) {}
 
     /**
      * Origins added to the connect, image and font directives, space-separated. The pattern keeps a

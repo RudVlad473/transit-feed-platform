@@ -14,31 +14,41 @@ import java.util.List;
 /** The push-message contract of plan 01-07, read from the repository file and not restated here. */
 public final class PushContract {
 
-    private static final Path SCHEMA_FILE =
-            Path.of(System.getProperty("user.dir"))
-                    .resolve("../../contracts/vehicle-position-event.schema.json")
-                    .normalize();
-
-    private static final Schema SCHEMA = load();
+    private static final Schema POSITION_SCHEMA = load("vehicle-position-event");
+    private static final Schema BACKLOG_SCHEMA = load("vehicle-backlog-event");
 
     private PushContract() {}
 
-    /** Every violation of the contract, with format assertions on so that a bad date-time counts. */
+    /** Every violation of the vehicle-position event's contract. */
     public static List<String> violations(String json) {
+        return violations(POSITION_SCHEMA, json);
+    }
+
+    /** Every violation of the vehicle-backlog event's contract. */
+    public static List<String> backlogViolations(String json) {
+        return violations(BACKLOG_SCHEMA, json);
+    }
+
+    /** Format assertions are on, so that a bad date-time counts. */
+    private static List<String> violations(Schema schema, String json) {
         List<Error> errors =
-                SCHEMA.validate(
+                schema.validate(
                         json,
                         InputFormat.JSON,
                         context -> context.executionConfig(config -> config.formatAssertionsEnabled(true)));
         return errors.stream().map(Error::toString).toList();
     }
 
-    private static Schema load() {
+    private static Schema load(String message) {
+        Path schemaFile =
+                Path.of(System.getProperty("user.dir"))
+                        .resolve("../../contracts/" + message + ".schema.json")
+                        .normalize();
         try {
             return SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                    .getSchema(Files.readString(SCHEMA_FILE));
+                    .getSchema(Files.readString(schemaFile));
         } catch (IOException unreadable) {
-            throw new UncheckedIOException("cannot read " + SCHEMA_FILE, unreadable);
+            throw new UncheckedIOException("cannot read " + schemaFile, unreadable);
         }
     }
 }
