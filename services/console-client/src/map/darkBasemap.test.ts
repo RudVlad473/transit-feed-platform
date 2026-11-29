@@ -17,6 +17,76 @@ function recordedStyle(): BasemapStyle {
   return result.style;
 }
 
+function styleFrom(value: unknown): BasemapStyle {
+  const result = parseBasemapStyle(value);
+  if (!result.ok) {
+    throw new Error(`the style was rejected: ${result.reason}`);
+  }
+  return result.style;
+}
+
+// The id and type of each of the recording's 111 layers, in its order, written out so that the case
+// that uses it compares against a list and not against the style that fed the input. It was
+// produced once with jq over libertyStyle.fixture.json; retaking the recording breaks it on purpose.
+const RECORDED_LAYERS = [
+  ["background", "background"], ["natural_earth", "raster"],
+  ["park", "fill"], ["park_outline", "line"],
+  ["landuse_residential", "fill"], ["landcover_wood", "fill"],
+  ["landcover_grass", "fill"], ["landcover_ice", "fill"],
+  ["landcover_wetland", "fill"], ["landuse_pitch", "fill"],
+  ["landuse_track", "fill"], ["landuse_cemetery", "fill"],
+  ["landuse_hospital", "fill"], ["landuse_school", "fill"],
+  ["waterway_tunnel", "line"], ["waterway_river", "line"],
+  ["waterway_other", "line"], ["water", "fill"],
+  ["landcover_sand", "fill"], ["aeroway_fill", "fill"],
+  ["aeroway_runway", "line"], ["aeroway_taxiway", "line"],
+  ["tunnel_motorway_link_casing", "line"], ["tunnel_service_track_casing", "line"],
+  ["tunnel_link_casing", "line"], ["tunnel_street_casing", "line"],
+  ["tunnel_secondary_tertiary_casing", "line"], ["tunnel_trunk_primary_casing", "line"],
+  ["tunnel_motorway_casing", "line"], ["tunnel_path_pedestrian", "line"],
+  ["tunnel_motorway_link", "line"], ["tunnel_service_track", "line"],
+  ["tunnel_link", "line"], ["tunnel_minor", "line"],
+  ["tunnel_secondary_tertiary", "line"], ["tunnel_trunk_primary", "line"],
+  ["tunnel_motorway", "line"], ["tunnel_major_rail", "line"],
+  ["tunnel_major_rail_hatching", "line"], ["tunnel_transit_rail", "line"],
+  ["tunnel_transit_rail_hatching", "line"], ["road_area_pattern", "fill"],
+  ["road_motorway_link_casing", "line"], ["road_service_track_casing", "line"],
+  ["road_link_casing", "line"], ["road_minor_casing", "line"],
+  ["road_secondary_tertiary_casing", "line"], ["road_trunk_primary_casing", "line"],
+  ["road_motorway_casing", "line"], ["road_path_pedestrian", "line"],
+  ["road_motorway_link", "line"], ["road_service_track", "line"],
+  ["road_link", "line"], ["road_minor", "line"],
+  ["road_secondary_tertiary", "line"], ["road_trunk_primary", "line"],
+  ["road_motorway", "line"], ["road_major_rail", "line"],
+  ["road_major_rail_hatching", "line"], ["road_transit_rail", "line"],
+  ["road_transit_rail_hatching", "line"], ["road_one_way_arrow", "symbol"],
+  ["road_one_way_arrow_opposite", "symbol"], ["bridge_motorway_link_casing", "line"],
+  ["bridge_service_track_casing", "line"], ["bridge_link_casing", "line"],
+  ["bridge_street_casing", "line"], ["bridge_path_pedestrian_casing", "line"],
+  ["bridge_secondary_tertiary_casing", "line"], ["bridge_trunk_primary_casing", "line"],
+  ["bridge_motorway_casing", "line"], ["bridge_path_pedestrian", "line"],
+  ["bridge_motorway_link", "line"], ["bridge_service_track", "line"],
+  ["bridge_link", "line"], ["bridge_street", "line"],
+  ["bridge_secondary_tertiary", "line"], ["bridge_trunk_primary", "line"],
+  ["bridge_motorway", "line"], ["bridge_major_rail", "line"],
+  ["bridge_major_rail_hatching", "line"], ["bridge_transit_rail", "line"],
+  ["bridge_transit_rail_hatching", "line"], ["building", "fill"],
+  ["building-3d", "fill-extrusion"], ["boundary_3", "line"],
+  ["boundary_2", "line"], ["boundary_disputed", "line"],
+  ["waterway_line_label", "symbol"], ["water_name_point_label", "symbol"],
+  ["water_name_line_label", "symbol"], ["poi_r20", "symbol"],
+  ["poi_r7", "symbol"], ["poi_r1", "symbol"],
+  ["poi_transit", "symbol"], ["highway-name-path", "symbol"],
+  ["highway-name-minor", "symbol"], ["highway-name-major", "symbol"],
+  ["highway-shield-non-us", "symbol"], ["highway-shield-us-interstate", "symbol"],
+  ["road_shield_us", "symbol"], ["airport", "symbol"],
+  ["label_other", "symbol"], ["label_village", "symbol"],
+  ["label_town", "symbol"], ["label_state", "symbol"],
+  ["label_city", "symbol"], ["label_city_capital", "symbol"],
+  ["label_country_3", "symbol"], ["label_country_2", "symbol"],
+  ["label_country_1", "symbol"],
+];
+
 /** The WCAG relative luminance of a "#rrggbb" string; any other form of colour throws. */
 function luminance(colour: unknown): number {
   if (typeof colour !== "string" || !/^#[0-9a-f]{6}$/i.test(colour)) {
@@ -152,6 +222,20 @@ describe("darkenBasemapStyle", () => {
     expect(paint["raster-saturation"]).toBe(-1);
   });
 
+  it("dims a raster layer that has no paint", () => {
+    const style = styleFrom({
+      version: 8,
+      sources: {},
+      layers: [{ id: "bare_raster", type: "raster", source: "earth" }],
+    });
+
+    const dark = darkenBasemapStyle(style);
+
+    const paint = paintOf(dark, "bare_raster");
+    expect(paint["raster-saturation"]).toBe(-1);
+    expect(paint["raster-brightness-max"] as number).toBeLessThanOrEqual(0.3);
+  });
+
   it("keeps the sources, glyphs, sprite and the ids, types and zoom limits of the layers", () => {
     const style = recordedStyle();
 
@@ -164,9 +248,7 @@ describe("darkenBasemapStyle", () => {
     expect(dark.glyphs).toBe("https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf");
     expect(dark.sprite).toBe("https://tiles.openfreemap.org/sprites/ofm_f384/ofm");
     expect(dark.layers).toHaveLength(111);
-    expect(dark.layers.map(({ id, type }) => [id, type])).toEqual(
-      style.layers.map(({ id, type }) => [id, type]),
-    );
+    expect(dark.layers.map(({ id, type }) => [id, type])).toEqual(RECORDED_LAYERS);
     const building = dark.layers.find(({ id }) => id === "building-3d");
     expect(building).toMatchObject({ type: "fill-extrusion", minzoom: 14 });
     expect(paintOf(dark, "building-3d")["fill-extrusion-height"]).toEqual(["get", "render_height"]);

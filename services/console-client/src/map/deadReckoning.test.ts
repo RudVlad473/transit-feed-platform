@@ -52,6 +52,12 @@ describe("reckonedPosition", () => {
     expect(position).toEqual([24.9384, 60.1699]);
   });
 
+  it("holds a fix with a negative speed still", () => {
+    const position = reckonedPosition(fix({ speedMs: -5 }), 2000);
+
+    expect(position).toEqual([24.9384, 60.1699]);
+  });
+
   it("moves a fix at the speed limit (60)", () => {
     const position = reckonedPosition(fix({ speedMs: 60 }), 2000);
 
@@ -92,6 +98,20 @@ describe("drawnPosition", () => {
     const position = drawnPosition(current, previous, 1200);
 
     expect(position[1]).toBeCloseTo(60.1700375, 6);
+  });
+
+  it("blends the longitude of the previous track as well as its latitude", () => {
+    // At the arrival instant the previous track is 0.0001 degree east of 24.9384: 5.55975 m over
+    // 111195 m per degree times the cosine of 60 degrees. The offset to the current fix's longitude
+    // is therefore -0.0002, and halfway through the ease its weight is (1 - 0.5) squared, 0.25, so
+    // the longitude is 24.9387 - 0.0002 * 0.25 = 24.93865.
+    const eastbound = fix({ latitude: 60, headingDegrees: 90, speedMs: 5.55975, receivedAtMs: 0 });
+    const arrived = fix({ longitude: 24.9387, latitude: 60, speedMs: 0, receivedAtMs: 1000 });
+
+    const position = drawnPosition(arrived, eastbound, 1200);
+
+    expect(position[0]).toBeCloseTo(24.93865, 6);
+    expect(position[1]).toBeCloseTo(60, 6);
   });
 
   it("settles on the new fix's own track once the ease has passed", () => {
