@@ -8,10 +8,10 @@ import { PROJECT_SETTINGS } from "@/shared/config";
  * Being behind the newest report, TripsLayer only interpolates between reports that have arrived:
  * nothing is extrapolated, and a vehicle silent for longer than the delay stays at its last report.
  */
-export function trailPlayhead(
+export const trailPlayhead = (
     snapshot: { readonly newestEventSeconds: number | null; readonly takenAtMs: number },
     nowMs: number,
-): number {
+): number => {
     if (snapshot.newestEventSeconds === null) {
         return 0;
     }
@@ -20,4 +20,4 @@ export function trailPlayhead(
         PROJECT_SETTINGS.playhead.delay_seconds +
         Math.max(0, nowMs - snapshot.takenAtMs) / 1000
     );
-}
+};

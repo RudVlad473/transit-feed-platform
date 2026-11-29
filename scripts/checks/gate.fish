@@ -236,6 +236,8 @@ if test $mode = fast -o $mode = full
     step mypy check_types
     step tsc pnpm --dir services/console-client exec tsc --noEmit
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
+    step eslint pnpm --dir services/console-client run lint
+    step prettier pnpm --dir services/console-client run format:check
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest

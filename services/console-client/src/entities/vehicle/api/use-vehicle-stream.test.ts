@@ -1,9 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { useVehicleStream } from "./use-vehicle-stream";
 
-// A stand-in for the browser's EventSource: jsdom has none. The hook is driven through its public
-// surface (the URL it opens, the events it receives, the snapshot it returns).
+/*
+ * A stand-in for the browser's EventSource: jsdom has none. The hook is driven through its public
+ * surface (the URL it opens, the events it receives, the snapshot it returns).
+ */
 class FakeEventSource {
     static instances: FakeEventSource[] = [];
     closed = false;
@@ -64,7 +67,9 @@ describe("useVehicleStream", () => {
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         expect(result.current.vehicles).toEqual([]);
 
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
 
         expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
@@ -80,7 +85,9 @@ describe("useVehicleStream", () => {
             ),
         );
 
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
 
         expect(result.current.trails).toEqual([
             {
@@ -107,7 +114,9 @@ describe("useVehicleStream", () => {
             ),
         );
 
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
 
         expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["09999"]);
     });
@@ -128,7 +137,9 @@ describe("useVehicleStream", () => {
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "{not json"));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
 
-        act(() => vi.advanceTimersByTime(1000));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
 
         expect(result.current.vehicles).toHaveLength(1);
     });

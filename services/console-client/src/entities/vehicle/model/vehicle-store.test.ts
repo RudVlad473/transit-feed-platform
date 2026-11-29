@@ -1,24 +1,23 @@
 import { describe, expect, it } from "vitest";
+
 import type { VehiclePositionEvent } from "@/shared/api";
+
 import { VehicleStore } from "./vehicle-store";
 
-function position(overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent {
-    return {
-        operator_id: "0055",
-        vehicle_number: "01216",
-        mode: "tram",
-        latitude: 60.1699,
-        longitude: 24.9384,
-        event_time: "2026-11-25T10:00:00Z",
-        ingest_time: "2026-11-25T11:00:00Z",
-        ...overrides,
-    };
-}
+const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent => ({
+    operator_id: "0055",
+    vehicle_number: "01216",
+    mode: "tram",
+    latitude: 60.1699,
+    longitude: 24.9384,
+    event_time: "2026-11-25T10:00:00Z",
+    ingest_time: "2026-11-25T11:00:00Z",
+    ...overrides,
+});
 
 /** The Event time `seconds` after 10:00:00Z on the day the cases use. */
-function eventTimeAtSecond(seconds: number): string {
-    return new Date(Date.parse("2026-11-25T10:00:00Z") + seconds * 1000).toISOString();
-}
+const eventTimeAtSecond = (seconds: number): string =>
+    new Date(Date.parse("2026-11-25T10:00:00Z") + seconds * 1000).toISOString();
 
 describe("VehicleStore", () => {
     it("is empty before any message", () => {
@@ -492,8 +491,10 @@ describe("VehicleStore trails", () => {
 
     it("joins a move that implies exactly 60 m/s", () => {
         const store = new VehicleStore();
-        // 0.0016187778227438284 degrees times 111195 m per degree is exactly 180 m in double
-        // arithmetic: 60 m/s over 3 s (checked with node on 2026-11-29).
+        /*
+         * 0.0016187778227438284 degrees times 111195 m per degree is exactly 180 m in double
+         * arithmetic: 60 m/s over 3 s (checked with node on 2026-11-29).
+         */
         store.apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 0 }));
 
         store.apply(position({ event_time: "2026-11-25T10:00:03Z", latitude: 0.0016187778227438284 }));

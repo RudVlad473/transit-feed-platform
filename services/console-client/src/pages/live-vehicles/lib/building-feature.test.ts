@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { buildingHeight, isHidden3d } from "./building-feature";
 
 describe("buildingHeight", () => {

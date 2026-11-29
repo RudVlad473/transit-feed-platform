@@ -5,11 +5,11 @@ export type ClientConfigResult =
 
 const CONFIG_PATH = "/config.json";
 
-export function parseClientConfig(value: unknown): ClientConfigResult {
+export const parseClientConfig = (value: unknown): ClientConfigResult => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return { ok: false, reason: "config.json must be a JSON object" };
     }
-    const styleUrl = (value as Record<string, unknown>)["map_style_url"];
+    const styleUrl = (value as Record<string, unknown>).map_style_url;
     if (typeof styleUrl !== "string") {
         return { ok: false, reason: "config.json map_style_url must be a string" };
     }
@@ -26,15 +26,15 @@ export function parseClientConfig(value: unknown): ClientConfigResult {
         return { ok: false, reason: "config.json map_style_url must be an https URL" };
     }
     return { ok: true, config: { mapStyleUrl: styleUrl } };
-}
+};
 
 /** Reads the runtime configuration the manifest mounts at /config.json. Never rejects. */
-export async function loadClientConfig(): Promise<ClientConfigResult> {
+export const loadClientConfig = async (): Promise<ClientConfigResult> => {
     let body: unknown;
     try {
         const response = await fetch(CONFIG_PATH);
         if (!response.ok) {
-            return { ok: false, reason: `${CONFIG_PATH} answered HTTP ${response.status}` };
+            return { ok: false, reason: `${CONFIG_PATH} answered HTTP ${String(response.status)}` };
         }
         body = await response.json();
     } catch (error) {
@@ -44,4 +44,4 @@ export async function loadClientConfig(): Promise<ClientConfigResult> {
         throw error;
     }
     return parseClientConfig(body);
-}
+};

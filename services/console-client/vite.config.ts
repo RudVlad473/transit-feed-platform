@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { parse } from "smol-toml";
 import { defineConfig } from "vitest/config";
 
-// project.toml at the repository root holds the project-wide settings; the page and the tests get it
-// as the constant __PROJECT_SETTINGS__ (src/shared/config/project-settings.ts types it).
+/*
+ * project.toml at the repository root holds the project-wide settings; the page and the tests get it
+ * as the constant __PROJECT_SETTINGS__ (src/shared/config/project-settings.ts types it).
+ */
 const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"));
 
 export default defineConfig({

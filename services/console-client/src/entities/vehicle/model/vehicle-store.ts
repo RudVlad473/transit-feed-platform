@@ -1,11 +1,11 @@
-import { PROJECT_SETTINGS } from "@/shared/config";
 import type { VehiclePositionEvent } from "@/shared/api";
+import { PROJECT_SETTINGS } from "@/shared/config";
 import { metresBetween } from "@/shared/lib";
 
-export interface VehicleStoreOptions {
+export type VehicleStoreOptions = {
     readonly trailSeconds?: number;
     readonly maxPoints?: number;
-}
+};
 
 /**
  * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
@@ -15,25 +15,23 @@ export interface VehicleStoreOptions {
  * unbroken run of points, because a gap or a jump between two points breaks the trail. The map
  * colours a trail by `mode`, the mode of the vehicle's first report.
  */
-export interface VehicleTrail {
+export type VehicleTrail = {
     readonly key: string;
     readonly mode: string;
     readonly path: readonly (readonly [number, number])[];
     readonly eventSeconds: readonly number[];
-}
+};
 
-interface Points {
+type Points = {
     readonly mode: string;
     readonly path: [number, number][];
     readonly eventSeconds: number[];
     /** Per point: joined to the previous point, aligned with `path`. False for a first point and a break. */
     readonly joinedToPrevious: boolean[];
-}
+};
 
 /** The key of a vehicle: operator_id/vehicle_number. */
-export function vehicleKey(message: VehiclePositionEvent): string {
-    return `${message.operator_id}/${message.vehicle_number}`;
-}
+export const vehicleKey = (message: VehiclePositionEvent): string => `${message.operator_id}/${message.vehicle_number}`;
 
 /** The latest message of each vehicle, keyed by operator_id/vehicle_number, and its recent trail. */
 export class VehicleStore {
@@ -93,12 +91,16 @@ export class VehicleStore {
     private extendTrail(key: string, message: VehiclePositionEvent): void {
         const eventMs = Date.parse(message.event_time);
         const ingestMs = Date.parse(message.ingest_time);
-        // The platform's clock is the one to trust, so an Event time more than the allowed lead past
-        // its Ingest time is placed at that limit instead.
+        /*
+         * The platform's clock is the one to trust, so an Event time more than the allowed lead past
+         * its Ingest time is placed at that limit instead.
+         */
         const placedMs = Math.min(eventMs, ingestMs + PROJECT_SETTINGS.trail.max_event_ahead_seconds * 1000);
-        // A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
-        // it would keep every later value of event seconds and the playhead at NaN for the rest of the
-        // session, so such a report is skipped.
+        /*
+         * A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
+         * it would keep every later value of event seconds and the playhead at NaN for the rest of the
+         * session, so such a report is skipped.
+         */
         if (!Number.isFinite(placedMs)) {
             return;
         }

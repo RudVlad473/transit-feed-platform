@@ -7,7 +7,10 @@
     "scripts": {
         "generate:contracts": "json2ts --input ../../contracts/vehicle-position-event.schema.json --output src/shared/api/vehicle-position-event.d.ts",
         "build": "tsc --noEmit && vite build",
-        "test": "vitest run"
+        "test": "vitest run",
+        "lint": "eslint --max-warnings 0 .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
     },
     "dependencies": {
         "@deck.gl/core": "9.4.2",
@@ -16,7 +19,6 @@
         "@deck.gl/layers": "9.4.2",
         "@deck.gl/react": "9.4.2",
         "@loaders.gl/mvt": "4.5.5",
-        "es-toolkit": "1.53.2",
         "maplibre-gl": "6.4.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -31,6 +33,7 @@
         "@testing-library/react": "16.3.3",
         "@types/react": "19.3.1",
         "@types/react-dom": "19.3.0",
+        "@typescript/native": "npm:typescript@7.0.2",
         "@vitejs/plugin-react": "6.3.0",
         "eslint": "10.16.0",
         "eslint-import-resolver-typescript": "4.4.5",
@@ -47,7 +50,7 @@
         "smol-toml": "1.9.1",
         "steiger": "0.10.0",
         "tailwindcss": "4.3.5",
-        "typescript": "7.0.2",
+        "typescript": "npm:@typescript/typescript6@6.0.2",
         "typescript-eslint": "8.74.0",
         "vite": "8.3.8",
         "vitest": "5.1.1"

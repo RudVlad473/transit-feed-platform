@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
+
 import type { VehiclePositionEvent } from "@/shared/api";
+
 import { type VehicleTrail, VehicleStore } from "../model/vehicle-store";
 
 // A relative URL, so the page contacts only its own origin.
@@ -13,12 +15,12 @@ const TICK_MS = 1000;
  * `newestEventSeconds` is the newest event time on the trails' timeline and `takenAtMs` the
  * wall-clock time of the tick, so the map can carry the playhead forward between ticks.
  */
-export interface LiveSnapshot {
+export type LiveSnapshot = {
     readonly vehicles: readonly VehiclePositionEvent[];
     readonly trails: readonly VehicleTrail[];
     readonly newestEventSeconds: number | null;
     readonly takenAtMs: number;
-}
+};
 
 const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0 };
 
@@ -26,9 +28,11 @@ const EMPTY: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null
  * The vehicles pushed by console-server. The store is updated per message, React is told once a
  * second and only when something changed, so a render per message is avoided.
  */
-export function useVehicleStream(): LiveSnapshot {
-    // One zustand store per mounted hook holds what the page shows; the domain store below stays a
-    // plain mutable object because it is written per message and read once a second.
+export const useVehicleStream = (): LiveSnapshot => {
+    /*
+     * One zustand store per mounted hook holds what the page shows; the domain store below stays a
+     * plain mutable object because it is written per message and read once a second.
+     */
     const [live] = useState(() => createStore<LiveSnapshot>(() => EMPTY));
     const [store] = useState(() => new VehicleStore());
 
@@ -77,4 +81,4 @@ export function useVehicleStream(): LiveSnapshot {
     }, [store, live]);
 
     return useStore(live);
-}
+};

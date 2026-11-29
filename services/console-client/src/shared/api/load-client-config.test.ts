@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { parseClientConfig } from "./load-client-config";
 
 describe("parseClientConfig accepts", () => {

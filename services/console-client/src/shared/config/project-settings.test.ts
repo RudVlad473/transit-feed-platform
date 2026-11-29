@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+
 import { PROJECT_SETTINGS } from "./project-settings";
 
 describe("PROJECT_SETTINGS", () => {
-    // A key misspelt in project.toml reaches the page as undefined and turns every trail time into NaN
-    // without an error, so each key the client reads must arrive as a positive number.
+    /*
+     * A key misspelt in project.toml reaches the page as undefined and turns every trail time into NaN
+     * without an error, so each key the client reads must arrive as a positive number.
+     */
     it.each(Object.entries({ ...PROJECT_SETTINGS.trail, ...PROJECT_SETTINGS.playhead }))(
         "carries %s as a positive number",
         (_key, value) => {
