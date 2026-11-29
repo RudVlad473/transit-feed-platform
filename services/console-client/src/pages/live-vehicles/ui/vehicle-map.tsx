@@ -136,6 +136,7 @@ const frameLayers = (live: LiveSnapshot, time: number) => [
         data: BUILDINGS.TILEJSON_URL,
         minZoom: BUILDINGS.MIN_ZOOM,
         zoomOffset: BUILDINGS.ZOOM_OFFSET,
+        maxCacheSize: BUILDINGS.MAX_CACHED_TILES,
         loaders: BUILDING_LOADERS,
         loadOptions: BUILDING_LOAD_OPTIONS,
         extruded: true,

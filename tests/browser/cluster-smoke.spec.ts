@@ -87,6 +87,13 @@ const isBundledMvtWorker = (workerUrl: string, pageOrigin: string): boolean => {
   return url.origin === pageOrigin && /^\/assets\/mvt-worker(-[\w-]+)?\.js$/.test(url.pathname);
 };
 
+// Two animation frames let the controller apply the last pointer event before the view is read.
+async function afterTwoAnimationFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+}
+
 // Wheels the map under the pointer, one step at a time, until the zoom read from the map satisfies `done`.
 async function wheelUntilZoom(
   page: Page,
@@ -95,10 +102,7 @@ async function wheelUntilZoom(
 ): Promise<void> {
   let zoom = Number.NaN;
   for (let step = 0; step < MAX_WHEEL_STEPS; step += 1) {
-    // Two animation frames let the controller apply the last wheel event before the zoom is read.
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
-    );
+    await afterTwoAnimationFrames(page);
     zoom = (await readMapView(page))?.zoom ?? Number.NaN;
     if (done(zoom)) {
       return;
@@ -127,6 +131,73 @@ async function waitUntilTileRequestsAreQuiet(count: () => number): Promise<void>
       { message: "building tile requests stopped", intervals: [TILE_POLL_INTERVAL_MS], timeout: 60_000 },
     )
     .toBe(true);
+}
+
+// The window of viewport zoom where the layer has its fewest and still some tiles: 12.5 is the lowest
+// zoom that selects any (see above), and the map is left within 0.4 of it.
+const TILE_WINDOW_TOP_ZOOM = 12.9;
+const FINE_WHEEL_STEP = 20;
+// Zoom 16 selects about 4 tiles, so deck.gl's default cache cap (5 times the selection) is about 20.
+const ZOOMED_IN_ZOOM = 16;
+// At zoom 16 a tile covers about 2000 px, and the wide view at zoom 12.5 has already asked for every
+// tile within several tiles of the centre, so a new URL needs many long drags (400 px drags found none in 8).
+const PAN_PIXELS = 1000;
+const MAX_PAN_DRAGS = 24;
+
+// What the page asked the map origin for, under the layer's tile path: a request for a URL whose
+// response has already completed is a refetch (a request aborted before its response is not one).
+function watchBuildingTiles(page: Page, origin: string) {
+  const requested = new Set<string>();
+  const completed = new Set<string>();
+  const refetched: string[] = [];
+  let requestCount = 0;
+  page.on("request", (pageRequest) => {
+    const url = pageRequest.url();
+    if (isBuildingTileUrl(url, origin)) {
+      requestCount += 1;
+      requested.add(url);
+      if (completed.has(url)) {
+        refetched.push(url);
+      }
+    }
+  });
+  page.on("response", (response) => {
+    if (isBuildingTileUrl(response.url(), origin)) {
+      completed.add(response.url());
+    }
+  });
+  return {
+    requestCount: () => requestCount,
+    distinctRequested: () => requested.size,
+    completedCount: () => completed.size,
+    refetched,
+  };
+}
+
+// Leaves the map between viewport zoom 12.5 and 12.9: out until at most 12.9, then back in by fine steps if that overshot 12.5.
+async function zoomIntoTileWindow(page: Page): Promise<void> {
+  await wheelUntilZoom(page, WHEEL_STEP, (zoom) => zoom <= TILE_WINDOW_TOP_ZOOM);
+  await wheelUntilZoom(page, -FINE_WHEEL_STEP, (zoom) => zoom >= BELOW_TILE_MINIMUM_ZOOM);
+}
+
+// Drags the map sideways until the layer asks for a tile URL it has not asked for before.
+async function panUntilNewTile(page: Page, distinctRequested: () => number): Promise<void> {
+  const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
+  expect(region, "the map region has a box").not.toBeNull();
+  const centreX = (region?.x ?? 0) + (region?.width ?? 0) / 2;
+  const centreY = (region?.y ?? 0) + (region?.height ?? 0) / 2;
+  const before = distinctRequested();
+  for (let drag = 0; drag < MAX_PAN_DRAGS; drag += 1) {
+    await page.mouse.move(centreX + PAN_PIXELS / 2, centreY);
+    await page.mouse.down();
+    await page.mouse.move(centreX - PAN_PIXELS / 2, centreY, { steps: 10 });
+    await page.mouse.up();
+    await afterTwoAnimationFrames(page);
+    if (distinctRequested() > before) {
+      return;
+    }
+  }
+  throw new Error(`no new tile URL was requested in ${MAX_PAN_DRAGS} drags of ${PAN_PIXELS} px`);
 }
 
 test.describe("console against the local cluster", () => {
@@ -390,5 +461,30 @@ test.describe("console against the local cluster", () => {
         "console messages (page or worker) about a refused policy or a worker that failed to load",
       )
       .toEqual([]);
+  });
+
+  test("@live a building tile already received is not requested again after zooming in, panning and zooming out", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 840_000);
+    const tiles = watchBuildingTiles(page, await mapOrigin(request));
+    await openConsoleAndWaitForMap(page);
+    await moveToMapCentre(page);
+    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+
+    await zoomIntoTileWindow(page);
+    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    await wheelUntilZoom(page, -WHEEL_STEP, (zoom) => zoom >= ZOOMED_IN_ZOOM);
+    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    // A tile created now is the moment deck.gl resizes its cache.
+    await panUntilNewTile(page, tiles.distinctRequested);
+    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    const completedBeforeZoomingOut = tiles.completedCount();
+    await zoomIntoTileWindow(page);
+    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+
+    expect(completedBeforeZoomingOut, "tiles received before the second zoom out").toBeGreaterThan(0);
+    expect(tiles.refetched, `${tiles.refetched.length} tile URLs requested again after their response`).toEqual([]);
   });
 });

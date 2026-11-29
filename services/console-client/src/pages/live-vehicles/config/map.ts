@@ -25,6 +25,18 @@ export const BUILDINGS = {
      */
     MIN_ZOOM: 14,
     ZOOM_OFFSET: 1,
+    /**
+     * The most tiles the layer keeps cached once they leave the view.
+     * deck.gl's default cap is 5 times the tiles
+     * selected when a tile is created: 0 below zoom 12.5 and about 20 at zoom 16, so a pan while
+     * zoomed in drops the wide view's tiles and a zoom out asks for them again. deck.gl's tile
+     * selection (_Tileset2D, 2026-11-29) picks 133 tiles at 1920x1080, pitch 45 and zoom 12.5, the
+     * lowest zoom that has tiles; 200 is 1.5 times that, rounded up to a multiple of 50. At pitch 60 the
+     * same view selects 328, which is more than the cap. The 36 tiles of the opening view held
+     * 111 KB of decoded arrays each on average and 348 KB at most, so 200 tiles are 22 MB on average
+     * and 70 MB at most in typed arrays alone (GPU buffers and polygon indices were not counted).
+     */
+    MAX_CACHED_TILES: 200,
     FILL_COLOUR: [74, 80, 87],
     OPACITY: 0.5,
     MATERIAL: {
