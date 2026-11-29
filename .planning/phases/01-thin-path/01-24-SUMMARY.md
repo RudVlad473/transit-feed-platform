@@ -44,7 +44,8 @@ key-decisions:
   - "TRAIL.SECONDS is 180 and TRAIL.MAX_POINTS 300: 180 s is the user's real-time decision, 300 is a memory bound sized from 1.39 reports per vehicle per second"
   - "A trail is coloured by mode: bus [23,184,190], every other mode including one not seen yet [253,128,93] (Q1)"
 
-requirements-completed: [SERVE-10, VER-04, VER-05]
+requirements-completed: [SERVE-10]
+# VER-04 and VER-05 are cited by this plan but left unmarked in REQUIREMENTS.md: they are phase-wide rules over every layer, and this plan covers only the console client's new cases.
 
 duration: 24min
 completed: 2026-11-29
