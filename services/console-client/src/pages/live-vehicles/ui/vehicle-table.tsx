@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import type { VehiclePositionEvent } from "@/shared/api";
 
 const COLUMNS = [
@@ -12,7 +13,7 @@ const COLUMNS = [
 
 // Absence is shown as the word, never as 0: a Delay of 0 is a valid on-time value.
 function orUnknown(value: string | number | null | undefined): string {
-  return value === null || value === undefined ? "unknown" : String(value);
+  return isNil(value) ? "unknown" : String(value);
 }
 
 export function VehicleTable({ vehicles }: { readonly vehicles: readonly VehiclePositionEvent[] }) {
