@@ -35,12 +35,32 @@ export const BUILDINGS = {
   },
 } as const;
 
+/**
+ * Where the trails' playhead stands against the data: the newest report time minus DELAY_SECONDS,
+ * so TripsLayer only interpolates between two reports that have arrived and nothing is
+ * extrapolated. The user chose 3 s on 2026-11-29. Evidence for the size, from one sample and not
+ * the population: in a 26 s window of the live stream (387 vehicles, 13,983 reports) the gap
+ * between two reports of one vehicle had median 0.97 s, p90 1.07 s, p99 1.17 s and maximum 11.89 s,
+ * and the page takes a snapshot once a second, so 3 s covers the p99 gap and the cadence with a
+ * second to spare.
+ */
+export const PLAYHEAD = {
+  DELAY_SECONDS: 3,
+} as const;
+
 /** The console's trail tunables, shared by the store that holds the trails and the map that draws them. */
 export const TRAIL = {
-  /** How far behind a vehicle's newest report its trail reaches. */
-  SECONDS: 120,
-  /** The most points one trail holds, whatever the report rate. */
-  MAX_POINTS: 120,
+  /**
+   * How far behind a vehicle's newest report its trail reaches: 180 s in real time, the user's
+   * decision of 2026-11-29. The trips example's own 180 is in its playback units, not seconds.
+   */
+  SECONDS: 180,
+  /**
+   * The most points one trail holds, whatever the report rate: a memory bound, not a time rule.
+   * Sized from the same sample (13,983 reports / 387 vehicles / 26 s is 1.39 reports per vehicle
+   * per second), so 180 s holds about 250 points and a bound of 120 would cut it at 86 s.
+   */
+  MAX_POINTS: 300,
   // The trips example's own values (its TripsLayer: widthMinPixels 2, opacity 0.3), not tuned here.
   WIDTH_PIXELS: 2,
   OPACITY: 0.3,

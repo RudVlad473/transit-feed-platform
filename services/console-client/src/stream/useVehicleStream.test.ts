@@ -102,7 +102,7 @@ describe("useVehicleStream", () => {
     act(() =>
       FakeEventSource.instances[0]?.emit(
         "vehicle-position",
-        VALID.replace("01216", "09999").replace("10:00:00Z", "10:02:02Z").replace("10:00:01Z", "10:02:02Z"),
+        VALID.replace("01216", "09999").replace("10:00:00Z", "10:03:02Z").replace("10:00:01Z", "10:03:02Z"),
       ),
     );
 

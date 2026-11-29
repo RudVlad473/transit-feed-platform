@@ -15,6 +15,11 @@ function position(overrides: Partial<VehiclePositionEvent> = {}): VehiclePositio
   };
 }
 
+/** The Event time `seconds` after 10:00:00Z on the day the cases use. */
+function eventTimeAtSecond(seconds: number): string {
+  return new Date(Date.parse("2026-11-25T10:00:00Z") + seconds * 1000).toISOString();
+}
+
 describe("VehicleStore", () => {
   it("is empty before any message", () => {
     expect(new VehicleStore().snapshot()).toEqual([]);
@@ -92,7 +97,7 @@ describe("VehicleStore", () => {
 
 describe("VehicleStore eviction", () => {
   it("evicts a vehicle whose newest Ingest time is more than the window behind the newest of any vehicle", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 120 });
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z", ingest_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:00Z", ingest_time: "2026-11-25T10:02:01Z" }));
@@ -105,7 +110,7 @@ describe("VehicleStore eviction", () => {
   });
 
   it("keeps a vehicle whose newest Ingest time is exactly the window behind the newest", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 120 });
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:00Z", ingest_time: "2026-11-25T10:02:00Z" }));
 
@@ -115,7 +120,7 @@ describe("VehicleStore eviction", () => {
   });
 
   it("evicts nothing when no vehicle has reported since", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 120 });
     store.apply(position({ ingest_time: "2026-11-25T10:00:00Z" }));
 
     store.evictSilent();
@@ -124,7 +129,7 @@ describe("VehicleStore eviction", () => {
   });
 
   it("evicts a silent vehicle although another vehicle's Ingest time does not parse", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 120 });
     store.apply(position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z", ingest_time: "2026-11-25T10:00:00Z" }));
     store.apply(position({ vehicle_number: "00003", event_time: "2026-11-25T10:00:00Z", ingest_time: "not a time" }));
     store.apply(position({ vehicle_number: "00002", event_time: "2026-11-25T10:02:01Z", ingest_time: "2026-11-25T10:02:01Z" }));
@@ -327,7 +332,7 @@ describe("VehicleStore stopped", () => {
   });
 
   it("starts a vehicle's motion afresh when it reports again after it was evicted", () => {
-    const store = new VehicleStore();
+    const store = new VehicleStore({ trailSeconds: 120 });
     store.apply(
       position({
         vehicle_number: "00001",
@@ -459,6 +464,18 @@ describe("VehicleStore trails", () => {
     store.apply(position({ event_time: "2026-11-25T10:00:11Z" }));
 
     expect(store.trails()[0]?.eventSeconds).toEqual([1, 11]);
+  });
+
+  it("keeps 180 seconds of a trail reported once a second", () => {
+    const store = new VehicleStore();
+    for (let second = 0; second < 180; second += 1) {
+      store.apply(position({ event_time: eventTimeAtSecond(second) }));
+    }
+
+    store.apply(position({ event_time: eventTimeAtSecond(180) }));
+
+    expect(store.trails()[0]?.eventSeconds).toHaveLength(181);
+    expect(store.trails()[0]?.eventSeconds[0]).toBe(0);
   });
 
   it("keeps at most the newest maxPoints points of a vehicle", () => {

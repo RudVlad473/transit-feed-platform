@@ -1,8 +1,12 @@
+import { PLAYHEAD } from "../constants";
+
 /**
  * Where the trails' playhead stands at `nowMs`, in the seconds of the trails' timeline: the newest
- * event time of the last snapshot, carried forward by the wall-clock time since that snapshot. The
- * trails therefore keep fading between the one-second snapshots, and they follow the data rather
- * than an assumed delay between a vehicle's clock and the page's.
+ * event time of the last snapshot minus PLAYHEAD.DELAY_SECONDS, carried forward by the wall-clock
+ * time since that snapshot.
+ *
+ * Being behind the newest report, TripsLayer only interpolates between reports that have arrived:
+ * nothing is extrapolated, and a vehicle silent for longer than the delay stays at its last report.
  */
 export function trailPlayhead(
   snapshot: { readonly newestEventSeconds: number | null; readonly takenAtMs: number },
@@ -11,5 +15,9 @@ export function trailPlayhead(
   if (snapshot.newestEventSeconds === null) {
     return 0;
   }
-  return snapshot.newestEventSeconds + Math.max(0, nowMs - snapshot.takenAtMs) / 1000;
+  return (
+    snapshot.newestEventSeconds -
+    PLAYHEAD.DELAY_SECONDS +
+    Math.max(0, nowMs - snapshot.takenAtMs) / 1000
+  );
 }
