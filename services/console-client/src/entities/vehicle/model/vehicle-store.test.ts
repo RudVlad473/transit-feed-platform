@@ -595,6 +595,39 @@ describe("VehicleStore trails", () => {
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[12, 13]]);
     });
 
+    it("takes a batch exactly as it takes the same reports one at a time", () => {
+        const reports = [
+            position({ vehicle_number: "00001", event_time: eventTimeAtSecond(0), latitude: 60.1 }),
+            position({ vehicle_number: "00002", event_time: eventTimeAtSecond(0), latitude: 60.2 }),
+            position({ vehicle_number: "00001", event_time: eventTimeAtSecond(2), latitude: 60.1001 }),
+            position({ vehicle_number: "00001", event_time: eventTimeAtSecond(1), latitude: 60.1 }),
+            position({ vehicle_number: "00002", event_time: eventTimeAtSecond(2), latitude: 60.2001 }),
+            position({ vehicle_number: "00003", event_time: "not a time" }),
+        ];
+        const oneByOne = createVehicleStore();
+        for (const report of reports) {
+            oneByOne.getState().apply(report);
+        }
+        const batched = createVehicleStore();
+
+        batched.getState().applyAll(reports);
+
+        expect(selectSnapshot(batched.getState())).toEqual(selectSnapshot(oneByOne.getState()));
+        expect(selectTrails(batched.getState())).toEqual(selectTrails(oneByOne.getState()));
+        expect(selectNewestEventSeconds(batched.getState())).toBe(selectNewestEventSeconds(oneByOne.getState()));
+        expect(selectTrails(batched.getState())).toHaveLength(2);
+    });
+
+    it("leaves the state untouched when every report of a batch is older than the one held", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position({ event_time: eventTimeAtSecond(5) }));
+        const before = store.getState();
+
+        store.getState().applyAll([position({ event_time: eventTimeAtSecond(1) })]);
+
+        expect(store.getState()).toBe(before);
+    });
+
     it("still shows a vehicle whose report has an unparseable event time, without a trail", () => {
         const store = createVehicleStore();
 

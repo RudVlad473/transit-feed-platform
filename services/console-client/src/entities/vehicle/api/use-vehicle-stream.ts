@@ -11,14 +11,15 @@ const EVENT_NAME = "vehicle-position";
 const TICK_MS = 1000;
 
 /**
- * The vehicles pushed by console-server. The store is updated per message, React is told once a
- * second and only when something changed, so a render per message is avoided.
+ * The vehicles pushed by console-server. Messages wait in a buffer and the store takes them as one
+ * batch once a second, which is also when React is told and only when something arrived, so
+ * neither a state copy nor a render happens per message.
  */
 export const useVehicleStream = (): LiveSnapshot => {
     const [store] = useState(() => createVehicleStore());
 
     useEffect(() => {
-        let changed = false;
+        let pending: VehiclePositionEvent[] = [];
         const source = new EventSource(STREAM_PATH);
 
         source.addEventListener(EVENT_NAME, (event) => {
@@ -38,13 +39,14 @@ export const useVehicleStream = (): LiveSnapshot => {
                 }
                 throw error;
             }
-            store.getState().apply(message);
-            changed = true;
+            pending.push(message);
         });
 
         const tick = setInterval(() => {
-            if (changed) {
-                changed = false;
+            if (pending.length > 0) {
+                const batch = pending;
+                pending = [];
+                store.getState().applyAll(batch);
                 store.getState().publish(Date.now());
             }
         }, TICK_MS);

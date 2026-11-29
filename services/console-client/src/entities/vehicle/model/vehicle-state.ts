@@ -121,34 +121,51 @@ const withPoint = (
  * A message older by event time than the one held is ignored; an equal one replaces it, and its
  * point is joined to the trail or breaks it like any other report's.
  */
-export const applyReport = (state: VehicleState, message: VehiclePositionEvent, limits: TrailLimits): VehicleState => {
-    const key = vehicleKey(message);
-    const held = state.latest.get(key);
-    if (held !== undefined && Date.parse(message.event_time) < Date.parse(held.event_time)) {
-        return state;
-    }
-    const latest = new Map(state.latest).set(key, message);
+export const applyReports = (
+    state: VehicleState,
+    messages: readonly VehiclePositionEvent[],
+    limits: TrailLimits,
+): VehicleState => {
+    /*
+     * The two maps are copied once for the whole batch and written in place, so the cost of a
+     * report does not grow with the number of vehicles; the copies never leave this function
+     * until it returns them.
+     */
+    const latest = new Map(state.latest);
+    const points = new Map(state.points);
+    let firstEventMs = state.firstEventMs;
+    let newestSeconds = state.newestSeconds;
+    let changed = false;
+    for (const message of messages) {
+        const key = vehicleKey(message);
+        const held = latest.get(key);
+        if (held !== undefined && Date.parse(message.event_time) < Date.parse(held.event_time)) {
+            continue;
+        }
+        latest.set(key, message);
+        changed = true;
 
-    const eventMs = Date.parse(message.event_time);
-    const ingestMs = Date.parse(message.ingest_time);
-    /*
-     * The platform's clock is the one to trust, so an Event time more than the allowed lead past
-     * its Ingest time is placed at that limit instead.
-     */
-    const placedMs = Math.min(eventMs, ingestMs + PROJECT_SETTINGS.trail.max_event_ahead_seconds * 1000);
-    /*
-     * A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
-     * it would keep every later value of event seconds and the playhead at NaN for the rest of the
-     * session, so such a report keeps its latest message and adds no point.
-     */
-    if (!Number.isFinite(placedMs)) {
-        return { ...state, latest };
+        const eventMs = Date.parse(message.event_time);
+        const ingestMs = Date.parse(message.ingest_time);
+        /*
+         * The platform's clock is the one to trust, so an Event time more than the allowed lead past
+         * its Ingest time is placed at that limit instead.
+         */
+        const placedMs = Math.min(eventMs, ingestMs + PROJECT_SETTINGS.trail.max_event_ahead_seconds * 1000);
+        /*
+         * A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
+         * it would keep every later value of event seconds and the playhead at NaN for the rest of the
+         * session, so such a report keeps its latest message and adds no point.
+         */
+        if (!Number.isFinite(placedMs)) {
+            continue;
+        }
+        firstEventMs ??= placedMs;
+        const seconds = (placedMs - firstEventMs) / 1000;
+        newestSeconds = Math.max(newestSeconds ?? seconds, seconds);
+        points.set(key, withPoint(points.get(key), message, seconds, limits));
     }
-    const firstEventMs = state.firstEventMs ?? placedMs;
-    const seconds = (placedMs - firstEventMs) / 1000;
-    const newestSeconds = Math.max(state.newestSeconds ?? seconds, seconds);
-    const points = new Map(state.points).set(key, withPoint(state.points.get(key), message, seconds, limits));
-    return { latest, points, firstEventMs, newestSeconds };
+    return changed ? { latest, points, firstEventMs, newestSeconds } : state;
 };
 
 /**

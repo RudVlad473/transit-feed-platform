@@ -4,7 +4,7 @@ import type { VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
 import {
-    applyReport,
+    applyReports,
     EMPTY_STATE,
     evictSilent,
     selectNewestEventSeconds,
@@ -37,6 +37,8 @@ export type VehicleStore = VehicleState & {
     readonly live: LiveSnapshot;
     /** Takes one report into the state. */
     readonly apply: (message: VehiclePositionEvent) => void;
+    /** Takes a batch of reports, in order, copying the state once for all of them. */
+    readonly applyAll: (messages: readonly VehiclePositionEvent[]) => void;
     /** Evicts the silent vehicles and replaces `live` with the state as it stands at `nowMs`. */
     readonly publish: (nowMs: number) => void;
 };
@@ -53,7 +55,10 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
         ...EMPTY_STATE,
         live: EMPTY_LIVE,
         apply: (message) => {
-            const next = applyReport(get(), message, limits);
+            get().applyAll([message]);
+        },
+        applyAll: (messages) => {
+            const next = applyReports(get(), messages, limits);
             if (next !== get()) {
                 set(next);
             }
