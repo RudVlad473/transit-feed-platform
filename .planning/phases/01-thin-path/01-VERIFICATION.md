@@ -334,3 +334,5 @@ One thing a reader could miss: in the live stream the Event time leads the Inges
 
 _Verified: 2026-11-29T17:17:00Z_
 _Verifier: Claude (gsd-verifier)_
+
+Superseded 2026-11-29 by quick task 261129-vc8: the building tiles are parsed in a bundled worker, see ADR-tech-0010.
