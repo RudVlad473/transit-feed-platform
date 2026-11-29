@@ -35,7 +35,9 @@ def utc_now() -> datetime:
 def main() -> None:
     settings = Settings()
     health = HealthState(utc_now)
-    recorder = Recorder.from_settings(settings)
+    recorder = Recorder.from_settings(
+        settings, on_produced=health.produced, on_delivered=health.delivered
+    )
     health.producer_ready()
 
     health_server = serve_health(health, settings.health_port)

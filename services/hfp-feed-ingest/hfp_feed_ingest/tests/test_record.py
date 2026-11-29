@@ -207,6 +207,67 @@ def test_a_failed_delivery_is_logged_and_a_successful_one_is_not(
     assert line["reason"] != ""
 
 
+def capture_deliveries(
+    recorder_kwargs: dict[str, Callable[[], None]],
+) -> tuple[Recorder, list[Callable[[KafkaError | None, Message], None]]]:
+    deliveries: list[Callable[[KafkaError | None, Message], None]] = []
+
+    class CapturingProducer(StubProducer):
+        def produce(
+            self,
+            topic: str,
+            *,
+            key: bytes | None,
+            value: bytes | None,
+            on_delivery: Callable[[KafkaError | None, Message], None],
+        ) -> None:
+            deliveries.append(on_delivery)
+            super().produce(topic, key=key, value=value, on_delivery=on_delivery)
+
+    recorder = Recorder(CapturingProducer(), TOPIC, serialize_to_fixed_bytes, **recorder_kwargs)
+    return recorder, deliveries
+
+
+def test_the_recorder_reports_a_produced_message_and_a_delivered_one_separately() -> None:
+    events: list[str] = []
+    recorder, deliveries = capture_deliveries(
+        {
+            "on_produced": lambda: events.append("produced"),
+            "on_delivered": lambda: events.append("delivered"),
+        }
+    )
+
+    recorder.record(position())
+    assert events == ["produced"]
+
+    deliveries[0](None, Message())
+    assert events == ["produced", "delivered"]
+
+
+def test_a_failed_delivery_is_not_reported_as_delivered() -> None:
+    events: list[str] = []
+    recorder, deliveries = capture_deliveries({"on_delivered": lambda: events.append("delivered")})
+    recorder.record(position())
+
+    deliveries[0](KafkaError(KafkaError._MSG_TIMED_OUT), Message())
+
+    assert events == []
+
+
+def test_a_message_dropped_for_a_full_queue_is_not_reported_as_produced() -> None:
+    events: list[str] = []
+    recorder = Recorder(
+        StubProducer(buffer_errors=2),
+        TOPIC,
+        serialize_to_fixed_bytes,
+        on_produced=lambda: events.append("produced"),
+    )
+
+    recorder.record(position())
+
+    assert events == []
+
+
 def test_flush_waits_for_outstanding_deliveries() -> None:
     producer = StubProducer()
 

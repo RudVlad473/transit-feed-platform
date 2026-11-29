@@ -49,15 +49,35 @@ class Producing(Protocol):
     def flush(self, timeout: float) -> int: ...
 
 
+def _nothing() -> None:
+    """The default for a callback nobody needs."""
+
+
 class Recorder:
-    def __init__(self, producer: Producing, topic: str, serialize_value: ValueSerializer) -> None:
+    def __init__(
+        self,
+        producer: Producing,
+        topic: str,
+        serialize_value: ValueSerializer,
+        on_produced: Callable[[], None] = _nothing,
+        on_delivered: Callable[[], None] = _nothing,
+    ) -> None:
+        """`on_produced` runs when a message is handed to the producer, `on_delivered` when a
+        delivery report says the broker has it; the health state reads both."""
         self._producer = producer
         self._topic = topic
         self._serialize_value = serialize_value
         self._serialize_key = StringSerializer()
+        self._on_produced = on_produced
+        self._on_delivered = on_delivered
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> Self:
+    def from_settings(
+        cls,
+        settings: Settings,
+        on_produced: Callable[[], None] = _nothing,
+        on_delivered: Callable[[], None] = _nothing,
+    ) -> Self:
         """Build the real producer and the registry-backed Avro serializer.
 
         The subject `<topic>-value` must already be registered (scripts/cluster/
@@ -84,7 +104,7 @@ class Recorder:
                 "compression.type": "lz4",
             }
         )
-        return cls(producer, settings.vehicle_position_topic, serializer)
+        return cls(producer, settings.vehicle_position_topic, serializer, on_produced, on_delivered)
 
     def record(self, vehicle_position: VehiclePosition) -> None:
         key = record_key(vehicle_position.operator_id, vehicle_position.vehicle_number)
@@ -105,7 +125,7 @@ class Recorder:
 
         def send() -> None:
             self._producer.produce(
-                self._topic, key=key_bytes, value=value, on_delivery=_log_failed_delivery
+                self._topic, key=key_bytes, value=value, on_delivery=self._report_delivery
             )
 
         try:
@@ -118,9 +138,11 @@ class Recorder:
             except BufferError:
                 log_event("record_dropped", reason="queue_full", key=key)
                 return
+        self._on_produced()
         self._producer.poll(0)
 
-
-def _log_failed_delivery(error: KafkaError | None, message: Message) -> None:
-    if error is not None:
-        log_event("delivery_failed", reason=str(error))
+    def _report_delivery(self, error: KafkaError | None, message: Message) -> None:
+        if error is None:
+            self._on_delivered()
+        else:
+            log_event("delivery_failed", reason=str(error))

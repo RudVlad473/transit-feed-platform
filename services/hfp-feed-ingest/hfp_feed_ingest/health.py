@@ -1,8 +1,9 @@
 """Liveness and readiness: HealthState and the two endpoints that report it.
 
 Live means the process saw something recently (a connect, a disconnect or a message), so a hung
-MQTT loop is restarted. Ready means it is connected and has a producer, so traffic is not routed
-to a pod that cannot yet do its job.
+MQTT loop is restarted, and that no produced message has waited longer than the timeout for its
+delivery report, so a producer that cannot reach the broker is restarted too. Ready means it is
+connected and has a producer, so traffic is not routed to a pod that cannot yet do its job.
 """
 
 from collections.abc import Callable
@@ -21,6 +22,7 @@ class HealthState:
         self._clock = clock
         self._liveness_timeout = liveness_timeout
         self._newest_event = clock()
+        self._undelivered_since: datetime | None = None
         self._is_connected = False
         self._has_producer = False
 
@@ -38,8 +40,22 @@ class HealthState:
     def producer_ready(self) -> None:
         self._has_producer = True
 
+    def produced(self) -> None:
+        """A message went to the producer; the first since the last delivery starts the wait."""
+        if self._undelivered_since is None:
+            self._undelivered_since = self._clock()
+
+    def delivered(self) -> None:
+        """Any delivery report that succeeded shows the broker reachable, so the wait ends."""
+        self._undelivered_since = None
+
     def is_live(self) -> bool:
-        return self._clock() - self._newest_event <= self._liveness_timeout
+        now = self._clock()
+        waiting_too_long = (
+            self._undelivered_since is not None
+            and now - self._undelivered_since > self._liveness_timeout
+        )
+        return now - self._newest_event <= self._liveness_timeout and not waiting_too_long
 
     def is_ready(self) -> bool:
         return self._is_connected and self._has_producer

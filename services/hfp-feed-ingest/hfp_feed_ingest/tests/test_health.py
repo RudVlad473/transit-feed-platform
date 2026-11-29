@@ -128,6 +128,52 @@ def test_a_shorter_timeout_is_honoured(clock: SteppedClock) -> None:
     assert not state.is_live()
 
 
+def test_a_produced_message_that_is_never_delivered_ends_liveness_while_the_feed_flows(
+    state: HealthState, clock: SteppedClock
+) -> None:
+    state.produced()
+    for _ in range(13):
+        clock.advance(timedelta(seconds=10))
+        state.message_seen()
+
+    assert not state.is_live()
+
+
+def test_a_message_undelivered_for_exactly_the_timeout_is_still_live(
+    state: HealthState, clock: SteppedClock
+) -> None:
+    state.produced()
+    clock.advance(TIMEOUT)
+    state.message_seen()
+
+    assert state.is_live()
+
+
+def test_a_delivery_report_ends_the_wait_for_delivery(
+    state: HealthState, clock: SteppedClock
+) -> None:
+    state.produced()
+    clock.advance(timedelta(seconds=100))
+    state.delivered()
+    state.produced()
+    clock.advance(timedelta(seconds=100))
+    state.message_seen()
+
+    assert state.is_live()
+
+
+def test_only_the_first_undelivered_message_starts_the_wait(
+    state: HealthState, clock: SteppedClock
+) -> None:
+    state.produced()
+    clock.advance(timedelta(seconds=100))
+    state.produced()
+    clock.advance(timedelta(seconds=21))
+    state.message_seen()
+
+    assert not state.is_live()
+
+
 def test_live_endpoint_answers_200_ok_when_live(state: HealthState) -> None:
     assert health_response(state, "/healthz/live") == (HTTPStatus.OK, b"ok")
 
