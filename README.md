@@ -36,9 +36,9 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 
 ## How it works
 
-The data-flow diagram, with no protocols, languages or tool names, is [`docs/diagrams/domain/position-flow.dfd.md`](docs/diagrams/domain/position-flow.dfd.md).
+The data-flow diagram, with no protocols, languages or tool names and grouped by medallion layer, is [`docs/diagrams/domain/position-flow.dfd.md`](docs/diagrams/domain/position-flow.dfd.md).
 
-The live map reads the latest positions straight from the event log, so a duplicate report does no harm there. The **Historical** box keeps every position and removes duplicates once, inside a time window. The console sits outside it because it reads both. The live map is built; the history is not.
+The live map reads the latest positions straight from the event log, so a duplicate report does no harm there. The **Silver** layer keeps every position and removes duplicates once, inside a time window. The console sits outside the layers because it reads both Bronze and Silver. There is no Gold layer: computed analytics are out of scope. The live map is built; the history is not.
 
 - **[Apache Kafka](https://kafka.apache.org/)** (KRaft, one node, deployed by [Strimzi](https://strimzi.io/)): the event log; replication factor 1.
 - **[Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/)**: Avro subjects with compatibility set per subject.
