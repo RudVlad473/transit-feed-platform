@@ -105,6 +105,8 @@ Recent decisions affecting current work:
 
 - [2026-11-28] [ui] Add a loading screen and animation for the console — [todo file](.planning/todos/pending/2026-11-28-add-a-loading-screen-and-animation-for-the-console.md)
 - [2026-11-29] [ingest] Make the ingest producer recover after a Kafka broker restart — [todo file](.planning/todos/pending/2026-11-29-make-the-ingest-producer-recover-after-a-kafka-broker-restar.md)
+- [2026-11-29] [ui] Show a stop indication on the map — [todo file](.planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md) — Needs TBD. Ask the user which reading, then decide. Not for Phase 1.
+- [2026-11-30] [ui] Test and optimize the console on devices with no GPU — [todo file](.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md)
 
 ### Blockers/Concerns
 
