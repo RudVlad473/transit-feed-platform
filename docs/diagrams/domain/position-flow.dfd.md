@@ -28,7 +28,7 @@ flowchart TB
   ingest -- "valid" --> log
 
   log --> clean
-  clean <-- "every position in, a range out" --> lake
+  lake <-- "every position in, a range out" --> clean
   clean --> cleanlog
   cleanlog -- "latest positions" --> serve
 

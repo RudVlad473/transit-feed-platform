@@ -30,7 +30,7 @@ flowchart TB
   ingest -- "valid: Avro<br/>[Kafka protocol]" --> log
 
   log -- "positions<br/>[Kafka protocol]" --> clean
-  clean <-- "writes raw positions, reads one range on request<br/>[S3 API / HTTP]" --> lake
+  lake <-- "writes raw positions, reads one range on request<br/>[S3 API / HTTP]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
