@@ -62,6 +62,9 @@ data/
 *.ndjson
 *.jsonl
 
+# screen recordings: large binaries, kept on the machine that made them
+*.mov
+
 # local Claude Code state: per-machine settings and agent worktrees
 .claude/settings.local.json
 .claude/worktrees/

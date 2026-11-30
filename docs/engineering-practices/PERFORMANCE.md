@@ -211,7 +211,7 @@ and the 3D buildings are drawn at about zoom 14.7.
 
 ### Vehicles that look staggered
 
-The user recorded the page in their Windows browser (`docs/videos/2026-11-30_15-49-46.mov`, 1920 x 1080, 60
+The user recorded the page in their Windows browser (`docs/videos/2026-11-30_15-49-46.mov`, kept on the user's machine and not in the repository, 1920 x 1080, 60
 frames a second, 16.45 s, zoomed far in with the Trail slider at 10 s) and said the vehicles looked laggy and
 that the 3 s playhead delay (`playhead.delay_seconds`) had not helped. In the stable stretch (8.5 to 16.4 s), a
 crop around the pink trail showed no pixel change in 51% of the frames, in runs of up to 47 frames (0.8 s), and

@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.0",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Thin path",
+      "status": "in_progress"
+    },
+    {
+      "number": "2",
+      "name": "Live map hardening",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "History capture",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "History in the UI",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Measurement and acceptance",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 1 of 5 · ready to verify"
+  },
+  "updated_at": "2026-11-29T16:58:12.477Z"
+}
