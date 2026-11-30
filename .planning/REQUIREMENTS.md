@@ -53,7 +53,7 @@ The user narrowed the project to a live map and a history of positions queryable
 
 - **Live processor:** LIVE-01 to LIVE-06, PLAT-08, VER-07, VER-08, SERVE-04, SERVE-05
 - **Trip matching and the Timetable:** REF-01 to REF-03, MART-01
-- **Health and metrics:** OBS-01, OBS-02, CONTRACT-02
+- **Health and metrics:** OBS-01, OBS-02, CONTRACT-02. Reopen trigger: OBS-01's outcome counters (Rejected, Duplicates, Late) exist only with the live processor, so they return with it; OBS-02's Prometheus and Grafana stack is taken up by OBS-04 and OBS-06 in phase 01.1, and its secondary consumer-lag figure returns with the live processor.
 - **Drills and Replay:** DRILL-01 to DRILL-03, REPLAY-01, REPLAY-02
 - **Marts, scheduler, planner screens:** MART-02 to MART-05, SCHED-01, PLAN-03, PLAN-04
 
@@ -168,6 +168,16 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: HLA-Obs; PROTO-Accept.*
 - [ ] **OBS-02**: Metrics are exposed with Micrometer, scraped by Prometheus and charted in Grafana, and the SLI is a ratio query over counters. Candidate SLI: Position reports reaching the browser within 5 s of Ingest time divided by Position reports ingested, at least 95% over a rolling 1-hour window; secondary: consumer lag under 10 s in steady state. All of these figures are assumptions (CTX-7 Open Questions, item 4).
   *Src: HLA-Obs; CTX-5 (C-032); PROTO-Thin; CTX-7.*
+- [ ] **OBS-03**: For each stage a Position report passes (ingest receipt, after the Kafka produce, console-server receipt, browser draw), the platform reports how old the report is on reaching it, measured from its Event time. The ingest path stays at its measured cost of about 0.40 to 0.47 ms a report: the figure is sampled or aggregated once a second, and the cost is measured before and after.
+  *Src: user decision 2026-11-30 (observability floor); HLA-Obs; PERFORMANCE.md PQ-12; debug session pq-12-report-arrival-lag.*
+- [ ] **OBS-04**: The SLI of OBS-02 is computed from OBS-03's readings: Position reports reaching the browser within 5 s of Ingest time divided by Position reports ingested, at least 95% over a rolling 1-hour window. The figures stay assumptions (CTX-7 Open Questions, item 4).
+  *Src: HLA-Obs; CTX-5 (C-032); CTX-7.*
+- [ ] **OBS-05**: The ingest pod's saturation is reported: its CPU use and CFS throttling against its limit, and the backlog its MQTT client holds, so a pod falling behind the arrival rate shows before Staleness does.
+  *Src: user decision 2026-11-30; debug session pq-12-report-arrival-lag (Resolution).*
+- [ ] **OBS-06**: Metrics and logs are kept outside Kafka, and the readings of the period before a Kafka or pod restart are readable after it. The retention window and its disk budget are named in the stack documents. The memory draw of the stack is measured on the host; the C-032 stack (Micrometer, Prometheus, Grafana) runs only if it fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
+  *Src: user decision 2026-11-30; HLA-Budget; CTX-5 (C-032, C-033); SEED-261130-5em (Kafka dumps its messages on restart in the local overlay).*
+- [ ] **OBS-07**: The map reports, from the browser, its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on the developer's own GPU gives numbers without a screen recording.
+  *Src: user decision 2026-11-30; PERFORMANCE.md PQ-3.*
 
 ### Drill lane (DRILL)
 
@@ -352,6 +362,11 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | CONTRACT-02 | Descoped | Descoped |
 | OBS-01 | Descoped | Descoped |
 | OBS-02 | Descoped | Descoped |
+| OBS-03 | Phase 01.1 | Pending |
+| OBS-04 | Phase 01.1 | Pending |
+| OBS-05 | Phase 01.1 | Pending |
+| OBS-06 | Phase 01.1 | Pending |
+| OBS-07 | Phase 01.1 | Pending |
 | DRILL-01 | Descoped | Descoped |
 | DRILL-02 | Descoped | Descoped |
 | DRILL-03 | Descoped | Descoped |
@@ -394,7 +409,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | PLAN-05 | Phase 4 | Pending |
 
 **Coverage:**
-- Requirements: 82 total (52 mapped to phases 1 to 5, 30 Descoped)
+- Requirements: 87 total (57 mapped to phases 1 to 5 and 01.1, 30 Descoped)
 - Unmapped other than Descoped: 0
 
 ---

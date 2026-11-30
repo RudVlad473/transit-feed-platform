@@ -6,12 +6,12 @@ current_phase: 01
 current_phase_name: Thin path
 status: verifying
 stopped_at: Completed 01-27-PLAN.md
-last_updated: "2026-11-29T17:00:55.814Z"
+last_updated: "2026-11-30T22:14:07.498Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: 0e17b67d150c8526b7fdb1a04f4842e76f28b394
+state_head: e186ab401ded2daf39f9c679884a366d4bed221c
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 0
   total_plans: 27
   completed_plans: 27
@@ -131,6 +131,7 @@ Recent decisions affecting current work:
 ### Roadmap Evolution
 
 - Phase 2 edited: 2026-11-27 user descoped to a live map plus history in the UI: phases 2-5 rewritten, 6-8 removed, 30 requirements Descoped (see REQUIREMENTS.md)
+- Phase 01.1 inserted after Phase 1: Observability floor: per-stage Staleness, ingest saturation, restart-proof evidence, client-side frame readout (user decision 2026-11-30)
 
 ## Deferred Items
 

@@ -25,6 +25,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### 🚧 v1.0 Live map and history (In Progress)
 
 - [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
+- [ ] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart
 - [ ] **Phase 2: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
 - [ ] **Phase 3: History capture** - Every position is kept in a raw and a cleaned (deduplicated) Iceberg history on SeaweedFS
 - [ ] **Phase 4: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
@@ -93,6 +94,23 @@ Plans:
 **Wave 10** *(blocked on Wave 9 completion)*
 - [x] 01-18-PLAN.md — tilted trips view: fading TripsLayer trails over 3D buildings (SERVE-10), dependency review, browser evidence
 **UI hint**: yes
+
+### Phase 01.1: Observability floor (INSERTED)
+
+**Goal**: When the map is stale or stutters, the developer can read, from one place and without writing capture scripts, how old a Position report is at each stage from its Event time to the browser, whether the ingest pod is saturated, and what the browser drew; the readings survive a pod or Kafka restart. Alerting stays deferred with a trigger.
+**Depends on**: Phase 1
+**Requirements**: OBS-03, OBS-04, OBS-05, OBS-06, OBS-07
+**Success Criteria** (what must be TRUE):
+  1. For Position reports in a 60 s window, an age measured from Event time can be read at each stage (ingest receipt, after the Kafka produce, console-server receipt, browser draw), and the ingest path's cost per report is measured before and after and recorded; it does not rise beyond the run-to-run spread.
+  2. Stopping the ingest pod for 20 s and starting it again shows in the saturation reading (CPU use and CFS throttling against the limit, and the MQTT client's backlog) and in the Staleness figure, and the recovery is visible.
+  3. After the Kafka pod is deleted (the local overlay stores its data in an emptyDir), the metrics and logs of the period before it are still readable; the retention window and its disk budget are named in the stack documents.
+  4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
+  5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
+**Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 01.1 to break down)
 
 ### Phase 2: Live map hardening
 **Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
