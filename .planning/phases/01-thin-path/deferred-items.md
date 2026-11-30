@@ -10,6 +10,8 @@ Found 2026-11-26 while running `fish scripts/checks/gate.fish --fast` for plan 0
 
 ## 01-23: `gate.fish --scan` fails on a HIGH Debian package in the hfp-feed-ingest base image
 
+**Resolved 2026-11-30:** the runtime stage's existing `apt-get --only-upgrade` layer now pins `libzstd1=1.5.4+dfsg2-5+deb12u1`. A built image scans 0 findings for `debian 12.15` (Trivy with `--skip-java-db-update`). The full `gate --scan` was not green that day: osv.dev (`/v1/querybatch`) and `mirror.gcr.io` (Trivy's Java DB) both answered 403 from this network, so `osv-scanner` and `trivy-images` need a rerun when they answer.
+
 Found 2026-11-29 (scan started 14:51:18Z) while running `fish scripts/checks/gate.fish --scan` for plan 01-23. `trivy-images` exits 1 on one finding, in `hfp-feed-ingest:dev (debian 12.15)`: `libzstd1` 1.5.4+dfsg2-5, CVE-2026-124851 (HIGH, "zstd: Zstandard Information Disclosure via Uninitialized Buffer"), fixed in 1.5.4+dfsg2-5+deb12u1. It is an operating-system package of the base image `python:3.13.18-slim-bookworm@sha256:f0fa218d...` in `services/hfp-feed-ingest/Dockerfile`, not a package plan 01-22 added, so plan 01-23 neither pins past it nor edits that Dockerfile. The scan's other steps passed: `osv-scanner` (326 packages in `services/console-client/pnpm-lock.yaml`, no issues), `trivy-fs` and `build-images`; the console-server image has 0 findings. Options for the owner: bump the base image digest once a `python:3.13-slim-bookworm` build carries `1.5.4+dfsg2-5+deb12u1`, add `apt-get upgrade libzstd1` to the runtime stage, or accept the finding in the trivy config with a reason. Not checked: whether a newer base image already carries the fix.
 
 ## 01-26: the hfp-feed-ingest producer did not recover after a Kafka broker restart

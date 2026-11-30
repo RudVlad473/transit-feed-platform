@@ -22,12 +22,15 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 # certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own
 # dependencies come from the build stage's virtual environment.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
-# CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3, which the base image's digest does not hold
-# yet. Remove this layer when a base image with that version or newer is pinned.
+# CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3 and CVE-2026-124851 in libzstd1
+# 1.5.4+dfsg2-5+deb12u1; the base image's digest holds neither yet. Remove this layer when a base
+# image with those versions or newer is pinned.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
         libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
+        libzstd1=1.5.4+dfsg2-5+deb12u1 \
+    && apt-get install -y --no-install-recommends apt-utils \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
