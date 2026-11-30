@@ -35,3 +35,51 @@ What happened: `git config core.hooksPath` printed nothing on 2026-11-27, so no 
 What would have caught it: a check that fails when the setting is unset, for instance in the preflight of `scripts/cluster/up_cluster.fish` or in the first line of `gate.fish`. None exists; the activation is written in `.githooks/pre-commit` and in Constitution Section 5.
 
 Where the fix lives: not fixed. Whether to enforce it, or to set it in this checkout, is the user's decision.
+
+### 2026-11-30: console performance was judged on a software-rendered browser, so jerky motion and zoom lag went unseen
+
+What happened: sessions of 2026-11-28 and 2026-11-29 called smoothness and zoom "unverified" but still closed the work, and no frame time was ever measured. The browser they drove (headless Chromium, Chrome for Testing 159.0.8154.6 from Playwright's `chromium-1255`, and the `chrome-devtools-local` MCP in `~/.claude.json`) renders WebGL in SwiftShader, which is software: its frame times say nothing about a GPU page, and a correct picture on screen does not show which backend drew it. The user then reported jerky vehicle motion and zoom lag on the real page.
+
+What would have caught it: reading `UNMASKED_RENDERER_WEBGL` before any timing. `SwiftShader` or `llvmpipe` means the number is void; `NVIDIA` is the GPU. On this WSL2 host Chromium reaches the GPU only when Mesa's d3d12 driver is forced (`GALLIUM_DRIVER=d3d12`, `LD_LIBRARY_PATH=/usr/lib/wsl/lib`) with `--use-gl=angle --use-angle=gl --enable-gpu`; headless then works too (2026-11-30, GTX 1660 Ti, `ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce GTX 1660 Ti), OpenGL ES 3.1)`). Headless understates the lag against headed (opening view: 23 of 279 frames over 33 ms against 79 of 157), so compare headed with headed.
+
+Where the fix lives: `tests/browser/perf/frame-baseline.mjs` (refuses to measure unless the renderer names NVIDIA) and `tests/browser/perf/trace-zoom.mjs`, commits `0d94a38` and `6c0ad9b`; the procedure and its variants are in Constitution Section 2, "Frame-time measurement". The `chrome-devtools-local` MCP still passes the SwiftShader flags and is not changed.
+
+### 2026-11-30: a React state update on every animation frame held the map at 30 frames a second
+
+What happened: the opening view ran at a 33.3 ms median frame (about 30 fps, 79 of 157 frames over 33 ms headed) although deck.gl's own `?metrics` readout showed only 2 to 3 ms of CPU and 5 to 7 ms of GPU per frame. The trail playhead was React state set by `setTime` in a `requestAnimationFrame` loop, so the whole map component re-rendered 60 times a second, and with it `react-map-gl` and MapLibre's symbol placement.
+
+How it was found, in order (each step is a command in Constitution Section 2): a blank page with only `requestAnimationFrame` holds 16.7 ms on this host, so the browser was not the cause; `STYLE_EXPERIMENT=bare-map` (the style cut to its background layer, deck.gl's trails and buildings untouched) gave 4 of 349 frames over 33 ms, so deck.gl was not the cause; `drop-symbol` gave 4 of 343 and `drop-line` and `drop-fill` changed nothing, which put the cost in MapLibre's symbol layers; dropping the places or the roads and water alone did not help, which meant the cost was the presence of any text symbols and not one layer, that is, work done per render, not per layer; that pointed at how often the map was rendered, and the per-frame `setState` was the cause. Tried and no effect: MapLibre's `fadeDuration: 0`.
+
+What would have caught it: a frame-time number on the real GPU before the playhead was moved into React state (plan 01-24), and a rule of thumb: when deck.gl's per-frame CPU and GPU are small and frames are still long, look for who re-renders the map, not at deck.gl.
+
+Where the fix lives: `4477c31`. DeckGL is built once per style (`useMemo`), starts with no layers, and the frame loop hands it layers through `deck.setProps` from refs for the snapshot and the trail length. Over 6 s of the opening view, headed: about 70 frames over 33 ms before; 0, 13 and 6 in three runs after. No unit test holds it, since no unit layer reproduces a render-rate defect; the guard is the frame-time script.
+
+### 2026-11-30: two frame-time runs disagreed because something else was running
+
+What happened: one configuration gave 56 and then 10 frames over 33 ms in 6 s, and a zoom run beside a running ESLint gave 837 frames in one run and 252 in the next. A lint, a Docker build or a gate scan on a 4-core host with about 3 GB free changes the numbers more than most changes under test.
+
+What would have caught it: running each configuration at least twice, keeping both numbers, and starting nothing else while a measurement runs. A result from a run that overlapped other work is discarded, not averaged.
+
+Where the fix lives: Constitution Section 2, "Frame-time measurement" (the bullet "Run each variant at least twice").
+
+### 2026-11-30: zoom lag is spread across the whole basemap style, with no single expensive layer (open)
+
+What happened: a six-notch zoom out and six back in, headed on the GTX 1660 Ti, left 122 and 136 of about 200 frames over 33 ms (p95 117 to 133 ms) on the full OpenFreeMap dark style (47 layers: 1 background, 9 fill, 22 line, 15 symbol), against 0 and 6 of about 570 frames with only the background layer and deck.gl's trails and buildings running. Layers removed from the style in flight (`STYLE_EXPERIMENT`, two runs each, nothing else running; frames over 33 ms): the 22 line layers 87 and 101; the 9 fill layers 66 and 59; symbols and lines 41 and 51; symbols, lines and fills 0 and 6; the style's flat `building` fill alone 114 and 106; the `building`, `landuse_residential`, `landcover_wood` and `landuse_park` fills 62 and 78. Each group takes off part of the cost, so it is the number of layers drawn per tile per frame while the view changes, not one layer.
+
+What the Chromium trace showed (`trace-zoom.mjs`, 14 s zoom window): the page's WebGL work on the GPU thread was 4.0 s headed and 4.0 s headless with single tasks up to 99.7 and 56.4 ms, the tile-parsing worker 3.4 and 2.5 s in tasks up to 95 and 114 ms, and main-thread function calls 3.1 and 3.0 s. The trace does not say which layers the long GPU tasks belong to.
+
+Tried and no effect on the opening view: MapLibre's `fadeDuration: 0`. Not tried: a custom, shorter style; fewer simultaneous tiles; a lower pixel ratio during a zoom; MapLibre's own render events per layer. This is a host measurement: the WSL path is Mesa OpenGL over Direct3D 12, the user's Windows browser draws through ANGLE on Direct3D directly, so the layer costs here may weigh differently there.
+
+Where the fix lives: not fixed. Cutting layers changes what the map shows, which is the user's decision; the layers by type and the numbers above are the evidence to decide from.
+
+### 2026-11-30: where the console's earlier performance work lives
+
+Not a mistake: an index, so a similar problem starts from what was already tried. Each line is a change, its commit and the number that justified it, as recorded when it was made (the handoff of 2026-11-29 and the commit messages).
+
+- The live snapshot is a zustand store over pure functions, and the hook applies a second of reports as one batch: 811 to 894 ms per 11,700 reports one at a time against 30 to 37 ms batched (`ee8cff7`, `6c62996`).
+- No allocation of a pair per trail point on publish, and the playhead eased toward each snapshot's target instead of jumping (`e83e908`); the playhead stands 3 s behind the newest report (`project.toml`, `[playhead]`).
+- History on load is one compact `vehicle-backlog` frame with points kept 3 s apart and a server-wide budget of 1,000,000 held points: an unthinned frame measured 2.85 MB, and at 2 s spacing it exceeds what a 1 Mbit/s client takes in the 10 s send timeout (`98264b5` to `7df69a6`).
+- Building tiles are parsed in a bundled worker, since the default asked a CDN for the worker and failed, and the tile cache holds 200 tiles, 1.5 times the 133 tiles of the lowest zoom with tiles (`e43baf3`, `42e5469`). No frame time was measured for these two.
+- The playhead moved out of React state into `deck.setProps` (`4477c31`, the entry above).
+- The trail length is a slider from 10 s to the store's 180 s retention, which also bounds how much trail the page draws (`8e30a4e`).
+- Open, 2026-11-30: zooming still drops frames; the cost is spread over the basemap style's layers (see the entry "zoom lag is spread across the whole basemap style").
