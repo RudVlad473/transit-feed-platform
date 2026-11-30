@@ -1,9 +1,10 @@
 # Performance of the console's 3D map
 
-Where the questions about the console's rendering performance are tracked, with what was measured and what
-was decided. It holds numbers and open questions; the procedure that produced them is Constitution Section 2,
-"Frame-time measurement", and the mistakes made on the way are in `LESSONS_LEARNED.md` (entries of
-2026-11-30). A number here names its date and its conditions, because a frame time means little without them.
+The one home of everything about the console's rendering and motion performance: what was decided, what was
+measured, the open questions, the changes made so far, and how to measure again. Elsewhere there is only a
+pointer: Constitution Section 2 names the command that runs the measurement, and `LESSONS_LEARNED.md` records
+the mistakes made on the way, without their numbers. A number here names its date and its conditions, because a
+frame time means little without them. A new finding, number or question is added here and nowhere else.
 
 Conditions of every number below unless stated: Chrome for Testing 159.0.8154.6 (Playwright's `chromium-1255`),
 headed, WSL2 on Windows, GTX 1660 Ti through Mesa's d3d12 driver (renderer string
@@ -264,13 +265,88 @@ the commit; do not delete it.
 | PQ-13 | Does the repeat rule make the metro and tram heads move smoothly on screen? Verified only by simulation and unit tests | The user watches a metro at a deep zoom, or a screen recording is compared with `docs/videos/2026-11-30_15-49-46.mov` | open |
 | PQ-9 | Does the flat `building` fill (layer 10) duplicate deck.gl's 3D buildings at zoom 12 and up, and is it cheap to drop? Alone it removed only 8 and 30 slow frames in the zoomed-out cycle (122 and 136 to 114 and 106) | Drop it from the page's list and run the deep cycle twice | open |
 
-## Reproduce
+## Earlier changes
 
-From the repository root, with the cluster up (`fish scripts/cluster/up_cluster.fish`):
+What was tried before 2026-11-30, so a similar problem starts from it. The numbers are as recorded when each
+change was made (the handoff of 2026-11-29 and the commit messages); the decisions of 2026-11-30 are in
+"Decisions in force".
 
-- Frame times, all phases: `node tests/browser/perf/frame-baseline.mjs` (add `HEADED=1` for a window, which
-  is the setting that matches what a user sees).
-- The deep zoom with a screenshot of the deepest point: `SHOT_DIR=/tmp/shots DEEP_ONLY=1 HEADED=1 node tests/browser/perf/frame-baseline.mjs`; `DEEP_REPEAT=3` repeats it in one page.
-- A style experiment: `STYLE_EXPERIMENT=drop-types:symbol,line DEEP_ONLY=1 HEADED=1 node tests/browser/perf/frame-baseline.mjs`.
-- A trace of the long tasks: `DEEP=1 WARM_PASS=1 node tests/browser/perf/trace-zoom.mjs`.
-- Run each configuration at least twice, start nothing else while it runs, and read the renderer line first.
+| Change | Commits | Why, and the number that justified it |
+| --- | --- | --- |
+| The live snapshot is a zustand store over pure functions; the hook applies a second of reports as one batch | `ee8cff7`, `6c62996` | 811 to 894 ms per 11,700 reports one at a time against 30 to 37 ms batched |
+| No allocation of a pair per trail point on publish; the playhead eases toward each snapshot's target instead of jumping | `e83e908` | the playhead stands 3 s behind the newest report (`project.toml`, `[playhead]`); the step at a snapshot was not measured |
+| History on load is one compact `vehicle-backlog` frame, points kept 3 s apart, a server-wide budget of 1,000,000 held points | `98264b5` to `7df69a6` | an unthinned frame measured 2.85 MB; at 2 s spacing it exceeds what a 1 Mbit/s client takes in the 10 s send timeout |
+| Building tiles are parsed in a bundled worker; the tile cache holds 200 tiles | `e43baf3`, `42e5469` | the default asked a CDN for the worker and failed; 200 is 1.5 times the 133 tiles of the lowest zoom with tiles. No frame time was measured for these two |
+
+## How to measure
+
+From the repository root, with the cluster up (`fish scripts/cluster/up_cluster.fish`) and the console at
+`http://127.0.0.1:18473`. The command is named in Constitution Section 2; everything else about it is here.
+
+**The command.** `node tests/browser/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
+and the Chromium of `tests/browser`'s Playwright install, and sets `GALLIUM_DRIVER=d3d12` and
+`LD_LIBRARY_PATH=/usr/lib/wsl/lib` itself. Three phases: live motion for 10 s, a zoom out and back in over six
+wheel notches each way, live motion again. Each prints frame-interval p50, p95, p99 and max in ms, the frames
+over 33 ms and over 100 ms, long tasks and deck.gl's `?metrics` line. It has no pass or fail, and no gate step.
+
+**Trust the renderer line first.** Chromium's default on this host is SwiftShader (software), whose frame times
+mean nothing for a WebGL page. The script prints `UNMASKED_RENDERER_WEBGL` and exits 1 without measuring unless
+it contains `NVIDIA`. Headless reaches the GPU too, but understates the lag (numbers in "The host and the
+browser"), so a before and after is compared headed against headed (`HEADED=1`), which is also what a user sees.
+An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result near that is not the browser's.
+
+**Variants of `frame-baseline.mjs`**, all environment variables:
+
+| Variable | Effect |
+| --- | --- |
+| `HEADED=1` | open a window instead of headless |
+| `WARMUP_MS` | wait before the first measurement (default 3000) |
+| `OPENING_ONLY=1` | measure the opening view for 6 s and stop |
+| `ZOOM_OUT_FIRST=1` | measure the opening view, then each zoom-out notch |
+| `ZOOM_STEPS=1` | add motion at each of eight zoom-in notches |
+| `INPUT_FIRST=1` | move the pointer over the map before the first measurement |
+| `DEEP_ONLY=1` | the deep cycle only: four notches in (about zoom 16.5, where the 3D buildings stand out), six out, two in; `DEEP_REPEAT=3` repeats it in one page, so a first-use cost shows only in the first pass |
+| `CROSS_ONLY=1` | crossing the building zoom: two notches in from the opening view, out, in, out, in, each with its own statistics. A zoom in that lags every time and a zoom out that does not points at something created on the way in |
+| `SHOT_DIR=<dir>` | save a screenshot at the deepest point (`DEEP_ONLY`) or after each step (`CROSS_ONLY`). Look at it before reading the numbers: a run that never reached the buildings proves nothing about them |
+| `STYLE_EXPERIMENT` | rewrite the map style in flight to find which layers cost frames: `drop-<layer type>`, `drop-types:<a>,<b>`, `drop-ids:<id prefix>,<id prefix>` or `bare-map`; the style is `https://tiles.openfreemap.org/styles/dark`, so its layer ids come from `curl -s` on that URL |
+| `CONSOLE_URL` | measure another address |
+
+The plain zoom phase goes out and back to the opening view and never shows the 3D buildings; use `DEEP_ONLY` or
+`CROSS_ONLY` for them.
+
+**Where the time goes: `node tests/browser/perf/trace-zoom.mjs`.** A Chromium trace of the zoom, summed by thread
+and event name, with the long main-thread tasks listed and the functions V8 sampled inside them. Same renderer
+refusal. `DEEP=1` zooms in first as `DEEP_ONLY` does; `WARM_PASS=1` runs the sequence once untraced, so a
+first-use cost such as a shader compile is not in the trace; `LONG_MS` is the shortest task listed (default 50);
+`TOP` sets how many event rows print; `HEADLESS=1` runs headless; `TRACE_OUT=<file>` keeps the raw trace.
+Headed runs include the present through WSLg (`RealSwapBuffers`), which headless does not, so read the page's own
+cost from the `WebGL` rows of `CrGpuMain`. `DIST_DIR=<folder>` serves another build of the console in place of
+the deployed one, so function names are readable: `pnpm exec vite build --minify false --outDir
+node_modules/.cache/dist-debug` in `services/console-client`, then trash that folder.
+
+**Motion that looks staggered is a question about the data before the renderer.** Capture the stream
+(`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream > /tmp/stream.txt`) and run
+`scripts/feed/analyse_report_capture.py /tmp/stream.txt`: arrival lag, each mode's cadence and share of repeated
+positions, whether the playhead delay leaves a report ahead, and the simulated pauses of a trail head at 60
+frames a second. A screen recording (`docs/videos/`) can be read frame by frame with `ffmpeg`, but cannot tell a
+page that missed frames from a trail that did not move.
+
+**Hygiene.** Run each configuration at least twice and keep both numbers: one configuration gave 56 and then 10
+frames over 33 ms in 6 s. Start nothing else while it runs; a lint, a Docker build or the cluster's own Java
+processes on this 4-core host with about 3 GB free change a frame time more than most changes under test. Discard
+a run that overlapped other work instead of averaging it.
+
+**The order that found the causes so far**, each step ruling something out: the blank-page floor (the browser);
+the same phase with the whole style removed (`bare-map`, so deck.gl); one layer type at a time (the symbol
+layers); then the code that renders the map. For a lag that happens on every zoom in and never on a zoom out,
+read the library's source for what happens on the way in. For staggered motion, the data first.
+
+**Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
+cluster: `docker build -f services/console-client/Dockerfile -t console-client:dev .`, `k3d image import
+console-client:dev -c hsl`, `kubectl --context k3d-hsl -n hsl-platform rollout restart deploy/console-server`,
+`rollout status`, then `fish scripts/cluster/check_console_assets.fish` to confirm the served bundle is the built
+one.
+
+**This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser
+uses ANGLE on Direct3D directly, so an absolute number here is evidence for a comparison between two builds,
+not a promise about the user's frame rate (PQ-3).

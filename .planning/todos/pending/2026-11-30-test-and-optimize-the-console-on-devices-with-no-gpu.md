@@ -33,7 +33,7 @@ TBD. Measure on software rendering first, then decide a conditional lean mode. H
 
 1. Measure first. `tests/browser/perf/frame-baseline.mjs` refuses to run unless the renderer names NVIDIA; add a
    deliberate software mode (a flag that asserts `SwiftShader` or `llvmpipe` instead) and record opening view,
-   motion and zoom, with the renderer line, as the procedure in Constitution Section 2 already requires.
+   motion and zoom, with the renderer line, as the procedure in `docs/engineering-practices/PERFORMANCE.md` ("How to measure") already requires.
 2. Detect "no GPU" in the page: `UNMASKED_RENDERER_WEBGL` containing `SwiftShader` or `llvmpipe`, or
    `failIfMajorPerformanceCaveat: true` on the WebGL context, or a measured frame time over a threshold for a few
    seconds. Decide which signal is trustworthy before using it.
