@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-29T22:45:13.877Z",
+  "timestamp": "2026-11-30T15:31:00.799Z",
   "phase": "01",
   "phase_name": "Thin path",
   "phase_dir": ".planning/phases/01-thin-path",
@@ -9,45 +9,46 @@
   "total_tasks": 0,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Console client: zustand store over pure state functions, batched per tick (ee8cff7, 8a47219, 6c62996)", "status": "done", "commit": "6c62996"},
-    {"id": 2, "name": "Console client: Feature-Sliced Design layers, Steiger gate, Tailwind v4 closed palette, project.toml settings read by vite.config.ts, vehicle table removed (ed25cdd..703425e, 98f77a3)", "status": "done", "commit": "703425e"},
-    {"id": 3, "name": "Preset ESLint (typescript-eslint through the @typescript/typescript6 alias) and Prettier, gated; Playwright spec lint (65e6768, bbd4a43, 39b7f3e)", "status": "done", "commit": "39b7f3e"},
-    {"id": 4, "name": "Per-mode trail colours, eased playhead, no per-point allocation on publish (0942714, e83e908)", "status": "done", "commit": "e83e908"},
-    {"id": 5, "name": "console-server: Cache-Control no-cache on pages and assets (a1edf32)", "status": "done", "commit": "a1edf32"},
-    {"id": 6, "name": "Ingest: liveness fails when deliveries stall (2024cd0), half of the ingest recovery todo", "status": "done", "commit": "2024cd0"},
-    {"id": 7, "name": "Try-first debugging setup: ?metrics readout (9a2d988), check_console_assets.fish (c34d78a), chrome-devtools-local MCP in ~/.claude.json (no commit)", "status": "done", "commit": "c34d78a"},
-    {"id": 8, "name": "History on load: Kafka by-timestamp refill, vehicle-backlog frame, memory budget (98264b5..7df69a6, GSD quick 261129-tin)", "status": "done", "commit": "7df69a6"},
-    {"id": 9, "name": "Zoom lag: building tiles parsed in a bundled worker, tile cache capped at 200 (e43baf3, 42e5469, 2f41fcc, GSD quick 261129-vc8)", "status": "done", "commit": "2f41fcc"}
+    {"id": 1, "name": "Ingest image: libzstd1 pinned past CVE-2026-124851 and apt-utils installed; deployed to k3d", "status": "done", "commit": "bf95994"},
+    {"id": 2, "name": "GPU frame-time measuring: frame-baseline.mjs and trace-zoom.mjs refuse a software renderer (Mesa d3d12 on WSL2); variants DEEP_ONLY, DEEP_REPEAT, CROSS_ONLY, STYLE_EXPERIMENT, SHOT_DIR, DIST_DIR", "status": "done", "commit": "8acc93c"},
+    {"id": 3, "name": "Opening-view lag: trail playhead driven through deck.setProps, DeckGL built once (was a React setState per frame re-rendering MapLibre)", "status": "done", "commit": "4477c31"},
+    {"id": 4, "name": "Trail slider (10 s to 180 s) on the map", "status": "done", "commit": "8e30a4e"},
+    {"id": 5, "name": "Basemap drawn without its 15 symbol layers (user chose V4; labels gone); BASEMAP.DROPPED_LAYER_TYPES restores the full style", "status": "done", "commit": "7253e65"},
+    {"id": 6, "name": "3D buildings hidden below zoom 14 with visible:false and a world extent instead of destroyed by deck.gl; repeat zoom-ins 250-317 ms -> 50-117 ms", "status": "done", "commit": "fb110cf"},
+    {"id": 7, "name": "Repeated positions dropped within trail.max_repeat_seconds (3 s): metro head pauses 32% -> 1% of frames in simulation; four tests shown red by flips", "status": "done", "commit": "5dc266d"},
+    {"id": 8, "name": "scripts/feed/analyse_report_capture.py: lag, cadence, playhead coverage and head-motion simulation from a stream capture", "status": "done", "commit": "5dc266d"},
+    {"id": 9, "name": "ESLint: zustand-rules, vitest, testing-library, react-you-might-not-need-an-effect, curly all; presets in custom-ai-skills got vitest and no-effect", "status": "done", "commit": "d5e2230"},
+    {"id": 10, "name": "docs/engineering-practices/PERFORMANCE.md is the one home of performance findings, decisions, open questions (PQ-1 to PQ-13) and how to measure; Constitution and Lessons point to it", "status": "done", "commit": "6c8bc49"},
+    {"id": 11, "name": "Two todos captured: no-GPU devices; keep 3D buildings at every zoom", "status": "done", "commit": "5f4f0f2"}
   ],
   "remaining_tasks": [
-    {"id": 10, "name": "User's look at the deployed page after a hard refresh: trails on first render, the five colours, smoothness, zoom across level 14 with ?metrics (UAT 1 and 8 still open)", "status": "not_started"},
-    {"id": 11, "name": "/review-tests --depth full and /rushmore review over plans 01-19..01-27 and this session's commits, then triage", "status": "not_started"},
-    {"id": 12, "name": "rushmore update, then /gsd-verify-work 1 until passed, phase.complete and transition", "status": "not_started"},
-    {"id": 13, "name": "Ingest producer recovery: why it did not recover by itself (not reproduced); wiring in __main__.py untested", "status": "not_started"}
+    {"id": 12, "name": "User's look at the deployed page after a hard refresh: metro and tram smoothness at deep zoom (PQ-13), zoom feel across the 3D buildings, the Trail slider, no labels; plus the earlier UAT 1 and 8", "status": "not_started"},
+    {"id": 13, "name": "/review-tests --depth full and /rushmore review over plans 01-19 to 01-27 and all of this and the last session's commits, then triage", "status": "not_started"},
+    {"id": 14, "name": "rushmore update, then /gsd-verify-work 1 until passed, phase.complete and transition", "status": "not_started"},
+    {"id": 15, "name": "Rerun gate --scan when osv.dev and mirror.gcr.io answer again (403 from this network on 2026-11-30); the libzstd1 finding itself is fixed", "status": "not_started"},
+    {"id": 16, "name": "Open performance questions in PERFORMANCE.md: PQ-12 (reports arrive about 11 s after their timestamp, growing 4.3 s a minute), PQ-3 (Windows browser), PQ-4 to PQ-11", "status": "not_started"}
   ],
   "blockers": [
-    {"description": "Nobody has seen the deployed page: trails on first render, colours, playhead easing, zoom, are all unverified in a real GPU browser", "type": "human_action", "workaround": "user's look, using ?metrics for numbers"},
-    {"description": "Apply the TaskStop grant: ~/.gsd/defaults.json agent_tools[*] now lists TaskStop but the 36 installed gsd-* agents do not carry it until a GSD install or /gsd-update --reapply", "type": "human_action", "workaround": "none needed until agents must stop tasks"},
-    {"description": "One HIGH finding in the hfp-feed-ingest base image (libzstd1, CVE-2026-124851), logged in deferred-items.md, fails gate --scan trivy-images", "type": "technical", "workaround": "bump the base image digest, apt-get upgrade libzstd1, or accept it in the Trivy config with a reason"}
+    {"description": "Nobody has watched the repeat-drop fix, the buildings change or the slider in a real GPU browser; the evidence is simulation, unit tests and headed runs on the GTX 1660 Ti through Mesa d3d12", "type": "human_action", "workaround": "user's look; or a screen recording compared with docs/videos/2026-11-30_15-49-46.mov"},
+    {"description": "gate --scan is not green: osv-scanner and trivy-images (Java DB) get 403 from osv.dev and mirror.gcr.io from this network; the image itself scans 0 Debian findings", "type": "external", "workaround": "rerun later; trivy image --skip-java-db-update for the OS layer"},
+    {"description": "The cluster's Java processes (Kafka, Strimzi operators 38 restarts, entity operator 14) load the 4 cores (load average 9 to 15) and corrupt frame-time runs", "type": "technical", "workaround": "run each configuration twice, start nothing else, discard overlapped runs"}
   ],
   "async_jobs": [],
   "human_actions_pending": [
-    {"action": "Hard-refresh http://127.0.0.1:18473 on a real GPU and report UAT 1 and 8, with ?metrics for the zoom and smoothness numbers", "context": "closes or reopens gaps G-01-1 and G-01-8 and the three problems the user raised on 2026-11-29", "blocking": true},
-    {"action": "Say 'run the reviews' to start /review-tests Full and /rushmore review", "context": "CLAUDE.md requires both before the phase closes; neither has run for any of this work", "blocking": true},
-    {"action": "Restart Claude Code to load the chrome-devtools-local MCP server", "context": "registered at user scope with software WebGL flags; this session cannot load it", "blocking": false},
-    {"action": "Decide git config core.hooksPath .githooks", "context": "UAT 3; gate --fast is about 3 minutes", "blocking": false},
+    {"action": "Hard-refresh http://127.0.0.1:18473, zoom into a metro or tram, and say whether the stop-and-go is gone and whether zooming into the 3D buildings feels smooth", "context": "closes or reopens PQ-13 and the zoom complaint", "blocking": true},
+    {"action": "Say 'run the reviews' to start /review-tests Full and /rushmore review", "context": "CLAUDE.md requires both before the phase closes; neither has run for any of the work since plan 01-19", "blocking": true},
+    {"action": "Decide what to do with docs/videos/ (20 MB recording, untracked): commit it, or add it to .gitignore", "context": "it is the user's video and is referenced by PERFORMANCE.md", "blocking": false},
+    {"action": "Decide git config core.hooksPath .githooks, and the TaskStop grant (/gsd-update --reapply)", "context": "carried from the last pause", "blocking": false},
     {"action": "Say which stop the cosmetic todo means: a vehicle standing still, or transit stops on the map", "context": ".planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Vehicle store is a zustand store over pure functions; the hook batches a second of reports into one applyAll", "rationale": "user chose the zustand store; measured 811-894 ms per 11,700 reports one at a time against 30-37 ms batched, the old class took 20-34 ms", "phase": "01"},
-    {"decision": "Feature-Sliced Design with Steiger; single-use widgets merged into the page; entities/vehicle kept with insignificant-slice off", "rationale": "the spec says a block used by one page stays in it; Phase 4 History in the UI is the entity's second consumer", "phase": "01"},
-    {"decision": "Preset ESLint 10 and Prettier exactly (4 spaces, arrow functions only); typescript aliased to @typescript/typescript6, tsc from @typescript/native 7.0.2", "rationale": "user chose the preset as written; typescript-eslint 8.74.0 refuses TypeScript 7.0", "phase": "01"},
-    {"decision": "project.toml at the repo root holds the trail and playhead numbers with their evidence; no generator and no TypeScript intermediaries; no tests of its values", "rationale": "user rejected the generation step and said not to test project settings", "phase": "01"},
-    {"decision": "The vehicle table and its skip link are removed", "rationale": "user: there is no reason to support it", "phase": "01"},
-    {"decision": "History on load as one compact vehicle-backlog frame, points kept 3 s apart, server-wide budget of 1,000,000 held points", "rationale": "unthinned frame measured 2.85 MB; at 2 s the frame exceeds what a 1 Mbit/s client takes in the 10 s send timeout", "phase": "01"},
-    {"decision": "Bundle the MVT worker and cap the tile cache at 200; no frame time was measured", "rationale": "the old default asked a CDN for the worker, which failed; the cache cap is 1.5 times the 133 tiles of the lowest zoom with tiles", "phase": "01"}
+    {"decision": "Drop the basemap's symbol layers (V4): no labels on the map", "rationale": "user chose it ('let's do v4') to cut frames dropped while zooming: deep zoom 66 and 69 -> 45 and 45 frames over 33 ms; the mapping is kept in PERFORMANCE.md to reconsider (PQ-5)", "phase": "01"},
+    {"decision": "Hide the 3D buildings below zoom 14 instead of leaving the layer out", "rationale": "deck.gl 9.4.2 destroys a tile layer's sub-layers below minZoom without an extent, so each zoom in rebuilt every cached tile's layer in one frame", "phase": "01"},
+    {"decision": "A repeated position within 3 s of the trail's last point adds no point; a longer repeat holds the vehicle", "rationale": "79% of metro and 83% of tram reports repeat the previous position; the playhead delay was not the problem (98% of vehicles had a report ahead)", "phase": "01"},
+    {"decision": "Performance findings live only in docs/engineering-practices/PERFORMANCE.md", "rationale": "user: do not repeat ourselves; the Constitution keeps the command and the Lessons name the mistake", "phase": "01"},
+    {"decision": "curly: all and the zustand, vitest, testing-library and no-effect ESLint plugins; zustand left out of the presets as situational", "rationale": "user asked to ban braceless if and to add the plugins; presets reflect all but zustand", "phase": "01"}
   ],
-  "uncommitted_files": [" M .planning/config.json", "?? .planning/state.json", "?? .planning/quick/261129-vc8-reduce-map-lag-when-zooming-across-level/"],
-  "next_action": "Ask the user for the result of their look at the deployed page (after a hard refresh) and the review decision; default recommendation is to run /review-tests --depth full and /rushmore review now",
-  "context_notes": "Everything is committed on main and deployed to k3d (served bundle matches a fresh build, check_console_assets.fish exit 0). The two uncommitted .planning files config.json and state.json are the user's and are never staged. The zoom quick-task folder is committed by the pause step. Smoothness, history, colours and zoom are all unverified in a real browser; the headless Chromium here renders in software and cannot give GPU frame times. The user pressed hard on not guessing: 'we dont want to test project settings', 'generation step looks like overengineering'. The memory on this VM is tight (about 3 GB free); one heavy process at a time."
+  "uncommitted_files": [" M .planning/config.json", "?? .planning/state.json", "?? docs/videos/"],
+  "next_action": "Ask the user what they see after a hard refresh (metro or tram motion at deep zoom, zoom into the 3D buildings, slider, no labels) and whether to run /review-tests --depth full and /rushmore review now (recommended); then PQ-12 if they want the 11 s report lag looked into",
+  "context_notes": "Everything is committed on main (HEAD 6c8bc49) and deployed to k3d: the served console bundle matches a fresh build (check_console_assets.fish) and the ingest image has the libzstd fix. Nothing is pushed. The two .planning files config.json and state.json are the user's and are never staged. The user pushes back on guessing: measure on the real GPU (headed, twice, nothing else running), read the library source and the data before choosing a fix, and keep each finding in one place. Hooks block rm (use trash-put), sed -i and heredoc file writes (use Edit and Write), and cd in Bash. Memory is tight (about 3 GB free); one heavy process at a time."
 }
