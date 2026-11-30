@@ -20,6 +20,7 @@ import { formatMetrics, type MetricsSample } from "../lib/format-metrics";
 import { isMetricsRequested } from "../lib/metrics-flag";
 import { trailColour } from "../lib/trail-colour";
 import { createPlayhead } from "../lib/trail-playhead";
+import { TrailControl } from "./trail-control";
 
 /*
  * MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
@@ -111,7 +112,7 @@ const groundPolygon = (polygon: GroundPolygon): GroundPolygon => polygon;
 const NO_LAYERS: never[] = [];
 
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
-const frameLayers = (live: LiveSnapshot, time: number) => [
+const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number) => [
     new PolygonLayer<GroundPolygon>({
         id: "ground",
         data: GROUND_POLYGONS,
@@ -129,7 +130,7 @@ const frameLayers = (live: LiveSnapshot, time: number) => [
         widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
         capRounded: true,
         jointRounded: true,
-        trailLength: PROJECT_SETTINGS.trail.seconds,
+        trailLength: trailSeconds,
         currentTime: time,
         ...NO_SHADOW,
     }),
@@ -158,11 +159,15 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const [playhead] = useState(createPlayhead);
     const deckRef = useRef<DeckGLRef>(null);
     const liveRef = useRef(live);
+    // The trail starts at the longest the store keeps; the slider shortens it.
+    const [trailSeconds, setTrailSeconds] = useState<number>(PROJECT_SETTINGS.trail.seconds);
+    const trailSecondsRef = useRef(trailSeconds);
     // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
     useEffect(() => {
         liveRef.current = live;
+        trailSecondsRef.current = trailSeconds;
         playhead.anchor(live);
-    }, [live, playhead]);
+    }, [live, trailSeconds, playhead]);
     /*
      * Each frame hands the layers to deck.gl directly. A React state update per frame re-rendered the
      * map component 60 times a second, and with it MapLibre's symbol placement, which held the opening
@@ -171,7 +176,9 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     useEffect(() => {
         let frame = 0;
         const tick = () => {
-            deckRef.current?.deck?.setProps({ layers: frameLayers(liveRef.current, playhead.at(Date.now())) });
+            deckRef.current?.deck?.setProps({
+                layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current),
+            });
             frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
@@ -220,6 +227,12 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     return (
         <>
             {deck}
+
+            <TrailControl
+                seconds={trailSeconds}
+                maxSeconds={PROJECT_SETTINGS.trail.seconds}
+                onChange={setTrailSeconds}
+            />
 
             {METRICS_REQUESTED ? <MetricsReadout line={metricsLine} /> : null}
 
