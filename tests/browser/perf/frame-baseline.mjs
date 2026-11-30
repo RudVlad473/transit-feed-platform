@@ -128,6 +128,39 @@ if (process.env.ZOOM_OUT_FIRST === "1") {
     }
 }
 
+/*
+ * Zoom in past the opening view to where the 3D buildings stand out (four wheel notches of 240 are about
+ * 3.5 zoom levels, so zoom 13 becomes about 16.5), hold while the tiles arrive, then out past the building
+ * zoom (6 notches back down) and in again. SHOT_DIR saves a screenshot at the deepest point, so the run can
+ * show that the buildings were on screen. The cycle that zooms only out and back never shows them.
+ */
+const zoomDeep = async () => {
+    await page.mouse.move(640, 400);
+    for (let i = 0; i < 4; i++) {
+        await page.mouse.wheel(0, -240);
+        await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(2500);
+    if (process.env.SHOT_DIR !== undefined) {
+        await page.screenshot({ path: `${process.env.SHOT_DIR}/deepest.png` });
+    }
+    for (let i = 0; i < 6; i++) {
+        await page.mouse.wheel(0, 240);
+        await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 2; i++) {
+        await page.mouse.wheel(0, -240);
+        await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(1500);
+};
+if (process.env.DEEP_ONLY === "1") {
+    await measure("zoom-in-deep", 0, zoomDeep);
+    await browser.close();
+    process.exit(0);
+}
+
 // A: live motion with no input.
 await measure("motion-10s", 10000, (ms) => page.waitForTimeout(ms));
 
