@@ -29,9 +29,12 @@ if (experiment !== undefined) {
         const response = await route.fetch();
         const style = await response.json();
         const before = style.layers.length;
-        style.layers = style.layers.filter((layer) =>
-            experiment.startsWith("drop-") ? layer.type !== experiment.slice(5) : layer.type === "background",
-        );
+        // drop-ids:<a>,<b> drops the layers whose id starts with any listed prefix.
+        const prefixes = experiment.startsWith("drop-ids:") ? experiment.slice(9).split(",") : [];
+        style.layers = style.layers.filter((layer) => {
+            if (prefixes.length > 0) return !prefixes.some((p) => layer.id.startsWith(p));
+            return experiment.startsWith("drop-") ? layer.type !== experiment.slice(5) : layer.type === "background";
+        });
         console.log(`style ${experiment}: ${before.toString()} -> ${style.layers.length.toString()} layers`);
         await route.fulfill({ response, json: style });
     });

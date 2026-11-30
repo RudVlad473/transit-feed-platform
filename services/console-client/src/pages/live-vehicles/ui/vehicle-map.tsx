@@ -2,13 +2,13 @@ import { AmbientLight, type Color, LightingEffect, PointLight } from "@deck.gl/c
 import { DataFilterExtension, type DataFilterExtensionProps } from "@deck.gl/extensions";
 import { MVTLayer, TripsLayer } from "@deck.gl/geo-layers";
 import { PolygonLayer } from "@deck.gl/layers";
-import DeckGL from "@deck.gl/react";
+import DeckGL, { type DeckGLRef } from "@deck.gl/react";
 import { MVTLoader } from "@loaders.gl/mvt";
 import buildingTileWorkerUrl from "@loaders.gl/mvt/mvt-worker.js?worker&url";
 import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
 
 import { type LiveSnapshot, type VehicleTrail } from "@/entities/vehicle";
@@ -108,6 +108,8 @@ const GROUND_FILL = [...GROUND.FILL_COLOUR] as [number, number, number, number];
 
 const groundPolygon = (polygon: GroundPolygon): GroundPolygon => polygon;
 
+const NO_LAYERS: never[] = [];
+
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
 const frameLayers = (live: LiveSnapshot, time: number) => [
     new PolygonLayer<GroundPolygon>({
@@ -152,20 +154,24 @@ const frameLayers = (live: LiveSnapshot, time: number) => [
 ];
 
 export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; readonly live: LiveSnapshot }) => {
-    /*
-     * The playhead is React state set once per animation frame, as the example sets its own time;
-     * deck.gl diffs the layers' props, so unchanged data is not uploaded again.
-     */
+    // deck.gl diffs the layers' props on every frame, so unchanged data is not uploaded again.
     const [playhead] = useState(createPlayhead);
-    const [time, setTime] = useState(0);
+    const deckRef = useRef<DeckGLRef>(null);
+    const liveRef = useRef(live);
     // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
     useEffect(() => {
+        liveRef.current = live;
         playhead.anchor(live);
     }, [live, playhead]);
+    /*
+     * Each frame hands the layers to deck.gl directly. A React state update per frame re-rendered the
+     * map component 60 times a second, and with it MapLibre's symbol placement, which held the opening
+     * view at about 30 frames a second.
+     */
     useEffect(() => {
         let frame = 0;
         const tick = () => {
-            setTime(playhead.at(Date.now()));
+            deckRef.current?.deck?.setProps({ layers: frameLayers(liveRef.current, playhead.at(Date.now())) });
             frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
@@ -191,10 +197,15 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
         [],
     );
 
-    return (
-        <>
+    /*
+     * Built once per style: with no layers prop that changes, a re-render for a new snapshot or a
+     * metrics line does not reach deck.gl, whose layers come only from the frame loop above.
+     */
+    const deck = useMemo(
+        () => (
             <DeckGL
-                layers={frameLayers(live, time)}
+                ref={deckRef}
+                layers={NO_LAYERS}
                 effects={EFFECTS}
                 initialViewState={VIEW}
                 controller={true}
@@ -202,6 +213,13 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
             >
                 <MapView reuseMaps={true} mapStyle={styleUrl} attributionControl={false} />
             </DeckGL>
+        ),
+        [metricsProps, styleUrl],
+    );
+
+    return (
+        <>
+            {deck}
 
             {METRICS_REQUESTED ? <MetricsReadout line={metricsLine} /> : null}
 
