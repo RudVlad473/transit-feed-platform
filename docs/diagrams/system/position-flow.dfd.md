@@ -4,7 +4,7 @@ Which component, technology and protocol carries each step of the position flow 
 
 This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. Each box says whether it is built. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
-The History lake holds only raw positions, so it is Bronze. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application working on DataFrames, is the only reader of the lake and the only place the cleaning rules run. It does three jobs: it archives the raw positions to the lake, it cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly.
+The History lake holds only raw positions, so it is Bronze. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application working on DataFrames, is the only reader of the lake and the only place the cleaning rules run. It does three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log (every second or two), and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly.
 
 ```mermaid
 flowchart TB
@@ -21,7 +21,7 @@ flowchart TB
   end
 
   subgraph silver["Silver: cleaned once"]
-    clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;DataFrame<br/>one&nbsp;cleaning&nbsp;rule:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>streams&nbsp;the&nbsp;live&nbsp;data;&nbsp;batch&nbsp;mode&nbsp;cleans&nbsp;a&nbsp;history&nbsp;range&nbsp;on&nbsp;request<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT&nbsp;(latency&nbsp;and&nbsp;memory:&nbsp;unmeasured)")
+    clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;DataFrame<br/>one&nbsp;cleaning&nbsp;rule:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>two&nbsp;streaming&nbsp;queries&nbsp;(clean,&nbsp;archive),&nbsp;each&nbsp;with&nbsp;its&nbsp;own&nbsp;checkpoint;&nbsp;batch&nbsp;mode&nbsp;on&nbsp;request<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT&nbsp;(latency&nbsp;and&nbsp;memory:&nbsp;unmeasured)")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka&nbsp;topic&nbsp;(name&nbsp;open)<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
   end
 

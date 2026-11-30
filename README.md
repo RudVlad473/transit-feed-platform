@@ -14,7 +14,7 @@
 
 ## What it is
 
-Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. Every position is also kept in a history on Iceberg tables, deduplicated, so a time cursor can be moved back and forth in the browser, up to the current state, to see where vehicles were. Computed analytics (Delay summaries, heatmaps) are out of scope for now.
+Helsinki Regional Transport (HSL) publishes the position of every bus, tram, train, metro and ferry about once a second over a public MQTT feed. The payloads drift in type and nothing says when they go stale. This platform reads that feed, validates each report against an Avro schema, writes it to Kafka and pushes it to a map in the browser. Every position is also kept raw in a history on Iceberg tables, and a time cursor in the browser can be moved back and forth, up to the current state, to see where vehicles were; one cleaning step serves both the live map and the cursor. The design is a **Kappa architecture**: a single stream-processing path over a replayable log, with the raw history as the source for reprocessing and no separate batch copy of the rules (designed, not built yet). Computed analytics (Delay summaries, heatmaps) are out of scope for now.
 
 **Example.** On one Thursday afternoon the feed delivered about 1,570 position reports per second; 5,650,608 of them in a recorded hour, 23% of those duplicate copies. Each report is checked against the schema, written to `hfp.vehicle-position.v1` and drawn as a moving vehicle.
 
@@ -57,7 +57,8 @@ The history is the raw positions, so it sits in **Bronze**. The **Silver** stage
 | Console | React, MapLibre GL JS, deck.gl | A tilted map over 3D buildings that deck.gl draws from OpenFreeMap's vector tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, drawn with deck.gl and running 3 s behind the newest report; the browser talks only to the gateway |
 | Runtime | k3d | The whole platform starts from manifests in the repository |
 | Tooling | mise, uv, Gradle, pnpm, ruff, mypy, gitleaks | Pinned, and enforced by one gate |
-| History | PySpark + Iceberg on SeaweedFS | Every position kept and deduplicated; not built yet. How the console reads it is still open (DuckDB is the candidate) |
+| Processing | PySpark Structured Streaming, `refinement-processor` | One cleaning rule for the live map and the history cursor (Kappa architecture); two streaming queries, clean and archive; not built yet, latency and memory unmeasured |
+| History | Iceberg on SeaweedFS | Every position kept raw (Bronze); the cursor reads it through the cleaning stage; not built yet. How the stage hands a cleaned range to the console is still open |
 
 ## Quick start
 
