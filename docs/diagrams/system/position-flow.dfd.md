@@ -15,6 +15,8 @@ flowchart TB
     ingest("hfp‑feed‑ingest<br/>Python,&nbsp;paho‑mqtt,&nbsp;confluent‑kafka<br/>validates&nbsp;messages&nbsp;(quarantine:&nbsp;not&nbsp;built)<br/>INGEST&nbsp;·&nbsp;BUILT")
     bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
     log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
+    arch("bronze‑archiver&nbsp;(name&nbsp;proposed)<br/>PySpark&nbsp;or&nbsp;Kafka&nbsp;Connect&nbsp;(open)<br/>copies&nbsp;every&nbsp;report&nbsp;with&nbsp;its&nbsp;Kafka&nbsp;offset<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+    bronzelake[("Bronze&nbsp;archive<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>kept&nbsp;for&nbsp;a&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
 
   subgraph silver["Silver: cleaned once"]
@@ -28,8 +30,10 @@ flowchart TB
   ingest -- "invalid: dead-letter<br/>[Kafka protocol]" --> bad
   ingest -- "valid: Avro<br/>[Kafka protocol]" --> log
 
+  log -- "positions<br/>[Kafka protocol]" --> arch
+  arch -- "Parquet files<br/>[S3 API / HTTP]" --> bronzelake
   log -- "positions<br/>[Kafka protocol]" --> clean
-  clean -- "clean positions<br/>[Kafka protocol]" --> cleanlog
+  clean -- "clean positions + rule_version<br/>[Kafka protocol]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
   cleanlog -- "clean positions<br/>[Kafka protocol]" --> hist
   hist -- "Parquet files, checkpoint<br/>[S3 API / HTTP]" --> lake
@@ -39,3 +43,33 @@ flowchart TB
 ```
 
 The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
+
+## Reprocessing: changing a cleaning rule
+
+How is Silver rebuilt when a cleaning rule changes, without a second copy of the rule?
+
+The Bronze archive is the long-term source of truth, and Kafka holds only a short window (2 days). A rule change is a replay of the archive through the same `refinement-processor` code under a new `application.id`, into a new versioned topic. Everything here is a proposal and nothing is built. The number of partitions of the replay topic, and whether Kafka Streams keeps up with a replay, are unmeasured (the spike's 15,718 messages/s was Kafka alone, on one partition).
+
+```mermaid
+flowchart TB
+  bronzelake[("Bronze&nbsp;archive<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
+  replay("replay‑job&nbsp;(name&nbsp;proposed)<br/>PySpark<br/>reads&nbsp;a&nbsp;time&nbsp;range&nbsp;of&nbsp;the&nbsp;archive,&nbsp;keyed&nbsp;by&nbsp;vehicle<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT,&nbsp;runs&nbsp;on&nbsp;demand")
+  replaylog[["Replay&nbsp;topic<br/>Apache&nbsp;Kafka,&nbsp;several&nbsp;partitions&nbsp;(count&nbsp;open)<br/>temporary<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+  clean2("refinement‑processor&nbsp;v2<br/>Kafka&nbsp;Streams,&nbsp;same&nbsp;code,&nbsp;new&nbsp;application.id<br/>carries&nbsp;the&nbsp;new&nbsp;rule_version<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT,&nbsp;runs&nbsp;on&nbsp;demand")
+  cleanlog2[["Clean&nbsp;event&nbsp;log&nbsp;v2<br/>Apache&nbsp;Kafka&nbsp;topic<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+  cleanlog1[["Clean&nbsp;event&nbsp;log&nbsp;v1<br/>Apache&nbsp;Kafka&nbsp;topic<br/>dropped&nbsp;after&nbsp;the&nbsp;switch<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+  hist("history‑writer<br/>PySpark<br/>drops&nbsp;the&nbsp;affected&nbsp;date&nbsp;partitions,&nbsp;appends&nbsp;again<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+  lake[("History<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>rule_version&nbsp;column<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
+  serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>SERVING&nbsp;·&nbsp;BUILT")
+
+  bronzelake -- "positions, one time range<br/>[S3 API / HTTP]" --> replay
+  replay -- "positions<br/>[Kafka protocol]" --> replaylog
+  replaylog -- "positions<br/>[Kafka protocol]" --> clean2
+  clean2 -- "clean positions + new rule_version<br/>[Kafka protocol]" --> cleanlog2
+  cleanlog2 -- "clean positions<br/>[Kafka protocol]" --> hist
+  hist -- "Parquet files<br/>[S3 API / HTTP]" --> lake
+  cleanlog2 -. "readers switch over<br/>[Kafka protocol]" .-> serve
+  cleanlog1 -. "read until the switch<br/>[Kafka protocol]" .-> serve
+```
+
+The dotted arrows are the cut-over: `console-server` and `history-writer` stop reading `v1` and start reading `v2` once `v2` has been checked against `v1`, then `v1` is dropped.
