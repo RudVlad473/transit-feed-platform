@@ -108,6 +108,7 @@ Recent decisions affecting current work:
 - [2026-11-29] [ui] Show a stop indication on the map — [todo file](.planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md) — Needs TBD. Ask the user which reading, then decide. Not for Phase 1.
 - [2026-11-30] [ui] Keep the 3D buildings visible at every zoom — [todo file](.planning/todos/pending/2026-11-30-keep-the-3d-buildings-visible-at-every-zoom.md)
 - [2026-11-30] [ui] Test and optimize the console on devices with no GPU — [todo file](.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md)
+- [2026-11-30] [ui] Add a map detail level control with the lowest as default — [todo file](.planning/todos/pending/2026-11-30-add-a-map-detail-level-control-with-the-lowest-as-default.md)
 
 ### Blockers/Concerns
 
