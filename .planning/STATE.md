@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 01
-current_phase_name: Thin path
+current_phase: "01.1"
+current_phase_name: Observability floor
 status: verifying
 stopped_at: Phase 01.1 context gathered
-last_updated: "2026-11-30T22:52:52.130Z"
+last_updated: "2026-11-30T23:45:48.378Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 01 execution started
-state_head: b46753c9f3439ac7b252178a552a9e9363e7c90e
+state_head: 87b636e6b288f13f793b5643dd09e11a179cba68
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 27
+  total_plans: 39
   completed_plans: 27
   percent: 0
 ---
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 01 (Thin path) — VERIFYING
+Phase: 01.1 (Observability floor) — READY TO EXECUTE
 Plan: 27 of 27
 Status: Gap plans 01-22 to 01-27 executed — phase verification gates running
 Last activity: 2026-11-29 — gap closure 01-22 to 01-27 executed (UAT gaps G-01-1, G-01-8)

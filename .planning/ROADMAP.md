@@ -107,10 +107,38 @@ Plans:
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
-**Plans:** 0 plans
+**Plans:** 12 plans in 9 waves
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 01.1 to break down)
+**Wave 1**
+- [ ] 01.1-01-PLAN.md — package legitimacy gate: one blocking human review of the Maven pair, two images and the promtool pin
+- [ ] 01.1-02-PLAN.md — the ingest "before" cost per report, taken before any workload of the phase exists
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01.1-03-PLAN.md — tracer: one Stage age from the consumer to a private management port, in the cluster
+- [ ] 01.1-04-PLAN.md — `?debug=1` readout: frame time and arrival-to-draw, a pure helper, a Playwright spec
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01.1-05-PLAN.md — the full observer: four ages, the clamp, the Staleness gauge, the history rule, the glossary term
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01.1-06-PLAN.md — `LogAppendTime` on the topic, recorded and checked against drift (D-04)
+- [ ] 01.1-07-PLAN.md — Prometheus on a PVC scraping console-server, the SLI rule and its promtool gate step
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01.1-08-PLAN.md — cAdvisor through the kubelet with a least-privilege token: the ingest's CPU and throttling
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 01.1-09-PLAN.md — Fluent Bit to rotated JSON-line files on a PVC, with the rotation proven
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 01.1-10-PLAN.md — live acceptance: the after cost, the 20 s ingest stop, the Kafka pod deletion, the browser spec
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 01.1-11-PLAN.md — the 300 MB memory gate at one hour, the contingent fallback, the 3 h reading
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 01.1-12-PLAN.md — stack documents, Constitution, rushmore update, full gate and the two review steps
 
 ### Phase 2: Live map hardening
 **Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
