@@ -5,7 +5,7 @@ import { PolygonLayer } from "@deck.gl/layers";
 import DeckGL, { type DeckGLRef } from "@deck.gl/react";
 import { MVTLoader } from "@loaders.gl/mvt";
 import buildingTileWorkerUrl from "@loaders.gl/mvt/mvt-worker.js?worker&url";
-import { setWorkerUrl } from "maplibre-gl";
+import { setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,7 +14,8 @@ import { Map as MapView } from "react-map-gl/maplibre";
 import { type LiveSnapshot, type VehicleTrail } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
+import { loadBasemapStyle } from "../api/load-basemap-style";
+import { BASEMAP, BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
 import { formatMetrics, type MetricsSample } from "../lib/format-metrics";
 import { isMetricsRequested } from "../lib/metrics-flag";
@@ -187,6 +188,20 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
         };
     }, [playhead]);
 
+    // The basemap style with its dropped layer types removed; null until fetched, and the URL if it cannot be.
+    const [basemap, setBasemap] = useState<StyleSpecification | string | null>(null);
+    useEffect(() => {
+        let current = true;
+        void loadBasemapStyle(styleUrl, BASEMAP.DROPPED_LAYER_TYPES).then((style) => {
+            if (current) {
+                setBasemap(style ?? styleUrl);
+            }
+        });
+        return () => {
+            current = false;
+        };
+    }, [styleUrl]);
+
     const [metricsLine, setMetricsLine] = useState("");
     // With no `?metrics` in the address this is an empty object, so deck.gl gets neither prop and does no metrics work.
     const metricsProps = useMemo(
@@ -218,10 +233,10 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                 controller={true}
                 {...metricsProps}
             >
-                <MapView reuseMaps={true} mapStyle={styleUrl} attributionControl={false} />
+                {basemap === null ? null : <MapView reuseMaps={true} mapStyle={basemap} attributionControl={false} />}
             </DeckGL>
         ),
-        [metricsProps, styleUrl],
+        [metricsProps, basemap],
     );
 
     return (

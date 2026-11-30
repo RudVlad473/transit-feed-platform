@@ -1,0 +1,203 @@
+# Performance of the console's 3D map
+
+Where the questions about the console's rendering performance are tracked, with what was measured and what
+was decided. It holds numbers and open questions; the procedure that produced them is Constitution Section 2,
+"Frame-time measurement", and the mistakes made on the way are in `LESSONS_LEARNED.md` (entries of
+2026-11-30). A number here names its date and its conditions, because a frame time means little without them.
+
+Conditions of every number below unless stated: Chrome for Testing 159.0.8154.6 (Playwright's `chromium-1255`),
+headed, WSL2 on Windows, GTX 1660 Ti through Mesa's d3d12 driver (renderer string
+`ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce GTX 1660 Ti), OpenGL 4.6)`), 1280 x 800, the console served
+by the local k3d cluster with the live HSL feed. This is not the user's Windows browser (open question PQ-3).
+
+## Decisions in force
+
+| Date | Decision | Where | How to undo it |
+| --- | --- | --- | --- |
+| 2026-11-30 | The page removes the basemap style's 15 `symbol` layers (every label and one-way arrow) before MapLibre draws it. The user chose this ("let's do v4") to cut frames dropped while zooming, and asked that the mapping be kept so it can be reconsidered | `BASEMAP.DROPPED_LAYER_TYPES` in `services/console-client/src/pages/live-vehicles/config/map.ts`; `trimStyle` in `lib/trim-style.ts`; fetched in `api/load-basemap-style.ts` | set `DROPPED_LAYER_TYPES` to `[]`: the page then draws the full 47-layer style. If the style cannot be fetched the page hands MapLibre the URL and draws it in full |
+| 2026-11-30 | The trail playhead moves through `deck.setProps`, not React state, and DeckGL is built once per style (commit `4477c31`) | `vehicle-map.tsx` | not meant to be undone: the React version held the opening view at about 30 frames a second |
+| 2026-11-30 | The trail length is a slider from 10 s to 180 s, the store's retention (commit `8e30a4e`) | `trail-control.tsx` | remove the control; the length is then `trail.seconds` in `project.toml` |
+
+## The basemap layer mapping
+
+The 47 layers of `https://tiles.openfreemap.org/styles/dark` as fetched on 2026-11-30, in drawing order. A
+layer is drawn at the zooms from `minzoom` up to below `maxzoom`. "Dropped" is what decision 1 above removes
+today. OpenFreeMap can change this style without notice, so re-fetch it before relying on an id here.
+
+| # | Type | Id | Source layer | Min zoom | Max zoom | Now |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | background | `background` | - | - | - | kept |
+| 2 | fill | `water` | water | - | - | kept |
+| 3 | fill | `landcover_ice_shelf` | landcover | - | 8 | kept |
+| 4 | fill | `landcover_glacier` | landcover | - | 8 | kept |
+| 5 | fill | `landuse_residential` | landuse | - | 9 | kept |
+| 6 | fill | `landcover_wood` | landcover | 10 | - | kept |
+| 7 | fill | `landuse_park` | landuse | - | - | kept |
+| 8 | line | `waterway` | waterway | - | - | kept |
+| 9 | symbol | `water_name` | water_name | - | - | dropped |
+| 10 | fill | `building` | building | 12 | - | kept |
+| 11 | line | `aeroway-taxiway` | aeroway | 12 | - | kept |
+| 12 | line | `aeroway-runway-casing` | aeroway | 11 | - | kept |
+| 13 | fill | `aeroway-area` | aeroway | 4 | - | kept |
+| 14 | line | `aeroway-runway` | aeroway | 11 | - | kept |
+| 15 | fill | `road_area_pier` | transportation | - | - | kept |
+| 16 | line | `road_pier` | transportation | - | - | kept |
+| 17 | line | `highway_path` | transportation | - | - | kept |
+| 18 | line | `highway_minor` | transportation | 8 | - | kept |
+| 19 | line | `highway_major_casing` | transportation | 11 | - | kept |
+| 20 | line | `highway_major_inner` | transportation | 11 | - | kept |
+| 21 | line | `highway_major_subtle` | transportation | 6 | 11 | kept |
+| 22 | line | `highway_motorway_casing` | transportation | 6 | - | kept |
+| 23 | line | `highway_motorway_inner` | transportation | 6 | - | kept |
+| 24 | symbol | `road_oneway` | transportation | 15 | - | dropped |
+| 25 | symbol | `road_oneway_opposite` | transportation | 15 | - | dropped |
+| 26 | line | `highway_motorway_subtle` | transportation | - | 6 | kept |
+| 27 | line | `railway_transit` | transportation | 16 | - | kept |
+| 28 | line | `railway_transit_dashline` | transportation | 16 | - | kept |
+| 29 | line | `railway_minor` | transportation | 16 | - | kept |
+| 30 | line | `railway_minor_dashline` | transportation | 16 | - | kept |
+| 31 | line | `railway` | transportation | 13 | - | kept |
+| 32 | line | `railway_dashline` | transportation | 13 | - | kept |
+| 33 | symbol | `highway_name_other` | transportation_name | - | - | dropped |
+| 34 | symbol | `highway_name_motorway` | transportation_name | - | - | dropped |
+| 35 | line | `boundary_state` | boundary | - | - | kept |
+| 36 | line | `boundary_country_z0-4` | boundary | - | 5 | kept |
+| 37 | line | `boundary_country_z5-` | boundary | 5 | - | kept |
+| 38 | symbol | `place_other` | place | - | 14 | dropped |
+| 39 | symbol | `place_suburb` | place | - | 15 | dropped |
+| 40 | symbol | `place_village` | place | - | 14 | dropped |
+| 41 | symbol | `place_town` | place | - | 15 | dropped |
+| 42 | symbol | `place_city` | place | - | 14 | dropped |
+| 43 | symbol | `place_city_large` | place | - | 12 | dropped |
+| 44 | symbol | `place_state` | place | - | 12 | dropped |
+| 45 | symbol | `place_country_other` | place | - | 8 | dropped |
+| 46 | symbol | `place_country_minor` | place | - | 8 | dropped |
+| 47 | symbol | `place_country_major` | place | - | 6 | dropped |
+
+By type: 1 background, 9 fill, 22 line, 15 symbol. Layer 10, `building`, draws flat building footprints from zoom
+12; deck.gl draws the 3D buildings itself from the same tiles (`BUILDINGS` in `config/map.ts`), so the page draws
+buildings twice.
+
+What each removal measured is in the next section; the experiments were run by rewriting the style in flight
+(`STYLE_EXPERIMENT` in `tests/browser/perf/frame-baseline.mjs`: `drop-<type>`, `drop-types:<a>,<b>`,
+`drop-ids:<id prefixes>`, `bare-map`), so any other grouping can be tried without a code change.
+
+## What was measured, 2026-11-30
+
+Frames over 33 ms are frames that took two display refreshes or more; the headed run counts about 500 to 620
+frames per deep cycle. "Run 1, run 2" are two separate runs; a single run varied by a factor of two on one
+configuration (56 and then 10 frames over 33 ms in 6 s), so no single run is a result.
+
+### The host and the browser
+
+| Question | Answer | Evidence |
+| --- | --- | --- |
+| Does Chromium use the GPU by default on this host? | No: SwiftShader (software) | `UNMASKED_RENDERER_WEBGL` read `SwiftShader Device (Subzero)` |
+| How does it reach the GPU? | `GALLIUM_DRIVER=d3d12`, `LD_LIBRARY_PATH=/usr/lib/wsl/lib`, `--use-gl=angle --use-angle=gl --enable-gpu`; headless works too | renderer string above |
+| What is the floor? | An empty page with only `requestAnimationFrame` holds 16.7 ms frames | p95 16.8 ms over 599 frames |
+| Does headless match headed? | No, it understates the lag | opening view: 23 of 279 frames over 33 ms headless, 79 of 157 headed |
+| Does presenting through WSLg cost anything? | About 3 s of a 14 s window headed (`RealSwapBuffers`), none headless | trace of the zoom cycle |
+
+### The opening view: fixed
+
+At zoom 13, pitch 45, the opening view held a 33.3 ms median frame (79 of 157 frames over 33 ms). deck.gl's own
+readout showed 2 to 3 ms CPU and 5 to 7 ms GPU per frame, so the time was elsewhere. A style with only its
+background layer, with all of deck.gl's layers running, gave 4 of 349 frames over 33 ms; dropping the symbol
+layers gave 4 of 343; dropping the line or the fill layers changed nothing. The cause was a React state update on
+every animation frame re-rendering the map component and with it MapLibre's symbol placement. Fixed in
+`4477c31`: about 70 frames over 33 ms before (6 s, headed), then 0, 13 and 6 in three runs after.
+
+### Zooming out and back (zoomed-out case only)
+
+The first zoom cycle went six wheel notches out (about five zoom levels) and six back, never past the opening
+view, so it never drew the 3D buildings. It still measured the basemap's cost while far out. Frames over 33 ms in
+that cycle, run 1 and run 2, nothing else running:
+
+| Style | Frames over 33 ms |
+| --- | --- |
+| full, 47 layers | 122, 136 |
+| the 22 line layers dropped | 87, 101 |
+| the 9 fill layers dropped | 66, 59 |
+| the flat `building` fill dropped | 114, 106 |
+| `building` and the three land fills dropped | 62, 78 |
+| symbols and lines dropped | 41, 51 |
+| symbols, lines and fills dropped (background only) | 0, 6 |
+
+### The deep zoom cycle (the 3D buildings on screen)
+
+Four wheel notches in (about 3.5 zoom levels, to about zoom 16.5, where the 3D buildings stand out; a screenshot
+at the deepest point shows them), then six out and two in. Frames over 33 ms, over 100 ms and the longest frame:
+
+| Style | Layers | Over 33 ms (run 1, run 2) | Over 100 ms | Longest frame (ms) |
+| --- | --- | --- | --- | --- |
+| full | 47 | 66, 69 | 6, 5 | 534, 650 |
+| V1: no `building`, `aeroway*`, ice and glacier, `boundary*`, piers, one-way arrows, country and state labels, subtle and minor rail | 32 | 62, 89 | 6, 4 | 517, 834 |
+| V2: V1 and the three land fills | 29 | 54, 87 | 4, 2 | 517, 584 |
+| V4 as an experiment: no `symbol` layers | 32 | 42, 72 (the second run held one 13 s frame, a host hiccup) | 2, 11 | 500, 13307 |
+| V4 in the page, deployed (decision 1) | 32 | 45, 45 | 5, 5 | 467, 484 |
+| V5: background, water, roads and rails only (no labels, no land fills) | 17 | 35, 39 | 2, 2 | 450, 450 |
+| bare map: background only, deck.gl's trails and buildings still drawn | 1 | 11, 9 | 2, 2 | 434, 450 |
+
+Reading: layers that are rarely drawn (V1, V2) do not help; removing the 15 symbol layers (V4) cuts the slow
+frames by about a third; V5 by about half; what is left in the bare map is deck.gl's own cost (PQ-6). V4 was
+the user's choice; V5 would also lose the land fills (parks, woods, residential areas). Its screenshot at the
+deepest zoom showed the 3D buildings, the trails and the road network intact; the two screenshots were not
+compared side by side.
+
+### The long stall on the first zoom in
+
+One main-thread `_animationFrame` call of 547 to 722 ms. V8's sampling profile put about 310 ms of it in
+`getProgramParameter`, the synchronous wait for a WebGL shader program to finish linking, and the trace showed
+145 to 160 ms more waiting on the GPU command buffer (`GetProgramiv`, `WaitForGetOffset`).
+The same deep cycle three times in one page, two runs, headed:
+
+| Pass | Over 100 ms (run 1, run 2) | Longest frame (ms) |
+| --- | --- | --- |
+| 1 | 6, 9 | 517, 584 |
+| 2 | 1, 2 | 234, 334 |
+| 3 | 2, 1 | 200, 300 |
+
+So a first-use cost, probably a shader compile, is about 250 ms of the largest stall. Compiling the programs at
+load is the ceiling of what a warm-up could win (PQ-2).
+
+### The hitches that stay after the first pass
+
+A trace of a later pass (`DEEP=1 WARM_PASS=1 node tests/browser/perf/trace-zoom.mjs`, full style, 2026-11-30)
+listed main-thread tasks of 771, 357, 105 and 54 ms. Inside them: `FireAnimationFrame` 510 ms, of which
+`_animationFrame` 370 ms, and V8 sampled self time of 469 ms in an anonymous function at `index-CLr80MZO.js:9`
+(a minified build of the console that is no longer the deployed one), 114 ms in `(program)`, 51 ms in
+`requestAnimationFrame` and 27 ms in garbage collection. The anonymous function is not identified (PQ-1).
+
+### Tried and ruled out
+
+- MapLibre's `fadeDuration: 0` on the opening view: no change (about 70 frames over 33 ms both ways).
+- Removing the layers that are inactive at the view's zoom (V1, V2): no change.
+- deck.gl as the cause of the opening-view lag: ruled out by the background-only style.
+
+## Open questions
+
+Each question says what would answer it. Close one by moving it to "Answered" with the date, the number and
+the commit; do not delete it.
+
+| ID | Question | What would answer it | Status |
+| --- | --- | --- | --- |
+| PQ-1 | What is the anonymous function at `index-*.js:9` that holds 469 ms of the long tasks of a later pass (tasks of 771 and 357 ms)? | Build the console with source maps (or unminified), trace a later pass again (`DEEP=1 WARM_PASS=1`), read the function names | open |
+| PQ-2 | Is warming the shaders at load worth it? The ceiling is about 250 ms, once, on the first zoom in; the cost is a blank start while a hidden deep render compiles them | Prototype it and run the deep cycle (`DEEP_ONLY=1`) before and after; look at the first-paint delay | open, not built (2026-11-30: judged poor value) |
+| PQ-3 | Do these numbers hold in the user's Windows browser? It draws through ANGLE on Direct3D directly; this host draws Mesa OpenGL over Direct3D 12, and its shader compile may be the slow part | Record a DevTools performance trace of the same zoom in Windows Chrome, or point `frame-baseline.mjs` at it through the DevTools protocol; read the renderer string first | open |
+| PQ-4 | After V4, what do the roads and the water cost? V5 against V4 and the bare map suggest about 25 slow frames per deep cycle come from the 22 line layers and the water fill | Merge or drop the casing and inner road layers, or reduce line cost, and re-run the deep cycle; compare with the V4 row | open |
+| PQ-5 | Is losing every label the right trade? Place names show only below zoom 14 to 15 and street names show when zoomed in; V4 drops all of them | Measure a style that keeps only `place_*` (11 layers) or only the street names; show the user screenshots | open: the user chose V4 and asked to revisit later |
+| PQ-6 | What does deck.gl's 3D building layer cost on its own? The bare map still has 9 to 11 slow frames and one stall of about 450 ms per deep cycle | A debug switch that turns the `MVTLayer` off, then the deep cycle on the bare map; trace main-thread tessellation when a tile arrives | open |
+| PQ-7 | How does the page behave on a device with no GPU (software WebGL)? Nothing is measured there | The to-do `.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md`: a software mode in the frame-time script, then a conditional lean mode | open |
+| PQ-8 | Do MapLibre's engine settings help (pixel ratio while zooming, the tile cache size, pending tile requests)? | Try each against the deep cycle | open, not tried |
+| PQ-9 | Does the flat `building` fill (layer 10) duplicate deck.gl's 3D buildings at zoom 12 and up, and is it cheap to drop? Alone it removed only 8 and 30 slow frames in the zoomed-out cycle (122 and 136 to 114 and 106) | Drop it from the page's list and run the deep cycle twice | open |
+
+## Reproduce
+
+From the repository root, with the cluster up (`fish scripts/cluster/up_cluster.fish`):
+
+- Frame times, all phases: `node tests/browser/perf/frame-baseline.mjs` (add `HEADED=1` for a window, which
+  is the setting that matches what a user sees).
+- The deep zoom with a screenshot of the deepest point: `SHOT_DIR=/tmp/shots DEEP_ONLY=1 HEADED=1 node tests/browser/perf/frame-baseline.mjs`; `DEEP_REPEAT=3` repeats it in one page.
+- A style experiment: `STYLE_EXPERIMENT=drop-types:symbol,line DEEP_ONLY=1 HEADED=1 node tests/browser/perf/frame-baseline.mjs`.
+- A trace of the long tasks: `DEEP=1 WARM_PASS=1 node tests/browser/perf/trace-zoom.mjs`.
+- Run each configuration at least twice, start nothing else while it runs, and read the renderer line first.
