@@ -36,35 +36,7 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 
 ## How it works
 
-What does work, what holds data at rest and what moves between them, with no protocols, languages or tool names. Rectangles are things outside the platform, rounded boxes do work, cylinders hold things at rest, arrows are data.
-
-```mermaid
-flowchart TB
-  feed["HSL live feed"]
-  user["User"]
-
-  ingest("Check and write events")
-  serve("Serve console")
-
-  bad[("Rejected")]
-  log[("Event log")]
-
-  subgraph historical["Historical"]
-    hist("Write history")
-    lake[("History")]
-  end
-
-  feed -- "positions" --> ingest
-  ingest -- "invalid" --> bad
-  ingest -- "valid" --> log
-
-  log -- "latest positions" --> serve
-  log --> hist
-  hist --> lake
-  lake -- "positions at a moment" --> serve
-  serve -- "map" --> user
-  user -- "time cursor" --> serve
-```
+The data-flow diagram, with no protocols, languages or tool names, is [`docs/diagrams/domain/position-flow.dfd.md`](docs/diagrams/domain/position-flow.dfd.md).
 
 The live map reads the latest positions straight from the event log, so a duplicate report does no harm there. The **Historical** box keeps every position and removes duplicates once, inside a time window. The console sits outside it because it reads both. The live map is built; the history is not.
 
