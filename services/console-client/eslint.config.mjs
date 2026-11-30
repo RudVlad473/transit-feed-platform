@@ -11,6 +11,7 @@ import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import tailwindcss from "eslint-plugin-tailwindcss";
+import zustandRules from "eslint-plugin-zustand-rules";
 import tseslint from "typescript-eslint";
 
 import pkg from "./package.json" with { type: "json" };
@@ -142,6 +143,11 @@ export default defineConfig([
      * 10c. kebab-case file AND folder names, every code extension. A middle extension such as `.test` is
      * ignored. `@x` is Feature-Sliced Design's cross-reference folder of an entity.
      */
+    /*
+     * 7. Zustand's own practices: selectors, no state mutation, one store per module. The plugin declares
+     * ESLint 8 and 9 as peers and runs here on ESLint 10; the bad-file check of the gate shows it fires.
+     */
+    ...zustandRules.configs["flat/recommended"].map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
     {
         files: ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
         plugins: { "check-file": checkFile },
