@@ -113,7 +113,7 @@ const groundPolygon = (polygon: GroundPolygon): GroundPolygon => polygon;
 const NO_LAYERS: never[] = [];
 
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
-const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number) => [
+const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number, zoom: number) => [
     new PolygonLayer<GroundPolygon>({
         id: "ground",
         data: GROUND_POLYGONS,
@@ -138,6 +138,8 @@ const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number) => 
     new MVTLayer<BuildingProperties, DataFilterExtensionProps<BuildingFeature>>({
         id: "buildings",
         data: BUILDINGS.TILEJSON_URL,
+        visible: zoom >= BUILDINGS.VISIBLE_FROM_ZOOM,
+        extent: [...BUILDINGS.EXTENT],
         minZoom: BUILDINGS.MIN_ZOOM,
         zoomOffset: BUILDINGS.ZOOM_OFFSET,
         maxCacheSize: BUILDINGS.MAX_CACHED_TILES,
@@ -163,6 +165,8 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     // The trail starts at the longest the store keeps; the slider shortens it.
     const [trailSeconds, setTrailSeconds] = useState<number>(PROJECT_SETTINGS.trail.seconds);
     const trailSecondsRef = useRef(trailSeconds);
+    // The map's zoom as the last view change left it: the frame loop shows the 3D buildings from a zoom.
+    const zoomRef = useRef<number>(VIEW.zoom);
     // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
     useEffect(() => {
         liveRef.current = live;
@@ -178,7 +182,7 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
         let frame = 0;
         const tick = () => {
             deckRef.current?.deck?.setProps({
-                layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current),
+                layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current, zoomRef.current),
             });
             frame = requestAnimationFrame(tick);
         };
@@ -231,6 +235,11 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                 effects={EFFECTS}
                 initialViewState={VIEW}
                 controller={true}
+                onViewStateChange={({ viewState }) => {
+                    if ("zoom" in viewState && typeof viewState.zoom === "number") {
+                        zoomRef.current = viewState.zoom;
+                    }
+                }}
                 {...metricsProps}
             >
                 {basemap === null ? null : <MapView reuseMaps={true} mapStyle={basemap} attributionControl={false} />}

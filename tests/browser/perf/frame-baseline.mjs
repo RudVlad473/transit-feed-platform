@@ -155,6 +155,33 @@ const zoomDeep = async () => {
     }
     await page.waitForTimeout(1500);
 };
+/*
+ * Crossing the building zoom: from the opening view (zoom 13) two wheel notches in is about zoom 14.7, where the
+ * 3D buildings appear. Measured in, out and in again, so the first crossing (tiles arriving) and a repeat
+ * (tiles cached) are separate numbers. SHOT_DIR saves a screenshot after each step.
+ */
+if (process.env.CROSS_ONLY === "1") {
+    const step = async (label, delta, notches) => {
+        await measure(label, 0, async () => {
+            await page.mouse.move(640, 400);
+            for (let i = 0; i < notches; i++) {
+                await page.mouse.wheel(0, delta);
+                await page.waitForTimeout(500);
+            }
+            await page.waitForTimeout(3000);
+        });
+        if (process.env.SHOT_DIR !== undefined) {
+            await page.screenshot({ path: `${process.env.SHOT_DIR}/${label}.png` });
+        }
+    };
+    await step("cross-in-1", -240, 2);
+    await step("cross-out-1", 240, 2);
+    await step("cross-in-2", -240, 2);
+    await step("cross-out-2", 240, 2);
+    await step("cross-in-3", -240, 2);
+    await browser.close();
+    process.exit(0);
+}
 if (process.env.DEEP_ONLY === "1") {
     // DEEP_REPEAT=2 runs the cycle again in the same page: a first-use cost, such as a shader compile, is gone then.
     for (let pass = 1; pass <= Number(process.env.DEEP_REPEAT ?? 1); pass++) {

@@ -76,6 +76,14 @@ What the stall is (`DEEP=1 node tests/browser/perf/trace-zoom.mjs`, with V8's sa
 
 Where the fix lives: partly fixed on 2026-11-30 by the user's choice ("let's do v4"): the page removes the 15 `symbol` layers, so the map has no labels (`BASEMAP.DROPPED_LAYER_TYPES`, deep cycle 66 and 69 frames over 33 ms before, 45 and 45 after, deployed). The first-use stall and the later hitches remain. The layer mapping, every number of this entry in one place and the open questions are in `docs/engineering-practices/PERFORMANCE.md`, which is where this thread continues.
 
+### 2026-11-30: deck.gl destroys a tile layer's sub-layers below its `minZoom`, so every zoom in across it lagged
+
+What happened: the user reported that zooming from the flat map into the 3D buildings lagged every time. The first guess, a one-time shader compile, did not fit "every time". Reading the installed source (`@deck.gl/geo-layers` 9.4.2, `tile-layer.js`, `renderLayers`) showed the cause: when the viewport zoom is below the layer's `minZoom` and the layer has no `extent`, it sets every tile's `layers` to null and returns `[]`, which destroys the GPU state, so the way back creates every cached tile's layer in one frame. `CROSS_ONLY=1` measured it: 250 to 550 ms frames on each zoom in, 50 ms on each zoom out.
+
+What would have caught it: reading the library's source for what a "hidden" layer does before treating the first symptom as a compile cost. A comment in `config/map.ts` already said `MIN_ZOOM` "keeps it from asking for the zoom 13 tile"; it did not say it also hides the layer.
+
+Where the fix lives: `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` (`config/map.ts`) with `visible` and `extent` on the building layer (`vehicle-map.tsx`); repeat crossings fell from 250 to 317 ms to 50 to 117 ms. No unit test holds it, since no unit layer runs deck.gl's layer lifecycle; the guard is `CROSS_ONLY=1` in `tests/browser/perf/frame-baseline.mjs`. Numbers and the unsolved first crossing are in `docs/engineering-practices/PERFORMANCE.md`.
+
 ### 2026-11-30: where the console's earlier performance work lives
 
 Not a mistake: an index, so a similar problem starts from what was already tried. Each line is a change, its commit and the number that justified it, as recorded when it was made (the handoff of 2026-11-29 and the commit messages).

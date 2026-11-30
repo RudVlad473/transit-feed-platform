@@ -16,6 +16,7 @@ by the local k3d cluster with the live HSL feed. This is not the user's Windows 
 | --- | --- | --- | --- |
 | 2026-11-30 | The page removes the basemap style's 15 `symbol` layers (every label and one-way arrow) before MapLibre draws it. The user chose this ("let's do v4") to cut frames dropped while zooming, and asked that the mapping be kept so it can be reconsidered | `BASEMAP.DROPPED_LAYER_TYPES` in `services/console-client/src/pages/live-vehicles/config/map.ts`; `trimStyle` in `lib/trim-style.ts`; fetched in `api/load-basemap-style.ts` | set `DROPPED_LAYER_TYPES` to `[]`: the page then draws the full 47-layer style. If the style cannot be fetched the page hands MapLibre the URL and draws it in full |
 | 2026-11-30 | The trail playhead moves through `deck.setProps`, not React state, and DeckGL is built once per style (commit `4477c31`) | `vehicle-map.tsx` | not meant to be undone: the React version held the opening view at about 30 frames a second |
+| 2026-11-30 | The 3D buildings are hidden below map zoom 14 with `visible: false`, not left out, and the layer has a world `extent` so deck.gl does not destroy its tiles' sub-layers. The user asked for exactly this ("instead of buildings unrendering they get hidden") because zooming in across zoom 14 lagged every time | `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` in `config/map.ts`; `visible` and `extent` on the `MVTLayer` in `vehicle-map.tsx`; the zoom comes from `onViewStateChange` | remove `extent` and `visible` from the layer: deck.gl then destroys the layers below zoom 14 and creates them all in one frame on the way back |
 | 2026-11-30 | The trail length is a slider from 10 s to 180 s, the store's retention (commit `8e30a4e`) | `trail-control.tsx` | remove the control; the length is then `trail.seconds` in `project.toml` |
 
 ## The basemap layer mapping
@@ -181,6 +182,30 @@ traces of a warm deep pass, full style, the same day:
 So the repeatable part is deck.gl creating shader pipelines inside `_animationFrame` for layers that are new (each
 arriving building tile brings its own sub-layers), about 100 to 140 ms of sampled time in each run, in a frame
 of 337 to 347 ms. The 275 ms interrupt appeared in one of two runs and is unexplained (PQ-10).
+
+### Zooming in across the building zoom
+
+The user's report: zooming from the flat map into the 3D buildings lagged every time. deck.gl 9.4.2's
+`TileLayer.renderLayers` treats a view whose zoom is below the layer's `minZoom` (14) as hidden when the layer
+has no `extent`: it sets every tile's cached `layers` to null and returns an empty list, which destroys the
+sub-layers' GPU state, and on the way back it creates the layer of every cached tile in one frame (tessellation,
+buffers, shader pipelines). Measured with `CROSS_ONLY=1` (two wheel notches in from the opening view, out, in,
+out, in; headed; two runs before, three after; longest frame in ms, and long main-thread tasks in the "in" steps):
+
+| Step | Before (run 1, run 2) | After (run 1, 2, 3) |
+| --- | --- | --- |
+| first in (tiles also arrive) | 550, 534 | 300, 450, 284 |
+| out | 50, 34 | 83, 67, 50 |
+| in again | 317, 267 | 83, 117, 50 |
+| out again | 50, 50 | 50, 67, 50 |
+| in a third time | 283, 250 | 117, 100, 67 |
+| long tasks in the "in" steps | 543, 319, 279 ms and 534, 281, 256 ms | none in the first two runs' three "in" steps; one of 54 ms in run 2 |
+
+The second "after" run was slow everywhere, even zooming out (24 to 34 frames over 33 ms per step against 2 to 11
+in the others): the cluster's own Java processes (Kafka, the operators, the registry) were using the host's CPU
+and the load average was 14 to 15 on 4 cores. The first crossing, when the tiles also arrive and the shaders
+compile for the first time, is still 280 to 450 ms. Screenshots confirm the behaviour: the map is flat at zoom 13
+and the 3D buildings are drawn at about zoom 14.7.
 
 ### Tried and ruled out
 

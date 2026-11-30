@@ -37,6 +37,19 @@ export const BUILDINGS = {
      * and 70 MB at most in typed arrays alone (GPU buffers and polygon indices were not counted).
      */
     MAX_CACHED_TILES: 200,
+    /**
+     * The map zoom from which the 3D buildings are drawn. Below it they are hidden with `visible: false`, not
+     * left out: deck.gl 9.4.2's TileLayer treats a view below `minZoom` as hidden and then destroys every
+     * tile's sub-layers, so each zoom in across this level created the layers of every cached tile in one
+     * frame (a 250 to 550 ms stall, 2026-11-30). A hidden layer keeps its buffers and costs nothing to show.
+     */
+    VISIBLE_FROM_ZOOM: 14,
+    /**
+     * The whole world, in degrees. Giving the layer an `extent` makes TileLayer skip its destroy-below-minZoom
+     * branch (`!extent` in renderLayers); the tiles asked for are still limited by MIN_ZOOM, and every tile
+     * of the world lies inside this box, so it excludes nothing.
+     */
+    EXTENT: [-180, -85.051129, 180, 85.051129],
     FILL_COLOUR: [74, 80, 87],
     OPACITY: 0.5,
     MATERIAL: {
