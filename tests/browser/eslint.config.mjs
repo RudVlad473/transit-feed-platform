@@ -7,6 +7,8 @@ import tseslint from "typescript-eslint";
 export default defineConfig([
     { ignores: ["playwright-report/**", "test-results/**"] },
     ...tseslint.configs.recommended,
+    // A braceless `if (x) return y;` hides a second statement added under it; every branch has braces.
+    { rules: { curly: ["error", "all"] } },
     {
         ...playwright.configs["flat/recommended"],
         files: ["*.spec.ts"],

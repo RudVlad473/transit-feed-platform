@@ -30,9 +30,16 @@ if (experiment !== undefined) {
         const style = await response.json();
         const before = style.layers.length;
         // drop-ids:<a>,<b> drops the layers whose id starts with any listed prefix.
+        // drop-types:<a>,<b> drops every layer of those types.
         const prefixes = experiment.startsWith("drop-ids:") ? experiment.slice(9).split(",") : [];
+        const types = experiment.startsWith("drop-types:") ? experiment.slice(11).split(",") : [];
         style.layers = style.layers.filter((layer) => {
-            if (prefixes.length > 0) return !prefixes.some((p) => layer.id.startsWith(p));
+            if (types.length > 0) {
+                return !types.includes(layer.type);
+            }
+            if (prefixes.length > 0) {
+                return !prefixes.some((p) => layer.id.startsWith(p));
+            }
             return experiment.startsWith("drop-") ? layer.type !== experiment.slice(5) : layer.type === "background";
         });
         console.log(`style ${experiment}: ${before.toString()} -> ${style.layers.length.toString()} layers`);
@@ -44,7 +51,9 @@ await page.waitForTimeout(Number(process.env.WARMUP_MS ?? 3000));
 
 const renderer = await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
-    if (gl === null) return "no webgl2";
+    if (gl === null) {
+        return "no webgl2";
+    }
     return gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
 });
 console.log("renderer:", renderer);
@@ -65,7 +74,9 @@ const measure = async (label, ms, action) => {
         };
         window.__f.raf = requestAnimationFrame(tick);
         new PerformanceObserver((l) => {
-            for (const e of l.getEntries()) window.__f.long.push(e.duration);
+            for (const e of l.getEntries()) {
+                window.__f.long.push(e.duration);
+            }
         }).observe({ entryTypes: ["longtask"] });
     });
     await action(ms);
@@ -86,7 +97,10 @@ const measure = async (label, ms, action) => {
         };
     });
     const line = await page.evaluate(() => document.body.innerText.match(/fps [^\n]*/)?.[0] ?? "no readout");
-    console.log(label, JSON.stringify(r, (k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v)));
+    console.log(
+        label,
+        JSON.stringify(r, (k, v) => (typeof v === "number" ? Math.round(v * 10) / 10 : v)),
+    );
     console.log("  readout:", line);
 };
 

@@ -74,6 +74,8 @@ export default defineConfig([
             ],
             // 4b. `type` over `interface`; stylisticTypeChecked defaults to the opposite.
             "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+            // 4c. Every `if`, `else`, `for` and `while` body has braces: `if (x) return y;` is an error.
+            curly: ["error", "all"],
         },
     },
 

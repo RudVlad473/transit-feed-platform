@@ -22,7 +22,9 @@ await page.waitForTimeout(Number(process.env.WARMUP_MS ?? 20000));
 
 const renderer = await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
-    return gl === null ? "no webgl2" : gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
+    return gl === null
+        ? "no webgl2"
+        : gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL);
 });
 console.log("renderer:", renderer);
 if (!renderer.includes("NVIDIA")) {
@@ -32,7 +34,15 @@ if (!renderer.includes("NVIDIA")) {
 }
 
 await browser.startTracing(page, {
-    categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "v8.execute", "gpu", "cc", "viz", "toplevel"],
+    categories: [
+        "devtools.timeline",
+        "disabled-by-default-devtools.timeline",
+        "v8.execute",
+        "gpu",
+        "cc",
+        "viz",
+        "toplevel",
+    ],
 });
 await page.mouse.move(640, 400);
 for (let i = 0; i < 6; i++) {
@@ -51,12 +61,16 @@ await browser.close();
 const events = JSON.parse(buffer.toString()).traceEvents;
 const threadNames = new Map();
 for (const e of events) {
-    if (e.ph === "M" && e.name === "thread_name") threadNames.set(`${e.pid}:${e.tid}`, e.args.name);
+    if (e.ph === "M" && e.name === "thread_name") {
+        threadNames.set(`${e.pid}:${e.tid}`, e.args.name);
+    }
 }
 // Complete events ("X") carry their own duration; sum by thread and name, in ms.
 const totals = new Map();
 for (const e of events) {
-    if (e.ph !== "X" || e.dur === undefined) continue;
+    if (e.ph !== "X" || e.dur === undefined) {
+        continue;
+    }
     const thread = threadNames.get(`${e.pid}:${e.tid}`) ?? "?";
     const key = `${thread} | ${e.name}`;
     const entry = totals.get(key) ?? { ms: 0, n: 0, max: 0 };
@@ -67,5 +81,7 @@ for (const e of events) {
 }
 const top = [...totals.entries()].sort((a, b) => b[1].ms - a[1].ms).slice(0, Number(process.env.TOP ?? 30));
 for (const [key, v] of top) {
-    console.log(`${v.ms.toFixed(0).padStart(7)} ms  n=${v.n.toString().padStart(6)}  max ${v.max.toFixed(1).padStart(6)}  ${key}`);
+    console.log(
+        `${v.ms.toFixed(0).padStart(7)} ms  n=${v.n.toString().padStart(6)}  max ${v.max.toFixed(1).padStart(6)}  ${key}`,
+    );
 }
