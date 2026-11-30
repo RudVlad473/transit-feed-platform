@@ -17,8 +17,10 @@ flowchart TB
     log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
   end
 
-  subgraph silver["Silver: deduplicated"]
-    hist("history‑processor<br/>PySpark<br/>keeps&nbsp;history&nbsp;tables&nbsp;current,&nbsp;without&nbsp;duplicates<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+  subgraph silver["Silver: cleaned once"]
+    clean("position‑cleaner&nbsp;(name&nbsp;proposed)<br/>Kafka&nbsp;Streams,&nbsp;Java&nbsp;(ADR&nbsp;0003,&nbsp;role&nbsp;not&nbsp;yet&nbsp;decided)<br/>removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+    cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka&nbsp;topic&nbsp;(name&nbsp;open)<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+    hist("history‑writer&nbsp;(name&nbsp;proposed)<br/>PySpark<br/>appends&nbsp;the&nbsp;clean&nbsp;log&nbsp;to&nbsp;the&nbsp;history&nbsp;tables<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
     lake[("History<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
 
@@ -26,8 +28,10 @@ flowchart TB
   ingest -- "invalid: dead-letter<br/>[Kafka protocol]" --> bad
   ingest -- "valid: Avro<br/>[Kafka protocol]" --> log
 
-  log -- "latest positions<br/>[Kafka protocol]" --> serve
-  log -- "positions<br/>[Kafka protocol]" --> hist
+  log -- "positions<br/>[Kafka protocol]" --> clean
+  clean -- "clean positions<br/>[Kafka protocol]" --> cleanlog
+  cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
+  cleanlog -- "clean positions<br/>[Kafka protocol]" --> hist
   hist -- "Parquet files, checkpoint<br/>[S3 API / HTTP]" --> lake
   lake -- "positions at a moment<br/>[?, DuckDB is the candidate]" --> serve
   serve -- "map<br/>[SSE / HTTP]" --> user
