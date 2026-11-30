@@ -156,7 +156,10 @@ const zoomDeep = async () => {
     await page.waitForTimeout(1500);
 };
 if (process.env.DEEP_ONLY === "1") {
-    await measure("zoom-in-deep", 0, zoomDeep);
+    // DEEP_REPEAT=2 runs the cycle again in the same page: a first-use cost, such as a shader compile, is gone then.
+    for (let pass = 1; pass <= Number(process.env.DEEP_REPEAT ?? 1); pass++) {
+        await measure(pass === 1 ? "zoom-in-deep" : `zoom-in-deep-pass-${pass.toString()}`, 0, zoomDeep);
+    }
     await browser.close();
     process.exit(0);
 }
