@@ -84,6 +84,14 @@ What would have caught it: reading the library's source for what a "hidden" laye
 
 Where the fix lives: `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` (`config/map.ts`) with `visible` and `extent` on the building layer (`vehicle-map.tsx`); repeat crossings fell from 250 to 317 ms to 50 to 117 ms. No unit test holds it, since no unit layer runs deck.gl's layer lifecycle; the guard is `CROSS_ONLY=1` in `tests/browser/perf/frame-baseline.mjs`. Numbers and the unsolved first crossing are in `docs/engineering-practices/PERFORMANCE.md`.
 
+### 2026-11-30: a playhead delay was added to smooth vehicle motion and never checked against the data
+
+What happened: plan 01-24 put the trails' playhead 3 s behind the newest report so each vehicle would have a point to move towards, to make motion smooth. Nobody checked that the stagger was a lateness problem. The user later recorded the page and said it still looked staggered. The captured stream showed the delay worked (98% of vehicles had a report ahead of the playhead) and the stagger was in the data: 79% of metro reports and 83% of tram reports repeat the previous position (a metro moves about 50 m every 2 s), so an interpolated head stood still until the next report moved it. Simulated at 60 frames a second, a metro head sat in a pause of 0.1 to 2.5 s for 32% of its frames. A screen recording alone could not separate this from the page missing frames.
+
+What would have caught it: looking at the reports of the vehicles that stagger before choosing a fix, per mode: the repeat share and the gaps are one pass over a capture of the stream (`scripts/feed/analyse_report_capture.py`). A setting chosen from a guess ("so there is a point ahead") is a claim; its premise could have been read off the data.
+
+Where the fix lives: `trail.max_repeat_seconds` in `project.toml` and `withPoint` in `vehicle-state.ts` (a repeated position within 3 s of the last point adds no point; a longer one holds), with four tests, each shown red by flipping one line. In the simulation the metro's pauses fell from 32% to 1% of frames. Not yet watched on screen (PERFORMANCE.md, PQ-13). The same capture showed reports arriving about 11 s after their own timestamp, growing 4.3 s a minute: PQ-12, not investigated.
+
 ### 2026-11-30: where the console's earlier performance work lives
 
 Not a mistake: an index, so a similar problem starts from what was already tried. Each line is a change, its commit and the number that justified it, as recorded when it was made (the handoff of 2026-11-29 and the commit messages).

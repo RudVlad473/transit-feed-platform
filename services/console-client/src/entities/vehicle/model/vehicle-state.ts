@@ -99,6 +99,19 @@ const withPoint = (
             joinedToPrevious: [...trail.joinedToPrevious.slice(0, -1), replacementJoined],
         };
     }
+    const last = trail.path.at(-1);
+    if (last?.[0] === point[0] && last[1] === point[1]) {
+        const previous = trail.path.at(-2);
+        const holding = previous?.[0] === point[0] && previous[1] === point[1];
+        if (holding) {
+            // The vehicle has stood here since before the last point: the hold's end moves to this report.
+            return { ...trail, eventSeconds: [...trail.eventSeconds.slice(0, -1), seconds] };
+        }
+        if (seconds - (trail.eventSeconds.at(-1) ?? seconds) <= PROJECT_SETTINGS.trail.max_repeat_seconds) {
+            // A stale repeat: no point, so the head keeps moving towards the next distinct position.
+            return trail;
+        }
+    }
     const joined = joinsPrevious(trail.path.at(-1), trail.eventSeconds.at(-1), point, seconds);
     const path = [...trail.path, point];
     const eventSeconds = [...trail.eventSeconds, seconds];

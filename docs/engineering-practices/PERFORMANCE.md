@@ -17,6 +17,7 @@ by the local k3d cluster with the live HSL feed. This is not the user's Windows 
 | 2026-11-30 | The page removes the basemap style's 15 `symbol` layers (every label and one-way arrow) before MapLibre draws it. The user chose this ("let's do v4") to cut frames dropped while zooming, and asked that the mapping be kept so it can be reconsidered | `BASEMAP.DROPPED_LAYER_TYPES` in `services/console-client/src/pages/live-vehicles/config/map.ts`; `trimStyle` in `lib/trim-style.ts`; fetched in `api/load-basemap-style.ts` | set `DROPPED_LAYER_TYPES` to `[]`: the page then draws the full 47-layer style. If the style cannot be fetched the page hands MapLibre the URL and draws it in full |
 | 2026-11-30 | The trail playhead moves through `deck.setProps`, not React state, and DeckGL is built once per style (commit `4477c31`) | `vehicle-map.tsx` | not meant to be undone: the React version held the opening view at about 30 frames a second |
 | 2026-11-30 | The 3D buildings are hidden below map zoom 14 with `visible: false`, not left out, and the layer has a world `extent` so deck.gl does not destroy its tiles' sub-layers. The user asked for exactly this ("instead of buildings unrendering they get hidden") because zooming in across zoom 14 lagged every time | `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` in `config/map.ts`; `visible` and `extent` on the `MVTLayer` in `vehicle-map.tsx`; the zoom comes from `onViewStateChange` | remove `extent` and `visible` from the layer: deck.gl then destroys the layers below zoom 14 and creates them all in one frame on the way back |
+| 2026-11-30 | A report whose position repeats the trail's last point, within `trail.max_repeat_seconds` (3 s, `project.toml`) of it, adds no point; a repeat after that holds the vehicle in place and each later repeat moves the hold's end. The user reported vehicles still looking staggered after the 3 s playhead delay; the data showed why | `withPoint` in `services/console-client/src/entities/vehicle/model/vehicle-state.ts`; four cases in `vehicle-store.test.ts` | set `max_repeat_seconds` to `-1`: no repeat is within it, so each repeat starts a hold and the metro's pauses return |
 | 2026-11-30 | The trail length is a slider from 10 s to 180 s, the store's retention (commit `8e30a4e`) | `trail-control.tsx` | remove the control; the length is then `trail.seconds` in `project.toml` |
 
 ## The basemap layer mapping
@@ -207,6 +208,34 @@ and the load average was 14 to 15 on 4 cores. The first crossing, when the tiles
 compile for the first time, is still 280 to 450 ms. Screenshots confirm the behaviour: the map is flat at zoom 13
 and the 3D buildings are drawn at about zoom 14.7.
 
+### Vehicles that look staggered
+
+The user recorded the page in their Windows browser (`docs/videos/2026-11-30_15-49-46.mov`, 1920 x 1080, 60
+frames a second, 16.45 s, zoomed far in with the Trail slider at 10 s) and said the vehicles looked laggy and
+that the 3 s playhead delay (`playhead.delay_seconds`) had not helped. In the stable stretch (8.5 to 16.4 s), a
+crop around the pink trail showed no pixel change in 51% of the frames, in runs of up to 47 frames (0.8 s), and
+its end moved 0 to 4 px per frame with many zeros. A recording cannot tell a page that missed frames from a
+trail that did not move, and the pink is the colour of the metro (`TRAIL_STYLE.COLOURS.metro`). So the stream
+itself was captured (`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream`, 64,817
+reports, 1,217 vehicles, 45 s) and analysed with `scripts/feed/analyse_report_capture.py`:
+
+| Question | Answer |
+| --- | --- |
+| Do reports arrive in bursts? | No: 250 ms bins held 362 reports on average, at most 421, none empty |
+| Does the 3 s playhead delay leave a report ahead of the playhead? | For 98% of vehicles: a vehicle's newest report was a median 0.55 s, p90 1.03 s and p99 6.14 s behind the newest of any vehicle |
+| How often does a report repeat the position before it? | Buses 23%, trains 24%, **metro 79%, trams 83%** (a metro moves about 50 m every 2 s and repeats the position in between; a tram reports about four times a second at one position) |
+| How does a trail head move at 60 frames a second, from those reports? | **Metro: 32% of frames inside a pause of 0.1 to 2.5 s, about 12 pauses per vehicle per minute**; buses, trains and trams 0 to 1% |
+
+So the delay did its job (every vehicle has a point to move towards) and could not fix the cause: the head is
+interpolated between two reports, and when both are at the same position it stands still until the next
+report moves it. Dropping a repeat within 3 s of the last point makes the head move across the whole interval
+between two distinct positions: in the simulation the metro's pauses fell from 32% to 1% of frames (0.4
+pauses per vehicle per minute), the other modes unchanged. A repeat past 3 s is a vehicle standing (at a
+station, a stop), so the hold is kept and its end follows the latest repeat; the vehicle then leaves when it
+moves. The rule is deployed. It was checked by simulation and unit tests, and the page loads at 60 frames a
+second with no console errors, but nobody has yet watched a metro on screen with it (PQ-12 is a separate
+finding of the same capture).
+
 ### Tried and ruled out
 
 - MapLibre's `fadeDuration: 0` on the opening view: no change (about 70 frames over 33 ms both ways).
@@ -231,6 +260,8 @@ the commit; do not delete it.
 | PQ-8 | Do MapLibre's engine settings help (pixel ratio while zooming, the tile cache size, pending tile requests)? | Try each against the deep cycle | open, not tried |
 | PQ-10 | What is the 275 ms V8 interrupt callback (`V8.InvokeApiInterruptCallbacks`) that held React's `dispatchContinuousEvent` in one of two warm-pass traces? It may be the tracing and profiling, or a real stall: the untraced frames of later passes also reach 200 to 334 ms | Trace again without the CPU profiler category; compare the untraced longest frames of `DEEP_REPEAT=3` on the unminified build | open |
 | PQ-11 | Can the shader-pipeline creation for each arriving building tile be cut? Untried ideas, none checked against the deck.gl 9.4.2 docs: a debounce on the tile layer's requests while the view changes, fewer sub-layers per tile, one merged layer, or keeping the tile layers alive across a zoom (the cache of 200 tiles already helps a zoom back out) | Read the `TileLayer` and `MVTLayer` props in the deck.gl docs for the installed version, try one, run the deep cycle twice | open. 2026-11-30, read from the installed 9.4.2 typings and source: `TileLayer` has `debounceTime` (default 0, "queue tile requests until no new tiles have been requested for at least `debounceTime` ms"); with `extruded: true` a building tile makes one fill sub-layer (`GeoJsonLayer` skips the stroke layer when extruded), so "fewer sub-layers per tile" does not apply. Tried `debounceTime: 200` on the buildings layer, deployed, `DEEP_REPEAT=3` twice against the V4 baseline (frames over 33 ms: pass 1 53 and 36 against 38 and 33, pass 2 24 and 37 against 28 and 25, pass 3 17 and 28 against 30 and 30; longest frame of passes 2 and 3 200 to 300 ms against 217 to 250 ms): no change beyond the run-to-run noise, reverted. Not tried: other values, a merged layer, keeping tile layers alive across a zoom |
+| PQ-12 | Why do reports reach the platform about 11 s after their own timestamp, and why does that lag grow? In the 45 s capture every mode had a median arrival lag (ingest time minus event time) of 11.0 to 11.4 s, p99 13 s, maximum 55 s, and it grew 4.3 s per minute over the capture; the ingest pod's log shows `mqtt_disconnected` and reconnects. The map therefore shows positions about 11 s old | Compare a report's `tst` with the wall clock on arrival at the broker (`scripts/feed/sample_hfp.py`), watch the ingest pod's CPU and its MQTT client's backlog, and see whether the lag resets at each reconnect. The host's cluster Java processes were using most of its 4 cores at the time | open, not investigated |
+| PQ-13 | Does the repeat rule make the metro and tram heads move smoothly on screen? Verified only by simulation and unit tests | The user watches a metro at a deep zoom, or a screen recording is compared with `docs/videos/2026-11-30_15-49-46.mov` | open |
 | PQ-9 | Does the flat `building` fill (layer 10) duplicate deck.gl's 3D buildings at zoom 12 and up, and is it cheap to drop? Alone it removed only 8 and 30 slow frames in the zoomed-out cycle (122 and 136 to 114 and 106) | Drop it from the page's list and run the deep cycle twice | open |
 
 ## Reproduce

@@ -5,16 +5,27 @@ import type { VehiclePositionEvent } from "@/shared/api";
 import { selectNewestEventSeconds, selectSnapshot, selectTrails } from "./vehicle-state";
 import { createVehicleStore } from "./vehicle-store";
 
-const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent => ({
-    operator_id: "0055",
-    vehicle_number: "01216",
-    mode: "tram",
-    latitude: 60.1699,
-    longitude: 24.9384,
-    event_time: "2026-11-25T10:00:00Z",
-    ingest_time: "2026-11-25T11:00:00Z",
-    ...overrides,
-});
+const FIRST_EVENT_MS = Date.parse("2026-11-25T10:00:00Z");
+
+/**
+ * A report whose longitude moves 0.00001 degree (about 0.6 m) for each second of its event time, so reports at
+ * different times are at different positions, as a moving vehicle's are; a case that needs a repeated or an
+ * exact position passes `longitude`.
+ */
+const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent => {
+    const eventTime = overrides.event_time ?? "2026-11-25T10:00:00Z";
+    const seconds = (Date.parse(eventTime) - FIRST_EVENT_MS) / 1000;
+    return {
+        operator_id: "0055",
+        vehicle_number: "01216",
+        mode: "tram",
+        latitude: 60.1699,
+        longitude: Math.round((24.9384 + seconds * 0.00001) * 1e6) / 1e6,
+        event_time: "2026-11-25T10:00:00Z",
+        ingest_time: "2026-11-25T11:00:00Z",
+        ...overrides,
+    };
+};
 
 /** The Event time `seconds` after 10:00:00Z on the day the cases use. */
 const eventTimeAtSecond = (seconds: number): string =>
@@ -253,6 +264,47 @@ describe("VehicleStore trails", () => {
         ]);
     });
 
+    it("adds no point for a repeat of the last position within the repeat limit, so the head keeps moving", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:01Z" }));
+
+        store.getState().apply(position({ longitude: 24.9385, event_time: "2026-11-25T10:00:02Z" }));
+
+        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 2]);
+    });
+
+    it("keeps a repeat exactly the repeat limit after the last point out of the trail", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:03Z" }));
+
+        store.getState().apply(position({ longitude: 24.9385, event_time: "2026-11-25T10:00:04Z" }));
+
+        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 4]);
+    });
+
+    it("keeps a repeat past the repeat limit as the start of a hold", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:04Z" }));
+
+        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 4]);
+    });
+
+    it("moves the end of a hold to each later repeat, so the vehicle leaves when it moves", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" }));
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:04Z" }));
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:05Z" }));
+        store.getState().apply(position({ longitude: 24.9384, event_time: "2026-11-25T10:00:06Z" }));
+
+        store.getState().apply(position({ longitude: 24.9385, event_time: "2026-11-25T10:00:07Z" }));
+
+        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 6, 7]);
+    });
+
     it("drops points older than the trail window behind the newest report", () => {
         // Reports are at most PROJECT_SETTINGS.trail.max_gap_seconds apart, so no break hides the window's effect.
         const store = createVehicleStore({ trailSeconds: 15, maxPoints: 100 });
@@ -413,7 +465,7 @@ describe("VehicleStore trails", () => {
                 mode: "tram",
                 path: [
                     [24.9384, 60.1699],
-                    [24.9384, 60.1699],
+                    [24.93845, 60.1699],
                 ],
                 eventSeconds: [0, 5],
             },
@@ -502,9 +554,13 @@ describe("VehicleStore trails", () => {
          * 0.0016187778227438284 degrees times 111195 m per degree is exactly 180 m in double
          * arithmetic: 60 m/s over 3 s (checked with node on 2026-11-29).
          */
-        store.getState().apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 0 }));
+        store.getState().apply(position({ event_time: "2026-11-25T10:00:00Z", latitude: 0, longitude: 24.9384 }));
 
-        store.getState().apply(position({ event_time: "2026-11-25T10:00:03Z", latitude: 0.0016187778227438284 }));
+        store
+            .getState()
+            .apply(
+                position({ event_time: "2026-11-25T10:00:03Z", latitude: 0.0016187778227438284, longitude: 24.9384 }),
+            );
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 3]]);
     });
