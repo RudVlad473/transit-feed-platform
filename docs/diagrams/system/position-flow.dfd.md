@@ -4,7 +4,7 @@ Which component, technology and protocol carries each step of the position flow 
 
 This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. Each box says whether it is built. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
-One service, `refinement-processor`, reads the event log and does all three jobs after it: it cleans the positions, it archives the raw ones (Bronze) and it appends the clean ones to the history (Silver). The raw positions (with their Kafka offset) and the clean positions (with `rule_version`) go to one Iceberg lake, the History lake, as a bronze table and a silver table. The lake sits outside the two layer boxes because it holds both.
+One service, `refinement-processor`, reads the event log and does all three jobs after it: it cleans the positions, it archives the raw ones (Bronze) and it appends the clean ones to the history (Silver). The raw positions (with their Kafka offset) and the clean positions (with `rule_version`) go to one Iceberg lake, the History lake, as a bronze table and a silver table. The lake sits in the Silver box, with both tables in it.
 
 ```mermaid
 flowchart TB
@@ -22,9 +22,8 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>Kafka&nbsp;Streams,&nbsp;Java&nbsp;(ADR&nbsp;0003,&nbsp;role&nbsp;not&nbsp;yet&nbsp;decided),&nbsp;Iceberg&nbsp;writer&nbsp;(open)<br/>removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps,&nbsp;archives&nbsp;raw&nbsp;positions,<br/>appends&nbsp;clean&nbsp;positions&nbsp;to&nbsp;the&nbsp;history<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka&nbsp;topic&nbsp;(name&nbsp;open)<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>bronze&nbsp;table:&nbsp;raw,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>silver&nbsp;table:&nbsp;clean,&nbsp;rule_version&nbsp;column<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
-
-  lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>bronze&nbsp;table:&nbsp;raw,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>silver&nbsp;table:&nbsp;clean,&nbsp;rule_version&nbsp;column<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
 
   feed -- "positions<br/>[MQTT / TLS]" --> ingest
   ingest -- "invalid: dead-letter<br/>[Kafka protocol]" --> bad
