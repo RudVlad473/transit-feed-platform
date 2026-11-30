@@ -109,6 +109,8 @@ Recent decisions affecting current work:
 - [2026-11-30] [ui] Keep the 3D buildings visible at every zoom — [todo file](.planning/todos/pending/2026-11-30-keep-the-3d-buildings-visible-at-every-zoom.md)
 - [2026-11-30] [ui] Test and optimize the console on devices with no GPU — [todo file](.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md)
 - [2026-11-30] [ui] Add a map detail level control with the lowest as default — [todo file](.planning/todos/pending/2026-11-30-add-a-map-detail-level-control-with-the-lowest-as-default.md)
+- [2026-11-30] [ingest] Expose the ingest lag as a metric — [todo file](.planning/todos/pending/2026-11-30-expose-the-ingest-lag-as-a-metric.md)
+- [2026-11-30] [ingest] Cut the ingest per-message cost if CPU still limits — [todo file](.planning/todos/pending/2026-11-30-cut-the-ingest-per-message-cost-if-cpu-still-limits.md)
 
 ### Blockers/Concerns
 
