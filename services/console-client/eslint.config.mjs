@@ -4,13 +4,16 @@
  * (a plain kebab-case folder), the Tailwind rules added, and the generated contract type left out.
  */
 import stylistic from "@stylistic/eslint-plugin";
+import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import checkFile from "eslint-plugin-check-file";
 import importX from "eslint-plugin-import-x";
 import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
+import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 import tailwindcss from "eslint-plugin-tailwindcss";
+import testingLibrary from "eslint-plugin-testing-library";
 import zustandRules from "eslint-plugin-zustand-rules";
 import tseslint from "typescript-eslint";
 
@@ -148,6 +151,11 @@ export default defineConfig([
      * ESLint 8 and 9 as peers and runs here on ESLint 10; the bad-file check of the gate shows it fires.
      */
     ...zustandRules.configs["flat/recommended"].map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
+    // 8. Tests: Vitest's and Testing Library's recommended rules, on the test files only.
+    { ...vitest.configs.recommended, files: ["src/**/*.test.{ts,tsx}"] },
+    { ...testingLibrary.configs["flat/react"], files: ["src/**/*.test.{ts,tsx}"] },
+    // 9. An effect that only derives state from props or state belongs in render.
+    { ...youMightNotNeedAnEffect.configs.recommended, files: ["src/**/*.{ts,tsx}"] },
     {
         files: ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
         plugins: { "check-file": checkFile },
