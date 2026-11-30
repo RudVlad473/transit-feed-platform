@@ -2,7 +2,7 @@
 
 How does a position report get from HSL's feed to the user's map, and what holds data on the way?
 
-Rectangles are things outside the platform, rounded boxes do work, cylinders hold things at rest, arrows are data. No protocols, languages or tool names. The boxes are grouped by medallion layer: Bronze holds reports as they arrived, Silver holds them cleaned once, for the live map and the history alike, Gold would hold computed answers. Gold is left out because no computed analytics exist yet (Delay summaries and heatmaps are out of scope).
+Rectangles are things outside the platform, rounded boxes do work, cylinders hold things at rest, arrows are data. No protocols, languages or tool names. The boxes are grouped by medallion layer: Bronze holds reports as they arrived, once checked, including the full history of them; Silver holds them cleaned once, for the live map and the history cursor alike; Gold would hold computed answers. Gold is left out because no computed analytics exist yet (Delay summaries and heatmaps are out of scope). No cleaned history is stored: it is computed from the raw one when the cursor asks.
 
 ```mermaid
 flowchart TB
@@ -11,17 +11,16 @@ flowchart TB
 
   serve("Serve console")
 
-  subgraph bronze["Bronze: as received"]
+  subgraph bronze["Bronze: checked, not cleaned"]
     ingest("Check and write events")
     bad[("Rejected")]
     log[("Event log")]
+    lake[("History")]
   end
 
   subgraph silver["Silver: cleaned once"]
     clean("Clean positions")
     cleanlog[("Clean event log")]
-    hist("Write history")
-    lake[("History")]
   end
 
   feed -- "positions" --> ingest
@@ -29,13 +28,15 @@ flowchart TB
   ingest -- "valid" --> log
 
   log --> clean
+  clean <-- "every position in, a range out" --> lake
   clean --> cleanlog
   cleanlog -- "latest positions" --> serve
-  cleanlog --> hist
-  hist --> lake
-  lake -- "positions at a moment" --> serve
+
+  serve -- "range" --> clean
+  clean -- "clean positions in the range" --> serve
+
   serve -- "map" --> user
   user -- "time cursor" --> serve
 ```
 
-One stage cleans the positions (duplicates, impossible jumps), so the live map and the history see the same data. The console sits outside the layers because it only reads Silver. What belongs only to the live view, such as when a silent vehicle leaves the map, is not cleaning and is not drawn here.
+One stage cleans the positions (duplicates, impossible jumps), so the live map and the history cursor see the same data. The console never reads the history itself; it asks the cleaning stage for a range. What belongs only to the live view, such as when a silent vehicle leaves the map, is not cleaning and is not drawn here.
