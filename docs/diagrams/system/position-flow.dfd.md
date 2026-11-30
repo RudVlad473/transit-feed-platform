@@ -4,7 +4,7 @@ Which component, technology and protocol carries each step of the position flow 
 
 This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. Each box says whether it is built. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
-One service, `refinement-processor`, reads the event log and does all three jobs after it: it cleans the positions, it archives the raw ones (Bronze) and it appends the clean ones to the history (Silver). The raw positions (with their Kafka offset) and the clean positions (with `rule_version`) go to one Iceberg lake, the History lake, as a bronze table and a silver table. The lake sits in the Silver box, with both tables in it.
+One service, `refinement-processor`, a PySpark Structured Streaming application, reads the event log and does all three jobs after it: it archives the raw positions (Bronze), it cleans the positions with one DataFrame function, and it writes the clean ones to the history (Silver) and to the Clean event log. The raw positions (with their Kafka offset) and the clean positions (with `rule_version`) go to one Iceberg lake, the History lake, as a bronze table and a silver table. The lake sits in the Silver box, with both tables in it.
 
 ```mermaid
 flowchart TB
@@ -20,7 +20,7 @@ flowchart TB
   end
 
   subgraph silver["Silver: cleaned once"]
-    clean("refinement‑processor<br/>Kafka&nbsp;Streams,&nbsp;Java&nbsp;(ADR&nbsp;0003,&nbsp;role&nbsp;not&nbsp;yet&nbsp;decided),&nbsp;Iceberg&nbsp;writer&nbsp;(open)<br/>removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps,&nbsp;archives&nbsp;raw&nbsp;positions,<br/>appends&nbsp;clean&nbsp;positions&nbsp;to&nbsp;the&nbsp;history<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+    clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;DataFrame<br/>archives&nbsp;raw&nbsp;positions;&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>in&nbsp;one&nbsp;function&nbsp;(foreachBatch);&nbsp;writes&nbsp;the&nbsp;clean&nbsp;positions<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT&nbsp;(latency&nbsp;and&nbsp;memory:&nbsp;unmeasured)")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka&nbsp;topic&nbsp;(name&nbsp;open)<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
     lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>bronze&nbsp;table:&nbsp;raw,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>silver&nbsp;table:&nbsp;clean,&nbsp;rule_version&nbsp;column<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
@@ -31,7 +31,7 @@ flowchart TB
 
   log -- "positions<br/>[Kafka protocol]" --> clean
   clean -- "bronze table<br/>[S3 API / HTTP]" --> lake
-  clean -- "clean positions + rule_version<br/>[Kafka protocol]" --> cleanlog
+  clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   clean -- "silver table<br/>[S3 API / HTTP]" --> lake
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
   lake -- "positions at a moment<br/>[?, DuckDB is the candidate]" --> serve
@@ -45,27 +45,15 @@ The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` ove
 
 How is Silver rebuilt when a cleaning rule changes, without a second copy of the rule?
 
-The bronze table is the long-term source of truth, and Kafka holds only a short window (2 days). A rule change is a replay of the bronze table through the same `refinement-processor` code under a new `application.id`, into a new versioned topic. Everything here is a proposal and nothing is built. The number of partitions of the replay topic, and whether Kafka Streams keeps up with a replay, are unmeasured (the spike's 15,718 messages/s was Kafka alone, on one partition).
+The bronze table is the long-term source of truth, and Kafka holds only a short window (2 days). The cleaning is one DataFrame function. The streaming job calls it once per micro-batch (`foreachBatch`), and a rebuild calls the same function in batch mode over a time range of the bronze table, so no replay job and no replay topic are needed. The batch run replaces the affected date partitions of the silver table in one Iceberg commit, so a reader sees either the old rows or the new ones. A rule change applies to the live path from the moment the streaming job restarts with the new code, and the Clean event log is not rebuilt. Everything here is a proposal and nothing is built. The speed of a rebuild is unmeasured.
 
-Because `v1` and `v2` run side by side, only `v1` archives raw positions: `v2` reads the replay topic and has archiving switched off, or the bronze table would hold every replayed report twice. While `v2` runs, `v1` stops appending to the silver table for the date range being rebuilt.
+The batch run needs the previous position of each vehicle at the start of the range, so it reads from a little before the range (about the longest window). It does not write to the bronze table, which would hold every replayed report twice.
 
 ```mermaid
 flowchart TB
   lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>bronze&nbsp;table,&nbsp;silver&nbsp;table<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
-  replay("replay‑job&nbsp;(name&nbsp;proposed)<br/>PySpark<br/>reads&nbsp;a&nbsp;time&nbsp;range&nbsp;of&nbsp;the&nbsp;archive,&nbsp;keyed&nbsp;by&nbsp;vehicle<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT,&nbsp;runs&nbsp;on&nbsp;demand")
-  replaylog[["Replay&nbsp;topic<br/>Apache&nbsp;Kafka,&nbsp;several&nbsp;partitions&nbsp;(count&nbsp;open)<br/>temporary<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
-  clean2("refinement‑processor&nbsp;v2<br/>Kafka&nbsp;Streams,&nbsp;same&nbsp;code,&nbsp;new&nbsp;application.id,&nbsp;archiving&nbsp;off<br/>carries&nbsp;the&nbsp;new&nbsp;rule_version<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT,&nbsp;runs&nbsp;on&nbsp;demand")
-  cleanlog2[["Clean&nbsp;event&nbsp;log&nbsp;v2<br/>Apache&nbsp;Kafka&nbsp;topic<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
-  cleanlog1[["Clean&nbsp;event&nbsp;log&nbsp;v1<br/>Apache&nbsp;Kafka&nbsp;topic<br/>dropped&nbsp;after&nbsp;the&nbsp;switch<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
-  serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>SERVING&nbsp;·&nbsp;BUILT")
+  batch("refinement‑processor,&nbsp;batch&nbsp;mode<br/>PySpark,&nbsp;DataFrame,&nbsp;same&nbsp;cleaning&nbsp;function,&nbsp;new&nbsp;rule_version<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT,&nbsp;runs&nbsp;on&nbsp;demand")
 
-  lake -- "positions from the bronze table, one time range<br/>[S3 API / HTTP]" --> replay
-  replay -- "positions<br/>[Kafka protocol]" --> replaylog
-  replaylog -- "positions<br/>[Kafka protocol]" --> clean2
-  clean2 -- "clean positions + new rule_version<br/>[Kafka protocol]" --> cleanlog2
-  clean2 -- "silver table: drops the affected date partitions, appends again<br/>[S3 API / HTTP]" --> lake
-  cleanlog2 -. "readers switch over<br/>[Kafka protocol]" .-> serve
-  cleanlog1 -. "read until the switch<br/>[Kafka protocol]" .-> serve
+  lake -- "bronze table: one time range, plus a warm-up before it<br/>[S3 API / HTTP]" --> batch
+  batch -- "silver table: replaces the affected date partitions in one commit<br/>[S3 API / HTTP]" --> lake
 ```
-
-The dotted arrows are the cut-over: `console-server` stops reading `v1` and starts reading `v2` once `v2` has been checked against `v1`, then `v1` is dropped.
