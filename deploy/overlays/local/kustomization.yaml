@@ -6,3 +6,16 @@ resources:
   - ../../base/schema-registry
 components:
   - ../../components/hardened-workload
+patches:
+  # DEV ONLY (SEED-261130-5em): Kafka's data lives in the pod's emptyDir, so every Kafka pod restart
+  # dumps all messages (and with them the Schema Registry's subjects, which it keeps in Kafka). The
+  # base keeps the 82Gi persistent claim; a prod overlay must NOT carry this patch.
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaNodePool
+      name: dual
+    patch: |-
+      - op: replace
+        path: /spec/storage
+        value:
+          type: ephemeral
