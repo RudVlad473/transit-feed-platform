@@ -5,9 +5,9 @@
 // the sequence once untraced first, so a first-use cost such as a shader compile is not in the trace;
 // LONG_MS (default 50) is the shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace.
 import { chromium } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const URL = process.env.CONSOLE_URL ?? "http://127.0.0.1:18473/";
+const PAGE_URL = process.env.CONSOLE_URL ?? "http://127.0.0.1:18473/";
 process.env.GALLIUM_DRIVER = "d3d12";
 process.env.LD_LIBRARY_PATH = `/usr/lib/wsl/lib:${process.env.LD_LIBRARY_PATH ?? ""}`;
 const args = [
@@ -21,7 +21,24 @@ const args = [
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS === "1", args });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-await page.goto(URL);
+// DIST_DIR=<folder> serves a build of the console from that folder in place of the deployed one (for
+// instance an unminified build, so the functions in a trace have names); every other request goes through.
+if (process.env.DIST_DIR !== undefined) {
+    const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
+    await page.route(`${new URL(PAGE_URL).origin}/**`, async (route) => {
+        const { pathname } = new URL(route.request().url());
+        const file = pathname === "/" ? "index.html" : pathname.slice(1);
+        const local = `${process.env.DIST_DIR}/${file}`;
+        const served = (pathname === "/" || pathname.startsWith("/assets/")) && existsSync(local);
+        if (!served) {
+            await route.continue();
+            return;
+        }
+        const extension = file.slice(file.lastIndexOf("."));
+        await route.fulfill({ body: readFileSync(local), contentType: types[extension] ?? "application/octet-stream" });
+    });
+}
+await page.goto(PAGE_URL);
 await page.waitForTimeout(Number(process.env.WARMUP_MS ?? 20000));
 
 const renderer = await page.evaluate(() => {

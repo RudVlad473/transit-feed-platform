@@ -166,7 +166,21 @@ A trace of a later pass (`DEEP=1 WARM_PASS=1 node tests/browser/perf/trace-zoom.
 listed main-thread tasks of 771, 357, 105 and 54 ms. Inside them: `FireAnimationFrame` 510 ms, of which
 `_animationFrame` 370 ms, and V8 sampled self time of 469 ms in an anonymous function at `index-CLr80MZO.js:9`
 (a minified build of the console that is no longer the deployed one), 114 ms in `(program)`, 51 ms in
-`requestAnimationFrame` and 27 ms in garbage collection. The anonymous function is not identified (PQ-1).
+`requestAnimationFrame` and 27 ms in garbage collection. The anonymous function was not identified from that
+minified build (PQ-1).
+
+An unminified build of the console, served in place of the deployed one (`DIST_DIR=<folder>` in
+`trace-zoom.mjs`; `pnpm exec vite build --minify false --outDir node_modules/.cache/dist-debug`), gave names. Two
+traces of a warm deep pass, full style, the same day:
+
+| Run | Long main-thread tasks (ms) | What the sampled time was |
+| --- | --- | --- |
+| 1 | 381, 335, 95, 50 | 275 ms in React's `dispatchContinuousEvent` (the wheel event) inside a V8 interrupt callback (`V8.StackGuard`, `V8.InvokeApiInterruptCallbacks`, 275 ms); then luma.gl `getGLSLUniformBlocks` 43, deck.gl `_getContainerBounds` 34 (a forced layout), polygon `normalizePath` 33, `injectShader` 12, garbage collection 50 |
+| 2 | 347 | `_animationFrame` 337 ms with no interrupt: luma.gl `getGLSLUniformBlocks` 41, `injectShader` 19, `createShader` 12, `bindVertexArray` 10, garbage collection 16, `setAttributes` 8 |
+
+So the repeatable part is deck.gl creating shader pipelines inside `_animationFrame` for layers that are new (each
+arriving building tile brings its own sub-layers), about 100 to 140 ms of sampled time in each run, in a frame
+of 337 to 347 ms. The 275 ms interrupt appeared in one of two runs and is unexplained (PQ-10).
 
 ### Tried and ruled out
 
@@ -181,7 +195,7 @@ the commit; do not delete it.
 
 | ID | Question | What would answer it | Status |
 | --- | --- | --- | --- |
-| PQ-1 | What is the anonymous function at `index-*.js:9` that holds 469 ms of the long tasks of a later pass (tasks of 771 and 357 ms)? | Build the console with source maps (or unminified), trace a later pass again (`DEEP=1 WARM_PASS=1`), read the function names | open |
+| PQ-1 | What holds the long main-thread tasks of a later pass (771 and 357 ms in the first trace)? | An unminified build, traced twice (`DIST_DIR`, `DEEP=1 WARM_PASS=1`) | answered in part 2026-11-30: deck.gl creating shader pipelines for new tile layers inside `_animationFrame` (337 to 347 ms frames); the first trace's 469 ms anonymous function was not reproduced by name, and a 275 ms interrupt in one run is PQ-10 |
 | PQ-2 | Is warming the shaders at load worth it? The ceiling is about 250 ms, once, on the first zoom in; the cost is a blank start while a hidden deep render compiles them | Prototype it and run the deep cycle (`DEEP_ONLY=1`) before and after; look at the first-paint delay | open, not built (2026-11-30: judged poor value) |
 | PQ-3 | Do these numbers hold in the user's Windows browser? It draws through ANGLE on Direct3D directly; this host draws Mesa OpenGL over Direct3D 12, and its shader compile may be the slow part | Record a DevTools performance trace of the same zoom in Windows Chrome, or point `frame-baseline.mjs` at it through the DevTools protocol; read the renderer string first | open |
 | PQ-4 | After V4, what do the roads and the water cost? V5 against V4 and the bare map suggest about 25 slow frames per deep cycle come from the 22 line layers and the water fill | Merge or drop the casing and inner road layers, or reduce line cost, and re-run the deep cycle; compare with the V4 row | open |
@@ -189,6 +203,8 @@ the commit; do not delete it.
 | PQ-6 | What does deck.gl's 3D building layer cost on its own? The bare map still has 9 to 11 slow frames and one stall of about 450 ms per deep cycle | A debug switch that turns the `MVTLayer` off, then the deep cycle on the bare map; trace main-thread tessellation when a tile arrives | open |
 | PQ-7 | How does the page behave on a device with no GPU (software WebGL)? Nothing is measured there | The to-do `.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md`: a software mode in the frame-time script, then a conditional lean mode | open |
 | PQ-8 | Do MapLibre's engine settings help (pixel ratio while zooming, the tile cache size, pending tile requests)? | Try each against the deep cycle | open, not tried |
+| PQ-10 | What is the 275 ms V8 interrupt callback (`V8.InvokeApiInterruptCallbacks`) that held React's `dispatchContinuousEvent` in one of two warm-pass traces? It may be the tracing and profiling, or a real stall: the untraced frames of later passes also reach 200 to 334 ms | Trace again without the CPU profiler category; compare the untraced longest frames of `DEEP_REPEAT=3` on the unminified build | open |
+| PQ-11 | Can the shader-pipeline creation for each arriving building tile be cut? Untried ideas, none checked against the deck.gl 9.4.2 docs: a debounce on the tile layer's requests while the view changes, fewer sub-layers per tile, one merged layer, or keeping the tile layers alive across a zoom (the cache of 200 tiles already helps a zoom back out) | Read the `TileLayer` and `MVTLayer` props in the deck.gl docs for the installed version, try one, run the deep cycle twice | open |
 | PQ-9 | Does the flat `building` fill (layer 10) duplicate deck.gl's 3D buildings at zoom 12 and up, and is it cheap to drop? Alone it removed only 8 and 30 slow frames in the zoomed-out cycle (122 and 136 to 114 and 106) | Drop it from the page's list and run the deep cycle twice | open |
 
 ## Reproduce
