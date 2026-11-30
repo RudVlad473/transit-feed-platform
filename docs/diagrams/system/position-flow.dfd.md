@@ -18,7 +18,7 @@ flowchart TB
   end
 
   subgraph silver["Silver: cleaned once"]
-    clean("position‑cleaner&nbsp;(name&nbsp;proposed)<br/>Kafka&nbsp;Streams,&nbsp;Java&nbsp;(ADR&nbsp;0003,&nbsp;role&nbsp;not&nbsp;yet&nbsp;decided)<br/>removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
+    clean("refinement‑processor<br/>Kafka&nbsp;Streams,&nbsp;Java&nbsp;(ADR&nbsp;0003,&nbsp;role&nbsp;not&nbsp;yet&nbsp;decided)<br/>removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka&nbsp;topic&nbsp;(name&nbsp;open)<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
     hist("history‑writer&nbsp;(name&nbsp;proposed)<br/>PySpark<br/>appends&nbsp;the&nbsp;clean&nbsp;log&nbsp;to&nbsp;the&nbsp;history&nbsp;tables<br/>PROCESSOR&nbsp;·&nbsp;NOT&nbsp;BUILT")
     lake[("History<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
