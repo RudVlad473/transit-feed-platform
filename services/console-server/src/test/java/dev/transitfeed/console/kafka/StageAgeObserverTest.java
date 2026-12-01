@@ -145,6 +145,33 @@ class StageAgeObserverTest {
     }
 
     @Test
+    void observeLive_eventTimeThreeCenturiesAgo_recordsTenYearsInThePlusInfBucketAndDoesNotThrow() {
+        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        ConsumerRecord<String, VehiclePosition> record = new ConsumerRecord<>(
+                "hfp.vehicle-position.v1",
+                0,
+                0L,
+                Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(),
+                TimestampType.LOG_APPEND_TIME,
+                -1,
+                -1,
+                "0055/01216",
+                value(Instant.parse("1730-01-01T00:00:00Z"), "2026-11-25T10:00:00.250Z"),
+                new RecordHeaders(),
+                Optional.empty());
+
+        observer.observeLive(record);
+
+        String scrape = registry.scrape();
+        assertThat(sample(scrape, "stage_age_seconds_count", INGEST_RECEIPT)).isEqualTo(1.0);
+        assertThat(sample(scrape, "stage_age_seconds_sum", INGEST_RECEIPT)).isEqualTo(315_360_000.0);
+        assertThat(sample(scrape, "stage_age_seconds_bucket", INGEST_RECEIPT, "le=\"60.0\"")).isEqualTo(0.0);
+        assertThat(sample(scrape, "stage_age_seconds_bucket", INGEST_RECEIPT, "le=\"+Inf\"")).isEqualTo(1.0);
+        assertThat(sample(scrape, "stage_age_seconds_count", CONSOLE_RECEIPT)).isEqualTo(1.0);
+        assertThat(sample(scrape, "staleness_seconds")).isEqualTo(0.75);
+    }
+
+    @Test
     void observeLive_sixSecondsFromIngestToConsole_countsInTheTenSecondBucketOnly() {
         StageAgeObserver observer = observerAt("2026-11-25T10:00:06.250Z");
         ConsumerRecord<String, VehiclePosition> record =
@@ -259,8 +286,12 @@ class StageAgeObserverTest {
     }
 
     private static VehiclePosition value(String ingestTime) {
+        return value(EVENT_TIME, ingestTime);
+    }
+
+    private static VehiclePosition value(Instant eventTime, String ingestTime) {
         return new VehiclePosition(
-                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null, EVENT_TIME, Instant.parse(ingestTime),
+                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null, eventTime, Instant.parse(ingestTime),
                 60.1699, 24.9384, 90, 5.5, 57);
     }
 

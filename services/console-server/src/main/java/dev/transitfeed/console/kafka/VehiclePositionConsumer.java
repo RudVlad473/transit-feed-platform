@@ -255,9 +255,19 @@ public class VehiclePositionConsumer implements SmartLifecycle {
                 replay.counted();
                 mapper.toDomain(value).ifPresent(broadcaster::remember);
             } else {
-                observer.observeLive(record);
+                observe(record);
                 mapper.toDomain(value).ifPresent(broadcaster::publish);
             }
+        }
+    }
+
+    /** A failure of the metrics must not end the consumer thread, which would stop the live stream. */
+    private void observe(ConsumerRecord<String, VehiclePosition> record) {
+        try {
+            observer.observeLive(record);
+        } catch (RuntimeException failure) {
+            LOG.warn("the stage age observer failed on topic {} partition {} offset {}; the record is still published",
+                    record.topic(), record.partition(), record.offset(), failure);
         }
     }
 

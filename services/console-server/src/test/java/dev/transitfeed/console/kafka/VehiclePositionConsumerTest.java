@@ -1,6 +1,7 @@
 package dev.transitfeed.console.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import dev.transitfeed.console.config.PlatformSettings;
 import dev.transitfeed.console.domain.RecentPositions;
@@ -67,7 +68,39 @@ class VehiclePositionConsumerTest {
         assertThat(ingestReceiptCount()).isEqualTo(1.0);
     }
 
+    @Test
+    void dispatch_observerThrowsOnALiveRecord_doesNotThrowAndStillObservesTheNext() {
+        FailingObserver observer = new FailingObserver(registry);
+        VehiclePositionConsumer failing = consumer(observer);
+        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+
+        assertThatCode(() -> failing.dispatch(List.of(record(10L, 60.1699), record(11L, 60.1699)), replay))
+                .doesNotThrowAnyException();
+
+        assertThat(observer.attempts).isEqualTo(2);
+    }
+
+    /** An observer whose every call fails, as one with a later defect would. */
+    private static final class FailingObserver extends StageAgeObserver {
+
+        private int attempts;
+
+        FailingObserver(PrometheusMeterRegistry registry) {
+            super(registry);
+        }
+
+        @Override
+        public void observeLive(ConsumerRecord<String, VehiclePosition> record) {
+            attempts++;
+            throw new IllegalStateException("the observer failed");
+        }
+    }
+
     private VehiclePositionConsumer consumer() {
+        return consumer(new StageAgeObserver(registry));
+    }
+
+    private VehiclePositionConsumer consumer(StageAgeObserver observer) {
         PlatformSettings settings =
                 new PlatformSettings(
                         new PlatformSettings.Kafka("localhost:9092", "http://localhost:8081", TOPIC, false),
@@ -83,7 +116,7 @@ class VehiclePositionConsumerTest {
                         backlog.maxHeldPoints(),
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);
-        return new VehiclePositionConsumer(settings, new VehiclePositionMapper(), broadcaster, new StageAgeObserver(registry));
+        return new VehiclePositionConsumer(settings, new VehiclePositionMapper(), broadcaster, observer);
     }
 
     private static ConsumerRecord<String, VehiclePosition> record(long offset, @Nullable Double latitude) {

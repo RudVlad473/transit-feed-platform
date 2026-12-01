@@ -28,7 +28,8 @@ import org.springframework.stereotype.Component;
  * construction, so it exists before the first record.
  *
  * <p>A vehicle's clock can be ahead, so an age can be negative; a Timer drops a negative amount, so it
- * is recorded as zero and counted in {@code stage.age.clamped}, and the bad clock stays visible.
+ * is recorded as zero and counted in {@code stage.age.clamped}, and the bad clock stays visible. An
+ * age beyond ten years is recorded as ten years, so an absurd Event time cannot overflow the Timer.
  *
  * <p>The Staleness gauge is the seconds from the newest live Ingest time to the moment of the scrape,
  * so it keeps rising while the ingest delivers nothing; no record has to arrive for it to move.
@@ -58,6 +59,13 @@ public class StageAgeObserver {
         Duration.ofSeconds(30),
         Duration.ofSeconds(60)
     };
+
+    /**
+     * The longest age a Timer is given. Far above the 60 s last bucket, so an older report still
+     * counts in the +Inf bucket, and far below the 292 years at which {@code Duration.toNanos} (called
+     * by {@code Timer.record(Duration)}) throws: the feed's Event time is not range-checked upstream.
+     */
+    private static final Duration LONGEST_AGE = Duration.ofDays(3650);
 
     private static final long NO_RECORD_YET = Long.MIN_VALUE;
 
@@ -129,7 +137,7 @@ public class StageAgeObserver {
                 clamped.increment();
                 timer.record(Duration.ZERO);
             } else {
-                timer.record(age);
+                timer.record(age.compareTo(LONGEST_AGE) > 0 ? LONGEST_AGE : age);
             }
         }
     }
