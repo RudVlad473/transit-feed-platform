@@ -107,7 +107,7 @@ Plans:
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
-**Plans:** 5/13 plans executed in 9 waves
+**Plans:** 6/13 plans executed in 9 waves
 
 **Wave 1**
 - [x] 01.1-01-PLAN.md — package legitimacy gate: one blocking human review of the Maven pair, two images and the promtool pin
@@ -121,7 +121,7 @@ Plans:
 - [x] 01.1-05-PLAN.md — the full observer: four ages, the clamp, the Staleness gauge, the history rule, the glossary term
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 01.1-06-PLAN.md — `LogAppendTime` on the topic, recorded and checked against drift (D-04)
+- [x] 01.1-06-PLAN.md — `LogAppendTime` on the topic, recorded and checked against drift (D-04)
 - [ ] 01.1-07-PLAN.md — Prometheus on a PVC scraping console-server, the SLI rule and its promtool gate step
 
 **Wave 5** *(blocked on Wave 4 completion)*
