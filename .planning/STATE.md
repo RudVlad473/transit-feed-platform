@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
-status: verifying
-stopped_at: Phase 01.1 context gathered
-last_updated: "2026-11-30T23:45:48.378Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 01 execution started
-state_head: 87b636e6b288f13f793b5643dd09e11a179cba68
+status: executing
+stopped_at: Completed 01.1-02-PLAN.md
+last_updated: "2026-12-01T12:38:36.513Z"
+last_activity: 2026-12-01
+last_activity_desc: Phase 01.1 execution started
+state_head: 48834168124e4e21e08dba63e9461c28cc969ba3
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 27
+  completed_plans: 28
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 01 — Thin path
+**Current focus:** Phase 01.1 — Observability floor
 
 ## Current Position
 
-Phase: 01.1 (Observability floor) — READY TO EXECUTE
-Plan: 27 of 27
-Status: Gap plans 01-22 to 01-27 executed — phase verification gates running
-Last activity: 2026-11-29 — gap closure 01-22 to 01-27 executed (UAT gaps G-01-1, G-01-8)
+Phase: 01.1 (Observability floor) — EXECUTING
+Plan: 2 of 12
+Status: Ready to execute
+Last activity: 2026-12-01 — Phase 01.1 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -69,6 +69,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P25 | 40 min | 2 tasks | 7 files |
 | Phase 01 P26 | 30 min | 3 tasks | 18 files |
 | Phase 01 P27 | 35min | 2 tasks | 8 files |
+| Phase 01.1 P02 | 8 min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Plan 01-25: the example's lights and ground square are placed from VIEW by the example's offsets; building shells (hide_3d) are dropped with DataFilterExtension; a missing render_height is a height of 0
 - [Phase 01]: 01-26: the alert for a style the page could not read is deleted with its loader; extendTrail returns nothing; LiveStream removed, the hook returns LiveSnapshot
 - [Phase 01]: 01-27: ADR-tech-0010 amended in place (DeckGL root, non-interleaved Map) rather than superseded; retained records carry a one-line superseded note
+- [Phase 01.1]: 01.1-02: ingest cost per report measured once before any deploy of the phase: median 0.362 ms (0.334 to 0.495 over 29 windows), indicative only
 
 ### Pending Todos
 
@@ -144,6 +146,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T22:52:49.761Z
-Stopped at: Phase 01.1 context gathered
-Resume file: /home/andre/dev/transit-feed-platform/.planning/phases/01.1-observability-floor/01.1-CONTEXT.md
+Last session: 2026-12-01T12:38:36.169Z
+Stopped at: Completed 01.1-02-PLAN.md
+Resume file: None
