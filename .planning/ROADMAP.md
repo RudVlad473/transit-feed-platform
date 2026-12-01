@@ -25,7 +25,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### 🚧 v1.0 Live map and history (In Progress)
 
 - [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
-- [ ] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart
+- [x] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart (completed 2026-12-01)
 - [ ] **Phase 2: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
 - [ ] **Phase 3: History capture** - Every position is kept in a raw and a cleaned (deduplicated) Iceberg history on SeaweedFS
 - [ ] **Phase 4: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
@@ -107,7 +107,7 @@ Plans:
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
-**Plans:** 13/13 plans executed in 9 waves
+**Plans:** 13/13 plans complete in 9 waves
 
 **Wave 1**
 - [x] 01.1-01-PLAN.md — package legitimacy gate: one blocking human review of the Maven pair, two images and the promtool pin
