@@ -29,7 +29,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: prometheus
-          image: quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+          image: quay.io/prometheus/prometheus:v3.17.0-rc.0@sha256:78413167a9a0c3b6d41f99575e317e0c909c6c8c895538ce3b785059637026da
           args:
             - --config.file=/etc/prometheus/prometheus.yml
             - --storage.tsdb.path=/prometheus
