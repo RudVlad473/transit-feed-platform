@@ -1,0 +1,42 @@
+# Container logs of the hsl-platform namespace, as one JSON object per line in rotated files under
+# /data/logs (the mount of PVC fluent-bit-logs; the root filesystem is read-only).
+#
+# Each line holds the CRI log time ("time"), the stream, the log text ("log") and the file name
+# ("filename", which carries <pod>_<namespace>_<container>-<id>), so duckdb reads it with
+# read_json_auto. No Kubernetes metadata filter is used: it would need a second token for names the
+# file name already gives.
+#
+# Rotation is by size and file count only, so the cap is the rule: 21 files of 100 MB at most, about
+# 2.1 GB. How many days that holds is the log volume's consequence, not enforced (D-13).
+service:
+  flush: 5
+  http_server: on
+  http_listen: 0.0.0.0
+  http_port: 2020
+  health_check: on
+
+pipeline:
+  inputs:
+    - name: tail
+      path: /var/log/containers/*_hsl-platform_*.log
+      # Its own log lines would be read, written, and logged again.
+      exclude_path: /var/log/containers/fluent-bit-*
+      # The built-in cri parser also joins a line the runtime split in partial pieces.
+      multiline.parser: cri
+      path_key: filename
+      # In the volume's root: SQLite does not create a directory and the image has no shell to do it.
+      db: /data/tail.db
+      read_from_head: true
+      refresh_interval: 10
+      mem_buf_limit: 5MB
+
+  outputs:
+    - name: file
+      match: '*'
+      path: /data/logs
+      file: container.log
+      format: plain
+      mkdir: true
+      rotate: true
+      rotate_max_size: 100M
+      rotate_max_files: 20

@@ -1,0 +1,18 @@
+# The log files and the tail position database (fluent-bit.yaml writes both under /data). 2500Mi is
+# the rotation budget of fluent-bit.yaml (21 files of 100 MB, 2.1 GB) with a margin; k3d's local-path
+# does not enforce the claim size, so the rotation cap is the rule and the claim states the intent.
+# Together with Prometheus's 2Gi it stays under the 5 GB "Prometheus and logs" reserve of
+# deploy/base/kafka/nodepool.yaml (D-13). The volume survives a pod deletion and a cluster stop, not a
+# cluster delete.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fluent-bit-logs
+  labels:
+    app.kubernetes.io/name: fluent-bit
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2500Mi

@@ -1,0 +1,76 @@
+# Fluent Bit tails the hsl-platform containers' log files on the node and writes them as JSON lines
+# to rotated files on a PVC of its own (D-12, OBS-06), so the logs before a pod deletion or a Kafka
+# restart survive it and are read with grep or duckdb. Kafka's data is an emptyDir in the local
+# overlay (SEED-261130-5em); this volume is not.
+#
+# The pod runs as uid 10001 (the hardening baseline) and reads the root-owned log files (0640
+# root:root, in the directory /var/log/pods of 0750 root:root) through group 0. The baseline replaces
+# the pod securityContext of this manifest wholesale, so `supplementalGroups: [0]` is set by a patch
+# in deploy/overlays/local/kustomization.yaml, not here. The hostPath is /var/log only, read-only.
+#
+# A DaemonSet cannot template a claim, so every pod would mount the same ReadWriteOnce PVC: this is
+# right for the one node of k3d and of the VPS, and a multi-node cluster needs a claim per node.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  labels:
+    app.kubernetes.io/name: fluent-bit
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fluent-bit
+    spec:
+      serviceAccountName: fluent-bit
+      enableServiceLinks: false
+      containers:
+        - name: fluent-bit
+          image: docker.io/fluent/fluent-bit:5.2.1@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+          args:
+            - -c
+            - /fluent-bit/etc/fluent-bit.yaml
+          ports:
+            - name: http
+              containerPort: 2020
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+            - name: config
+              mountPath: /fluent-bit/etc
+              readOnly: true
+            - name: logs
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: varlog
+          hostPath:
+            path: /var/log
+            type: Directory
+        - name: config
+          configMap:
+            name: fluent-bit-config
+        - name: logs
+          persistentVolumeClaim:
+            claimName: fluent-bit-logs
