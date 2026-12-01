@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-07-PLAN.md
-last_updated: "2026-12-01T13:59:02.613Z"
+stopped_at: Completed 01.1-08-PLAN.md
+last_updated: "2026-12-01T14:06:26.711Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: f5e6623a197ba76173bfe1c4344d93a7afd9592b
+state_head: c1ba82edd5b28b16195dc077c7b60bbd8e3b7d00
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 34
+  completed_plans: 35
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -76,6 +76,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P05 | 22 min | 2 tasks | 7 files |
 | Phase 01.1 P06 | 5 min | 2 tasks | 5 files |
 | Phase 01.1 P07 | 7 min | 2 tasks | 11 files |
+| Phase 01.1 P08 | 6 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,7 @@ Recent decisions affecting current work:
 - [Phase 01.1]: D-04 taken as LogAppendTime on hfp.vehicle-position.v1: the after-produce Stage age is the broker's append time; applied in place by the topic operator, recorded in event-log.json and checked against the manifest
 - [Phase 01.1]: 01.1-07: no unit test of YAML files (user instruction); the SLI rule is read in the running Prometheus against the raw le=5.0 bucket and count (275,071 / 275,071 = 1, a window with no slow report), and the gate step promtool runs check config --syntax-only and check rules only
 - [Phase 01.1]: 01.1-07: Prometheus v3.16.0 runs as a StatefulSet on PVC data-prometheus-0 (2Gi, retention 7d and 1700MB); last restart 2026-12-01T13:56:43Z, which plan 11 times its memory reading from
+- [Phase 01.1]: 01.1-08: Prometheus reads the kubelet's cAdvisor with a read-only token (nodes get/list/watch, nodes/metrics get) through an explicit projected volume; the kubelet certificate verified against the mounted CA, no verification skip; KSV-0036 accepted for local.yaml; last Prometheus restart 2026-12-01T14:00:38Z, plan 11's memory clock
 
 ### Pending Todos
 
@@ -162,6 +164,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:59:02.299Z
-Stopped at: Completed 01.1-07-PLAN.md
+Last session: 2026-12-01T14:06:26.410Z
+Stopped at: Completed 01.1-08-PLAN.md
 Resume file: None
