@@ -206,9 +206,13 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
             }
             frame = requestAnimationFrame(tick);
         };
-        // rAF stops in a background tab, so the first interval after a return is the hidden time, not a frame.
+        /*
+         * rAF stops in a background tab, so the first interval after a return is the hidden time, not a
+         * frame. Snapshots that arrived meanwhile are marked drawn too, so their delays are not counted.
+         */
         const discardWindow = () => {
             frameWindow.reset();
+            drawnRef.current = liveRef.current;
         };
         if (DEBUG_REQUESTED) {
             document.addEventListener("visibilitychange", discardWindow);
