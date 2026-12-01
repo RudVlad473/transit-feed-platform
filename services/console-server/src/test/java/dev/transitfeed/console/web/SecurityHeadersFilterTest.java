@@ -66,7 +66,7 @@ class SecurityHeadersFilterTest {
     }
 
     @Test
-    void envActuatorEndpoint_isNotExposed_andTheNotFoundStillCarriesTheHeaders() throws Exception {
+    void actuatorPathOnThePublicPort_notFoundStillCarriesTheHeaders() throws Exception {
         HttpResponse<String> response = get("/actuator/env");
 
         assertThat(response.statusCode()).isEqualTo(404);

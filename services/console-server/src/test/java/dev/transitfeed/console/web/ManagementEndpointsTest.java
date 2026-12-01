@@ -34,6 +34,13 @@ class ManagementEndpointsTest {
     }
 
     @Test
+    void env_onTheManagementPort_answers404() throws Exception {
+        HttpResponse<String> response = get(managementPort, "/actuator/env");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void livez_onThePublicPort_answers200() throws Exception {
         HttpResponse<String> response = get(port, "/livez");
 
