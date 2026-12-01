@@ -174,7 +174,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: HLA-Obs; CTX-5 (C-032); CTX-7.*
 - [ ] **OBS-05**: The ingest pod's saturation is reported: its CPU use and CFS throttling against its limit, and the backlog its MQTT client holds, so a pod falling behind the arrival rate shows before Staleness does.
   *Src: user decision 2026-11-30; debug session pq-12-report-arrival-lag (Resolution).*
-- [x] **OBS-06**: Metrics and logs are kept outside Kafka, and the readings of the period before a Kafka or pod restart are readable after it. The retention window and its disk budget are named in the stack documents. The memory draw of the stack is measured on the host; the C-032 stack (Micrometer, Prometheus, Grafana) runs only if it fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
+- [ ] **OBS-06**: Metrics and logs are kept outside Kafka, and the readings of the period before a Kafka or pod restart are readable after it. The retention window and its disk budget are named in the stack documents. The memory draw of the stack is measured on the host; the C-032 stack (Micrometer, Prometheus, Grafana) runs only if it fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   *Src: user decision 2026-11-30; HLA-Budget; CTX-5 (C-032, C-033); SEED-261130-5em (Kafka dumps its messages on restart in the local overlay).*
 - [ ] **OBS-07**: The map reports, from the browser, its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on the developer's own GPU gives numbers without a screen recording.
   *Src: user decision 2026-11-30; PERFORMANCE.md PQ-3.*
@@ -365,7 +365,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | OBS-03 | Phase 01.1 | Pending |
 | OBS-04 | Phase 01.1 | Pending |
 | OBS-05 | Phase 01.1 | Pending |
-| OBS-06 | Phase 01.1 | Complete |
+| OBS-06 | Phase 01.1 | Pending |
 | OBS-07 | Phase 01.1 | Pending |
 | DRILL-01 | Descoped | Descoped |
 | DRILL-02 | Descoped | Descoped |

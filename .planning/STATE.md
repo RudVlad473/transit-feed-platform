@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 12 of 12
+Plan: 11 of 13 next (then 12; plan 13 already done)
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
