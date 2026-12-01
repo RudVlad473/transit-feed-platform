@@ -101,8 +101,8 @@ Plans:
 **Depends on**: Phase 1
 **Requirements**: OBS-03, OBS-04, OBS-05, OBS-06, OBS-07
 **Success Criteria** (what must be TRUE):
-  1. For Position reports in a 60 s window, an age measured from Event time can be read at each stage (ingest receipt, after the Kafka produce, console-server receipt, browser draw), and the ingest path's cost per report is measured before and after and recorded; it does not rise beyond the run-to-run spread.
-  2. Stopping the ingest pod for 20 s and starting it again shows in the saturation reading (CPU use and CFS throttling against the limit, and the MQTT client's backlog) and in the Staleness figure, and the recovery is visible.
+  1. For Position reports in a 60 s window, an age measured from Event time can be read at each stored stage (ingest receipt, after the Kafka produce, console-server receipt) and the arrival-to-draw delay on the browser overlay (the browser sends nothing, D-06), and the ingest path's cost per report is measured once before and once after and recorded as indicative; it does not rise beyond the run-to-run spread (D-07).
+  2. Stopping the ingest pod for 20 s and starting it again shows in the saturation reading (CPU use and CFS throttling against the limit; the MQTT client's backlog is not read, the ingest-receipt age stands in for it, D-09) and in the Staleness figure, and the recovery is visible.
   3. After the Kafka pod is deleted (the local overlay stores its data in an emptyDir), the metrics and logs of the period before it are still readable; the retention window and its disk budget are named in the stack documents.
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
