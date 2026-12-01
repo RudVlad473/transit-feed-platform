@@ -1,0 +1,13 @@
+# Read-only: enough to find the node (role: node discovery) and to read the kubelet's metrics path.
+# nodes/proxy would also work for the second, and is a broader right, so it is not used.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-kubelet-metrics
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["nodes/metrics"]
+    verbs: ["get"]

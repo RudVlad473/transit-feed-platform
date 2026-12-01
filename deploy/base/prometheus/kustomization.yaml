@@ -4,6 +4,8 @@ resources:
   - statefulset.yaml
   - service.yaml
   - serviceaccount.yaml
+  - clusterrole.yaml
+  - clusterrolebinding.yaml
 # The scrape configuration and the rule file, mounted at /etc/prometheus. A change to it renames the ConfigMap, which
 # restarts the pod, so a restart of Prometheus is a restart of its memory reading too.
 configMapGenerator:

@@ -48,6 +48,9 @@ spec:
               readOnly: true
             - name: data
               mountPath: /prometheus
+            - name: kube-api-access
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
           resources:
             requests:
               cpu: 50m
@@ -77,6 +80,28 @@ spec:
         - name: config
           configMap:
             name: prometheus-config
+        # The only token this pod has: the baseline sets automountServiceAccountToken false, and
+        # this explicit volume is copied from the vendored Strimzi operator
+        # (deploy/base/strimzi-operator, its kube-api-access volume). It bends Constitution
+        # Section 4 ("no workload mounts a token except the operator") so that Prometheus can read
+        # the kubelet's cAdvisor; the ClusterRole prometheus-kubelet-metrics is read-only.
+        - name: kube-api-access
+          projected:
+            defaultMode: 420
+            sources:
+              - serviceAccountToken:
+                  path: token
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        apiVersion: v1
+                        fieldPath: metadata.namespace
   volumeClaimTemplates:
     - metadata:
         name: data

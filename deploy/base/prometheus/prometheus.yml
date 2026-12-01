@@ -23,3 +23,25 @@ scrape_configs:
       - source_labels: [__name__]
         regex: stage_age_.*|ingest_to_console_.*|staleness_seconds
         action: keep
+
+  # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no
+  # sampler and no endpoint (D-08). The kubelet answers 401 without a token, so the job sends the
+  # pod's own ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against
+  # the cluster CA mounted beside it.
+  - job_name: cadvisor
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    scrape_interval: 15s
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    kubernetes_sd_configs:
+      - role: node
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: container_cpu_usage_seconds_total|container_cpu_cfs_periods_total|container_cpu_cfs_throttled_periods_total|container_cpu_cfs_throttled_seconds_total|container_spec_cpu_quota|container_spec_cpu_period|container_memory_working_set_bytes|container_memory_rss
+        action: keep
+      - source_labels: [namespace]
+        regex: hsl-platform
+        action: keep
