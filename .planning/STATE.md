@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-02-PLAN.md
-last_updated: "2026-12-01T12:38:36.513Z"
+stopped_at: Completed 01.1-01-PLAN.md
+last_updated: "2026-12-01T12:53:37.732Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: 48834168124e4e21e08dba63e9461c28cc969ba3
+state_head: d32d89bea6d98e7271a641a25662b88cf52f931f
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 28
+  completed_plans: 29
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 2 of 12
+Plan: 3 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -70,6 +70,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P26 | 30 min | 3 tasks | 18 files |
 | Phase 01 P27 | 35min | 2 tasks | 8 files |
 | Phase 01.1 P02 | 8 min | 2 tasks | 1 files |
+| Phase 01.1 P01 | 14 min | 2 tasks | 0 files |
 
 ## Accumulated Context
 
@@ -102,6 +103,8 @@ Recent decisions affecting current work:
 - [Phase 01]: 01-26: the alert for a style the page could not read is deleted with its loader; extendTrail returns nothing; LiveStream removed, the hook returns LiveSnapshot
 - [Phase 01]: 01-27: ADR-tech-0010 amended in place (DeckGL root, non-interleaved Map) rather than superseded; retained records carry a one-line superseded note
 - [Phase 01.1]: 01.1-02: ingest cost per report measured once before any deploy of the phase: median 0.362 ms (0.334 to 0.495 over 29 windows), indicative only
+- [Phase 01.1]: 01.1-01: the five third-party artifacts (micrometer-registry-prometheus 1.18.0 with prometheus-metrics 1.10.0, Prometheus v3.16.0 and Fluent Bit 5.2.1 images by digest, promtool 3.16.0) are approved by the user; plans 03, 07 and 09 may add them
+- [Phase 01.1]: 01.1-01: the user accepted that third-party images are not scanned by trivy image; only trivy config over the rendered manifests covers the workloads that run them
 
 ### Pending Todos
 
@@ -146,6 +149,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T12:38:36.169Z
-Stopped at: Completed 01.1-02-PLAN.md
+Last session: 2026-12-01T12:53:37.432Z
+Stopped at: Completed 01.1-01-PLAN.md
 Resume file: None
