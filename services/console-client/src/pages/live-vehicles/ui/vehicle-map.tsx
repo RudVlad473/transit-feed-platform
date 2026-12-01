@@ -17,8 +17,9 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { loadBasemapStyle } from "../api/load-basemap-style";
 import { BASEMAP, BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
 import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
+import { isDebugRequested } from "../lib/debug-flag";
 import { formatMetrics, type MetricsSample } from "../lib/format-metrics";
-import { isMetricsRequested } from "../lib/metrics-flag";
+import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
 import { trailColour } from "../lib/trail-colour";
 import { createPlayhead } from "../lib/trail-playhead";
 import { TrailControl } from "./trail-control";
@@ -63,8 +64,8 @@ const NO_SHADOW = { shadowEnabled: false };
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
 const colourOfTrail = (trail: VehicleTrail): Color => trailColour(trail.mode);
 
-// `?metrics` in the page address turns on deck.gl's experimental once-a-second metrics; read once per page load.
-const METRICS_REQUESTED = isMetricsRequested(window.location.search);
+// `?debug=1` (or its alias `?metrics`) in the page address turns on the debug readout; read once per page load.
+const DEBUG_REQUESTED = isDebugRequested(window.location.search);
 
 type BuildingFeature = { readonly properties: BuildingProperties };
 
@@ -167,6 +168,9 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const trailSecondsRef = useRef(trailSeconds);
     // The map's zoom as the last view change left it: the frame loop shows the 3D buildings from a zoom.
     const zoomRef = useRef<number>(VIEW.zoom);
+    // The debug readout's 5 s frame window and its last closed line; unused without the flag.
+    const [frameWindow] = useState(createFrameWindow);
+    const [frameLine, setFrameLine] = useState("");
     // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
     useEffect(() => {
         liveRef.current = live;
@@ -180,17 +184,34 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
      */
     useEffect(() => {
         let frame = 0;
-        const tick = () => {
+        const tick = (timestamp: number) => {
             deckRef.current?.deck?.setProps({
                 layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current, zoomRef.current),
             });
+            if (DEBUG_REQUESTED) {
+                const closed = frameWindow.recordFrame(timestamp);
+                if (closed !== null) {
+                    // One state update per 5 s window, so the overlay does not itself cost frames.
+                    const line = formatFrameWindow(closed);
+                    console.log(line);
+                    setFrameLine(line);
+                }
+            }
             frame = requestAnimationFrame(tick);
         };
+        // rAF stops in a background tab, so the first interval after a return is the hidden time, not a frame.
+        const discardWindow = () => {
+            frameWindow.reset();
+        };
+        if (DEBUG_REQUESTED) {
+            document.addEventListener("visibilitychange", discardWindow);
+        }
         frame = requestAnimationFrame(tick);
         return () => {
             cancelAnimationFrame(frame);
+            document.removeEventListener("visibilitychange", discardWindow);
         };
-    }, [playhead]);
+    }, [playhead, frameWindow]);
 
     // The basemap style with its dropped layer types removed; null until fetched, and the URL if it cannot be.
     const [basemap, setBasemap] = useState<StyleSpecification | string | null>(null);
@@ -207,10 +228,10 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     }, [styleUrl]);
 
     const [metricsLine, setMetricsLine] = useState("");
-    // With no `?metrics` in the address this is an empty object, so deck.gl gets neither prop and does no metrics work.
+    // Without the debug flag in the address this is an empty object, so deck.gl gets neither prop and does no metrics work.
     const metricsProps = useMemo(
         () =>
-            METRICS_REQUESTED
+            DEBUG_REQUESTED
                 ? {
                       _onMetrics: (metrics: MetricsSample) => {
                           const line = formatMetrics(metrics);
@@ -258,15 +279,20 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                 onChange={setTrailSeconds}
             />
 
-            {METRICS_REQUESTED ? <MetricsReadout line={metricsLine} /> : null}
+            {DEBUG_REQUESTED ? <DebugReadout metricsLine={metricsLine} frameLine={frameLine} /> : null}
 
             <Attribution />
         </>
     );
 };
 
-const MetricsReadout = ({ line }: { readonly line: string }) => (
-    <p className="absolute top-0 left-0 z-1 m-0 bg-surface/50 px-1.25 font-mono text-xs/5 text-ink">{line}</p>
+// deck.gl's line first, so the page text still has a line that starts with `fps`; the frame line second.
+const DebugReadout = ({ metricsLine, frameLine }: { readonly metricsLine: string; readonly frameLine: string }) => (
+    <p className="absolute top-0 left-0 z-1 m-0 bg-surface/50 px-1.25 font-mono text-xs/5 text-ink">
+        <span className="block">{metricsLine}</span>
+
+        <span className="block">{frameLine}</span>
+    </p>
 );
 
 /*

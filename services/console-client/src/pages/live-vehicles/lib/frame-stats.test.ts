@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+
+import { createFrameWindow, formatFrameWindow, median, percentile } from "./frame-stats";
+
+const range = (count: number): number[] => Array.from({ length: count }, (_, index) => index + 1);
+
+/** Feeds timestamps from 0 whose gaps are `intervals`; returns what the last frame returned. */
+const feed = (window: ReturnType<typeof createFrameWindow>, intervals: readonly number[]) => {
+    let timestamp = 0;
+    let result = window.recordFrame(timestamp);
+    for (const interval of intervals) {
+        timestamp += interval;
+        result = window.recordFrame(timestamp);
+    }
+    return result;
+};
+
+describe("percentile", () => {
+    it("takes the nearest rank, index ceil(p * n) - 1", () => {
+        expect(percentile(range(20), 0.95)).toBe(19);
+        expect(percentile(range(10), 0.95)).toBe(10);
+        expect(percentile([5], 0.95)).toBe(5);
+    });
+});
+
+describe("median", () => {
+    it("is the middle value of an odd count", () => {
+        expect(median([3, 1, 2])).toBe(2);
+    });
+
+    it("is the mean of the two middle values of an even count", () => {
+        expect(median([4, 1, 3, 2])).toBe(2.5);
+    });
+});
+
+describe("createFrameWindow", () => {
+    it("reports the p95 and the max of 100 frames of 16 ms and one of 48 ms", () => {
+        // 100 * 16 + 48 = 1648 ms, so a window of 1648 ms closes on the last frame.
+        const intervals = [...Array.from({ length: 50 }, () => 16), 48, ...Array.from({ length: 50 }, () => 16)];
+
+        const result = feed(createFrameWindow({ windowMs: 1648 }), intervals);
+
+        expect(result).toEqual({ frames: 101, frameP95Ms: 16, frameMaxMs: 48, drawMedianMs: null });
+    });
+
+    it("returns null until the window has run its length", () => {
+        const window = createFrameWindow({ windowMs: 1000 });
+
+        expect(feed(window, [400, 400])).toBeNull();
+    });
+
+    it("reports n/a for a window of 29 frames and numbers for exactly 30", () => {
+        const underFilled = feed(
+            createFrameWindow({ windowMs: 290 }),
+            Array.from({ length: 29 }, () => 10),
+        );
+        const filled = feed(
+            createFrameWindow({ windowMs: 300 }),
+            Array.from({ length: 30 }, () => 10),
+        );
+
+        expect(underFilled).toEqual({ frames: 29, frameP95Ms: null, frameMaxMs: null, drawMedianMs: null });
+        expect(filled).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
+    });
+
+    it("starts the next window from the frames after the closed one", () => {
+        const window = createFrameWindow({ windowMs: 600 });
+        feed(
+            window,
+            Array.from({ length: 30 }, () => 20),
+        );
+
+        let second = null;
+        for (let step = 1; step <= 60; step += 1) {
+            second = window.recordFrame(600 + step * 10);
+        }
+
+        expect(second).toEqual({ frames: 60, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
+    });
+
+    it("discards the frames of a window after reset", () => {
+        const window = createFrameWindow({ windowMs: 300 });
+        feed(
+            window,
+            Array.from({ length: 20 }, () => 10),
+        );
+
+        window.reset();
+        // The first timestamp after a reset has no previous one, so the hidden gap is not an interval.
+        let result = window.recordFrame(60_000);
+        for (let step = 1; step <= 30; step += 1) {
+            result = window.recordFrame(60_000 + step * 10);
+        }
+
+        expect(result).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
+    });
+});
+
+describe("formatFrameWindow", () => {
+    it("writes the three figures with n/a for the draw median it does not have", () => {
+        const line = formatFrameWindow({ frames: 101, frameP95Ms: 16, frameMaxMs: 48, drawMedianMs: null });
+
+        expect(line).toBe("frame p95 16.0 ms | frame max 48.0 ms | draw median n/a");
+    });
+
+    it("rounds the draw median to whole milliseconds", () => {
+        const line = formatFrameWindow({ frames: 300, frameP95Ms: 16.7, frameMaxMs: 33.4, drawMedianMs: 612.6 });
+
+        expect(line).toBe("frame p95 16.7 ms | frame max 33.4 ms | draw median 613 ms");
+    });
+
+    it("writes n/a for every figure of an under-filled window", () => {
+        const line = formatFrameWindow({ frames: 3, frameP95Ms: null, frameMaxMs: null, drawMedianMs: null });
+
+        expect(line).toBe("frame p95 n/a | frame max n/a | draw median n/a");
+    });
+});
