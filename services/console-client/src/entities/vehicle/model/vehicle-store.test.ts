@@ -202,6 +202,12 @@ describe("VehicleStore eviction", () => {
         expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
     });
 
+    it("holds no arrival times before the first publish", () => {
+        const store = createVehicleStore();
+
+        expect(store.getState().live.arrivalsMs).toEqual([]);
+    });
+
     it("publishes a snapshot with no arrival times when none are passed", () => {
         const store = createVehicleStore();
         store.getState().apply(position());

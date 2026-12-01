@@ -119,6 +119,17 @@ class StageAgeObserverTest {
     }
 
     @Test
+    void observeLive_logAppendTimeAtEpochZero_isAStampAndNotAbsent() {
+        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        ConsumerRecord<String, VehiclePosition> record =
+                record("2026-11-25T10:00:00.250Z", "1970-01-01T00:00:00Z", TimestampType.LOG_APPEND_TIME);
+
+        observer.observeLive(record);
+
+        assertThat(sample(registry.scrape(), "stage_age_seconds_count", AFTER_PRODUCE)).isEqualTo(1.0);
+    }
+
+    @Test
     void observeLive_ingestTimeBeforeEventTime_recordsZeroAndCountsTheClamp() {
         StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =

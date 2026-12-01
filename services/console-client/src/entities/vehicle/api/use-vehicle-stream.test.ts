@@ -139,6 +139,22 @@ describe("useVehicleStream", () => {
         expect(result.current.arrivalsMs).toEqual([1000, 1400]);
     });
 
+    it("gives each batch only its own arrival times", () => {
+        vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("10:00:00Z", "10:00:01Z")));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(result.current.arrivalsMs).toEqual([2500]);
+    });
+
     it("gives the backlog event's snapshot no arrival times", () => {
         const { result } = renderHook(() => useVehicleStream());
 

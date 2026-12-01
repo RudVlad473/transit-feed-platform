@@ -99,13 +99,16 @@ describe("createFrameWindow", () => {
         );
 
         window.reset();
-        // The first timestamp after a reset has no previous one, so the hidden gap is not an interval.
-        let result = window.recordFrame(60_000);
+        // The first timestamp after a reset has no previous one, so the hidden gap is not an interval,
+        // and the frames before the reset are not in the window that closes: exactly one window closes.
+        const results = [window.recordFrame(60_000)];
         for (let step = 1; step <= 30; step += 1) {
-            result = window.recordFrame(60_000 + step * 10);
+            results.push(window.recordFrame(60_000 + step * 10));
         }
 
-        expect(result).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
+        expect(results.filter((result) => result !== null)).toEqual([
+            { frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null },
+        ]);
     });
 });
 
