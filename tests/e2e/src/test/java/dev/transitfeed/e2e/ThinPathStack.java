@@ -94,7 +94,7 @@ final class ThinPathStack {
             .withEnv("PLATFORM_KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS_ADDRESS)
             .withEnv("PLATFORM_KAFKA_SCHEMA_REGISTRY_URL", REGISTRY_ALIAS_URL)
             .withEnv("PLATFORM_CSP_EXTRA_ORIGINS", "")
-            .waitingFor(Wait.forHttp("/actuator/health/readiness").forPort(8080).forStatusCode(200)
+            .waitingFor(Wait.forHttp("/readyz").forPort(8080).forStatusCode(200)
                     .withStartupTimeout(PATIENCE));
     private final GenericContainer<?> ingest = new GenericContainer<>(INGEST_IMAGE)
             .withNetwork(network)
