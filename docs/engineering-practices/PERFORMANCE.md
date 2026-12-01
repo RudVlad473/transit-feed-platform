@@ -350,3 +350,81 @@ one.
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser
 uses ANGLE on Direct3D directly, so an absolute number here is evidence for a comparison between two builds,
 not a promise about the user's frame rate (PQ-3).
+
+## Reading the live readings
+
+The observability floor (phase 01.1) puts the platform's own readings in Prometheus, the logs in files and the
+frame readout in the page. What each reading is, how to read it and what it does not say is here; the figures
+measured with them are in `.planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md`. Prometheus has no
+Service outside the cluster, so every query goes through the API server's service proxy.
+
+**Prometheus.** From the repository root, with the cluster up, in fish (`mise exec --` puts `kubectl` on the path;
+the query is URL-encoded by `jq`):
+
+```fish
+function q
+    mise exec -- kubectl get --raw "/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query="(jq -rn --arg q $argv[1] '$q|@uri') | jq -c '.data.result[] | {m: .metric, v: .value[1]}'
+end
+```
+
+Each query below returned a series on 2026-12-01 against the running cluster.
+
+| Reading | Query | What it is |
+| --- | --- | --- |
+| Staleness | `staleness_seconds` | seconds since the newest Position report console-server consumed, by its own clock; about 0.03 when the Feed flows, 18.97 to 22.93 as sampled every 5 s during the four 20 s ingest stops |
+| p95 Stage age per stage | `histogram_quantile(0.95, sum by (le, stage) (rate(stage_age_seconds_bucket[5m])))` | the stages are `ingest_receipt`, `after_produce` and `console_receipt`, each from the report's Event time |
+| Clamped share per stage | `sum by (stage) (stage_age_clamped_total) / sum by (stage) (stage_age_seconds_count)` | the share of samples set to 0 because the age came out negative |
+| SLI | `hsl:report_reached_console_within_5s:ratio_1h` | the share of reports that reached console-server within 5 s of Ingest time over one hour; computed from `ingest_to_console_seconds`, so it ends at console-server and not at the browser |
+| Ingest CPU against its limit | `rate(container_cpu_usage_seconds_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / on (namespace, pod, container) (container_spec_cpu_quota{namespace="hsl-platform",container="hfp-feed-ingest"} / on (namespace, pod, container) container_spec_cpu_period{namespace="hsl-platform",container="hfp-feed-ingest"})` | 1 is the whole 1-core limit; the plain division returns nothing because the usage series carries `cpu="total"` and the quota series has no `cpu` label |
+| Ingest CFS throttled share | `rate(container_cpu_cfs_throttled_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / rate(container_cpu_cfs_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m])` | the share of scheduling periods in which the pod was throttled |
+
+Read an Event-time Stage age beside its clamped share. Report timestamps come out ahead of the host's clock (the
+median lag column of the cost script reads about -0.45 s in most windows; whether the host's clock is behind or the
+vehicles' are ahead was not isolated), so most of those ages are negative and set to 0: 84.3 to 84.5 % of the samples of the three stages in
+the plan 10 reading, and 57.9 % in the minute after the ingest restarted. With that share, the median is the lower
+edge of the lowest bucket and not a measured age; only the tail (the p95) shows the unclamped reports.
+`ingest_to_console_seconds` uses one clock and is not clamped, which is why the SLI reads it.
+
+**The log files.** Fluent Bit writes the `hsl-platform` containers' lines to `container.log` and its rotated
+siblings in the `logs` directory of the PVC `fluent-bit-logs`, which k3d keeps on the node under
+`/var/lib/rancher/k3s/storage/`. Copy that directory into a scratch directory in the repository (`build/` is
+git-ignored) and read it with `duckdb`; remove the copy afterwards:
+
+```fish
+set pvc (docker exec k3d-hsl-server-0 sh -c 'ls -d /var/lib/rancher/k3s/storage/*_hsl-platform_fluent-bit-logs')
+mkdir -p build/obs-probe; and docker cp k3d-hsl-server-0:$pvc/logs build/obs-probe/
+duckdb -c "select count(*) as n, min(time), max(time) from read_json_auto('build/obs-probe/logs/container.log*', ignore_errors=true) where filename like '%hsl-dual-0_hsl-platform%' and time < '2026-12-01T14:39:59Z'"
+trash-put build/obs-probe
+```
+
+A line holds `time` (the CRI log time), `stream`, `log` (the text) and `filename`, which carries
+`<pod>_<namespace>_<container>-<id>`; `_p` is the CRI partial flag. The example is plan 10's check that the logs of the
+period before the Kafka pod deletion survived it: it printed 4,867 lines, the newest at 14:39:12Z. Rotated files are
+plain text, so `grep` works too.
+
+**The `?debug=1` readout.** Open the console with `?debug=1` (`?metrics` still works as an alias, kept for
+`frame-baseline.mjs`). Every 5 s the page shows one line, `frame p95 <n> ms | frame max <n> ms | draw median <n> ms`,
+and writes the same line with `console.log`, so DevTools or Playwright can capture it. Frame p95 and max come from
+a `requestAnimationFrame` loop; the draw median is the time from a report's arrival in the page to the frame that
+drew it. A figure reads `n/a` when its window held under 30 frames or no draws, which is what the software renderer
+of the default Playwright browser prints. There is no age-at-draw figure, because the map runs 3 s behind the
+newest report by design. Nothing is sent to the server. On 2026-12-01 one headless GPU session printed
+`frame p95 16.7 ms | frame max 16.8 ms | draw median 607 ms` in a steady window; these are readings from one session,
+not a result.
+
+**The ingest's cost per report.** `python3 -I scripts/feed/measure_ingest_threads.py 300 10` divides the ingest
+cgroup's CPU cores by the reports per second counted on the stream, over 10 s windows with at least 100 reports per
+second. Median 0.362 ms per report before the phase's workloads were deployed (12:31 to 12:36Z) and 0.329 ms after
+(14:22 to 14:27Z), each from 29 windows. The two medians are indicative, one run each (D-07): the feed's rate and the host's load
+differed between the runs, and a gap of 0.033 ms is smaller than the spread inside one run (0.334 to 0.495 ms before).
+
+**What is not read.**
+
+- The MQTT socket backlog (the `rx_queue` of the ingest's connection) is not read (D-09); the ingest-receipt Stage
+  age and Staleness stand in for it. The `rxq_max_B` column of the cost script is the one direct reading, taken in
+  the cost run and not during a stop.
+- The browser stage is not in the stored record (D-06): nothing leaves the browser, so the draw delay is only on the
+  readout and in the console.
+- OBS-04 stops at console-server's receipt, not at the browser.
+- The Prometheus memory reading at 3 hours of uptime is pending, not taken (`01.1-MEASUREMENTS.md`, "Memory gate").
+- Grafana is not deployed.

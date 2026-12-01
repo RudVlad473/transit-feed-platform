@@ -21,6 +21,8 @@ spec:
         #   256 - 168.4 reserved for everything but Kafka (OS 20, k3s and images 30, PostgreSQL 10,
         #   timetable files 5, Prometheus and logs 5, free-space floor 38.4, Release 2 Iceberg 60)
         #   = 87.6 GB = 81.58 GiB, rounded up to 82 Gi (88.0 GB: 0.4 GB over, inside the floor).
+        # The "Prometheus and logs 5" reserve is split as Prometheus 2Gi and logs 2500Mi (docs/stack/DEFAULTS.md
+        # C-032 and C-033).
         # It holds the event log at its cap (retention.bytes 81.5 GB plus one open 1 GiB segment,
         # 82.6 GB) and the other topics (5 GB). k3d's local-path storage does not reserve the
         # space, so only the VPS checks this number.
