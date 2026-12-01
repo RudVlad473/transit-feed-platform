@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-08-PLAN.md
-last_updated: "2026-12-01T14:06:26.711Z"
+stopped_at: Completed 01.1-09-PLAN.md
+last_updated: "2026-12-01T14:21:12.133Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: c1ba82edd5b28b16195dc077c7b60bbd8e3b7d00
+state_head: d1a0e15dce25745cdcfbf2eaf5a62013096cb9af
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 35
+  completed_plans: 36
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 9 of 12
+Plan: 10 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -77,6 +77,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P06 | 5 min | 2 tasks | 5 files |
 | Phase 01.1 P07 | 7 min | 2 tasks | 11 files |
 | Phase 01.1 P08 | 6 min | 2 tasks | 6 files |
+| Phase 01.1 P09 | 14 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -120,6 +121,7 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-07: no unit test of YAML files (user instruction); the SLI rule is read in the running Prometheus against the raw le=5.0 bucket and count (275,071 / 275,071 = 1, a window with no slow report), and the gate step promtool runs check config --syntax-only and check rules only
 - [Phase 01.1]: 01.1-07: Prometheus v3.16.0 runs as a StatefulSet on PVC data-prometheus-0 (2Gi, retention 7d and 1700MB); last restart 2026-12-01T13:56:43Z, which plan 11 times its memory reading from
 - [Phase 01.1]: 01.1-08: Prometheus reads the kubelet's cAdvisor with a read-only token (nodes get/list/watch, nodes/metrics get) through an explicit projected volume; the kubelet certificate verified against the mounted CA, no verification skip; KSV-0036 accepted for local.yaml; last Prometheus restart 2026-12-01T14:00:38Z, plan 11's memory clock
+- [Phase 01.1]: 01.1-09: Fluent Bit 5.2.1 runs as uid 10001 with supplementalGroups 0 (a local-overlay patch, after the hardening replacement) and reads the node's logs; rotation by 100M by 20 files proven by a spike, rotate_gzip off so grep reads rotated files; the window of 3 days is a consequence of 16 to 120 MB a day (two short samples), the 2.1 GB cap is the rule; no runAsUser 0
 
 ### Pending Todos
 
@@ -164,6 +166,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:06:26.410Z
-Stopped at: Completed 01.1-08-PLAN.md
+Last session: 2026-12-01T14:21:11.825Z
+Stopped at: Completed 01.1-09-PLAN.md
 Resume file: None
