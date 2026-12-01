@@ -38,5 +38,8 @@ pipeline:
       format: plain
       mkdir: true
       rotate: true
+      # The default gzips a rotated file, which grep cannot read (D-12) and which would also make the
+      # cap below a ceiling nobody reaches; plain files make 2.1 GB the true worst case.
+      rotate_gzip: false
       rotate_max_size: 100M
       rotate_max_files: 20

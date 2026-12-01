@@ -1,8 +1,9 @@
 #!/usr/bin/env fish
 # Bring the local platform up from nothing with no manual step (ADR 0012, ADR 0013):
 # the k3d cluster hsl, the Strimzi 1.3.1 operator, one Kafka 4.3.2 node with its topic, the
-# Schema Registry with its subjects and their compatibility, Prometheus on a volume of its own (the
-# platform's readings, outside Kafka), then the three first-party images and
+# Schema Registry with its subjects and their compatibility, Prometheus and Fluent Bit on volumes of
+# their own (the platform's readings and its container logs, outside Kafka, collected from the first
+# start), then the three first-party images and
 # the services that run them (hfp-feed-ingest, console-server and the console-client assets), all
 # from the manifests under deploy/ and contracts/event-log.json. Run it from the repository root;
 # it takes no argument, reads no secret, and a second run on a running cluster changes nothing
@@ -128,7 +129,7 @@ if test "$stage" != "0 0"
     exit 1
 end
 
-echo "[6/10] waiting for Kafka, the Schema Registry and Prometheus"
+echo "[6/10] waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s
 # After a stop and start the two waits above return at once on the Ready status Kafka had before the
@@ -136,6 +137,7 @@ wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/
 # it gets the same 900 s as the Kafka wait (a restart took over 5 minutes, which 300 s failed).
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/schema-registry --timeout=900s
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status statefulset/prometheus --timeout=300s
+wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status daemonset/fluent-bit --timeout=300s
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result.

@@ -48,6 +48,28 @@ misconfigurations:
       read-only on nodes and nodes/metrics, with no nodes/proxy and no cluster-admin. The
       Constitution's Section 4 sentence on tokens is amended in plan 01.1-12.
     expired_at: 2027-05-27
+  - id: KSV-0023
+    paths: ["local.yaml"]
+    statement: >-
+      Fluent Bit reads the node's container logs, which are root-owned files under /var/log, so the
+      DaemonSet needs a hostPath volume. The mount is read-only, /var/log only and not the root of
+      the node, and the pod runs as uid 10001 with group 0, not as root.
+    expired_at: 2027-05-27
+  - id: KSV-0116
+    paths: ["local.yaml"]
+    statement: >-
+      The node's container log files are 0640 root:root in a directory of 0750 root:root, so the
+      Fluent Bit pod reads them through supplementalGroups 0. The pod runs as uid 10001 with
+      runAsNonRoot, runAsGroup and fsGroup 10001, and no capability; the alternative is running as
+      root.
+    expired_at: 2027-05-27
+  - id: KSV-01010
+    paths: ["local.yaml"]
+    statement: >-
+      False positive, as for local-services.yaml. The check flags the Fluent Bit setting path_key
+      of fluent-bit-config as sensitive because its name holds "key"; the setting names the record
+      field that carries the log file name. The ConfigMap holds no credential.
+    expired_at: 2027-05-27
   - id: KSV-0125
     paths: ["local-operators.yaml", "local.yaml"]
     statement: >-
