@@ -99,8 +99,10 @@ describe("createFrameWindow", () => {
         );
 
         window.reset();
-        // The first timestamp after a reset has no previous one, so the hidden gap is not an interval,
-        // and the frames before the reset are not in the window that closes: exactly one window closes.
+        /*
+         * The first timestamp after a reset has no previous one, so the hidden gap is not an interval,
+         * and the frames before the reset are not in the window that closes: exactly one window closes.
+         */
         const results = [window.recordFrame(60_000)];
         for (let step = 1; step <= 30; step += 1) {
             results.push(window.recordFrame(60_000 + step * 10));
