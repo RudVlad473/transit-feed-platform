@@ -4,7 +4,8 @@
 #   fish scripts/checks/gate.fish [--fast]   static checks; the pre-commit hook runs this
 #   fish scripts/checks/gate.fish --full     --fast plus the test suites, the build and the regen check
 #   fish scripts/checks/gate.fish --e2e      build the images, scan them, then the Testcontainers end-to-end test
-#   fish scripts/checks/gate.fish --scan     the supply-chain scans alone (lockfiles, tree, built images); the scheduled workflow
+#   fish scripts/checks/gate.fish --scan     the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
+#   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
 # PASS or FAIL line names it, and the exit status is 1 when any step failed, so one run reports
@@ -24,13 +25,19 @@ for argument in $argv
             set mode e2e
         case --scan
             set mode scan
+        case --remote-images
+            set mode remote-images
         case '*'
-            echo "usage: gate.fish [--fast | --full | --e2e | --scan]" >&2
+            echo "usage: gate.fish [--fast | --full | --e2e | --scan | --remote-images]" >&2
             exit 2
     end
 end
 
 set -g gate_failed
+
+# The overlays the cluster is built from. `trivy config` and the remote image scan both read their
+# render (build/scan/), so this is the one place the list is written.
+set -g scan_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -170,17 +177,72 @@ function check_pin_gate_fails
     end
 end
 
+# Render every overlay of scan_overlays to build/scan/<overlay directory name>.yaml (ignored by git,
+# overwritten each run, which is also the path .trivyignore.yaml names).
+function render_scan_overlays
+    mkdir -p build/scan; or return 1
+    for overlay in $scan_overlays
+        kustomize build $overlay >build/scan/(path basename $overlay).yaml; or return 1
+    end
+end
+
+# Every image the rendered overlays run that this repository does not build, one reference per line
+# as the manifest writes it (tag and sha256 digest), sorted and without duplicates. Two sources:
+#  A. every string-valued `image` key of the render, whatever the kind: containers, init containers
+#     and the Kafka resource's spec.kafka.image. A CRD schema also has `image` keys, with a map as
+#     value, so only a string is a reference.
+#  B. the env var STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE of the operator Deployment: Strimzi starts the
+#     entity operator's topic operator from it, and no manifest has an image line for it.
+# First-party images (tag dev, no digest: scripts/cluster/build_images.fish) are dropped, the
+# third-party ones never by name. An empty list or a missing variable is a failure, never a pass.
+function remote_images
+    render_scan_overlays; or return 1
+    set -l files
+    for overlay in $scan_overlays
+        set -l file build/scan/(path basename $overlay).yaml
+        if not test -s $file
+            echo "remote_images: $file is missing or empty, so the list could not be read" >&2
+            return 1
+        end
+        set -a files $file
+    end
+    set -l named (yq -N -r '.. | select(tag == "!!map" and has("image")) | .image | select(tag == "!!str")' $files); or return 1
+    set -l remote (printf '%s\n' $named | string match -v -r '^$|^[^@]*:dev$')
+    if test (count $remote) -eq 0
+        echo "remote_images: the rendered overlays name no remote image, so nothing was scanned" >&2
+        return 1
+    end
+    set -l topic (yq -N -r 'select(.kind == "Deployment") | .spec.template.spec.containers[].env[] | select(.name == "STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE") | .value' $files); or return 1
+    if test (count $topic) -eq 0
+        echo "remote_images: the operator Deployment no longer sets STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE, so the list could shrink unseen" >&2
+        return 1
+    end
+    printf '%s\n' $remote $topic | sort -u
+end
+
+# `trivy image` over every remote image, by the reference the manifest writes, so the bytes scanned are
+# the bytes pinned. Policy is trivy.yaml and .trivyignore.yaml; no policy flag here. Not in --e2e: an
+# advisory appears against an image nobody touched, and a push must not fail on one.
+function check_trivy_remote_images
+    set -l images (remote_images); or return 1
+    set -l failed 0
+    for image in $images
+        echo "trivy-remote-images: remote image $image" >&2
+        trivy image --quiet --scanners vuln,secret $image; or set failed 1
+    end
+    echo "trivy-remote-images: scanned "(count $images)" remote images" >&2
+    test $failed -eq 0
+end
+
 # Trivy's misconfiguration checks (least privilege among them) over what the cluster would run: the
 # rendered overlays, written to build/scan/ (ignored by git, overwritten each run, which is also the
 # path .trivyignore.yaml names), and over the Dockerfiles. Every severity fails here, because the
 # LOW checks (a user id at or below 10000) are the ones that decide least privilege. The Kafka custom
 # resource is not covered by Trivy's Kubernetes checks: its security context comes from the same
-# hardened-workload component, which this step proves only for the workloads it renders.
+# hardened-workload component, which this step proves only for the workloads it renders. The render
+# is shared with the remote image scan (render_scan_overlays).
 function check_trivy_config
-    mkdir -p build/scan; or return 1
-    for overlay in deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
-        kustomize build $overlay >build/scan/(path basename $overlay).yaml; or return 1
-    end
+    render_scan_overlays; or return 1
     set -l failed 0
     trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL build/scan; or set failed 1
     trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL services; or set failed 1
@@ -287,6 +349,10 @@ end
 if test $mode = e2e -o $mode = scan
     step build-images fish scripts/cluster/build_images.fish
     step trivy-images check_trivy_images
+end
+
+if test $mode = scan -o $mode = remote-images
+    step trivy-remote-images check_trivy_remote_images
 end
 
 if test $mode = e2e
