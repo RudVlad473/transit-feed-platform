@@ -7,9 +7,11 @@ partitioner are recorded once. Exit 0 when clean, 1 on any violation, 2 when the
 KafkaTopic (a scan that found nothing proves nothing). One output line per violation.
 
 Rules: a KafkaTopic is recorded with `created_in_phase` 1, and its `spec.partitions`,
-`retention.ms` (the recorded days times 86,400,000) and `retention.bytes` equal the record, so a
-topic cannot be added or changed without a recorded decision. A topic recorded for phase 1 has
-non-null `partitions`, `retention_days` and `retention_bytes` and a KafkaTopic that creates it.
+`retention.ms` (the recorded days times 86,400,000), `retention.bytes` and
+`message.timestamp.type` (the recorded `timestamp_type`) equal the record, so a topic cannot be
+added or changed without a recorded decision. A topic recorded for phase 1 has non-null
+`partitions`, `retention_days`, `retention_bytes` and `timestamp_type` and a KafkaTopic that
+creates it.
 Every topic name, manifest or recorded, follows the Constitution rule
 `[drill.]<namespace>.<noun>[.<window>].v<N>` in lowercase. The ingest's producer `partitioner`
 literal equals `producer_partitioner`. A subject registered in phase 1 has its schema file. A
@@ -30,7 +32,8 @@ from check_workload_spec import flatten
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
 PHASE_OF_THIS_CHECK = 1
-DECIDED_FIELDS = ("partitions", "retention_days", "retention_bytes")
+DECIDED_FIELDS = ("partitions", "retention_days", "retention_bytes", "timestamp_type")
+TIMESTAMP_TYPE_SETTING = "message.timestamp.type"
 
 
 def name_of(document: dict[str, Any]) -> str:
@@ -94,6 +97,14 @@ def check_manifest_topic(
             "retention.bytes",
             config.get("retention.bytes"),
             entry["retention_bytes"],
+            violations,
+        )
+    if entry.get("timestamp_type") is not None:
+        check_manifest_setting(
+            label,
+            TIMESTAMP_TYPE_SETTING,
+            config.get(TIMESTAMP_TYPE_SETTING),
+            entry["timestamp_type"],
             violations,
         )
 

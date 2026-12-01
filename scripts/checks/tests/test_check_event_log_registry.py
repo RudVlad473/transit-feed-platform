@@ -22,6 +22,7 @@ def recorded_topic(name: str = LIVE_TOPIC, **fields: Any) -> dict[str, Any]:
         "partitions": 1,
         "retention_days": 2,
         "retention_bytes": 81_500_000_000,
+        "timestamp_type": "LogAppendTime",
         "created_in_phase": 1,
     }
     topic.update(fields)
@@ -42,6 +43,7 @@ def kafka_topic(name: str = LIVE_TOPIC, **config: str) -> dict[str, Any]:
     settings = {
         "retention.ms": RECORDED_RETENTION_MS,
         "retention.bytes": RECORDED_RETENTION_BYTES,
+        "message.timestamp.type": "LogAppendTime",
         "cleanup.policy": "delete",
         "min.insync.replicas": "1",
     }
@@ -175,6 +177,59 @@ def test_retention_ms_given_as_a_number_is_read_as_the_same_value(
     result = run_check(SCRIPT, *fixture.arguments(render(topic)))
 
     assert result.returncode == 0, result.stdout
+
+
+def test_timestamp_type_equal_to_the_record_passes(run_check: RunCheck, fixture: Fixture) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(**{"message.timestamp.type": "CreateTime"})),
+            log=event_log([recorded_topic(timestamp_type="CreateTime")]),
+        ),
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_manifest_without_a_timestamp_type_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    topic = kafka_topic()
+    del topic["spec"]["config"]["message.timestamp.type"]
+
+    result = run_check(SCRIPT, *fixture.arguments(render(topic)))
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        "KafkaTopic/hfp.vehicle-position.v1: message.timestamp.type is not set, "
+        "the record says LogAppendTime" in result.stdout
+    )
+
+
+def test_timestamp_type_create_time_against_the_record_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(render(kafka_topic(**{"message.timestamp.type": "CreateTime"}))),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "message.timestamp.type is CreateTime, the record says LogAppendTime" in result.stdout
+
+
+def test_phase_one_topic_with_no_recorded_timestamp_type_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic()), log=event_log([recorded_topic(timestamp_type=None)])
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert "recorded topic hfp.vehicle-position.v1: timestamp_type is null in the record" in (
+        result.stdout
+    )
 
 
 def test_topic_that_is_not_recorded_fails(run_check: RunCheck, fixture: Fixture) -> None:
