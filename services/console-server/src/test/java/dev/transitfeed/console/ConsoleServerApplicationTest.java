@@ -18,7 +18,7 @@ class ConsoleServerApplicationTest {
 
     @Test
     void readinessProbe_emptyApplication_answers200Up() throws Exception {
-        mockMvc.perform(get("/actuator/health/readiness"))
+        mockMvc.perform(get("/readyz"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
     }

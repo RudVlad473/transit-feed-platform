@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
+  - service-metrics.yaml
   - serviceaccount.yaml
 # /config.json, the browser's runtime configuration (ADR 0011: the map style URL is configuration,
 # so one console-client image serves every environment). The client-config init container copies it

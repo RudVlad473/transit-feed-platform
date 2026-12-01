@@ -35,7 +35,7 @@ class SecurityHeadersFilterTest {
 
     @Test
     void readinessProbe_answers200WithTheSecurityHeaders() throws Exception {
-        HttpResponse<String> response = get("/actuator/health/readiness");
+        HttpResponse<String> response = get("/readyz");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertSecurityHeaders(response.headers());
@@ -51,7 +51,7 @@ class SecurityHeadersFilterTest {
 
     @Test
     void contentSecurityPolicy_limitsThePageToItsOwnOriginPlusTheMapOrigin() throws Exception {
-        String policy = get("/actuator/health/readiness").headers().firstValue("Content-Security-Policy").orElse("");
+        String policy = get("/readyz").headers().firstValue("Content-Security-Policy").orElse("");
 
         assertThat(policy)
                 .contains("default-src 'none'")

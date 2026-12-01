@@ -56,17 +56,22 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     private final Duration backlogWindow;
     private final VehiclePositionMapper mapper;
     private final VehicleStreamBroadcaster broadcaster;
+    private final StageAgeObserver observer;
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private volatile boolean running;
     private volatile @Nullable Thread thread;
     private volatile @Nullable KafkaConsumer<String, VehiclePosition> consumer;
 
     public VehiclePositionConsumer(
-            PlatformSettings settings, VehiclePositionMapper mapper, VehicleStreamBroadcaster broadcaster) {
+            PlatformSettings settings,
+            VehiclePositionMapper mapper,
+            VehicleStreamBroadcaster broadcaster,
+            StageAgeObserver observer) {
         this.settings = settings.kafka();
         this.backlogWindow = settings.backlog().window();
         this.mapper = mapper;
         this.broadcaster = broadcaster;
+        this.observer = observer;
     }
 
     /** The client settings: the Confluent deserializer returns the generated record, nothing is committed. */
@@ -240,6 +245,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
                 replay.counted();
                 mapper.toDomain(value).ifPresent(broadcaster::remember);
             } else {
+                observer.observeLive(record);
                 mapper.toDomain(value).ifPresent(broadcaster::publish);
             }
         }

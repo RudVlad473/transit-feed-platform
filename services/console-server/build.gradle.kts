@@ -47,6 +47,9 @@ extra["kafka.version"] = kafkaClientsVersion
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    // The Prometheus exposition of the Micrometer meters; the version is Spring Boot's managed
+    // 1.18.0, the line already locked for micrometer-core (approved in plan 01.1-01).
+    implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.apache.kafka:kafka-clients")
     implementation("org.jspecify:jspecify")

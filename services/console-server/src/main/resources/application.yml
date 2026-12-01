@@ -19,14 +19,20 @@ server:
     include-message: never
 
 management:
+  server:
+    # The actuator is on its own port, reachable in the cluster only through a ClusterIP Service, so
+    # /actuator/prometheus is never on the public port.
+    port: 8081
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+        # With the actuator on another port, this keeps liveness and readiness on the public port.
+        add-additional-paths: true
       show-details: never
 
 # Local-development defaults; the deployment manifest sets the real values.

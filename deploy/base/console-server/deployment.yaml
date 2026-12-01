@@ -75,6 +75,10 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            # The actuator (/actuator/prometheus) is on port 8081, reachable only through the ClusterIP
+            # Service console-server-metrics; the probes below use the paths on the public port.
+            - name: management
+              containerPort: 8081
           volumeMounts:
             - name: client-assets
               mountPath: /srv/console-client
@@ -90,18 +94,18 @@ spec:
               memory: 512Mi
           startupProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: /readyz
               port: http
             periodSeconds: 5
             failureThreshold: 60
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: /readyz
               port: http
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /livez
               port: http
             periodSeconds: 20
             failureThreshold: 3
