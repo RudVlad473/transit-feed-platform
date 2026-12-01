@@ -32,7 +32,10 @@ import org.springframework.stereotype.Component;
  * age beyond ten years is recorded as ten years, so an absurd Event time cannot overflow the Timer.
  *
  * <p>The Staleness gauge is the seconds from the newest live Ingest time to the moment of the scrape,
- * so it keeps rising while the ingest delivers nothing; no record has to arrive for it to move.
+ * so once a live record has arrived it keeps rising while the ingest delivers nothing; no further
+ * record has to arrive for it to move. It is NaN until the first live record of this process: a
+ * history record does not seed it, so after a restart with the feed already dead it stays NaN, which
+ * reads as no data and not as a rising value, and no threshold on it can fire.
  */
 @Component
 public class StageAgeObserver {
