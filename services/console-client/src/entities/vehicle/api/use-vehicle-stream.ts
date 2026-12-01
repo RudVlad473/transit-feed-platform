@@ -23,6 +23,8 @@ export const useVehicleStream = (): LiveSnapshot => {
 
     useEffect(() => {
         let pending: VehiclePositionEvent[] = [];
+        // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
+        let arrivals: number[] = [];
         const source = new EventSource(STREAM_PATH);
 
         source.addEventListener(BACKLOG_EVENT_NAME, (event) => {
@@ -60,14 +62,17 @@ export const useVehicleStream = (): LiveSnapshot => {
                 throw error;
             }
             pending.push(message);
+            arrivals.push(performance.now());
         });
 
         const tick = setInterval(() => {
             if (pending.length > 0) {
                 const batch = pending;
+                const batchArrivals = arrivals;
                 pending = [];
+                arrivals = [];
                 store.getState().applyAll(batch);
-                store.getState().publish(Date.now());
+                store.getState().publish(Date.now(), batchArrivals);
             }
         }, TICK_MS);
 

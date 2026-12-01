@@ -201,6 +201,24 @@ describe("VehicleStore eviction", () => {
 
         expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
     });
+
+    it("publishes a snapshot with no arrival times when none are passed", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position());
+
+        store.getState().publish(0);
+
+        expect(store.getState().live.arrivalsMs).toEqual([]);
+    });
+
+    it("publishes the arrival times that are passed", () => {
+        const store = createVehicleStore();
+        store.getState().apply(position());
+
+        store.getState().publish(0, [1000, 1400]);
+
+        expect(store.getState().live.arrivalsMs).toEqual([1000, 1400]);
+    });
 });
 
 describe("VehicleStore trails", () => {

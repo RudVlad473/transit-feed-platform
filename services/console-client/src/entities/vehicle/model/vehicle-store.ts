@@ -24,12 +24,15 @@ export type VehicleStoreOptions = {
  * What the page shows at one tick, once a second and only when something changed.
  * `newestEventSeconds` is the newest event time on the trails' timeline and `takenAtMs` the
  * wall-clock time of the tick, so the map can carry the playhead forward between ticks.
+ * `arrivalsMs` is the `performance.now()` at which each live message of this batch arrived, for the
+ * debug readout; a backlog snapshot has none, because the backlog is history and not a live arrival.
  */
 export type LiveSnapshot = {
     readonly vehicles: readonly VehiclePositionEvent[];
     readonly trails: readonly VehicleTrail[];
     readonly newestEventSeconds: number | null;
     readonly takenAtMs: number;
+    readonly arrivalsMs: readonly number[];
 };
 
 export type VehicleStore = VehicleState & {
@@ -39,11 +42,14 @@ export type VehicleStore = VehicleState & {
     readonly apply: (message: VehiclePositionEvent) => void;
     /** Takes a batch of reports, in order, copying the state once for all of them. */
     readonly applyAll: (messages: readonly VehiclePositionEvent[]) => void;
-    /** Evicts the silent vehicles and replaces `live` with the state as it stands at `nowMs`. */
-    readonly publish: (nowMs: number) => void;
+    /**
+     * Evicts the silent vehicles and replaces `live` with the state as it stands at `nowMs`, carrying the
+     * arrival times of the batch (none by default).
+     */
+    readonly publish: (nowMs: number, arrivalsMs?: readonly number[]) => void;
 };
 
-const EMPTY_LIVE: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0 };
+const EMPTY_LIVE: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0, arrivalsMs: [] };
 
 /** The latest message of each vehicle, keyed by operator_id/vehicle_number, and its recent trail. */
 export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<VehicleStore> => {
@@ -63,7 +69,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
                 set(next);
             }
         },
-        publish: (nowMs) => {
+        publish: (nowMs, arrivalsMs = []) => {
             const state = evictSilent(get(), limits.trailSeconds);
             set({
                 ...state,
@@ -72,6 +78,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
                     trails: selectTrails(state),
                     newestEventSeconds: selectNewestEventSeconds(state),
                     takenAtMs: nowMs,
+                    arrivalsMs,
                 },
             });
         },

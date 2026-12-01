@@ -78,6 +78,19 @@ describe("createFrameWindow", () => {
         expect(second).toEqual({ frames: 60, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
     });
 
+    it("reports the median delay from arrival to draw of the draws recorded in the window", () => {
+        const window = createFrameWindow({ windowMs: 300 });
+        window.recordDraws([1000, 1400], 1900);
+
+        const result = feed(
+            window,
+            Array.from({ length: 30 }, () => 10),
+        );
+
+        // The delays are 1900 - 1000 = 900 and 1900 - 1400 = 500, whose median is 700.
+        expect(result).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: 700 });
+    });
+
     it("discards the frames of a window after reset", () => {
         const window = createFrameWindow({ windowMs: 300 });
         feed(

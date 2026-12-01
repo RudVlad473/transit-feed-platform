@@ -126,6 +126,27 @@ describe("useVehicleStream", () => {
         expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["09999"]);
     });
 
+    it("carries the performance.now() of each live message of a batch in the snapshot", () => {
+        vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(1400);
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("10:00:00Z", "10:00:01Z")));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(result.current.arrivalsMs).toEqual([1000, 1400]);
+    });
+
+    it("gives the backlog event's snapshot no arrival times", () => {
+        const { result } = renderHook(() => useVehicleStream());
+
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+
+        expect(result.current.arrivalsMs).toEqual([]);
+    });
+
     it("warns once, naming the reason, when a message is not valid JSON", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
         renderHook(() => useVehicleStream());

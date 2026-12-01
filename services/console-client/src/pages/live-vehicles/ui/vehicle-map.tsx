@@ -171,6 +171,8 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     // The debug readout's 5 s frame window and its last closed line; unused without the flag.
     const [frameWindow] = useState(createFrameWindow);
     const [frameLine, setFrameLine] = useState("");
+    // The last snapshot whose layers went to deck.gl, to count each snapshot's arrivals once.
+    const drawnRef = useRef(live);
     // Declared before the frame loop, so a new snapshot is taken into the playhead before its next frame.
     useEffect(() => {
         liveRef.current = live;
@@ -189,6 +191,11 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                 layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current, zoomRef.current),
             });
             if (DEBUG_REQUESTED) {
+                // A snapshot is counted once, at the first tick that hands it to deck.gl.
+                if (liveRef.current !== drawnRef.current) {
+                    frameWindow.recordDraws(liveRef.current.arrivalsMs, timestamp);
+                    drawnRef.current = liveRef.current;
+                }
                 const closed = frameWindow.recordFrame(timestamp);
                 if (closed !== null) {
                     // One state update per 5 s window, so the overlay does not itself cost frames.
