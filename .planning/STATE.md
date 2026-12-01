@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-04-PLAN.md
-last_updated: "2026-12-01T13:21:16.581Z"
+stopped_at: Completed 01.1-05-PLAN.md
+last_updated: "2026-12-01T13:46:12.495Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: 5bfa9f0bfd020a1c5591e3ea7c193424f461fc96
+state_head: 72193ddf26b495b3db932b8707810cc27bcb2a45
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 31
+  completed_plans: 32
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 5 of 12
+Plan: 6 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -73,6 +73,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P01 | 14 min | 2 tasks | 0 files |
 | Phase 01.1 P03 | 17 min | 2 tasks | 13 files |
 | Phase 01.1 P04 | 6 min | 3 tasks | 12 files |
+| Phase 01.1 P05 | 22 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-03: the actuator is on management port 8081 behind the ClusterIP Service console-server-metrics; liveness and readiness stay on the public port at /livez and /readyz, and the stage age Timer stage_age_seconds{stage} is the exported contract of plans 05 to 12
 - [Phase 01.1]: 01.1-03: ManagementEndpointsTest runs without @AutoConfigureMetrics because its module is not on the classpath and the endpoint answers without it; no test dependency added
 - [Phase 01.1]: 01.1-04: no test drives or fakes requestAnimationFrame and the debug-readout spec asserts no frame value (user instruction); frame statistics are tested only as pure functions on literal timestamps, and the numbers are a measurement for the reader
+- [Phase 01.1]: Plan 05: the clamp counter also covers ingest_to_console (stage label ingest_to_console); the OBS-04 SLI should read ingest_to_console_seconds because 91% of Event-time ages are clamped on this host
+- [Phase 01.1]: Plan 05: Spring test-context pausing is switched off in src/test/resources/spring.properties; VehicleStreamBroadcaster restart defect left in deferred-items.md
 
 ### Pending Todos
 
@@ -154,6 +157,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:21:16.275Z
-Stopped at: Completed 01.1-04-PLAN.md
+Last session: 2026-12-01T13:46:12.200Z
+Stopped at: Completed 01.1-05-PLAN.md
 Resume file: None
