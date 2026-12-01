@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-30T15:31:00.799Z",
+  "timestamp": "2026-12-01T23:20:00.000Z",
   "phase": "01",
   "phase_name": "Thin path",
   "phase_dir": ".planning/phases/01-thin-path",
@@ -9,46 +9,31 @@
   "total_tasks": 0,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Ingest image: libzstd1 pinned past CVE-2026-124851 and apt-utils installed; deployed to k3d", "status": "done", "commit": "bf95994"},
-    {"id": 2, "name": "GPU frame-time measuring: frame-baseline.mjs and trace-zoom.mjs refuse a software renderer (Mesa d3d12 on WSL2); variants DEEP_ONLY, DEEP_REPEAT, CROSS_ONLY, STYLE_EXPERIMENT, SHOT_DIR, DIST_DIR", "status": "done", "commit": "8acc93c"},
-    {"id": 3, "name": "Opening-view lag: trail playhead driven through deck.setProps, DeckGL built once (was a React setState per frame re-rendering MapLibre)", "status": "done", "commit": "4477c31"},
-    {"id": 4, "name": "Trail slider (10 s to 180 s) on the map", "status": "done", "commit": "8e30a4e"},
-    {"id": 5, "name": "Basemap drawn without its 15 symbol layers (user chose V4; labels gone); BASEMAP.DROPPED_LAYER_TYPES restores the full style", "status": "done", "commit": "7253e65"},
-    {"id": 6, "name": "3D buildings hidden below zoom 14 with visible:false and a world extent instead of destroyed by deck.gl; repeat zoom-ins 250-317 ms -> 50-117 ms", "status": "done", "commit": "fb110cf"},
-    {"id": 7, "name": "Repeated positions dropped within trail.max_repeat_seconds (3 s): metro head pauses 32% -> 1% of frames in simulation; four tests shown red by flips", "status": "done", "commit": "5dc266d"},
-    {"id": 8, "name": "scripts/feed/analyse_report_capture.py: lag, cadence, playhead coverage and head-motion simulation from a stream capture", "status": "done", "commit": "5dc266d"},
-    {"id": 9, "name": "ESLint: zustand-rules, vitest, testing-library, react-you-might-not-need-an-effect, curly all; presets in custom-ai-skills got vitest and no-effect", "status": "done", "commit": "d5e2230"},
-    {"id": 10, "name": "docs/engineering-practices/PERFORMANCE.md is the one home of performance findings, decisions, open questions (PQ-1 to PQ-13) and how to measure; Constitution and Lessons point to it", "status": "done", "commit": "6c8bc49"},
-    {"id": 11, "name": "Two todos captured: no-GPU devices; keep 3D buildings at every zoom", "status": "done", "commit": "5f4f0f2"}
+    {"id": 1, "name": "Re-verification of phase 01: gaps_found 22/31, 30 of 30 requirement IDs mapped", "status": "done", "commit": "pending (01-VERIFICATION.md, committed with this handoff)"},
+    {"id": 2, "name": "e2e readiness wait moved to /readyz; red without the fix after 7 min, green with it, 5 of 5 tests", "status": "done", "commit": "71734a7"},
+    {"id": 3, "name": "SC2 and SERVE-10 amended: 3D buildings draw from zoom 14", "status": "done", "commit": "7db5a5a"},
+    {"id": 4, "name": "/review-tests --depth full over 12 test files that had no Full review (client 8, server 4)", "status": "done", "commit": "pending (two reports, committed with this handoff)"}
   ],
   "remaining_tasks": [
-    {"id": 12, "name": "User's look at the deployed page after a hard refresh: metro and tram smoothness at deep zoom (PQ-13), zoom feel across the 3D buildings, the Trail slider, no labels; plus the earlier UAT 1 and 8", "status": "not_started"},
-    {"id": 13, "name": "/review-tests --depth full and /rushmore review over plans 01-19 to 01-27 and all of this and the last session's commits, then triage", "status": "not_started"},
-    {"id": 14, "name": "rushmore update, then /gsd-verify-work 1 until passed, phase.complete and transition", "status": "not_started"},
-    {"id": 15, "name": "Rerun gate --scan when osv.dev and mirror.gcr.io answer again (403 from this network on 2026-11-30); the libzstd1 finding itself is fixed", "status": "not_started"},
-    {"id": 16, "name": "Open performance questions in PERFORMANCE.md: PQ-12 (reports arrive about 11 s after their timestamp, growing 4.3 s a minute), PQ-3 (Windows browser), PQ-4 to PQ-11", "status": "not_started"}
+    {"id": 5, "name": "Fix or accept the review-tests FAILs (client: trailColour crashes on 'constructor'/'toString', vehicle-backlog untried paths, equirectangular, load-client-config; server: cluster-smoke, broadcaster watchdog mutants, test_record reason and oracle)", "status": "not_started"},
+    {"id": 6, "name": "/rushmore review over 0c7660b..87b636e (86 commits), triage BLOCKER and ERROR", "status": "not_started"},
+    {"id": 7, "name": "Re-run /gsd-execute-phase 01 to regenerate 01-VERIFICATION.md", "status": "not_started"},
+    {"id": 8, "name": "User decisions and looks: UAT items 1 and 8, trail fade and lighting, cold start, SPIKE-02 override, VER-05 G1, core.hooksPath", "status": "not_started"}
   ],
   "blockers": [
-    {"description": "Nobody has watched the repeat-drop fix, the buildings change or the slider in a real GPU browser; the evidence is simulation, unit tests and headed runs on the GTX 1660 Ti through Mesa d3d12", "type": "human_action", "workaround": "user's look; or a screen recording compared with docs/videos/2026-11-30_15-49-46.mov"},
-    {"description": "gate --scan is not green: osv-scanner and trivy-images (Java DB) get 403 from osv.dev and mirror.gcr.io from this network; the image itself scans 0 Debian findings", "type": "external", "workaround": "rerun later; trivy image --skip-java-db-update for the OS layer"},
-    {"description": "The cluster's Java processes (Kafka, Strimzi operators 38 restarts, entity operator 14) load the 4 cores (load average 9 to 15) and corrupt frame-time runs", "type": "technical", "workaround": "run each configuration twice, start nothing else, discard overlapped runs"}
+    {"description": "Host load 10 to 30 on 4 cores with about 2 GB free; k3d operators restarting; heavy runs are slow and Stryker fails under memory pressure", "type": "external", "workaround": "one heavy process at a time, check uptime first"}
   ],
   "async_jobs": [],
   "human_actions_pending": [
-    {"action": "Hard-refresh http://127.0.0.1:18473, zoom into a metro or tram, and say whether the stop-and-go is gone and whether zooming into the 3D buildings feels smooth", "context": "closes or reopens PQ-13 and the zoom complaint", "blocking": true},
-    {"action": "Say 'run the reviews' to start /review-tests Full and /rushmore review", "context": "CLAUDE.md requires both before the phase closes; neither has run for any of the work since plan 01-19", "blocking": true},
-    {"action": "Decide what to do with docs/videos/ (20 MB recording, untracked): commit it, or add it to .gitignore", "context": "it is the user's video and is referenced by PERFORMANCE.md", "blocking": false},
-    {"action": "Decide git config core.hooksPath .githooks, and the TaskStop grant (/gsd-update --reapply)", "context": "carried from the last pause", "blocking": false},
-    {"action": "Say which stop the cosmetic todo means: a vehicle standing still, or transit stops on the map", "context": ".planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md", "blocking": false}
+    {"action": "Restart Claude Code so the headed real-GPU chrome-devtools-local MCP (re-registered 2026-12-01) takes effect", "context": "the running session still has the old headless SwiftShader one", "blocking": false},
+    {"action": "Decide how to treat the review-tests FAILs, the SPIKE-02 and VER-05 G1 items, and whether to set core.hooksPath", "context": "phase 01 closes only when these are fixed or accepted", "blocking": true},
+    {"action": "Look at the live map at http://127.0.0.1:18473 for UAT items 1 and 8", "context": "no test asserts trail fade, lighting or smoothness", "blocking": true}
   ],
   "decisions": [
-    {"decision": "Drop the basemap's symbol layers (V4): no labels on the map", "rationale": "user chose it ('let's do v4') to cut frames dropped while zooming: deep zoom 66 and 69 -> 45 and 45 frames over 33 ms; the mapping is kept in PERFORMANCE.md to reconsider (PQ-5)", "phase": "01"},
-    {"decision": "Hide the 3D buildings below zoom 14 instead of leaving the layer out", "rationale": "deck.gl 9.4.2 destroys a tile layer's sub-layers below minZoom without an extent, so each zoom in rebuilt every cached tile's layer in one frame", "phase": "01"},
-    {"decision": "A repeated position within 3 s of the trail's last point adds no point; a longer repeat holds the vehicle", "rationale": "79% of metro and 83% of tram reports repeat the previous position; the playhead delay was not the problem (98% of vehicles had a report ahead)", "phase": "01"},
-    {"decision": "Performance findings live only in docs/engineering-practices/PERFORMANCE.md", "rationale": "user: do not repeat ourselves; the Constitution keeps the command and the Lessons name the mistake", "phase": "01"},
-    {"decision": "curly: all and the zustand, vitest, testing-library and no-effect ESLint plugins; zustand left out of the presets as situational", "rationale": "user asked to ban braceless if and to add the plugins; presets reflect all but zustand", "phase": "01"}
+    {"decision": "Fix the e2e path and run it once; amend SC2 and SERVE-10 instead of changing the code; run both reviews", "rationale": "Q1, Q2, Q3 option 1 recommended; the Rushmore review was cut short when the user paused", "phase": "01"},
+    {"decision": "Set the stutter investigation aside", "rationale": "the user judged it rare and small; no cause found, data path is the same for trams and buses", "phase": "01"}
   ],
-  "uncommitted_files": [" M .planning/config.json", "?? .planning/state.json", "?? docs/videos/"],
-  "next_action": "Ask the user what they see after a hard refresh (metro or tram motion at deep zoom, zoom into the 3D buildings, slider, no labels) and whether to run /review-tests --depth full and /rushmore review now (recommended); then PQ-12 if they want the 11 s report lag looked into",
-  "context_notes": "Everything is committed on main (HEAD 6c8bc49) and deployed to k3d: the served console bundle matches a fresh build (check_console_assets.fish) and the ingest image has the libzstd fix. Nothing is pushed. The two .planning files config.json and state.json are the user's and are never staged. The user pushes back on guessing: measure on the real GPU (headed, twice, nothing else running), read the library source and the data before choosing a fix, and keep each finding in one place. Hooks block rm (use trash-put), sed -i and heredoc file writes (use Edit and Write), and cd in Bash. Memory is tight (about 3 GB free); one heavy process at a time."
+  "uncommitted_files": [" M .planning/HANDOFF.json", " M .planning/phases/01-thin-path/.continue-here.md", " M .planning/phases/01-thin-path/01-VERIFICATION.md", "?? .planning/phases/01-thin-path/01-REVIEW-TESTS-GAP-CLIENT.md", "?? .planning/phases/01-thin-path/01-REVIEW-TESTS-GAP-SERVER.md"],
+  "next_action": "Restart Claude Code, fix trailColour (a real crash bug, with a test shown failing first), decide on the other review FAILs, run /rushmore review over 0c7660b..87b636e, then re-run /gsd-execute-phase 01",
+  "context_notes": "The user wants Phase 1 closed and found the runs too slow (verifier about 32 min, test reviews about 26 and 52). Reply format follows CLAUDE.md. Use an explicit model on every Agent call and at most 2 at a time."
 }
