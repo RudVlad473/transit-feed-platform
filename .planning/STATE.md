@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-06-PLAN.md
-last_updated: "2026-12-01T13:51:24.222Z"
+stopped_at: Completed 01.1-07-PLAN.md
+last_updated: "2026-12-01T13:59:02.613Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: c89368314f2e0fdc8a80af96cabc8937072357ad
+state_head: f5e6623a197ba76173bfe1c4344d93a7afd9592b
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 33
+  completed_plans: 34
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 7 of 12
+Plan: 8 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -75,6 +75,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P04 | 6 min | 3 tasks | 12 files |
 | Phase 01.1 P05 | 22 min | 2 tasks | 7 files |
 | Phase 01.1 P06 | 5 min | 2 tasks | 5 files |
+| Phase 01.1 P07 | 7 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -115,6 +116,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: Plan 05: the clamp counter also covers ingest_to_console (stage label ingest_to_console); the OBS-04 SLI should read ingest_to_console_seconds because 91% of Event-time ages are clamped on this host
 - [Phase 01.1]: Plan 05: Spring test-context pausing is switched off in src/test/resources/spring.properties; VehicleStreamBroadcaster restart defect left in deferred-items.md
 - [Phase 01.1]: D-04 taken as LogAppendTime on hfp.vehicle-position.v1: the after-produce Stage age is the broker's append time; applied in place by the topic operator, recorded in event-log.json and checked against the manifest
+- [Phase 01.1]: 01.1-07: no unit test of YAML files (user instruction); the SLI rule is read in the running Prometheus against the raw le=5.0 bucket and count (275,071 / 275,071 = 1, a window with no slow report), and the gate step promtool runs check config --syntax-only and check rules only
+- [Phase 01.1]: 01.1-07: Prometheus v3.16.0 runs as a StatefulSet on PVC data-prometheus-0 (2Gi, retention 7d and 1700MB); last restart 2026-12-01T13:56:43Z, which plan 11 times its memory reading from
 
 ### Pending Todos
 
@@ -159,6 +162,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T13:51:23.908Z
-Stopped at: Completed 01.1-06-PLAN.md
+Last session: 2026-12-01T13:59:02.299Z
+Stopped at: Completed 01.1-07-PLAN.md
 Resume file: None
