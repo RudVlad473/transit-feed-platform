@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-13-PLAN.md
-last_updated: "2026-12-01T15:59:01.513Z"
+stopped_at: Completed 01.1-11-PLAN.md
+last_updated: "2026-12-01T17:16:49.230Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: cc1e7ee987e67bdc28bb1d512a5fc7e56e3f154c
+state_head: 30764a7b2b6f3ce53e7c6cd90f4815ed818ca6d3
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 38
+  completed_plans: 39
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 11 of 13 next (then 12; plan 13 already done)
+Plan: 12 of 13 next (then 12; plan 13 already done)
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -80,6 +80,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P09 | 14 min | 2 tasks | 8 files |
 | Phase 01.1 P10 | 41 min | 3 tasks | 1 files |
 | Phase 01.1 P13 | 60min | 4 tasks | 6 files |
+| Phase 01.1 P11 | 80 min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -127,6 +128,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-10: four 20 s ingest stops, scraped Staleness peak 22.928 s in the fourth (19.0 to 19.8 in the first three at a 5 s scrape); the after ingest cost median 0.329 ms against before 0.362 ms, indicative only
 - [Phase 01.1]: 01.1-10: restoring after a Kafka pod deletion needs a Schema Registry restart that up_cluster.fish does not do; Prometheus not restarted, plan 11 clock stays 2026-12-01T14:00:38Z; the SLI open item stays open (no slow report)
 - [Phase 01.1]: [01.1-13] Third-party images are scanned by gate.fish --scan and --remote-images from the rendered overlays; 23 findings with no newer fix accepted until 2027-05-27; Prometheus pinned to the human-approved pre-release v3.17.0-rc.0 (applied 2026-12-01T15:55:12Z); promtool stays 3.16.0 (no 3.17 build)
+- [Phase 01.1]: Memory gate (D-11) PASS: Prometheus v3.17.0-rc.0 RSS 96,595,968 bytes at 3603 s uptime against 300,000,000; the metrics stack stays, no fallback built
+- [Phase 01.1]: Second Prometheus memory reading (3 h) left pending by the user's choice; due after 2026-12-01T18:55:41Z, queries in 01.1-MEASUREMENTS.md
 
 ### Pending Todos
 
@@ -171,6 +174,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T15:59:01.193Z
-Stopped at: Completed 01.1-13-PLAN.md
+Last session: 2026-12-01T17:16:48.938Z
+Stopped at: Completed 01.1-11-PLAN.md
 Resume file: None

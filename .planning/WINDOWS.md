@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 0
 fixed_count: 0
-total_count: 1
-last_updated: 2026-12-01T13:21:21.836Z
+total_count: 2
+last_updated: 2026-12-01T17:16:02.686Z
 ---
 
 # Broken Windows Ledger
@@ -16,6 +16,7 @@ last_updated: 2026-12-01T13:21:21.836Z
 | id | phase | kind | file | line | description | status | reason | recorded_at | resolved_at |
 |----|-------|------|------|------|-------------|--------|--------|-------------|-------------|
 | 1 | 01.1 | unrun-verify | tests/browser/debug-readout.spec.ts |  | the @live debug-readout spec is linted and listed, not run; plan 10 runs it against the cluster and shows it red | open |  | 2026-12-01T13:21:21.836Z |  |
+| 2 | 01.1 | unmet-truth | .planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md |  | 01.1-11: the second Prometheus memory reading at 3 h uptime is pending, due 2026-12-01T18:55:41Z (user chose not to wait) | open |  | 2026-12-01T17:16:02.686Z |  |
 
 ````json
 [
@@ -29,6 +30,19 @@ last_updated: 2026-12-01T13:21:21.836Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-01T13:21:21.836Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 2,
+    "kind": "unmet-truth",
+    "phase": "01.1",
+    "file": ".planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md",
+    "line": null,
+    "description": "01.1-11: the second Prometheus memory reading at 3 h uptime is pending, due 2026-12-01T18:55:41Z (user chose not to wait)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-01T17:16:02.686Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
