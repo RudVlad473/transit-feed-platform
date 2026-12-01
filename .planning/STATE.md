@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-09-PLAN.md
-last_updated: "2026-12-01T14:21:12.133Z"
+stopped_at: Completed 01.1-10-PLAN.md
+last_updated: "2026-12-01T15:01:10.072Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: d1a0e15dce25745cdcfbf2eaf5a62013096cb9af
+state_head: 2c87ba886c024e5ae068cf89d3a0a49fb79a86de
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 36
+  completed_plans: 37
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 10 of 12
+Plan: 11 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -78,6 +78,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P07 | 7 min | 2 tasks | 11 files |
 | Phase 01.1 P08 | 6 min | 2 tasks | 6 files |
 | Phase 01.1 P09 | 14 min | 2 tasks | 8 files |
+| Phase 01.1 P10 | 41 min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -122,6 +123,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-07: Prometheus v3.16.0 runs as a StatefulSet on PVC data-prometheus-0 (2Gi, retention 7d and 1700MB); last restart 2026-12-01T13:56:43Z, which plan 11 times its memory reading from
 - [Phase 01.1]: 01.1-08: Prometheus reads the kubelet's cAdvisor with a read-only token (nodes get/list/watch, nodes/metrics get) through an explicit projected volume; the kubelet certificate verified against the mounted CA, no verification skip; KSV-0036 accepted for local.yaml; last Prometheus restart 2026-12-01T14:00:38Z, plan 11's memory clock
 - [Phase 01.1]: 01.1-09: Fluent Bit 5.2.1 runs as uid 10001 with supplementalGroups 0 (a local-overlay patch, after the hardening replacement) and reads the node's logs; rotation by 100M by 20 files proven by a spike, rotate_gzip off so grep reads rotated files; the window of 3 days is a consequence of 16 to 120 MB a day (two short samples), the 2.1 GB cap is the rule; no runAsUser 0
+- [Phase 01.1]: 01.1-10: four 20 s ingest stops, scraped Staleness peak 22.928 s in the fourth (19.0 to 19.8 in the first three at a 5 s scrape); the after ingest cost median 0.329 ms against before 0.362 ms, indicative only
+- [Phase 01.1]: 01.1-10: restoring after a Kafka pod deletion needs a Schema Registry restart that up_cluster.fish does not do; Prometheus not restarted, plan 11 clock stays 2026-12-01T14:00:38Z; the SLI open item stays open (no slow report)
 
 ### Pending Todos
 
@@ -166,6 +169,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T14:21:11.825Z
-Stopped at: Completed 01.1-09-PLAN.md
+Last session: 2026-12-01T15:01:09.761Z
+Stopped at: Completed 01.1-10-PLAN.md
 Resume file: None
