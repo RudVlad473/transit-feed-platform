@@ -1,0 +1,22 @@
+# Prometheus's own configuration, mounted at /etc/prometheus by the ConfigMap prometheus-config.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Prometheus's own process_resident_memory_bytes is the memory gate's reading (D-11).
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # The observer's series, through the ClusterIP Service of the private management port. A scrape
+  # every 5 s keeps the four-meter histogram far inside the size cap.
+  - job_name: console-server
+    metrics_path: /actuator/prometheus
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["console-server-metrics:8081"]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: stage_age_.*|ingest_to_console_.*|staleness_seconds
+        action: keep

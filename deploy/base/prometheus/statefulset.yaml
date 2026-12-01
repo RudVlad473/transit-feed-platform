@@ -1,0 +1,88 @@
+# Prometheus only, no Grafana (D-10): the readings are read through its own HTTP API.
+#
+# Its data is a PVC of its own (the claim template `data`), separate from Kafka's emptyDir, so the
+# readings outlive a Prometheus pod or a Kafka restart (OBS-06); k3d's local-path volume survives a
+# pod deletion and a cluster stop, not a cluster delete.
+# Seven days and the size cap are D-13, under the 5 GB "Prometheus and logs" reserve in
+# deploy/base/kafka/nodepool.yaml; retention.size 1700MB is under the 80 to 85 percent of the 2Gi
+# claim that the Prometheus storage documentation advises.
+# GOMEMLIMIT sits below the 512Mi limit so a reading above the 300 MB memory gate is measured and
+# not hidden by an out-of-memory kill.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: prometheus
+  labels:
+    app.kubernetes.io/name: prometheus
+spec:
+  replicas: 1
+  serviceName: prometheus
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: prometheus
+    spec:
+      serviceAccountName: prometheus
+      enableServiceLinks: false
+      containers:
+        - name: prometheus
+          image: quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=7d
+            - --storage.tsdb.retention.size=1700MB
+            - --web.listen-address=0.0.0.0:9090
+          env:
+            - name: GOMEMLIMIT
+              value: 400MiB
+          ports:
+            - name: http
+              containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+              readOnly: true
+            - name: data
+              mountPath: /prometheus
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # A restart replays the write-ahead log before it is ready.
+          startupProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi

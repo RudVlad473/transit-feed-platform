@@ -4,6 +4,7 @@ namespace: hsl-platform
 resources:
   - ../../base/kafka
   - ../../base/schema-registry
+  - ../../base/prometheus
 components:
   - ../../components/hardened-workload
 patches:
