@@ -109,9 +109,6 @@ Plans:
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
 **Plans:** 4/13 plans executed in 9 waves
 
-Plans:
-- [ ] 01.1-13-PLAN.md
-
 **Wave 1**
 - [x] 01.1-01-PLAN.md — package legitimacy gate: one blocking human review of the Maven pair, two images and the promtool pin
 - [x] 01.1-02-PLAN.md — the ingest "before" cost per report, taken before any workload of the phase exists
@@ -135,6 +132,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 01.1-10-PLAN.md — live acceptance: the after cost, the 20 s ingest stop, the Kafka pod deletion, the browser spec
+- [ ] 01.1-13-PLAN.md — scan the third-party images in the gate: remote images read from the rendered overlays, the `--remote-images` mode, findings fixed with approval or accepted with an expiry, the Constitution rule
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 01.1-11-PLAN.md — the 300 MB memory gate at one hour, the contingent fallback, the 3 h reading
