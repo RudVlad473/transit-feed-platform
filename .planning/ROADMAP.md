@@ -107,7 +107,7 @@ Plans:
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
-**Plans:** 12/13 plans executed in 9 waves
+**Plans:** 13/13 plans executed in 9 waves
 
 **Wave 1**
 - [x] 01.1-01-PLAN.md — package legitimacy gate: one blocking human review of the Maven pair, two images and the promtool pin
@@ -138,7 +138,7 @@ Plans:
 - [x] 01.1-11-PLAN.md — the 300 MB memory gate at one hour, the contingent fallback, the 3 h reading
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 01.1-12-PLAN.md — stack documents, Constitution, rushmore update, full gate and the two review steps
+- [x] 01.1-12-PLAN.md — stack documents, Constitution, rushmore update, full gate and the two review steps
 
 ### Phase 2: Live map hardening
 **Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
