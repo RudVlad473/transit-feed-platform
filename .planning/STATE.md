@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-01-PLAN.md
-last_updated: "2026-12-01T12:53:37.732Z"
+stopped_at: Completed 01.1-03-PLAN.md
+last_updated: "2026-12-01T13:13:31.843Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: d32d89bea6d98e7271a641a25662b88cf52f931f
+state_head: d5d438b747e580d03f4c6430305ac4442722eef6
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 39
-  completed_plans: 29
+  completed_plans: 30
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 3 of 12
+Plan: 4 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -71,6 +71,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P27 | 35min | 2 tasks | 8 files |
 | Phase 01.1 P02 | 8 min | 2 tasks | 1 files |
 | Phase 01.1 P01 | 14 min | 2 tasks | 0 files |
+| Phase 01.1 P03 | 17 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -105,6 +106,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-02: ingest cost per report measured once before any deploy of the phase: median 0.362 ms (0.334 to 0.495 over 29 windows), indicative only
 - [Phase 01.1]: 01.1-01: the five third-party artifacts (micrometer-registry-prometheus 1.18.0 with prometheus-metrics 1.10.0, Prometheus v3.16.0 and Fluent Bit 5.2.1 images by digest, promtool 3.16.0) are approved by the user; plans 03, 07 and 09 may add them
 - [Phase 01.1]: 01.1-01: the user accepted that third-party images are not scanned by trivy image; only trivy config over the rendered manifests covers the workloads that run them
+- [Phase 01.1]: 01.1-03: the actuator is on management port 8081 behind the ClusterIP Service console-server-metrics; liveness and readiness stay on the public port at /livez and /readyz, and the stage age Timer stage_age_seconds{stage} is the exported contract of plans 05 to 12
+- [Phase 01.1]: 01.1-03: ManagementEndpointsTest runs without @AutoConfigureMetrics because its module is not on the classpath and the endpoint answers without it; no test dependency added
 
 ### Pending Todos
 
@@ -149,6 +152,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T12:53:37.432Z
-Stopped at: Completed 01.1-01-PLAN.md
+Last session: 2026-12-01T13:13:31.516Z
+Stopped at: Completed 01.1-03-PLAN.md
 Resume file: None

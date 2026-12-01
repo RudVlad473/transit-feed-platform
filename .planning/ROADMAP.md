@@ -107,7 +107,7 @@ Plans:
   4. The memory draw of the metrics stack (Micrometer, Prometheus and Grafana from C-032) is measured on the host and recorded; the stack runs only if the figure fits the host budget, and otherwise the file-and-`duckdb` fallback is used and the choice is recorded.
   5. The map, in the developer's own browser, reports its frame time and the delay between a Position report arriving and being drawn, so a smoothness problem on their GPU (open question PQ-3) gives numbers instead of a recording.
 **Not in this phase**: alerting (C-045, deferred), the live-processor counters of OBS-01, and a tracing backend.
-**Plans:** 2/12 plans executed in 9 waves
+**Plans:** 3/12 plans executed in 9 waves
 
 Plans:
 **Wave 1**
@@ -115,7 +115,7 @@ Plans:
 - [x] 01.1-02-PLAN.md — the ingest "before" cost per report, taken before any workload of the phase exists
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01.1-03-PLAN.md — tracer: one Stage age from the consumer to a private management port, in the cluster
+- [x] 01.1-03-PLAN.md — tracer: one Stage age from the consumer to a private management port, in the cluster
 - [ ] 01.1-04-PLAN.md — `?debug=1` readout: frame time and arrival-to-draw, a pure helper, a Playwright spec
 
 **Wave 3** *(blocked on Wave 2 completion)*
