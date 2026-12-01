@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # The tools pinned in mise.toml: k3d, kubectl, kustomize, gradle, kubeconform, hadolint,
-      # actionlint, ruff, gitleaks, trivy, osv-scanner and promtool. --full runs OSV-Scanner over every
+      # actionlint, ruff, gitleaks, trivy, osv-scanner, promtool and yq. --full runs OSV-Scanner over every
       # lockfile and Trivy over the tree and the rendered manifests (policy: trivy.yaml and
       # osv-scanner.toml, the same files the local gate reads).
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0

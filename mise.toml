@@ -22,3 +22,6 @@ osv-scanner = "2.7.1"
 # 2026-12-01 to clear a scan finding) and no promtool 3.17 build exists yet, so this pin is
 # one minor version behind it until one does.
 promtool = "3.16.0"
+# mikefarah's yq v4 (not apt's python yq): gate.fish reads the rendered manifests with it for
+# the exposed-services and remote-image steps. Approved 2026-12-01 (review finding WR-05).
+yq = "4.54.1"
