@@ -426,5 +426,5 @@ differed between the runs, and a gap of 0.033 ms is smaller than the spread insi
 - The browser stage is not in the stored record (D-06): nothing leaves the browser, so the draw delay is only on the
   readout and in the console.
 - OBS-04 stops at console-server's receipt, not at the browser.
-- The Prometheus memory reading at 3 hours of uptime is pending, not taken (`01.1-MEASUREMENTS.md`, "Memory gate").
-- Grafana is not deployed.
+- Grafana is not deployed, and its memory has no figure.
+- Prometheus's memory is one reading at an hour and one at 3 hours of uptime on this host with this phase's workloads (`01.1-MEASUREMENTS.md`, "Memory gate"); it says nothing about the total with Spark, SeaweedFS and DuckDB (Phase 5, SPIKE-04).
