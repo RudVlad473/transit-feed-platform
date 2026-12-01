@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "01.1"
 current_phase_name: Observability floor
 status: executing
-stopped_at: Completed 01.1-10-PLAN.md
-last_updated: "2026-12-01T15:01:10.072Z"
+stopped_at: Completed 01.1-13-PLAN.md
+last_updated: "2026-12-01T15:59:01.513Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 execution started
-state_head: 2c87ba886c024e5ae068cf89d3a0a49fb79a86de
+state_head: cc1e7ee987e67bdc28bb1d512a5fc7e56e3f154c
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 40
-  completed_plans: 37
+  completed_plans: 38
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 01.1 (Observability floor) — EXECUTING
-Plan: 11 of 12
+Plan: 12 of 12
 Status: Ready to execute
 Last activity: 2026-12-01 — Phase 01.1 execution started
 
@@ -79,6 +79,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01.1 P08 | 6 min | 2 tasks | 6 files |
 | Phase 01.1 P09 | 14 min | 2 tasks | 8 files |
 | Phase 01.1 P10 | 41 min | 3 tasks | 1 files |
+| Phase 01.1 P13 | 60min | 4 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -125,6 +126,7 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-09: Fluent Bit 5.2.1 runs as uid 10001 with supplementalGroups 0 (a local-overlay patch, after the hardening replacement) and reads the node's logs; rotation by 100M by 20 files proven by a spike, rotate_gzip off so grep reads rotated files; the window of 3 days is a consequence of 16 to 120 MB a day (two short samples), the 2.1 GB cap is the rule; no runAsUser 0
 - [Phase 01.1]: 01.1-10: four 20 s ingest stops, scraped Staleness peak 22.928 s in the fourth (19.0 to 19.8 in the first three at a 5 s scrape); the after ingest cost median 0.329 ms against before 0.362 ms, indicative only
 - [Phase 01.1]: 01.1-10: restoring after a Kafka pod deletion needs a Schema Registry restart that up_cluster.fish does not do; Prometheus not restarted, plan 11 clock stays 2026-12-01T14:00:38Z; the SLI open item stays open (no slow report)
+- [Phase 01.1]: [01.1-13] Third-party images are scanned by gate.fish --scan and --remote-images from the rendered overlays; 23 findings with no newer fix accepted until 2027-05-27; Prometheus pinned to the human-approved pre-release v3.17.0-rc.0 (applied 2026-12-01T15:55:12Z); promtool stays 3.16.0 (no 3.17 build)
 
 ### Pending Todos
 
@@ -169,6 +171,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T15:01:09.761Z
-Stopped at: Completed 01.1-10-PLAN.md
+Last session: 2026-12-01T15:59:01.193Z
+Stopped at: Completed 01.1-13-PLAN.md
 Resume file: None
