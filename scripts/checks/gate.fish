@@ -136,6 +136,13 @@ function check_event_log
     printf '%s\n' $rendered | uv run python scripts/checks/check_event_log_registry.py
 end
 
+# Prometheus's own parser over its configuration and rule file. The config is checked for syntax
+# only, because later scrape jobs name credentials_file and ca_file paths that exist only in the pod.
+function check_prometheus
+    promtool check config --syntax-only deploy/base/prometheus/prometheus.yml; or return 1
+    promtool check rules deploy/base/prometheus/rules.yml
+end
+
 # mypy reads its configuration from the working directory, so it runs inside the service.
 function check_types
     uv --directory services/hfp-feed-ingest run mypy hfp_feed_ingest
@@ -251,6 +258,7 @@ if test $mode = fast -o $mode = full
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step event-log-registry check_event_log
+    step promtool check_prometheus
     step hadolint lint_dockerfiles
     step actionlint lint_workflows
     step trivy-config check_trivy_config

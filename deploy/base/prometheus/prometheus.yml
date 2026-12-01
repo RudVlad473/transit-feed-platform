@@ -3,6 +3,9 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+rule_files:
+  - rules.yml
+
 scrape_configs:
   # Prometheus's own process_resident_memory_bytes is the memory gate's reading (D-11).
   - job_name: prometheus

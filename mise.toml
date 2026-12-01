@@ -17,3 +17,6 @@ ruff = "0.16.8"
 gitleaks = "8.30.1"
 trivy = "0.76.2"
 osv-scanner = "2.7.1"
+# The Prometheus project's own config and rule checks, run by the gate step promtool;
+# the same release as the Prometheus image in deploy/base/prometheus/statefulset.yaml.
+promtool = "3.16.0"
