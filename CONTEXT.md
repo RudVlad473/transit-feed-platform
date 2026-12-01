@@ -98,6 +98,10 @@ _Avoid_: lag (that means consumer lag), age
 Seconds since a Vehicle's newest accepted Position report was received, by Ingest time. A Vehicle that is too old leaves the live map instead of showing as live.
 _Avoid_: staleness (that is the whole Feed)
 
+**Stage age**:
+Seconds from a Position report's Event time to the moment it reaches a named stage (ingest receipt, after the Kafka produce, console-server receipt). A reading of one stage, not of the whole Feed.
+_Avoid_: lag (that means consumer lag), staleness (that is the whole Feed)
+
 **Completeness**:
 The share of Trips scheduled to be in progress that have a Journey reporting recently.
 _Avoid_: coverage, availability

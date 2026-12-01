@@ -236,6 +236,16 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             kafka.seek(where, poison.offset() + 1);
             return;
         }
+        dispatch(records, replay);
+        replay.reportWhenCaughtUp(kafka);
+    }
+
+    /**
+     * Hands each record to the broadcaster: history is remembered, a live record is observed, then
+     * published. A live record is observed before the mapper, so one with no coordinates still counts
+     * as an ingested report.
+     */
+    void dispatch(Iterable<ConsumerRecord<String, VehiclePosition>> records, HistoryReplay replay) {
         for (ConsumerRecord<String, VehiclePosition> record : records) {
             VehiclePosition value = record.value();
             if (value == null) {
@@ -249,21 +259,20 @@ public class VehiclePositionConsumer implements SmartLifecycle {
                 mapper.toDomain(value).ifPresent(broadcaster::publish);
             }
         }
-        replay.reportWhenCaughtUp(kafka);
     }
 
     /**
      * Tells history from live records: a record below its partition's end offset at start-up is
      * history. Logs once when the last history partition has been read.
      */
-    private static final class HistoryReplay {
+    static final class HistoryReplay {
 
         private final Map<TopicPartition, Long> endOffsets;
         private final Set<TopicPartition> unread;
         private final long startedNanos = System.nanoTime();
         private long replayed;
 
-        private HistoryReplay(Map<TopicPartition, Long> endOffsets) {
+        HistoryReplay(Map<TopicPartition, Long> endOffsets) {
             this.endOffsets = endOffsets;
             this.unread = new HashSet<>(endOffsets.keySet());
         }
