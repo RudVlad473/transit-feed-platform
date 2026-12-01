@@ -38,6 +38,16 @@ misconfigurations:
       account token through the projected volume of the vendored manifest. No other workload of
       this repository mounts one.
     expired_at: 2027-05-27
+  - id: KSV-0036
+    paths: ["local.yaml"]
+    statement: >-
+      Prometheus reads the kubelet's cAdvisor (CPU use and CFS throttling of the ingest, which
+      has no sampler) and needs its own ServiceAccount token for that: the kubelet answers 401
+      without one. The pod mounts it through an explicit projected volume, the pattern of the
+      vendored Strimzi operator, with automountServiceAccountToken false. Its ClusterRole is
+      read-only on nodes and nodes/metrics, with no nodes/proxy and no cluster-admin. The
+      Constitution's Section 4 sentence on tokens is amended in plan 01.1-12.
+    expired_at: 2027-05-27
   - id: KSV-0125
     paths: ["local-operators.yaml", "local.yaml"]
     statement: >-
