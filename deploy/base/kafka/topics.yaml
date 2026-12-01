@@ -3,6 +3,8 @@
 # scripts/checks/check_event_log_registry.py fails when the two differ. Never lower the partition
 # count of a live topic; raising it moves every Vehicle's key.
 # retention.bytes caps the single partition: 82.6 GB of event-log budget minus one 1 GiB segment.
+# message.timestamp.type LogAppendTime makes the after-produce Stage age the broker's append time
+# (recorded in contracts/event-log.json); it applies to records written after the change only.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
@@ -17,3 +19,4 @@ spec:
     min.insync.replicas: 1
     retention.ms: 172800000
     retention.bytes: 81500000000
+    message.timestamp.type: LogAppendTime
