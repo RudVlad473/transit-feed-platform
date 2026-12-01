@@ -91,6 +91,330 @@ misconfigurations:
       readiness probes in the manifests do the job, and check_workload_spec.py requires them.
     expired_at: 2027-05-27
 
+# Vulnerabilities of the third-party images (scanned by `gate.fish --remote-images`, which reads them
+# from the rendered overlays). Each entry names the image and package, says why no fix is available
+# here, and is narrowed by `paths`: the exact file of a jar or binary, or, for an operating-system
+# package, which has no file, the image reference with its digest (so a bumped pin is reviewed
+# again, and the CVE is not hidden in another image). `purls` are not used: a purl without a version
+# would hide the package in every image the gate scans.
+vulnerabilities:
+  - id: CVE-2026-102554
+    paths:
+      - "opt/cruise-control/libs/guava-32.1.3-jre.jar"
+      - "opt/kafka/libs/guava-33.5.0-android.jar"
+      - "usr/share/java/confluent-security/connect/guava-32.0.1-jre.jar"
+      - "usr/share/java/confluent-security/kafka-rest/kafka-clients-8.4.1-ce.jar"
+      - "usr/share/java/cp-base-java-micro/guava-32.0.1-jre.jar"
+    statement: >-
+      Schema Registry com.google.guava:guava 32.0.1-jre (fixed in 33.7.2); Strimzi Kafka image
+      com.google.guava:guava 32.1.3-jre (fixed in 33.7.2) in Cruise Control, which the Kafka
+      resource does not enable; Strimzi Kafka image com.google.guava:guava 33.5.0-android (fixed in
+      33.7.2). The fix is in a newer upstream artifact that did not exist on 2026-12-01: Schema
+      Registry 8.4.1 is the newest release and the registry's latest tag on 2026-12-01; no newer
+      Strimzi Kafka build exists (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is
+      the newest Strimzi release) and Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by
+      ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by `paths` to the exact path
+      of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-106451
+    paths:
+      - "opt/cruise-control/libs/lz4-java-1.10.2.jar"
+    statement: >-
+      Strimzi Kafka image at.yawk.lz4:lz4-java 1.10.2 (fixed in 1.11.4) in Cruise Control, which the
+      Kafka resource does not enable. The fix is in a newer upstream artifact that did not exist on
+      2026-12-01: no newer Strimzi Kafka build exists (the pinned digest is the 1.3.1-1 rebuild of
+      2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned by ADR-tech-0001
+      and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by
+      `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-107227
+    paths:
+      - "usr/share/java/confluent-security/kafka-rest/telemetry-client-3.2619.0.jar"
+    statement: >-
+      Schema Registry org.asynchttpclient:async-http-client 3.0.13 (fixed in 3.0.14). The fix is in
+      a newer upstream artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the
+      newest release and the registry's latest tag on 2026-12-01. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-107230
+    paths:
+      - "usr/share/java/confluent-security/kafka-rest/telemetry-client-3.2619.0.jar"
+    statement: >-
+      Schema Registry org.asynchttpclient:async-http-client 3.0.13 (fixed in 3.0.14). The fix is in
+      a newer upstream artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the
+      newest release and the registry's latest tag on 2026-12-01. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-108106
+    paths:
+      - "opt/cruise-control/libs/snappy-java-1.1.10.5.jar"
+    statement: >-
+      Strimzi Kafka image org.xerial.snappy:snappy-java 1.1.10.5 (fixed in 1.1.10.9) in Cruise
+      Control, which the Kafka resource does not enable. The fix is in a newer upstream artifact
+      that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned digest is
+      the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is
+      pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-115506
+    paths:
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Strimzi Kafka image expat 2.5.0-9.el9_9.4 (fixed in 2.5.0-9.el9_9.8); Strimzi operator image
+      expat 2.5.0-9.el9_9.4 (fixed in 2.5.0-9.el9_9.8). The fix is in a newer upstream artifact that
+      did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned digest is the
+      1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned
+      by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator build exists
+      (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest release) and
+      Strimzi 1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by
+      `paths` to the image reference with its digest, because an operating-system package has no
+      file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-119373
+    paths:
+      - "confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87*"
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Schema Registry sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi Kafka image
+      sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi operator image sqlite-libs
+      3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9). The fix is in a newer upstream artifact that did
+      not exist on 2026-12-01: Schema Registry 8.4.1 is the newest release and the registry's latest
+      tag on 2026-12-01; no newer Strimzi Kafka build exists (the pinned digest is the 1.3.1-1
+      rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned by
+      ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest release) and Strimzi
+      1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by `paths`
+      to the image reference with its digest, because an operating-system package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-119379
+    paths:
+      - "confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87*"
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Schema Registry sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi Kafka image
+      sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi operator image sqlite-libs
+      3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9). The fix is in a newer upstream artifact that did
+      not exist on 2026-12-01: Schema Registry 8.4.1 is the newest release and the registry's latest
+      tag on 2026-12-01; no newer Strimzi Kafka build exists (the pinned digest is the 1.3.1-1
+      rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned by
+      ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest release) and Strimzi
+      1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by `paths`
+      to the image reference with its digest, because an operating-system package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-119586
+    paths:
+      - "confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87*"
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Schema Registry sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi Kafka image
+      sqlite-libs 3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9); Strimzi operator image sqlite-libs
+      3.34.1-11.el9_8 (fixed in 3.34.1-12.el9_9). The fix is in a newer upstream artifact that did
+      not exist on 2026-12-01: Schema Registry 8.4.1 is the newest release and the registry's latest
+      tag on 2026-12-01; no newer Strimzi Kafka build exists (the pinned digest is the 1.3.1-1
+      rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned by
+      ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest release) and Strimzi
+      1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by `paths`
+      to the image reference with its digest, because an operating-system package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-124851
+    paths:
+      - "docker.io/fluent/fluent-bit:5.2.1@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d*"
+    statement: >-
+      Fluent Bit libzstd1 1.5.7+dfsg-1 (fixed in 1.5.7+dfsg-1+deb13u1). The fix is in a newer
+      upstream artifact that did not exist on 2026-12-01: Fluent Bit 5.2.1 (2026-11-25) is the
+      newest release and its tag digest equals the pin on 2026-12-01. Third-party images are not
+      rebuilt here. Narrowed by `paths` to the image reference with its digest, because an
+      operating-system package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-54512
+    paths:
+      - "opt/cruise-control/libs/jackson-databind-2.21.1.jar"
+    statement: >-
+      Strimzi Kafka image com.fasterxml.jackson.core:jackson-databind 2.21.1 (fixed in 2.18.8,
+      3.1.4, 2.21.4) in Cruise Control, which the Kafka resource does not enable. The fix is in a
+      newer upstream artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists
+      (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release)
+      and Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party
+      images are not rebuilt here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-54513
+    paths:
+      - "opt/cruise-control/libs/jackson-databind-2.21.1.jar"
+    statement: >-
+      Strimzi Kafka image com.fasterxml.jackson.core:jackson-databind 2.21.1 (fixed in 2.18.8,
+      2.21.4, 3.1.4) in Cruise Control, which the Kafka resource does not enable. The fix is in a
+      newer upstream artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists
+      (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release)
+      and Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party
+      images are not rebuilt here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-68497
+    paths:
+      - "opt/cruise-control/libs/jackson-databind-2.21.1.jar"
+      - "usr/share/java/kafka-serde-tools/jackson-databind-3.2.1.jar"
+    statement: >-
+      Schema Registry tools.jackson.core:jackson-databind 3.2.1 (fixed in 3.2.2, 3.1.6); Strimzi
+      Kafka image com.fasterxml.jackson.core:jackson-databind 2.21.1 (fixed in 2.18.10, 2.21.6,
+      2.22.2) in Cruise Control, which the Kafka resource does not enable. The fix is in a newer
+      upstream artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the newest
+      release and the registry's latest tag on 2026-12-01; no newer Strimzi Kafka build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and
+      Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images
+      are not rebuilt here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-78661
+    paths:
+      - "opt/kafka-exporter/kafka_exporter"
+    statement: >-
+      Strimzi Kafka image golang.org/x/net v0.60.0 (fixed in 0.62.0) in the Kafka exporter, which
+      the Kafka resource does not enable. The fix is in a newer upstream artifact that did not exist
+      on 2026-12-01: no newer Strimzi Kafka build exists (the pinned digest is the 1.3.1-1 rebuild
+      of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is pinned by ADR-tech-0001
+      and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt here. Narrowed by
+      `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-8286
+    paths:
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Strimzi Kafka image curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi Kafka
+      image libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1). The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned
+      digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka
+      4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator
+      build exists (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest
+      release) and Strimzi 1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the image reference with its digest, because an operating-system
+      package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-8458
+    paths:
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Strimzi Kafka image curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi Kafka
+      image libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1). The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned
+      digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka
+      4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator
+      build exists (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest
+      release) and Strimzi 1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the image reference with its digest, because an operating-system
+      package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-8927
+    paths:
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Strimzi Kafka image curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi Kafka
+      image libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1). The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned
+      digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka
+      4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator
+      build exists (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest
+      release) and Strimzi 1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the image reference with its digest, because an operating-system
+      package has no file path.
+    expired_at: 2027-05-27
+  - id: CVE-2026-89407
+    paths:
+      - "opt/cruise-control/libs/jackson-core-2.21.6.jar"
+      - "usr/share/java/kafka-serde-tools/jackson-core-3.2.1.jar"
+    statement: >-
+      Schema Registry tools.jackson.core:jackson-core 3.2.1 (fixed in 3.1.7, 3.2.2); Strimzi Kafka
+      image com.fasterxml.jackson.core:jackson-core 2.21.6 (fixed in 2.18.11, 2.21.7, 2.22.3) in
+      Cruise Control, which the Kafka resource does not enable. The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the newest release and the
+      registry's latest tag on 2026-12-01; no newer Strimzi Kafka build exists (the pinned digest is
+      the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is
+      pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-89425
+    paths:
+      - "opt/cruise-control/libs/jackson-core-2.21.6.jar"
+      - "usr/share/java/kafka-serde-tools/jackson-core-3.2.1.jar"
+    statement: >-
+      Schema Registry tools.jackson.core:jackson-core 3.2.1 (fixed in 3.1.7, 3.2.3); Strimzi Kafka
+      image com.fasterxml.jackson.core:jackson-core 2.21.6 (fixed in 2.21.7, 2.22.3, 2.18.11) in
+      Cruise Control, which the Kafka resource does not enable. The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the newest release and the
+      registry's latest tag on 2026-12-01; no newer Strimzi Kafka build exists (the pinned digest is
+      the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is
+      pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-91776
+    paths:
+      - "opt/cruise-control/libs/jackson-databind-2.21.1.jar"
+      - "usr/share/java/kafka-serde-tools/jackson-databind-3.2.1.jar"
+    statement: >-
+      Schema Registry tools.jackson.core:jackson-databind 3.2.1 (fixed in 3.1.7, 3.2.3); Strimzi
+      Kafka image com.fasterxml.jackson.core:jackson-databind 2.21.1 (fixed in 2.18.11, 2.21.7,
+      2.22.3) in Cruise Control, which the Kafka resource does not enable. The fix is in a newer
+      upstream artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the newest
+      release and the registry's latest tag on 2026-12-01; no newer Strimzi Kafka build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and
+      Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images
+      are not rebuilt here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-91777
+    paths:
+      - "opt/cruise-control/libs/jackson-databind-2.21.1.jar"
+      - "usr/share/java/kafka-serde-tools/jackson-databind-3.2.1.jar"
+    statement: >-
+      Schema Registry tools.jackson.core:jackson-databind 3.2.1 (fixed in 3.1.7, 3.2.3); Strimzi
+      Kafka image com.fasterxml.jackson.core:jackson-databind 2.21.1 (fixed in 2.21.7, 2.18.11,
+      2.22.3) in Cruise Control, which the Kafka resource does not enable. The fix is in a newer
+      upstream artifact that did not exist on 2026-12-01: Schema Registry 8.4.1 is the newest
+      release and the registry's latest tag on 2026-12-01; no newer Strimzi Kafka build exists (the
+      pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and
+      Kafka 4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images
+      are not rebuilt here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-93451
+    paths:
+      - "opt/cruise-control/libs/snappy-java-1.1.10.5.jar"
+    statement: >-
+      Strimzi Kafka image org.xerial.snappy:snappy-java 1.1.10.5 (fixed in 1.1.10.9) in Cruise
+      Control, which the Kafka resource does not enable. The fix is in a newer upstream artifact
+      that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned digest is
+      the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka 4.3.2 is
+      pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the exact path of the jar or binary.
+    expired_at: 2027-05-27
+  - id: CVE-2026-9547
+    paths:
+      - "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2@sha256:bc23e15a057a5e26e19b10eaa5be4d727b2483a1fe63f9645dcbeca4116d1013*"
+      - "quay.io/strimzi/operator:1.3.1@sha256:55460ee268f7c7108badb50421fcb215cadd2182406c288c4a939744107a7926*"
+    statement: >-
+      Strimzi Kafka image curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi Kafka
+      image libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      curl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1); Strimzi operator image
+      libcurl-minimal 7.76.1-43.el9 (fixed in 7.76.1-44.el9_9.1). The fix is in a newer upstream
+      artifact that did not exist on 2026-12-01: no newer Strimzi Kafka build exists (the pinned
+      digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest Strimzi release) and Kafka
+      4.3.2 is pinned by ADR-tech-0001 and Strimzi 1.3.1 by ADR-tech-0013; no newer Strimzi operator
+      build exists (the pinned digest is the 1.3.1-1 rebuild of 2026-11-19, 1.3.1 is the newest
+      release) and Strimzi 1.3.1 is pinned by ADR-tech-0013. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the image reference with its digest, because an operating-system
+      package has no file path.
+    expired_at: 2027-05-27
+
 # Licenses of dependencies, from the Gradle lockfile. The repository publishes nothing, so a
 # copyleft licence matters only for what ships in an image: the console-server jar. Each entry
 # is narrowed to its package.
