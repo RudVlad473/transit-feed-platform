@@ -37,6 +37,9 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const frameLine = useFrameLoop({ deckRef, zoomRef, live, trailSeconds });
     const basemap = useBasemapStyle(styleUrl);
     const [metricsLine, setMetricsLine] = useState("");
+    const handleTrailSecondsChange = (seconds: number) => {
+        setTrailSeconds(seconds);
+    };
 
     /*
      * Only a new basemap rebuilds the element. For each new element
@@ -72,7 +75,7 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
             <TrailControl
                 seconds={trailSeconds}
                 maxSeconds={PROJECT_SETTINGS.trail.seconds}
-                onChange={setTrailSeconds}
+                onChange={handleTrailSecondsChange}
             />
 
             <VehicleLegend />

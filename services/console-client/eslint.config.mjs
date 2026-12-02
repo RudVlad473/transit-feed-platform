@@ -72,6 +72,18 @@ export default defineConfig([
              * stays off: it exempts function components, and every component here is one.
              */
             "react/no-multi-comp": "error",
+            // 3e. Render and list-key mistakes.
+            "react/jsx-no-leaked-render": "error",
+            "react/no-unstable-nested-components": "error",
+            "react/no-array-index-key": "error",
+            /*
+             * 3f. One spelling for handlers, tags and string props. Without checkLocalVariables a
+             * function component's handlers are never checked.
+             */
+            "react/jsx-handler-names": ["error", { checkLocalVariables: true }],
+            "react/self-closing-comp": "error",
+            "react/jsx-curly-brace-presence": "error",
+            "react/button-has-type": "error",
         },
     },
     {
