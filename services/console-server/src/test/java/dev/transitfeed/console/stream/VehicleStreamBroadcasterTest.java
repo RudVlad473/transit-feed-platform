@@ -199,6 +199,51 @@ class VehicleStreamBroadcasterTest {
         }
     }
 
+    /**
+     * The watchdog alone: a send pool of one and a Tomcat write timeout far above the test's wait, so
+     * neither a second permit nor the container can free the stalled send; only the watchdog giving the
+     * permit back lets the other client's events through.
+     */
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = {
+                "platform.stream.send-pool-size=1",
+                "platform.stream.send-timeout=1s",
+                "platform.stream.heartbeat-interval=300ms",
+                "server.tomcat.connection-timeout=120s",
+            })
+    class SendWatchdog {
+
+        @LocalServerPort private int watchdogPort;
+
+        @Autowired private VehicleStreamBroadcaster watchdogBroadcaster;
+
+        @Test
+        void send_stuckOnAClientThatNeverReads_isGivenUpSoAnotherClientStillReceives() throws Exception {
+            try (Socket stalled = openClientThatNeverReads(watchdogPort);
+                    SseTestClient reader = SseTestClient.open(watchdogPort)) {
+                reader.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
+                await().atMost(WAIT).until(() -> watchdogBroadcaster.subscriberCount() == 2);
+
+                String bulky = "x".repeat(100_000);
+                for (int i = 0; i < 400; i++) {
+                    watchdogBroadcaster.publish(SamplePositions.report("W" + i, bulky));
+                    Thread.sleep(2);
+                }
+                watchdogBroadcaster.publish(SamplePositions.report("MARKER", null));
+
+                // The send timeout is 1 s; without the watchdog the one permit stays held until Tomcat's 120 s.
+                Frame marker =
+                        reader.awaitFrame(
+                                frame -> frame.data().contains("\"vehicle_number\":\"MARKER\""),
+                                Duration.ofSeconds(15));
+                assertThat(marker.event()).isEqualTo("vehicle-position");
+            }
+        }
+    }
+
     private static boolean isHeartbeat(Frame frame) {
         return frame.comment().equals("heartbeat");
     }
