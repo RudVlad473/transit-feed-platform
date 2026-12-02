@@ -4,6 +4,7 @@
   "src/main/java/dev/transitfeed/console/kafka/VehiclePositionConsumer.java": "end-to-end",
   "src/main/java/dev/transitfeed/console/stream/VehiclePositionEvent.java": "integration",
   "src/main/java/dev/transitfeed/console/stream/VehicleBacklogEvent.java": "integration",
+  "src/main/java/dev/transitfeed/console/stream/StreamEventName.java": "integration",
   "src/main/java/dev/transitfeed/console/config/PlatformSettings.java": "integration",
   "src/main/java/dev/transitfeed/console/config/BroadcastConfig.java": "integration"
 }

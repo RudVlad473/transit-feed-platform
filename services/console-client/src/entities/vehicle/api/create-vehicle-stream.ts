@@ -5,11 +5,10 @@ import type { VehiclePositionEvent } from "@/shared/api";
 import { BACKLOG_KIND } from "../model/backlog-kind";
 import { parseBacklog } from "../model/vehicle-backlog";
 import type { VehicleStore } from "../model/vehicle-store";
+import { STREAM_EVENT_NAME } from "./stream-event-name";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
-const EVENT_NAME = "vehicle-position";
-const BACKLOG_EVENT_NAME = "vehicle-backlog";
 const TICK_MS = 1000;
 
 /**
@@ -26,24 +25,24 @@ export const createVehicleStream = (store: StoreApi<VehicleStore>): (() => void)
     let arrivals: number[] = [];
     const source = new EventSource(STREAM_PATH);
 
-    source.addEventListener(BACKLOG_EVENT_NAME, (event) => {
+    source.addEventListener(STREAM_EVENT_NAME.VEHICLE_BACKLOG, (event) => {
         const data: unknown = event instanceof MessageEvent ? event.data : undefined;
         if (typeof data !== "string") {
-            console.warn(`${BACKLOG_EVENT_NAME} rejected: event carried no text data`);
+            console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: event carried no text data`);
             return;
         }
         const result = parseBacklog(data);
         if (result.kind === BACKLOG_KIND.REJECTED) {
-            console.warn(`${BACKLOG_EVENT_NAME} rejected: ${result.reason}`);
+            console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: ${result.reason}`);
             return;
         }
         store.getState().applyBatch(result.reports, Date.now());
     });
 
-    source.addEventListener(EVENT_NAME, (event) => {
+    source.addEventListener(STREAM_EVENT_NAME.VEHICLE_POSITION, (event) => {
         const data: unknown = event instanceof MessageEvent ? event.data : undefined;
         if (typeof data !== "string") {
-            console.warn(`${EVENT_NAME} rejected: event carried no text data`);
+            console.warn(`${STREAM_EVENT_NAME.VEHICLE_POSITION} rejected: event carried no text data`);
             return;
         }
         let message: VehiclePositionEvent;
@@ -52,7 +51,9 @@ export const createVehicleStream = (store: StoreApi<VehicleStore>): (() => void)
             message = JSON.parse(data) as VehiclePositionEvent;
         } catch (error) {
             if (error instanceof SyntaxError) {
-                console.warn(`${EVENT_NAME} rejected: message is not valid JSON: ${error.message}`);
+                console.warn(
+                    `${STREAM_EVENT_NAME.VEHICLE_POSITION} rejected: message is not valid JSON: ${error.message}`,
+                );
                 return;
             }
             throw error;

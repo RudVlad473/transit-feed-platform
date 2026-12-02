@@ -46,9 +46,6 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
     private static final Logger LOG = LoggerFactory.getLogger(VehicleStreamBroadcaster.class);
 
-    static final String EVENT_NAME = "vehicle-position";
-    static final String BACKLOG_EVENT_NAME = "vehicle-backlog";
-
     /**
      * What a subscriber sends. The set is closed: the switch that turns an item into an SSE event
      * has no default label, so a further kind of item breaks the build.
@@ -429,10 +426,12 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private SseEmitter.SseEventBuilder toFrame(StreamItem item) {
             return switch (item) {
                 case StreamItem.PositionItem position ->
-                        SseEmitter.event().name(EVENT_NAME).data(position.event(), MediaType.APPLICATION_JSON);
+                        SseEmitter.event()
+                                .name(StreamEventName.VEHICLE_POSITION.wireName())
+                                .data(position.event(), MediaType.APPLICATION_JSON);
                 case StreamItem.BacklogItem backlog ->
                         SseEmitter.event()
-                                .name(BACKLOG_EVENT_NAME)
+                                .name(StreamEventName.VEHICLE_BACKLOG.wireName())
                                 .data(VehicleBacklogEvent.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
                 case StreamItem.HeartbeatItem heartbeat -> SseEmitter.event().comment("heartbeat");
             };
