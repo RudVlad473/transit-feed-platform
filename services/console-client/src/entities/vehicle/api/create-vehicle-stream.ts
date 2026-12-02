@@ -37,10 +37,7 @@ export const createVehicleStream = (store: StoreApi<VehicleStore>): (() => void)
             console.warn(`${BACKLOG_EVENT_NAME} rejected: ${result.reason}`);
             return;
         }
-        if (result.reports.length > 0) {
-            store.getState().applyAll(result.reports);
-            store.getState().publish(Date.now());
-        }
+        store.getState().applyBatch(result.reports, Date.now());
     });
 
     source.addEventListener(EVENT_NAME, (event) => {
@@ -65,14 +62,11 @@ export const createVehicleStream = (store: StoreApi<VehicleStore>): (() => void)
     });
 
     const tick = setInterval(() => {
-        if (pending.length > 0) {
-            const batch = pending;
-            const batchArrivals = arrivals;
-            pending = [];
-            arrivals = [];
-            store.getState().applyAll(batch);
-            store.getState().publish(Date.now(), batchArrivals);
-        }
+        const batch = pending;
+        const batchArrivals = arrivals;
+        pending = [];
+        arrivals = [];
+        store.getState().applyBatch(batch, Date.now(), batchArrivals);
     }, TICK_MS);
 
     return () => {

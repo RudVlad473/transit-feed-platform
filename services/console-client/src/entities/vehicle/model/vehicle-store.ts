@@ -21,7 +21,7 @@ export type VehicleStoreOptions = {
 };
 
 /**
- * What the page shows at one tick, once a second and only when something changed.
+ * What the page shows at one tick, once a second and only when reports arrived.
  * `newestEventSeconds` is the newest event time on the trails' timeline and `takenAtMs` the
  * wall-clock time of the tick, so the map can carry the playhead forward between ticks.
  * `arrivalsMs` is the `performance.now()` at which each live message of this batch arrived, for the
@@ -36,17 +36,18 @@ export type LiveSnapshot = {
 };
 
 export type VehicleStore = VehicleState & {
-    /** What the page shows; replaced by `publish`, not by `apply`, so a render per message is avoided. */
+    /** What the page shows; replaced once for a whole batch, so a render per message is avoided. */
     readonly live: LiveSnapshot;
-    /** Takes one report into the state. */
-    readonly apply: (message: VehiclePositionEvent) => void;
-    /** Takes a batch of reports, in order, copying the state once for all of them. */
-    readonly applyAll: (messages: readonly VehiclePositionEvent[]) => void;
     /**
-     * Evicts the silent vehicles and replaces `live` with the state as it stands at `nowMs`, carrying the
-     * arrival times of the batch (none by default).
+     * Takes a batch of reports, in order, evicts the silent vehicles and replaces `live` with the state as
+     * it stands at `nowMs`, carrying `arrivalsMs` (none by default). An empty batch changes nothing; a
+     * batch that changes no vehicle still replaces `live`.
      */
-    readonly publish: (nowMs: number, arrivalsMs?: readonly number[]) => void;
+    readonly applyBatch: (
+        reports: readonly VehiclePositionEvent[],
+        nowMs: number,
+        arrivalsMs?: readonly number[],
+    ) => void;
 };
 
 const EMPTY_LIVE: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0, arrivalsMs: [] };
@@ -60,17 +61,11 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
     return createStore<VehicleStore>()((set, get) => ({
         ...EMPTY_STATE,
         live: EMPTY_LIVE,
-        apply: (message) => {
-            get().applyAll([message]);
-        },
-        applyAll: (messages) => {
-            const next = applyReports(get(), messages, limits);
-            if (next !== get()) {
-                set(next);
+        applyBatch: (reports, nowMs, arrivalsMs = []) => {
+            if (reports.length === 0) {
+                return;
             }
-        },
-        publish: (nowMs, arrivalsMs = []) => {
-            const state = removeSilentVehicles(get(), limits.trailSeconds);
+            const state = removeSilentVehicles(applyReports(get(), reports, limits), limits.trailSeconds);
             set({
                 ...state,
                 live: {
