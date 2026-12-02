@@ -9,9 +9,9 @@ import { type LiveSnapshot } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { useBasemapStyle } from "../api/use-basemap-style";
-import { useDeckMetrics } from "../api/use-deck-metrics";
 import { useFrameLoop } from "../api/use-frame-loop";
 import { VIEW } from "../config/view";
+import { createDeckMetricsProps } from "../lib/create-deck-metrics-props";
 import { DEBUG_REQUESTED } from "../lib/debug-flag";
 import { LIGHTING_EFFECTS } from "../lib/lighting-effects";
 import { Attribution } from "./attribution";
@@ -36,11 +36,13 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const zoomRef = useRef<number>(VIEW.zoom);
     const frameLine = useFrameLoop({ deckRef, zoomRef, live, trailSeconds });
     const basemap = useBasemapStyle(styleUrl);
-    const { metricsLine, metricsProps } = useDeckMetrics();
+    const [metricsLine, setMetricsLine] = useState("");
 
     /*
-     * Built once per style: with no layers prop that changes, a re-render for a new snapshot or a
-     * metrics line does not reach deck.gl, whose layers come only from useFrameLoop.
+     * Only a new basemap rebuilds the element. For each new element
+     * @deck.gl/react 9.4.2 calls deck.setProps with the `layers` prop, which is empty here, over the
+     * layers the frame loop handed to the same deck, so a snapshot, a slider move or a debug line must
+     * not reach DeckGL. This was read in its src/deckgl.ts and no test holds it.
      */
     const deck = useMemo(
         () => (
@@ -55,12 +57,12 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                         zoomRef.current = viewState.zoom;
                     }
                 }}
-                {...metricsProps}
+                {...createDeckMetricsProps(setMetricsLine)}
             >
                 {basemap === null ? null : <MapView reuseMaps={true} mapStyle={basemap} attributionControl={false} />}
             </DeckGL>
         ),
-        [metricsProps, basemap],
+        [basemap],
     );
 
     return (
