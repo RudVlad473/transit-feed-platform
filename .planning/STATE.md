@@ -170,6 +170,7 @@ Recent decisions affecting current work:
 | 261202-sod | lint rule: one React component per file | 2026-12-02 | 9b27824 | .planning/quick/261202-sod-add-a-lint-rule-that-there-can-t-be-2-react-components-in-1 |
 | 261202-soe | one enum per file: split config/map.ts and fail a second as-const object | 2026-12-02 | b12f6ae | .planning/quick/261202-soe-1-ts-enum-should-belong-to-1-file-dont-cluster-them |
 | 261202-soc | useMemo used too often | 2026-12-02 | 67ef9a1 | .planning/quick/261202-soc-we-use-usememo-too-often-for-no-apparent-reason |
+| 261202-sof | refactor the ingest service to the python project layout reference | 2026-12-03 | a9a3922 | .planning/quick/261202-sof-refactor-ingest-service-according-to-this-file-docs-referenc |
 
 ### Roadmap Evolution
 
