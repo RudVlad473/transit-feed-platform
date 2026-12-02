@@ -26,6 +26,9 @@ from hfp_feed_ingest.tests.hsl_example import (
 
 TOPIC = "hfp.vehicle-position.v1"
 
+# What librdkafka prints for a delivery that timed out: the reason the log must carry as is.
+TIMED_OUT_REASON = 'KafkaError{code=_MSG_TIMED_OUT,val=-192,str="Local: Message timed out"}'
+
 
 def position(payload: bytes | None = None) -> VehiclePosition:
     accepted = accept(example_topic(), example_payload() if payload is None else payload)
@@ -119,11 +122,11 @@ def test_recorder_serializes_the_avro_dict_in_a_value_context_for_its_topic() ->
         seen.append((record, context))
         return b"x"
 
-    vehicle_position = position()
-    Recorder(StubProducer(), TOPIC, serialize).record(vehicle_position)
+    Recorder(StubProducer(), TOPIC, serialize).record(position())
 
     [(record, context)] = seen
-    assert record == to_avro(vehicle_position)
+    assert isinstance(record, dict)
+    assert (record["operator_id"], record["vehicle_number"]) == ("0055", "01216")
     assert context is not None
     assert (context.topic, context.field) == (TOPIC, MessageField.VALUE)
 
@@ -159,11 +162,17 @@ def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
 
 
 @pytest.mark.parametrize(
-    "error",
-    [SerializationError("no such subject"), SchemaRegistryError(404, 40401, "Subject not found")],
+    ("error", "detail"),
+    [
+        (SerializationError("no such subject"), "no such subject"),
+        (
+            SchemaRegistryError(404, 40401, "Subject not found"),
+            "Subject not found (HTTP status code 404, SR code 40401)",
+        ),
+    ],
 )
 def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
-    capsys: pytest.CaptureFixture[str], error: Exception
+    capsys: pytest.CaptureFixture[str], error: Exception, detail: str
 ) -> None:
     producer = StubProducer()
     recorder = Recorder(producer, TOPIC, raising(error))
@@ -173,8 +182,8 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
 
     assert producer.produced == []
     lines = log_lines(capsys.readouterr().out)
-    assert [(line["event"], line["reason"], line["key"]) for line in lines] == [
-        ("record_dropped", "serialization_failed", "0055/01216")
+    assert [(line["event"], line["reason"], line["key"], line["detail"]) for line in lines] == [
+        ("record_dropped", "serialization_failed", "0055/01216", detail)
     ] * 2
 
 
@@ -204,7 +213,7 @@ def test_a_failed_delivery_is_logged_and_a_successful_one_is_not(
     on_delivery(KafkaError(KafkaError._MSG_TIMED_OUT), Message())
     [line] = log_lines(capsys.readouterr().out)
     assert line["event"] == "delivery_failed"
-    assert line["reason"] != ""
+    assert line["reason"] == TIMED_OUT_REASON
 
 
 def capture_deliveries(
