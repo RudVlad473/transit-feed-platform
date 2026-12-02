@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "e74e1612a9e1a7641acdffa46150a0db7dd1320b",
+  "head_revision": "e86e0d78bb4d1426e1f423b2a341b96bfc85a159",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -192,7 +192,7 @@
       "quick_id": "261202-soc",
       "client_id": null,
       "description": "we use useMemo too often for no apparent reason",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-sob",
         "261202-soe"
@@ -208,7 +208,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 7,
-      "commit": null,
+      "commit": "67ef9a1",
       "failure_reason": null
     },
     {
