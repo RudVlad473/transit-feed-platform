@@ -1,5 +1,6 @@
 /** The shape of project.toml's tables the client reads; vite.config.ts injects the parsed file. */
 type ProjectSettings = {
+    readonly map: { readonly style_url: string };
     readonly trail: {
         readonly seconds: number;
         readonly max_points: number;

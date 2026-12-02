@@ -3,9 +3,15 @@
 # One key, one value, one comment saying where the value came from. A value that is a measured guess says
 # so and says from what sample. Secrets never go here.
 #
-# The console client reads these through src/shared/config/project-settings.ts, which
-# scripts/generate/generate_client_settings.py writes from this file; scripts/checks/check_schema_regen.fish
-# fails the gate when the two differ.
+# The console client's vite.config.ts parses this file and injects it into the build as the constant
+# __PROJECT_SETTINGS__; src/shared/config/project-settings.ts types that constant by hand, and nothing
+# checks that the two agree.
+
+[map]
+# The basemap style: OpenFreeMap's dark style (ADR-tech-0011, the user's decision of 2026-11-29), a
+# build-time setting since 2026-12-02. Its origin is stated again as PLATFORM_CSP_EXTRA_ORIGINS in
+# deploy/base/console-server/deployment.yaml, so change both.
+style_url = "https://tiles.openfreemap.org/styles/dark"
 
 [trail]
 # How far behind a vehicle's newest report its trail reaches: 180 s in real time, the user's decision of

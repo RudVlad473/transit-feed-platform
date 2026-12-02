@@ -1,25 +1,10 @@
-import { useEffect, useState } from "react";
-
 import { useVehicleStream } from "@/entities/vehicle";
-import { type ClientConfigResult, fetchClientConfig } from "@/shared/api";
+import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { VehicleMap } from "./vehicle-map";
 
 export const LiveVehiclesPage = () => {
     const live = useVehicleStream();
-    const [config, setConfig] = useState<ClientConfigResult | null>(null);
-
-    useEffect(() => {
-        let current = true;
-        void fetchClientConfig().then((result) => {
-            if (current) {
-                setConfig(result);
-            }
-        });
-        return () => {
-            current = false;
-        };
-    }, []);
 
     return (
         <>
@@ -29,13 +14,7 @@ export const LiveVehiclesPage = () => {
 
             <main className="px-4">
                 <section className="relative h-map min-h-80" aria-label="Vehicle map">
-                    {config === null ? (
-                        <p>Loading the map configuration</p>
-                    ) : config.ok ? (
-                        <VehicleMap styleUrl={config.config.mapStyleUrl} live={live} />
-                    ) : (
-                        <p role="alert">The map is unavailable: {config.reason}.</p>
-                    )}
+                    <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} live={live} />
                 </section>
             </main>
         </>
