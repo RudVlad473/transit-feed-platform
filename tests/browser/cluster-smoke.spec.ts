@@ -1,10 +1,13 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 // Every test is tagged @live: it needs the one-command cluster (scripts/cluster/up_cluster.fish)
 // and the live HSL feed, so the default gate (no live network, VER-06) does not run this suite.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
+// ADR-tech-0011's map origin, a literal on purpose (X-02): the expected value is not read from the
+// project's own settings.
+const MAP_ORIGIN = "https://tiles.openfreemap.org";
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const OBSERVATION_MS = 30_000;
@@ -22,15 +25,6 @@ async function openConsoleAndWaitForMap(page: Page): Promise<void> {
   await page.goto("/");
   expect((await stream).status()).toBe(200);
   await expect(mapCanvas(page)).toBeAttached({ timeout: 30_000 });
-}
-
-// The map origin comes from the configuration the cluster serves, never from a literal here.
-async function mapOrigin(request: APIRequestContext): Promise<string> {
-  const response = await request.get("/config.json");
-  expect(response.ok()).toBe(true);
-  const config: unknown = await response.json();
-  expect(config).toHaveProperty("map_style_url");
-  return new URL((config as { map_style_url: string }).map_style_url).origin;
 }
 
 interface ReactFiber {
@@ -210,14 +204,13 @@ test.describe("console against the local cluster", () => {
     await expect(attribution).toHaveText(ATTRIBUTION);
   });
 
-  test("@live the map canvas appears", async ({ page, request }, testInfo) => {
+  test("@live the map canvas appears", async ({ page }, testInfo) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
-    const origin = await mapOrigin(request);
     // A blank basemap with a working canvas is what a blocked tile worker looks like, so the
     // check is that a vector tile (<z>/<x>/<y>.pbf, not a font glyph file) arrives from the map origin.
     const tile = page.waitForResponse(
       (response) =>
-        response.url().startsWith(`${origin}/`) && /\/\d+\/\d+\/\d+\.pbf(\?|$)/.test(response.url()),
+        response.url().startsWith(`${MAP_ORIGIN}/`) && /\/\d+\/\d+\/\d+\.pbf(\?|$)/.test(response.url()),
       { timeout: 30_000 },
     );
     await page.goto("/");
@@ -228,7 +221,6 @@ test.describe("console against the local cluster", () => {
 
   test("@live the page contacts only console-server and the map origin", async ({
     page,
-    request,
   }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + OBSERVATION_MS + 30_000);
     const requested: string[] = [];
@@ -238,7 +230,7 @@ test.describe("console against the local cluster", () => {
     // eslint-disable-next-line playwright/no-wait-for-timeout -- a fixed observation window of the live stream, not a wait for a condition
     await page.waitForTimeout(OBSERVATION_MS);
 
-    const allowedOrigins = new Set([new URL(page.url()).origin, await mapOrigin(request)]);
+    const allowedOrigins = new Set([new URL(page.url()).origin, MAP_ORIGIN]);
 
     // data: and blob: URLs are not network requests.
     const network = requested.map((url) => new URL(url)).filter((url) => /^https?:$/.test(url.protocol));
@@ -294,18 +286,17 @@ test.describe("console against the local cluster", () => {
     await page.screenshot({ path: testInfo.outputPath("map-zoomed.png") });
   });
 
-  test("@live deck.gl draws the buildings from the tile origin", async ({ page, request }) => {
+  test("@live deck.gl draws the buildings from the tile origin", async ({ page }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
-    const origin = await mapOrigin(request);
     // The dark style names backup_planet, so these two requests (the TileJSON and a tile under
     // /planet/) are deck.gl's MVTLayer's and not MapLibre's. The test cannot tell them apart if
     // OpenFreeMap renames either path.
-    const tileJson = page.waitForResponse((response) => response.url() === `${origin}/planet`, {
+    const tileJson = page.waitForResponse((response) => response.url() === `${MAP_ORIGIN}/planet`, {
       timeout: 30_000,
     });
     const tile = page.waitForResponse(
       (response) =>
-        response.url().startsWith(`${origin}/planet/`) && /\.pbf(\?|$)/.test(response.url()),
+        response.url().startsWith(`${MAP_ORIGIN}/planet/`) && /\.pbf(\?|$)/.test(response.url()),
       { timeout: 30_000 },
     );
     await page.goto("/");
@@ -408,10 +399,8 @@ test.describe("console against the local cluster", () => {
 
   test("@live the building tiles are parsed by the bundled worker while the page zooms across level 14", async ({
     page,
-    request,
   }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
-    const origin = await mapOrigin(request);
     const workerUrls: string[] = [];
     const consoleTexts: string[] = [];
     const pageErrors: string[] = [];
@@ -423,7 +412,7 @@ test.describe("console against the local cluster", () => {
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => consoleTexts.push(message.text()));
     page.on("request", (pageRequest) => {
-      tileRequests += isBuildingTileUrl(pageRequest.url(), origin) ? 1 : 0;
+      tileRequests += isBuildingTileUrl(pageRequest.url(), MAP_ORIGIN) ? 1 : 0;
     });
     await page.addInitScript(() => {
       const violations: string[] = [];
@@ -432,7 +421,7 @@ test.describe("console against the local cluster", () => {
         violations.push(`${event.violatedDirective} blocked ${event.blockedURI}`);
       });
     });
-    const firstTile = page.waitForResponse((response) => isBuildingTileUrl(response.url(), origin), {
+    const firstTile = page.waitForResponse((response) => isBuildingTileUrl(response.url(), MAP_ORIGIN), {
       timeout: 30_000,
     });
     await openConsoleAndWaitForMap(page);
@@ -465,10 +454,9 @@ test.describe("console against the local cluster", () => {
 
   test("@live a building tile already received is not requested again after zooming in, panning and zooming out", async ({
     page,
-    request,
   }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 840_000);
-    const tiles = watchBuildingTiles(page, await mapOrigin(request));
+    const tiles = watchBuildingTiles(page, MAP_ORIGIN);
     await openConsoleAndWaitForMap(page);
     await moveToMapCentre(page);
     await waitUntilTileRequestsAreQuiet(tiles.requestCount);

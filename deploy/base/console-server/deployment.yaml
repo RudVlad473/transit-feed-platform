@@ -1,4 +1,4 @@
-# console-server: the page, /config.json and the event stream, the platform's one public surface
+# console-server: the page and the event stream, the platform's one public surface
 # (D-04). console-client is not a pod of its own: its image holds only the built assets and runs as
 # the init container below, which copies them into a volume this pod serves. A separate web server
 # would be a second public surface. The images are built from this repository and imported into k3d
@@ -37,26 +37,6 @@ spec:
             limits:
               cpu: 100m
               memory: 32Mi
-        # config.json is copied next to the assets rather than mounted over them: runc cannot create
-        # the file mountpoint of a subPath mount inside a read-only volume mount, and the main
-        # container's mount of the assets stays read-only. The same image supplies cp.
-        - name: client-config
-          image: console-client:dev
-          imagePullPolicy: Never
-          command: ["cp", "/config/config.json", "/target/config.json"]
-          volumeMounts:
-            - name: client-assets
-              mountPath: /target
-            - name: client-config
-              mountPath: /config
-              readOnly: true
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 32Mi
       containers:
         - name: console-server
           image: console-server:dev
@@ -68,8 +48,8 @@ spec:
               value: http://schema-registry:8081
             - name: PLATFORM_CLIENT_ASSETS_DIR
               value: /srv/console-client
-            # The origin of the map style URL in config.json; the style, tiles, glyphs and sprites
-            # all come from it.
+            # The origin of [map] style_url in project.toml, which is built into the console client;
+            # the style, tiles, glyphs and sprites all come from it. Change both together.
             - name: PLATFORM_CSP_EXTRA_ORIGINS
               value: https://tiles.openfreemap.org
           ports:
@@ -112,8 +92,5 @@ spec:
       volumes:
         - name: client-assets
           emptyDir: {}
-        - name: client-config
-          configMap:
-            name: console-server-client-config
         - name: tmp
           emptyDir: {}
