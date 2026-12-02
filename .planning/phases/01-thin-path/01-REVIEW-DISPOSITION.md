@@ -101,7 +101,7 @@ findings:
     title: "The map's origin is stated twice and nothing checks the two agree"
   - id: IN-07
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`loadClientConfig` documents \"Never rejects\" and contains a `throw`"
   - id: IN-08
     severity: info
@@ -176,7 +176,7 @@ recorded: 2026-11-28T19:09:20.549Z
 | IN-04 | info | open | - |
 | IN-05 | info | open | - |
 | IN-06 | info | open | - |
-| IN-07 | info | open | - |
+| IN-07 | info | fixed | module deleted (2026-12-02, quick 261202-soa) |
 | IN-08 | info | open | - |
 | IN-09 | info | open | - |
 | IN-10 | info | open | - |

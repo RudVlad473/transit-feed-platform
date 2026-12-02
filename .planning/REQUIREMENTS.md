@@ -138,7 +138,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: PROTO-Thin; ADR-tech-0009; HLA-Bound; HLA-Trust.*
 - [x] **SERVE-02**: `console-client` (React, `react-map-gl` 8.1.3, MapLibre, deck.gl) shows live vehicles on a map from the server-sent events.
   *Src: PROTO-Thin; PROTO-Accept; ADR-tech-0010.*
-- [x] **SERVE-03**: The basemap comes from the OpenFreeMap public instance (the style URL is configuration), and the attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map.
+- [x] **SERVE-03**: The basemap comes from the OpenFreeMap public instance (the style URL is a build-time setting in `project.toml`, amended 2026-12-02), and the attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map.
   *Src: ADR-tech-0011; CTX-3 (Accessibility).*
 - [ ] **SERVE-04**: `console-server` consumes live results and pipeline measurements (not the raw topic) and pushes them to browsers. Sends use a bounded pool, heartbeats and a drop policy for slow clients, and sends to one emitter are serialised. OPEN: ADR-tech-0009's unwind trigger (browser connections above a few thousand, or slow clients stalling sends in the capacity spike) would move the push path to WebFlux.
   *Src: HLA-Live (stage 9); ADR-tech-0009; HLA-State (Movement).*
