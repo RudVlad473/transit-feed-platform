@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "7acc167826c3c43d4e5e342facae971c0b4462e2",
+  "head_revision": "19c9dcfeda8d0f1e2c444a769b2cfca55bd0d22e",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -97,7 +97,7 @@
       "quick_id": "261202-so9",
       "client_id": null,
       "description": "EVENT_NAME and BACKLOG_EVENT_NAME should be a shared enum, not 2 atomic variables",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-so6",
         "261202-so7",
@@ -116,7 +116,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 5,
-      "commit": null,
+      "commit": "35cfc30",
       "failure_reason": null
     },
     {
