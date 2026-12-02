@@ -160,6 +160,7 @@ Recent decisions affecting current work:
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261129-tin | Show a little history on load so trails are visible at once (vehicle-backlog SSE frame) | 2026-11-29 | cbf3d3c | [261129-tin-show-a-little-history-on-load-so-trails-](./quick/261129-tin-show-a-little-history-on-load-so-trails-/) |
+| 261202-so5 | calling createVehicleStore in useState is a bad pattern | 2026-12-02 | d5a1273 | .planning/quick/261202-so5-calling-createvehiclestore-in-usestate-is-a-bad-pattern |
 
 ### Roadmap Evolution
 
