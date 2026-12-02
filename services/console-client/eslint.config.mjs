@@ -77,9 +77,10 @@ export default defineConfig([
             "react/no-unstable-nested-components": "error",
             "react/no-array-index-key": "error",
             /*
-             * 3f. One spelling for handlers, tags and string props. Without checkLocalVariables a
-             * function component's handlers are never checked.
+             * 3f. One spelling for state pairs, handlers, tags and string props. Without
+             * checkLocalVariables a function component's handlers are never checked.
              */
+            "react/hook-use-state": "error",
             "react/jsx-handler-names": ["error", { checkLocalVariables: true }],
             "react/self-closing-comp": "error",
             "react/jsx-curly-brace-presence": "error",

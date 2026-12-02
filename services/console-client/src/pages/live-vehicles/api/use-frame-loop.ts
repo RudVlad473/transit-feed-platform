@@ -8,6 +8,14 @@ import { DEBUG_REQUESTED } from "../lib/debug-flag";
 import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
 import { createPlayhead } from "../lib/trail-playhead";
 
+/*
+ * One of each for the page, which has one map: a second caller would share them, and they outlive
+ * an unmount.
+ */
+const playhead = createPlayhead();
+// The debug readout's 5 s frame window; unused without the flag.
+const frameWindow = createFrameWindow();
+
 /** Draws the layers into `deckRef` on every animation frame, and returns the debug frame line. */
 export const useFrameLoop = ({
     deckRef,
@@ -21,11 +29,9 @@ export const useFrameLoop = ({
     readonly trailSeconds: number;
 }): string => {
     // deck.gl diffs the layers' props on every frame, so unchanged data is not uploaded again.
-    const [playhead] = useState(createPlayhead);
     const liveRef = useRef(live);
     const trailSecondsRef = useRef(trailSeconds);
-    // The debug readout's 5 s frame window and its last closed line; unused without the flag.
-    const [frameWindow] = useState(createFrameWindow);
+    // The last closed line of the debug frame window.
     const [frameLine, setFrameLine] = useState("");
     // The last snapshot whose layers went to deck.gl, to count each snapshot's arrivals once.
     const drawnRef = useRef(live);
@@ -34,7 +40,7 @@ export const useFrameLoop = ({
         liveRef.current = live;
         trailSecondsRef.current = trailSeconds;
         playhead.anchor(live);
-    }, [live, trailSeconds, playhead]);
+    }, [live, trailSeconds]);
     /*
      * Each frame hands the layers to deck.gl directly. A React state update per frame re-rendered the
      * map component 60 times a second, and with it MapLibre's symbol placement, which held the opening
@@ -84,7 +90,7 @@ export const useFrameLoop = ({
             document.removeEventListener("visibilitychange", discardWindow);
         };
         // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.
-    }, [playhead, frameWindow, deckRef, zoomRef]);
+    }, [deckRef, zoomRef]);
 
     return frameLine;
 };
