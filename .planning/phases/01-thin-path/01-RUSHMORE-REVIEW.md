@@ -22,6 +22,12 @@ I read the code behind five findings myself (the `catch` in `fetch-basemap-style
 | X-02 | `vehicle-store.test.ts:690-698` | The batch case expects `batched` to equal `oneByOne`, a value the system produced; only `toHaveLength(2)` is a literal. A mapping bug both paths share passes |
 | X-02 | `vehicle-store.test.ts:363-373`, `:509-530` | Cases use the default store, whose limits come from `PROJECT_SETTINGS`; the 180 s, gap and 60 m/s expectations move with `project.toml`. `trail-playhead.test.ts` passes its own settings for this reason |
 
+### ERROR dispositions (2026-12-02)
+
+- `:690-698` fixed: the batch case now expects literal snapshot, trails and newest time; with `Math.max` turned into `Math.min` in `applyReports` it fails, and it passed before. My first literal guess was wrong (a vehicle whose time does not parse is still shown, per the case at `:721`); the system was right.
+- `:363-373` fixed for the 180 s case (explicit `trailSeconds: 180, maxPoints: 300`). `:509-530` accepted: the gap (10 s), speed (60 m/s) and repeat limits are read from `PROJECT_SETTINGS` inside `vehicle-state.ts` and cannot be passed in, so those cases pin the configured values on purpose; a change to `project.toml` should fail them. Making the limits injectable is a production change, not made here.
+- The private-helper WARNING is closed: 14 helpers renamed verb first, and the router now says the rule binds private functions.
+
 ## WARNING, listed for the SUMMARY of the plan that caused each
 
 | Rule | Where | Finding |
