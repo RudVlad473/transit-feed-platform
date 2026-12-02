@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "760691b547c608070562fb6f624faa909d34f458",
+  "head_revision": "0c7bdc4401f99749efaea38bb1655ac13bab3924",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -30,7 +30,7 @@
       "quick_id": "261202-so6",
       "client_id": null,
       "description": "i believe assigning source inside useEffect is too",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-so5"
       ],
@@ -44,7 +44,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "2ef2e58",
       "failure_reason": null
     },
     {
