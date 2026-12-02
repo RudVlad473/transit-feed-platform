@@ -73,7 +73,7 @@ Where the fix lives: `SHOT_DIR` with `DEEP_ONLY=1` and `CROSS_ONLY=1` in `frame-
 
 What happened: zooming from the flat map into the 3D buildings lagged every time. The first guess, a one-time shader compile, did not fit "every time". Reading the installed source (`@deck.gl/geo-layers` 9.4.2, `tile-layer.js`, `renderLayers`) showed that when the viewport zoom is below the layer's `minZoom` and the layer has no `extent`, it sets every tile's `layers` to null and returns `[]`, which destroys their GPU state; the way back then creates every cached tile's layer in one frame.
 
-What would have caught it: reading the library's source for what a "hidden" layer does before treating the first symptom as a compile cost. A comment in `config/map.ts` said `MIN_ZOOM` "keeps it from asking for the zoom 13 tile"; it did not say it also hides the layer.
+What would have caught it: reading the library's source for what a "hidden" layer does before treating the first symptom as a compile cost. A comment, now in `config/buildings.ts`, said `MIN_ZOOM` "keeps it from asking for the zoom 13 tile"; it did not say it also hides the layer.
 
 Where the fix lives: `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` with `visible` and `extent` on the building layer (`fb110cf`). No unit test holds it, since no unit layer runs deck.gl's layer lifecycle; the guard is `CROSS_ONLY=1`.
 

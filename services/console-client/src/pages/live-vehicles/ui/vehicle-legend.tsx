@@ -1,4 +1,4 @@
-import { TRAIL_STYLE } from "../config/map";
+import { TRAIL_STYLE } from "../config/trail-style";
 import { LegendEntry } from "./legend-entry";
 import { PANEL_STYLE } from "./panel-style";
 

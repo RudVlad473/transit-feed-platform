@@ -3,7 +3,7 @@ import { MVTLayer } from "@deck.gl/geo-layers";
 import { MVTLoader } from "@loaders.gl/mvt";
 import buildingTileWorkerUrl from "@loaders.gl/mvt/mvt-worker.js?worker&url";
 
-import { BUILDINGS } from "../config/map";
+import { BUILDINGS } from "../config/buildings";
 import { type BuildingProperties, getBuildingHeight, isHidden3d } from "./building-feature";
 
 /*

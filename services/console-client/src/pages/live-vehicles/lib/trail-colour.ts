@@ -1,6 +1,6 @@
 import type { Color } from "@deck.gl/core";
 
-import { TRAIL_STYLE } from "../config/map";
+import { TRAIL_STYLE } from "../config/trail-style";
 
 /**
  * The colour of a trail by the mode of its vehicle: one colour per mode of the feed. The contract

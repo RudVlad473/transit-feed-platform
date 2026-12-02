@@ -11,7 +11,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { useBasemapStyle } from "../api/use-basemap-style";
 import { useDeckMetrics } from "../api/use-deck-metrics";
 import { useFrameLoop } from "../api/use-frame-loop";
-import { VIEW } from "../config/map";
+import { VIEW } from "../config/view";
 import { DEBUG_REQUESTED } from "../lib/debug-flag";
 import { LIGHTING_EFFECTS } from "../lib/lighting-effects";
 import { Attribution } from "./attribution";

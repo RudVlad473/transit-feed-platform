@@ -5,7 +5,8 @@ area: ui
 severity: minor
 files:
   - services/console-client/src/pages/live-vehicles/ui/vehicle-map.tsx
-  - services/console-client/src/pages/live-vehicles/config/map.ts
+  - services/console-client/src/pages/live-vehicles/config/basemap.ts
+  - services/console-client/src/pages/live-vehicles/config/buildings.ts
   - docs/engineering-practices/PERFORMANCE.md
 ---
 

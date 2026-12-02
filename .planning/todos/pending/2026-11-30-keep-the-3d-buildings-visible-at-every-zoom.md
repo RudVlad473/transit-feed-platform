@@ -6,7 +6,7 @@ severity: cosmetic
 files:
   - services/console-client/src/pages/live-vehicles/ui/vehicle-map.tsx
   - services/console-client/src/pages/live-vehicles/lib/create-buildings-layer.ts
-  - services/console-client/src/pages/live-vehicles/config/map.ts
+  - services/console-client/src/pages/live-vehicles/config/buildings.ts
   - docs/engineering-practices/PERFORMANCE.md
 ---
 
@@ -17,7 +17,7 @@ the zoom. Today the map is flat below zoom 14. The building layer is hidden with
 `BUILDINGS.VISIBLE_FROM_ZOOM` (14), and its tiles are only asked for from about zoom 12.5, because deck.gl's
 `MVTLayer` reads zoom 14 tiles there (`BUILDINGS.MIN_ZOOM` 14, `ZOOM_OFFSET` 1): the building heights exist only
 in zoom 14 tiles, and the zoom 13 tile holds one merged polygon with no properties (comment in
-`config/map.ts`). Below zoom 12.5 no tile is selected at all.
+`config/buildings.ts`). Below zoom 12.5 no tile is selected at all.
 
 Drawing buildings at every zoom from those tiles is not workable as it stands: zoomed out, thousands of zoom 14
 tiles would be in view (about 133 at zoom 12.5, 1920x1080, pitch 45, and growing four-fold per level), and each

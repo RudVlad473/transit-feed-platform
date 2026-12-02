@@ -3,7 +3,7 @@ import { TripsLayer } from "@deck.gl/geo-layers";
 
 import { type VehicleTrail } from "@/entities/vehicle";
 
-import { TRAIL_STYLE } from "../config/map";
+import { TRAIL_STYLE } from "../config/trail-style";
 import { getTrailColour } from "./trail-colour";
 
 /*
