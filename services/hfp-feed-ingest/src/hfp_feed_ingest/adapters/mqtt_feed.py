@@ -1,0 +1,69 @@
+"""HSL's MQTT feed (tested end to end, plan 01-12).
+
+The produce work stays inside the MQTT callback. SPIKE-01 (docs/spikes/C-015-ingest-libraries.md)
+ran this shape for 10 minutes at 1106 messages/s with no loss and no disconnect, although the
+callback stalled for up to 12.6 s; a stall past paho's 60 s keepalive drops the connection, which
+`on_connect` answers by subscribing again, and a loop that hangs for good fails the liveness probe.
+"""
+
+from collections.abc import Callable
+
+import paho.mqtt.client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
+from paho.mqtt.properties import Properties
+from paho.mqtt.reasoncodes import ReasonCode
+
+from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
+
+
+class MqttFeed:
+    def __init__(
+        self,
+        settings: Settings,
+        on_connected: Callable[[str], None],
+        on_disconnected: Callable[[str], None],
+        on_message: Callable[[str, bytes], None],
+    ) -> None:
+        """The first two callbacks get the client's reason as text, `on_message` the topic and
+        the payload."""
+        self._settings = settings
+        client = mqtt.Client(CallbackAPIVersion.VERSION2)
+
+        def handle_connect(
+            client: mqtt.Client,
+            userdata: object,
+            flags: mqtt.ConnectFlags,
+            reason_code: ReasonCode,
+            properties: Properties | None,
+        ) -> None:
+            # Subscribing here and not once at start makes a reconnect subscribe again.
+            client.subscribe(settings.mqtt_topic_filter)
+            on_connected(str(reason_code))
+
+        def handle_disconnect(
+            client: mqtt.Client,
+            userdata: object,
+            flags: mqtt.DisconnectFlags,
+            reason_code: ReasonCode,
+            properties: Properties | None,
+        ) -> None:
+            on_disconnected(str(reason_code))
+
+        def handle_message(
+            client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage
+        ) -> None:
+            on_message(message.topic, bytes(message.payload))
+
+        client.on_connect = handle_connect
+        client.on_disconnect = handle_disconnect
+        client.on_message = handle_message
+        client.reconnect_delay_set(ReconnectDelaySeconds.MIN, ReconnectDelaySeconds.MAX)
+        self._client = client
+
+    def run(self) -> None:
+        """Block until `stop`, connecting again after every failure, the first one included."""
+        self._client.connect_async(self._settings.mqtt_host, self._settings.mqtt_port)
+        self._client.loop_forever(retry_first_connection=True)
+
+    def stop(self) -> None:
+        self._client.disconnect()

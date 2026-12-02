@@ -6,12 +6,12 @@ journey type, the temporal type, the event type (5), the transport mode (6), `op
 `vehicle_number` (8), `route_id`, `direction_id`, `headsign`, `start_time` and `next_stop`.
 """
 
-from enum import IntEnum, StrEnum
+from enum import IntEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from hfp_feed_ingest.parsing import FailureReason, ParseFailure
+from hfp_feed_ingest.models import EventType, FailureReason, Mode, ParseFailure
 
 
 class Level(IntEnum):
@@ -31,22 +31,8 @@ MINIMUM_LEVELS = Level.NEXT_STOP + 1
 ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
 
 
-class EventType(StrEnum):
-    VP = "VP"
-    ARR = "ARR"
-    DEP = "DEP"
-
-
 # The topic spells event types in lowercase (`vp`), the payload wrapper in uppercase (`VP`).
 _EVENT_TYPE_BY_TOPIC_LEVEL = {event_type.value.lower(): event_type for event_type in EventType}
-
-
-class Mode(StrEnum):
-    BUS = "bus"
-    TRAM = "tram"
-    TRAIN = "train"
-    METRO = "metro"
-    FERRY = "ferry"
 
 
 class TopicDescriptors(BaseModel):

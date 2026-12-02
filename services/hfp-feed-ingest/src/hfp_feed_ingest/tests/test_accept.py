@@ -3,8 +3,7 @@
 import pytest
 
 from hfp_feed_ingest.accept import Accepted, accept
-from hfp_feed_ingest.parsing import FailureReason, ParseFailure
-from hfp_feed_ingest.parsing.topic import EventType
+from hfp_feed_ingest.models import EventType, FailureReason, ParseFailure
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
 
 

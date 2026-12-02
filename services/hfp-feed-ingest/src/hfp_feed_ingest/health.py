@@ -9,10 +9,9 @@ connected and has a producer, so traffic is not routed to a pod that cannot yet 
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-LIVENESS_TIMEOUT = timedelta(seconds=120)
+from hfp_feed_ingest.settings import LIVENESS_TIMEOUT
 
 
 class HealthState:
@@ -71,19 +70,3 @@ def health_response(state: HealthState, path: str) -> tuple[HTTPStatus, bytes]:
         case _:
             return HTTPStatus.NOT_FOUND, b"unknown"
     return (HTTPStatus.OK, b"ok") if healthy else (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
-
-
-def serve_health(state: HealthState, port: int) -> ThreadingHTTPServer:
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            status, body = health_response(state, self.path)
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, format: str, *args: object) -> None:
-            """Probes every few seconds would fill the log; the answers carry no information."""
-
-    # The empty host binds every interface, as a container needs.
-    return ThreadingHTTPServer(("", port), Handler)

@@ -204,7 +204,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--ingest-record",
         type=Path,
-        default=Path("services/hfp-feed-ingest/src/hfp_feed_ingest/record.py"),
+        default=Path("services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/event_log.py"),
     )
     parser.add_argument("--repo-root", type=Path, default=Path())
     arguments = parser.parse_args(argv)

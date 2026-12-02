@@ -8,8 +8,9 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from hfp_feed_ingest.parsing import FailureReason, ParseFailure
-from hfp_feed_ingest.parsing.feed_payload import MAX_PAYLOAD_BYTES, FeedPayload, parse_feed_payload
+from hfp_feed_ingest.models import FailureReason, ParseFailure
+from hfp_feed_ingest.parsing.feed_payload import FeedPayload, parse_feed_payload
+from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_payload_without
 
 

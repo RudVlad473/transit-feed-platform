@@ -1,12 +1,30 @@
-"""All configuration, read once in `__main__` from environment variables (Constitution Section 1).
+"""All configuration (Constitution Section 1): what the environment sets, and the tunables.
 
-Environment names are the upper-case field names, with no service prefix.
+`Settings` is read once in `__main__` from environment variables, whose names are the upper-case
+field names with no service prefix. The module-level values are fixed in code: they are not fields
+of `Settings`, and no environment variable changes them.
 """
 
+from datetime import timedelta
+from enum import IntEnum
 from typing import Annotated
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LIVENESS_TIMEOUT = timedelta(seconds=120)
+
+# A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds (T-01-18).
+MAX_PAYLOAD_BYTES = 8192
+
+POLL_ON_FULL_QUEUE_SECONDS = 1.0
+FLUSH_SECONDS = 10.0
+
+
+class ReconnectDelaySeconds(IntEnum):
+    MIN = 1
+    MAX = 30
+
 
 Port = Annotated[int, Field(ge=1, le=65535)]
 NonEmpty = Annotated[str, Field(min_length=1)]

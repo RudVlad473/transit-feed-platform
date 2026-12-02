@@ -19,12 +19,10 @@ from pydantic import (
     ValidationError,
 )
 
-from hfp_feed_ingest.parsing import FailureReason, ParseFailure
+from hfp_feed_ingest.models import FailureReason, ParseFailure
+from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 
 WRAPPER_KEY = "VP"
-
-# A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds (T-01-18).
-MAX_PAYLOAD_BYTES = 8192
 
 
 class FeedPayload(BaseModel):
