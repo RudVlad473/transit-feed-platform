@@ -4,6 +4,8 @@
 
 `/docs/engineering-practices/CONSTITUTION.md` records folder layout, testing, lint/style, security tooling, CI/deploy — the mechanism, never product logic.
 
+A rule that a lint or check enforces mechanically does not go in the Constitution: the tool's config is its definition (user decision 2026-12-02).
+
 - Planning a phase that touches scaffolding, tooling, CI, or deploy config?
   Add `@docs/engineering-practices/CONSTITUTION.md` to that plan's `<context>` block before writing tasks.
 - Executing a task that adds/changes a lint rule, test setup, CI step, or
