@@ -63,6 +63,11 @@ export default defineConfig([
             "react/jsx-newline": ["error", { prevent: false }],
             // 3c. A boolean prop is written in full: `isOpen={true}`, never the bare shorthand.
             "react/jsx-boolean-value": ["error", "always"],
+            /*
+             * 3d. One component per file, exported or not. The option that ignores stateless components
+             * stays off: it exempts function components, and every component here is one.
+             */
+            "react/no-multi-comp": "error",
         },
     },
     {
