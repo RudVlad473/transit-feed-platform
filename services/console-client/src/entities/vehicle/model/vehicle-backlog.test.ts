@@ -91,6 +91,82 @@ describe("parseBacklog", () => {
         expect(result.kind === "rejected" && result.reason).toContain("no vehicles list");
     });
 
+    it.each([
+        ["an array", "[]"],
+        ["null", "null"],
+        ["a number", "7"],
+        ["an object whose vehicles is not an array", '{"vehicles":{}}'],
+    ])("rejects a top level that is %s, naming the missing list", (_name, text) => {
+        expect(parseBacklog(text)).toEqual({ kind: "rejected", reason: "no vehicles list" });
+    });
+
+    it.each([
+        ["a number", "7"],
+        ["null", "null"],
+        ["an array", "[]"],
+        ["a string", '"x"'],
+    ])("skips a vehicle entry that is %s and keeps the others", (_name, entry) => {
+        const result = parseBacklog(`{"vehicles":[${entry},${vehicle("A", [[T0, 60.1, 24.1]])}]}`);
+
+        expect(result.kind === "reports" && result.reports.map((r) => r.vehicle_number)).toEqual(["A"]);
+    });
+
+    it.each([
+        ["operator_id missing", { vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
+        ["operator_id a number", { operator_id: 55, vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
+        ["vehicle_number missing", { operator_id: "0055", mode: "bus", points: [[T0, 60.1, 24.1]] }],
+        ["vehicle_number a number", { operator_id: "0055", vehicle_number: 1, mode: "bus", points: [[T0, 60.1, 24.1]] }],
+        ["mode missing", { operator_id: "0055", vehicle_number: "A", points: [[T0, 60.1, 24.1]] }],
+        ["mode null", { operator_id: "0055", vehicle_number: "A", mode: null, points: [[T0, 60.1, 24.1]] }],
+        ["points missing", { operator_id: "0055", vehicle_number: "A", mode: "bus" }],
+        ["points an object", { operator_id: "0055", vehicle_number: "A", mode: "bus", points: {} }],
+    ])("skips a vehicle with %s", (_name, entry) => {
+        const result = parseBacklog(`{"vehicles":[${JSON.stringify(entry)}]}`);
+
+        expect(result).toEqual({ kind: "reports", reports: [] });
+    });
+
+    it("skips a point that is not an array and a point with four elements, keeping the valid one", () => {
+        const result = parseBacklog(
+            backlog(
+                vehicle("A", [
+                    { not: "an array" } as unknown as readonly unknown[],
+                    [T0, 60.1, 24.1, 9],
+                    [T0 + 1000, 60.2, 24.2],
+                ]),
+            ),
+        );
+
+        expect(result.kind === "reports" && result.reports.map((r) => r.event_time)).toEqual([
+            "2026-11-25T10:00:01.000Z",
+        ]);
+    });
+
+    it("keeps a time at the last instant a Date can hold and skips one millisecond past it", () => {
+        const lastInstant = 8.64e15;
+        const result = parseBacklog(
+            backlog(
+                vehicle("A", [
+                    [lastInstant, 60.1, 24.1],
+                    [lastInstant + 1, 60.2, 24.2],
+                ]),
+            ),
+        );
+
+        expect(result.kind === "reports" && result.reports.map((r) => r.event_time)).toEqual([
+            "+275760-09-13T00:00:00.000Z",
+        ]);
+    });
+
+    it.each([
+        ["B before A in the frame", ["B", "A"]],
+        ["A before B in the frame", ["A", "B"]],
+    ])("orders two reports at the same time by vehicle key, %s", (_name, order) => {
+        const result = parseBacklog(backlog(...order.map((number) => vehicle(number, [[T0, 60.1, 24.1]]))));
+
+        expect(result.kind === "reports" && result.reports.map((r) => r.vehicle_number)).toEqual(["A", "B"]);
+    });
+
     it("gives an empty list of reports for a frame with no vehicles", () => {
         const result = parseBacklog('{"vehicles":[]}');
 
