@@ -4,7 +4,7 @@ Rules for this project that a linter cannot fully enforce, read by a reviewer th
 
 Preset: `/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`, rules `EP-01` to `EP-13`. All thirteen apply, with the overrides below. The preset's per-rule detail files are in its `references/` folder.
 
-The mechanical half of any rule is in the Constitution Section its Gap names: `docs/engineering-practices/CONSTITUTION.md`.
+The mechanical half of a rule lives in the tool's config and is not restated here or in `docs/engineering-practices/CONSTITUTION.md`.
 
 ## Overrides
 
@@ -63,12 +63,12 @@ The mechanical half of any rule is in the Constitution Section its Gap names: `d
 
 ### X-05 one-as-const-object-per-file
 
-- **Rule:** A TypeScript module declares at most one `as const` object, an enum (X-04) or a group of configuration values (`EP-13`), in a `kebab-case.ts` file named for it; its derived type or `satisfies` check stays beside it. Readers import it from that file, and no module gathers several, except a slice's public `index.ts` where Feature-Sliced Design requires it for a reader outside the slice. `EP-13` decides what goes into one object; this rule decides where the object lives.
+- **Rule:** An `as const` object, an enum (X-04) or a group of configuration values (`EP-13`), lives in a file named for it, with its derived type or `satisfies` check beside it. Readers import it from that file, and no module gathers several, except a slice's public `index.ts` where Feature-Sliced Design requires it for a reader outside the slice. The same holds for enum-like sets and constant groups the lint does not see. (One `as const` object per file is enforced by the lint and is not judged here.)
 - **Why:** A file of several objects is named for none of them, and a change to one lands in a file every reader of the others imports.
 - **Accomplishes:** An object is found by its file name, and that file's history is the object's history.
 - **Bad:** Six configuration objects of one page's map in one module (the layout split on 2026-12-02).
 - **Good:** `config/view.ts` holds `VIEW`; `config/trail-style.ts` holds `TRAIL_STYLE`.
 - **Severity:** WARNING
-- **Mechanical:** ESLint `no-restricted-syntax` in the console's config (gate step `eslint`)
-- **Gap:** The check is described in Constitution Section 3. It does not see an object without `as const`, an `as const` array, an `as const` object that holds a function, a re-export that gathers objects, test files or `tests/browser`, and it does not compare the file's name with the object's
+- **Mechanical:** `review-only`
+- **Gap:** The lint does not see an object without `as const`, an `as const` array, an `as const` object that holds a function, a re-export that gathers objects, test files or `tests/browser`, and it does not compare the file's name with the object's
 - **Source:** user decision 2026-12-02
