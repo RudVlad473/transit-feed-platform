@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useStore } from "zustand";
 
 import type { VehiclePositionEvent } from "@/shared/api";
 
 import { parseBacklog } from "../model/vehicle-backlog";
-import { createVehicleStore, type LiveSnapshot } from "../model/vehicle-store";
+import { type LiveSnapshot, vehicleStore } from "../model/vehicle-store";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
@@ -16,11 +16,10 @@ const TICK_MS = 1000;
  * The vehicles pushed by console-server. The backlog event that opens a connection is applied on
  * arrival, so trails exist on the first render. Live messages wait in a buffer and the store takes
  * them as one batch once a second, which is also when React is told and only when something
- * arrived, so neither a state copy nor a render happens per message.
+ * arrived, so neither a state copy nor a render happens per message. The store is module-level and
+ * each caller opens its own stream into it, so the hook has one caller, the live page.
  */
 export const useVehicleStream = (): LiveSnapshot => {
-    const [store] = useState(() => createVehicleStore());
-
     useEffect(() => {
         let pending: VehiclePositionEvent[] = [];
         // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
@@ -39,8 +38,8 @@ export const useVehicleStream = (): LiveSnapshot => {
                 return;
             }
             if (result.reports.length > 0) {
-                store.getState().applyAll(result.reports);
-                store.getState().publish(Date.now());
+                vehicleStore.getState().applyAll(result.reports);
+                vehicleStore.getState().publish(Date.now());
             }
         });
 
@@ -71,8 +70,8 @@ export const useVehicleStream = (): LiveSnapshot => {
                 const batchArrivals = arrivals;
                 pending = [];
                 arrivals = [];
-                store.getState().applyAll(batch);
-                store.getState().publish(Date.now(), batchArrivals);
+                vehicleStore.getState().applyAll(batch);
+                vehicleStore.getState().publish(Date.now(), batchArrivals);
             }
         }, TICK_MS);
 
@@ -80,7 +79,7 @@ export const useVehicleStream = (): LiveSnapshot => {
             clearInterval(tick);
             source.close();
         };
-    }, [store]);
+    }, []);
 
-    return useStore(store, (state) => state.live);
+    return useStore(vehicleStore, (state) => state.live);
 };

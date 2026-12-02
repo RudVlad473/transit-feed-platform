@@ -84,3 +84,6 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
         },
     }));
 };
+
+/** The page's one store; createVehicleStore builds separate ones, as the store tests do. */
+export const vehicleStore = createVehicleStore();

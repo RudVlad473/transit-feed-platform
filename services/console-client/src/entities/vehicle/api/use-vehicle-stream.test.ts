@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vehicleStore } from "../model/vehicle-store";
 import { useVehicleStream } from "./use-vehicle-stream";
 
 /*
@@ -48,6 +49,10 @@ describe("useVehicleStream", () => {
     });
 
     afterEach(() => {
+        // The store lives as long as the module, so each case hands it back empty.
+        act(() => {
+            vehicleStore.setState(vehicleStore.getInitialState(), true);
+        });
         vi.useRealTimers();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
