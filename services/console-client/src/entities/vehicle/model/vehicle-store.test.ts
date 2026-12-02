@@ -361,7 +361,7 @@ describe("VehicleStore trails", () => {
     });
 
     it("keeps 180 seconds of a trail reported once a second", () => {
-        const store = createVehicleStore();
+        const store = createVehicleStore({ trailSeconds: 180, maxPoints: 300 });
         for (let second = 0; second < 180; second += 1) {
             store.getState().apply(position({ event_time: eventTimeAtSecond(second) }));
         }
@@ -692,10 +692,22 @@ describe("VehicleStore trails", () => {
 
         batched.getState().applyAll(reports);
 
+        // The literals: the newest report of each vehicle (the late report of vehicle 1 ignored; vehicle 3, whose
+        // time does not parse, still shown at its default position) and a trail of the two kept points of
+        // each of the first two vehicles, none for the third.
+        expect(selectSnapshot(batched.getState()).map((r) => [r.vehicle_number, r.latitude])).toEqual([
+            ["00001", 60.1001],
+            ["00002", 60.2001],
+            ["00003", 60.1699],
+        ]);
+        expect(selectTrails(batched.getState()).map((trail) => [trail.key, trail.eventSeconds])).toEqual([
+            ["0055/00001", [0, 2]],
+            ["0055/00002", [0, 2]],
+        ]);
+        expect(selectNewestEventSeconds(batched.getState())).toBe(2);
+        // And the same as one at a time.
         expect(selectSnapshot(batched.getState())).toEqual(selectSnapshot(oneByOne.getState()));
         expect(selectTrails(batched.getState())).toEqual(selectTrails(oneByOne.getState()));
-        expect(selectNewestEventSeconds(batched.getState())).toBe(selectNewestEventSeconds(oneByOne.getState()));
-        expect(selectTrails(batched.getState())).toHaveLength(2);
     });
 
     it("leaves the state untouched when every report of a batch is older than the one held", () => {
