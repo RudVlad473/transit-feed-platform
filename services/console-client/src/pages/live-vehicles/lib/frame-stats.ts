@@ -41,7 +41,7 @@ export const calculateMedian = (values: readonly number[]): number => {
     return ((sorted[middle - 1] ?? Number.NaN) + upper) / 2;
 };
 
-const ascending = (values: readonly number[]): number[] => [...values].sort((a, b) => a - b);
+const sortAscending = (values: readonly number[]): number[] => [...values].sort((a, b) => a - b);
 
 export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow => {
     const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
@@ -58,7 +58,7 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
 
     const close = (): FrameWindowResult => {
         const filled = intervals.length >= minFrames;
-        const sorted = ascending(intervals);
+        const sorted = sortAscending(intervals);
         return {
             frames: intervals.length,
             frameP95Ms: filled ? calculatePercentile(sorted, P95) : null,
@@ -95,13 +95,13 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
     };
 };
 
-const figure = (value: number | null, digits: number): string =>
+const formatFigure = (value: number | null, digits: number): string =>
     value === null ? "n/a" : `${value.toFixed(digits)} ms`;
 
 /** One line for the overlay and the console; n/a stands for a figure the window could not state. */
 export const formatFrameWindow = (result: FrameWindowResult): string =>
     [
-        `frame p95 ${figure(result.frameP95Ms, 1)}`,
-        `frame max ${figure(result.frameMaxMs, 1)}`,
-        `draw median ${figure(result.drawMedianMs, 0)}`,
+        `frame p95 ${formatFigure(result.frameP95Ms, 1)}`,
+        `frame max ${formatFigure(result.frameMaxMs, 1)}`,
+        `draw median ${formatFigure(result.drawMedianMs, 0)}`,
     ].join(" | ");

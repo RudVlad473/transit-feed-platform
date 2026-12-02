@@ -20,7 +20,7 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === "nu
  * only, so every other field is null, as for a report that did not carry it; the point's time
  * is both Event time and Ingest time, because the server already capped it at the Ingest time.
  */
-const reportOf = (
+const createReport = (
     vehicle: Pick<BacklogVehicle, "operator_id" | "vehicle_number" | "mode">,
     timeMs: number,
     latitude: number,
@@ -44,7 +44,7 @@ const reportOf = (
     };
 };
 
-const timedPoints = (entry: unknown): readonly Timed[] => {
+const extractTimedPoints = (entry: unknown): readonly Timed[] => {
     if (!isRecord(entry)) {
         return [];
     }
@@ -71,12 +71,12 @@ const timedPoints = (entry: unknown): readonly Timed[] => {
         if (Number.isNaN(new Date(timeMs).getTime())) {
             continue;
         }
-        timed.push({ timeMs, report: reportOf(vehicle, timeMs, latitude, longitude) });
+        timed.push({ timeMs, report: createReport(vehicle, timeMs, latitude, longitude) });
     }
     return timed;
 };
 
-const byTimeThenKey = (a: Timed, b: Timed): number => {
+const compareByTimeThenKey = (a: Timed, b: Timed): number => {
     if (a.timeMs !== b.timeMs) {
         return a.timeMs - b.timeMs;
     }
@@ -107,6 +107,6 @@ export const parseBacklog = (data: string): BacklogResult => {
     if (!isRecord(value) || !Array.isArray(value.vehicles)) {
         return { kind: "rejected", reason: "no vehicles list" };
     }
-    const timed = (value.vehicles as unknown[]).flatMap(timedPoints).sort(byTimeThenKey);
+    const timed = (value.vehicles as unknown[]).flatMap(extractTimedPoints).sort(compareByTimeThenKey);
     return { kind: "reports", reports: timed.map((point) => point.report) };
 };

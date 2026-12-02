@@ -62,7 +62,7 @@ const BUILDING_MATERIAL = {
 const NO_SHADOW = { shadowEnabled: false };
 
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
-const colourOfTrail = (trail: VehicleTrail): Color => getTrailColour(trail.mode);
+const getColourOfTrail = (trail: VehicleTrail): Color => getTrailColour(trail.mode);
 
 // `?debug=1` (or its alias `?metrics`) in the page address turns on the debug readout; read once per page load.
 const DEBUG_REQUESTED = isDebugRequested(window.location.search);
@@ -70,10 +70,10 @@ const DEBUG_REQUESTED = isDebugRequested(window.location.search);
 type BuildingFeature = { readonly properties: BuildingProperties };
 
 /** A building's height in metres, from its tile feature's render_height. */
-const heightOfBuilding = (feature: BuildingFeature): number => getBuildingHeight(feature.properties);
+const getHeightOfBuilding = (feature: BuildingFeature): number => getBuildingHeight(feature.properties);
 
 /** 1 for the shell of a building whose parts are drawn instead, 0 for a feature that is drawn. */
-const hiddenFlagOfBuilding = (feature: BuildingFeature): number => (isHidden3d(feature.properties) ? 1 : 0);
+const getHiddenFlagOfBuilding = (feature: BuildingFeature): number => (isHidden3d(feature.properties) ? 1 : 0);
 
 // The buildings keep the features whose flag is inside this range, which is the flag 0.
 const BUILDING_FILTER_RANGE: [number, number] = [0, 0];
@@ -109,16 +109,16 @@ const GROUND_POLYGONS: GroundPolygon[] = [
 ];
 const GROUND_FILL = [...GROUND.FILL_COLOUR] as [number, number, number, number];
 
-const groundPolygon = (polygon: GroundPolygon): GroundPolygon => polygon;
+const getGroundPolygon = (polygon: GroundPolygon): GroundPolygon => polygon;
 
 const NO_LAYERS: never[] = [];
 
 /** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
-const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number, zoom: number) => [
+const createFrameLayers = (live: LiveSnapshot, time: number, trailSeconds: number, zoom: number) => [
     new PolygonLayer<GroundPolygon>({
         id: "ground",
         data: GROUND_POLYGONS,
-        getPolygon: groundPolygon,
+        getPolygon: getGroundPolygon,
         stroked: false,
         getFillColor: GROUND_FILL,
     }),
@@ -127,7 +127,7 @@ const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number, zoo
         data: live.trails,
         getPath: (trail) => trail.path as [number, number][],
         getTimestamps: (trail) => trail.eventSeconds as number[],
-        getColor: colourOfTrail,
+        getColor: getColourOfTrail,
         opacity: TRAIL_STYLE.OPACITY,
         widthMinPixels: TRAIL_STYLE.WIDTH_PIXELS,
         capRounded: true,
@@ -151,9 +151,9 @@ const frameLayers = (live: LiveSnapshot, time: number, trailSeconds: number, zoo
         opacity: BUILDINGS.OPACITY,
         getFillColor: BUILDING_FILL,
         material: BUILDING_MATERIAL,
-        getElevation: heightOfBuilding,
+        getElevation: getHeightOfBuilding,
         extensions: BUILDING_EXTENSIONS,
-        getFilterValue: hiddenFlagOfBuilding,
+        getFilterValue: getHiddenFlagOfBuilding,
         filterRange: BUILDING_FILTER_RANGE,
     }),
 ];
@@ -188,7 +188,12 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
         let frame = 0;
         const tick = (timestamp: number) => {
             deckRef.current?.deck?.setProps({
-                layers: frameLayers(liveRef.current, playhead.at(Date.now()), trailSecondsRef.current, zoomRef.current),
+                layers: createFrameLayers(
+                    liveRef.current,
+                    playhead.at(Date.now()),
+                    trailSecondsRef.current,
+                    zoomRef.current,
+                ),
             });
             if (DEBUG_REQUESTED) {
                 // A snapshot is counted once, at the first tick that hands it to deck.gl.

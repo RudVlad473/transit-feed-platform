@@ -47,9 +47,10 @@ export const EMPTY_STATE: VehicleState = {
 };
 
 /** The key of a vehicle: operator_id/vehicle_number. */
-export const getVehicleKey = (message: VehiclePositionEvent): string => `${message.operator_id}/${message.vehicle_number}`;
+export const getVehicleKey = (message: VehiclePositionEvent): string =>
+    `${message.operator_id}/${message.vehicle_number}`;
 
-const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => {
+const compareByKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => {
     if (a < b) {
         return -1;
     }
@@ -60,7 +61,7 @@ const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown])
  * Whether a point joins the point before it: there is one, the time since it is above 0 and at
  * most trail.max_gap_seconds, and the move implies at most trail.max_speed_ms.
  */
-const joinsPrevious = (
+const isJoinedToPrevious = (
     earlier: readonly [number, number] | undefined,
     earlierSeconds: number | undefined,
     point: readonly [number, number],
@@ -83,7 +84,7 @@ const joinsPrevious = (
  * replaces that point, which is then joined or broken against the point before it like any other
  * report. Otherwise the point is appended and the oldest points beyond the limits are dropped.
  */
-const withPoint = (
+const applyPoint = (
     held: Points | undefined,
     message: VehiclePositionEvent,
     seconds: number,
@@ -92,7 +93,7 @@ const withPoint = (
     const trail: Points = held ?? { mode: message.mode, path: [], eventSeconds: [], joinedToPrevious: [] };
     const point: [number, number] = [message.longitude, message.latitude];
     if (trail.eventSeconds.at(-1) === seconds) {
-        const replacementJoined = joinsPrevious(trail.path.at(-2), trail.eventSeconds.at(-2), point, seconds);
+        const replacementJoined = isJoinedToPrevious(trail.path.at(-2), trail.eventSeconds.at(-2), point, seconds);
         return {
             ...trail,
             path: [...trail.path.slice(0, -1), point],
@@ -112,7 +113,7 @@ const withPoint = (
             return trail;
         }
     }
-    const joined = joinsPrevious(trail.path.at(-1), trail.eventSeconds.at(-1), point, seconds);
+    const joined = isJoinedToPrevious(trail.path.at(-1), trail.eventSeconds.at(-1), point, seconds);
     const path = [...trail.path, point];
     const eventSeconds = [...trail.eventSeconds, seconds];
     const joinedToPrevious = [...trail.joinedToPrevious, joined];
@@ -176,7 +177,7 @@ export const applyReports = (
         firstEventMs ??= placedMs;
         const seconds = (placedMs - firstEventMs) / 1000;
         newestSeconds = Math.max(newestSeconds ?? seconds, seconds);
-        points.set(key, withPoint(points.get(key), message, seconds, limits));
+        points.set(key, applyPoint(points.get(key), message, seconds, limits));
     }
     return changed ? { latest, points, firstEventMs, newestSeconds } : state;
 };
@@ -215,7 +216,7 @@ export const removeSilentVehicles = (state: VehicleState, trailSeconds: number):
 
 /** The held messages ordered by key. */
 export const selectSnapshot = (state: VehicleState): readonly VehiclePositionEvent[] =>
-    [...state.latest.entries()].sort(byKey).map(([, message]) => message);
+    [...state.latest.entries()].sort(compareByKey).map(([, message]) => message);
 
 /**
  * One trail per unbroken run of two or more points of each vehicle, ordered by key and then by
@@ -223,7 +224,7 @@ export const selectSnapshot = (state: VehicleState): readonly VehiclePositionEve
  */
 export const selectTrails = (state: VehicleState): readonly VehicleTrail[] => {
     const trails: VehicleTrail[] = [];
-    for (const [key, trail] of [...state.points.entries()].sort(byKey)) {
+    for (const [key, trail] of [...state.points.entries()].sort(compareByKey)) {
         let start = 0;
         for (let end = 1; end <= trail.path.length; end += 1) {
             if (end < trail.path.length && trail.joinedToPrevious[end] === true) {

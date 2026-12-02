@@ -207,6 +207,8 @@ A TypeScript function is `camelCase`, verb first, the verb from the table below.
 | Computation (derived, see Notes) | `calculate<Noun>`: a number from numbers, no state                                                      | `calculateMedian`, `calculatePercentile`, `calculateDistanceMetres` |
 | State transition                 | `apply<Noun>`: old state and an input in, new state out (Derived from `applyReports`, the reducer shape) | `applyReports`                                                      |
 | Store selector                   | `select<Noun>`: a read of a store's state (Ecosystem: the selector idiom of state libraries)            | `selectSnapshot`, `selectTrails`                                    |
+| Ordering (derived, see Notes)    | `compare<By>`: a sort comparator returning a number                                                     | `compareByKey`, `compareByTimeThenKey`                              |
+| Extraction                       | `extract<Noun>`: the valid parts of an unchecked value (Pure transform: `extract*`)                     | `extractTimedPoints`                                                |
 | React hook                       | `use<Noun>`, see the React hook row                                                                     | `useVehicleStream`                                                  |
 
 Not applicable here: Update, persisted/remote and Side-effect command (the page writes nothing); Local mutation (state is immutable and moves by `apply<Noun>`).
@@ -214,6 +216,8 @@ Not applicable here: Update, persisted/remote and Side-effect command (the page 
 ### Notes
 
 - TypeScript Computation: the Verb table has no category for a number computed from numbers, and `to*`, `parse*`, `format*` and `extract*` do not fit it. `calculate<Noun>` is Derived from the three functions that needed it; the gap in the shared table is reported upstream.
+- TypeScript scope: the verb-first rule binds every module-level function, exported or private (decided 2026-12-02 after the Rushmore review found 14 private helpers named `byKey`, `figure`, `radians`). A closure inside a function or a component body is a local and is not bound. React components are `PascalCase` nouns and are not bound.
+- TypeScript Ordering: `compare<By>` is Derived from the two comparators that needed it; the Verb table has no category for a sort comparator.
 - TypeScript file names: a file is named for its function in `kebab-case` (`fetch-client-config.ts`), so renaming the verb renames the file.
 - Pure transform, wire to project: `normalize` flips the sign of `dl`, takes `dir` minus 1 and keeps instants in UTC, per `ADR-domain-0003`; no later stage converts again.
 - Existence/state: `Late` in `CONTEXT.md` is a message outcome, not a Delay measure, so no Delay predicate is named for it; the Delay predicate is `is_on_time`.
