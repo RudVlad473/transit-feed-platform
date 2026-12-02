@@ -34,7 +34,10 @@ describe("parseClientConfig rejects", () => {
     });
 
     it("a javascript URL", () => {
-        expect(parseClientConfig({ map_style_url: "javascript:alert(1)" }).ok).toBe(false);
+        expect(parseClientConfig({ map_style_url: "javascript:alert(1)" })).toEqual({
+            ok: false,
+            reason: "config.json map_style_url must be an https URL",
+        });
     });
 
     it("a missing map_style_url, naming the key", () => {
@@ -55,11 +58,17 @@ describe("parseClientConfig rejects", () => {
     );
 
     it("a string that is not a URL", () => {
-        expect(parseClientConfig({ map_style_url: "not a url" }).ok).toBe(false);
+        expect(parseClientConfig({ map_style_url: "not a url" })).toEqual({
+            ok: false,
+            reason: "config.json map_style_url must be an absolute URL",
+        });
     });
 
     it("an empty string", () => {
-        expect(parseClientConfig({ map_style_url: "" }).ok).toBe(false);
+        expect(parseClientConfig({ map_style_url: "" })).toEqual({
+            ok: false,
+            reason: "config.json map_style_url must be an absolute URL",
+        });
     });
 
     it.each([
@@ -68,6 +77,6 @@ describe("parseClientConfig rejects", () => {
         ["string", "https://tiles.example.org/s.json"],
         ["number", 7],
     ])("a value that is not an object: %s", (_name, value) => {
-        expect(parseClientConfig(value).ok).toBe(false);
+        expect(parseClientConfig(value)).toEqual({ ok: false, reason: "config.json must be a JSON object" });
     });
 });
