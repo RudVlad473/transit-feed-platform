@@ -19,6 +19,13 @@ describe("trailColour", () => {
         expect(new Set(colours).size).toBe(5);
     });
 
+    it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+        "draws the Object.prototype name %s in the neutral colour, not a crash",
+        (mode) => {
+            expect(trailColour(mode)).toEqual([200, 200, 210]);
+        },
+    );
+
     it("draws a mode it has not seen in a neutral colour that no known mode uses", () => {
         const colour = trailColour("ubus");
 
