@@ -165,6 +165,7 @@ Recent decisions affecting current work:
 | 261202-so7 | backlog kind should have a typescript enum that inherits after the type | 2026-12-02 | 254c609 | .planning/quick/261202-so7-backlog-kind-should-have-a-typescript-enum-that-inherits-aft |
 | 261202-so8 | zustand: one store action for a backlog batch instead of apply then publish behind a condition | 2026-12-02 | 6c12a13 | .planning/quick/261202-so8-this-is-just-a-fucking-meme-and-goes-against-how-state-shoul |
 | 261202-so9 | EVENT_NAME and BACKLOG_EVENT_NAME should be a shared enum, not 2 atomic variables | 2026-12-02 | 35cfc30 | .planning/quick/261202-so9-event-name-and-backlog-event-name-should-be-a-shared-enum-no |
+| 261202-soa | client config fetched in useEffect: remove config.json and build the map style URL in | 2026-12-02 | cf14555 | .planning/quick/261202-soa-wtf-is-this-lmao-useeffect-let-current-true-void-fetchclient |
 
 ### Roadmap Evolution
 
