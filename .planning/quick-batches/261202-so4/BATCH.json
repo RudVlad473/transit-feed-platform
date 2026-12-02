@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "0c7bdc4401f99749efaea38bb1655ac13bab3924",
+  "head_revision": "498d11572110055b821f105649765b76c0dae4e5",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -51,7 +51,7 @@
       "quick_id": "261202-so7",
       "client_id": null,
       "description": "backlog kind should have a typescript enum that inherits after the type",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-so6"
       ],
@@ -66,7 +66,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 3,
-      "commit": null,
+      "commit": "254c609",
       "failure_reason": null
     },
     {
