@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "aa2dc530a1e032764a59c1e5558302420a8b2c3f",
+  "head_revision": "0086de5db193c120b36de6a36a8edcb56163ec37",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -156,7 +156,7 @@
       "quick_id": "261202-sob",
       "client_id": null,
       "description": "services/console-client/src/pages/live-vehicles/ui/vehicle-map.tsx - has too much shit in 1 file",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-soa"
       ],
@@ -185,7 +185,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "d936fad",
       "failure_reason": null
     },
     {
