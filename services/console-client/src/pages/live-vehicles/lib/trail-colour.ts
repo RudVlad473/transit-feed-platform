@@ -7,7 +7,7 @@ import { TRAIL_STYLE } from "../config/map";
  * leaves the mode an open set, so a mode this client has not seen is drawn in a neutral colour and
  * not dropped. The page has no other carrier of the mode, so colour is the only one.
  */
-export const trailColour = (mode: string): Color => {
+export const getTrailColour = (mode: string): Color => {
     const known = Object.hasOwn(TRAIL_STYLE.COLOURS, mode) ? TRAIL_STYLE.COLOURS[mode] : undefined;
     return [...(known ?? TRAIL_STYLE.COLOUR_UNKNOWN)];
 };

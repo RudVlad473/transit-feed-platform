@@ -1,6 +1,6 @@
 import type { VehicleBacklogEvent, VehiclePositionEvent } from "@/shared/api";
 
-import { vehicleKey } from "./vehicle-state";
+import { getVehicleKey } from "./vehicle-state";
 
 export type BacklogResult =
     | { readonly kind: "reports"; readonly reports: readonly VehiclePositionEvent[] }
@@ -80,8 +80,8 @@ const byTimeThenKey = (a: Timed, b: Timed): number => {
     if (a.timeMs !== b.timeMs) {
         return a.timeMs - b.timeMs;
     }
-    const keyA = vehicleKey(a.report);
-    const keyB = vehicleKey(b.report);
+    const keyA = getVehicleKey(a.report);
+    const keyB = getVehicleKey(b.report);
     if (keyA < keyB) {
         return -1;
     }

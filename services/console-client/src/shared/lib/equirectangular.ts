@@ -12,7 +12,7 @@ export type Point = readonly [number, number];
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
 /** The distance in metres between two points; the east part scales with the cosine of the mean latitude. */
-export const metresBetween = (a: Point, b: Point): number => {
+export const calculateDistanceMetres = (a: Point, b: Point): number => {
     const north = (b[1] - a[1]) * METRES_PER_DEGREE;
     const east = (b[0] - a[0]) * METRES_PER_DEGREE * Math.cos(radians((a[1] + b[1]) / 2));
     return Math.hypot(north, east);

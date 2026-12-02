@@ -16,7 +16,7 @@ export type BuildingProperties = {
  * (render_min_height above 0) is ignored because deck.gl's extruded layer takes no base: such a
  * part is drawn from the ground.
  */
-export const buildingHeight = (properties: BuildingProperties): number =>
+export const getBuildingHeight = (properties: BuildingProperties): number =>
     typeof properties.render_height === "number" ? properties.render_height : 0;
 
 /**

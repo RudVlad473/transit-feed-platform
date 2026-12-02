@@ -29,7 +29,7 @@ export const parseClientConfig = (value: unknown): ClientConfigResult => {
 };
 
 /** Reads the runtime configuration the manifest mounts at /config.json. Never rejects. */
-export const loadClientConfig = async (): Promise<ClientConfigResult> => {
+export const fetchClientConfig = async (): Promise<ClientConfigResult> => {
     let body: unknown;
     try {
         const response = await fetch(CONFIG_PATH);

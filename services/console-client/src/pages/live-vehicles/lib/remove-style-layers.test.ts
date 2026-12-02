@@ -1,7 +1,7 @@
 import { type StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 
-import { trimStyle } from "./trim-style";
+import { removeStyleLayers } from "./remove-style-layers";
 
 const STYLE: StyleSpecification = {
     version: 8,
@@ -16,19 +16,19 @@ const STYLE: StyleSpecification = {
     ],
 };
 
-describe("trimStyle", () => {
+describe("removeStyleLayers", () => {
     it("removes every layer of a dropped type and keeps the others in order", () => {
-        const trimmed = trimStyle(STYLE, ["symbol"]);
+        const trimmed = removeStyleLayers(STYLE, ["symbol"]);
 
         expect(trimmed.layers.map((layer) => layer.id)).toEqual(["background", "water", "road"]);
     });
 
     it("keeps the layers whole when nothing is dropped", () => {
-        expect(trimStyle(STYLE, []).layers).toHaveLength(5);
+        expect(removeStyleLayers(STYLE, []).layers).toHaveLength(5);
     });
 
     it("leaves the rest of the style as it was", () => {
-        const trimmed = trimStyle(STYLE, ["symbol"]);
+        const trimmed = removeStyleLayers(STYLE, ["symbol"]);
 
         expect(trimmed.name).toBe("probe");
         expect(trimmed.version).toBe(8);

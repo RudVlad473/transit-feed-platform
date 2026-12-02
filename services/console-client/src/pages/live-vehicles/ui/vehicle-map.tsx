@@ -14,13 +14,13 @@ import { Map as MapView } from "react-map-gl/maplibre";
 import { type LiveSnapshot, type VehicleTrail } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { loadBasemapStyle } from "../api/load-basemap-style";
+import { fetchBasemapStyle } from "../api/fetch-basemap-style";
 import { BASEMAP, BUILDINGS, GROUND, LIGHTING, TRAIL_STYLE, VIEW } from "../config/map";
-import { type BuildingProperties, buildingHeight, isHidden3d } from "../lib/building-feature";
+import { type BuildingProperties, getBuildingHeight, isHidden3d } from "../lib/building-feature";
 import { isDebugRequested } from "../lib/debug-flag";
 import { formatMetrics, type MetricsSample } from "../lib/format-metrics";
 import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
-import { trailColour } from "../lib/trail-colour";
+import { getTrailColour } from "../lib/trail-colour";
 import { createPlayhead } from "../lib/trail-playhead";
 import { TrailControl } from "./trail-control";
 
@@ -62,7 +62,7 @@ const BUILDING_MATERIAL = {
 const NO_SHADOW = { shadowEnabled: false };
 
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */
-const colourOfTrail = (trail: VehicleTrail): Color => trailColour(trail.mode);
+const colourOfTrail = (trail: VehicleTrail): Color => getTrailColour(trail.mode);
 
 // `?debug=1` (or its alias `?metrics`) in the page address turns on the debug readout; read once per page load.
 const DEBUG_REQUESTED = isDebugRequested(window.location.search);
@@ -70,7 +70,7 @@ const DEBUG_REQUESTED = isDebugRequested(window.location.search);
 type BuildingFeature = { readonly properties: BuildingProperties };
 
 /** A building's height in metres, from its tile feature's render_height. */
-const heightOfBuilding = (feature: BuildingFeature): number => buildingHeight(feature.properties);
+const heightOfBuilding = (feature: BuildingFeature): number => getBuildingHeight(feature.properties);
 
 /** 1 for the shell of a building whose parts are drawn instead, 0 for a feature that is drawn. */
 const hiddenFlagOfBuilding = (feature: BuildingFeature): number => (isHidden3d(feature.properties) ? 1 : 0);
@@ -228,7 +228,7 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const [basemap, setBasemap] = useState<StyleSpecification | string | null>(null);
     useEffect(() => {
         let current = true;
-        void loadBasemapStyle(styleUrl, BASEMAP.DROPPED_LAYER_TYPES).then((style) => {
+        void fetchBasemapStyle(styleUrl, BASEMAP.DROPPED_LAYER_TYPES).then((style) => {
             if (current) {
                 setBasemap(style ?? styleUrl);
             }

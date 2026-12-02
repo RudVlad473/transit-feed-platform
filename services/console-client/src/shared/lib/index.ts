@@ -1,1 +1,1 @@
-export { metresBetween } from "./equirectangular";
+export { calculateDistanceMetres } from "./equirectangular";

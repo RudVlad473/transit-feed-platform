@@ -6,7 +6,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import {
     applyReports,
     EMPTY_STATE,
-    evictSilent,
+    removeSilentVehicles,
     selectNewestEventSeconds,
     selectSnapshot,
     selectTrails,
@@ -70,7 +70,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
             }
         },
         publish: (nowMs, arrivalsMs = []) => {
-            const state = evictSilent(get(), limits.trailSeconds);
+            const state = removeSilentVehicles(get(), limits.trailSeconds);
             set({
                 ...state,
                 live: {

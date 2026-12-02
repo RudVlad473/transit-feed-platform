@@ -1,6 +1,6 @@
 import type { VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
-import { metresBetween } from "@/shared/lib";
+import { calculateDistanceMetres } from "@/shared/lib";
 
 /**
  * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
@@ -47,7 +47,7 @@ export const EMPTY_STATE: VehicleState = {
 };
 
 /** The key of a vehicle: operator_id/vehicle_number. */
-export const vehicleKey = (message: VehiclePositionEvent): string => `${message.operator_id}/${message.vehicle_number}`;
+export const getVehicleKey = (message: VehiclePositionEvent): string => `${message.operator_id}/${message.vehicle_number}`;
 
 const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => {
     if (a < b) {
@@ -74,7 +74,7 @@ const joinsPrevious = (
     return (
         elapsed > 0 &&
         elapsed <= PROJECT_SETTINGS.trail.max_gap_seconds &&
-        metresBetween(earlier, point) <= PROJECT_SETTINGS.trail.max_speed_ms * elapsed
+        calculateDistanceMetres(earlier, point) <= PROJECT_SETTINGS.trail.max_speed_ms * elapsed
     );
 };
 
@@ -150,7 +150,7 @@ export const applyReports = (
     let newestSeconds = state.newestSeconds;
     let changed = false;
     for (const message of messages) {
-        const key = vehicleKey(message);
+        const key = getVehicleKey(message);
         const held = latest.get(key);
         if (held !== undefined && Date.parse(message.event_time) < Date.parse(held.event_time)) {
             continue;
@@ -189,7 +189,7 @@ export const applyReports = (
  * nothing and keeps its last picture. This bounds memory; it is not SERVE-08's 30 s display rule.
  * A vehicle whose Ingest time does not parse cannot be measured and is kept.
  */
-export const evictSilent = (state: VehicleState, trailSeconds: number): VehicleState => {
+export const removeSilentVehicles = (state: VehicleState, trailSeconds: number): VehicleState => {
     const ingestMs = new Map<string, number>();
     for (const [key, message] of state.latest) {
         ingestMs.set(key, Date.parse(message.ingest_time));

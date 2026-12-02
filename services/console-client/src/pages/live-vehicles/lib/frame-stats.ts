@@ -25,13 +25,13 @@ export type FrameWindow = {
 };
 
 /** The nearest-rank percentile of an ascending list: the value at index ceil(p * n) - 1. */
-export const percentile = (sorted: readonly number[], p: number): number => {
+export const calculatePercentile = (sorted: readonly number[], p: number): number => {
     const index = Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1);
     return sorted[index] ?? Number.NaN;
 };
 
 /** The middle value, or the mean of the two middle values for an even count. */
-export const median = (values: readonly number[]): number => {
+export const calculateMedian = (values: readonly number[]): number => {
     const sorted = [...values].sort((a, b) => a - b);
     const middle = Math.floor(sorted.length / 2);
     const upper = sorted[middle] ?? Number.NaN;
@@ -61,9 +61,9 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
         const sorted = ascending(intervals);
         return {
             frames: intervals.length,
-            frameP95Ms: filled ? percentile(sorted, P95) : null,
+            frameP95Ms: filled ? calculatePercentile(sorted, P95) : null,
             frameMaxMs: filled ? (sorted.at(-1) ?? null) : null,
-            drawMedianMs: filled && drawDelays.length > 0 ? median(drawDelays) : null,
+            drawMedianMs: filled && drawDelays.length > 0 ? calculateMedian(drawDelays) : null,
         };
     };
 

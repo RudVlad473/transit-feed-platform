@@ -170,7 +170,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 ## Function kinds by verb category
 
-Rows show the Python form; a Java method uses the same verb in `camelCase` (`fetchTimetable`, Google Java Style 5.2.3).
+Rows show the Python form (TypeScript has its own subsection after the table); a Java method uses the same verb in `camelCase` (`fetchTimetable`, Google Java Style 5.2.3).
 
 | Category                                  | Verb and name shape                                                                            | Role · Form             | Source                    |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------- | ------------------------- |
@@ -192,8 +192,29 @@ Rows show the Python form; a Java method uses the same verb in `camelCase` (`fet
 | Update, persisted/remote                  | not applicable until the marts load (Release 2)                                                | none                    | Reason: phase 7           |
 | Local mutation                            | not applicable: stream state is held by Kafka Streams stores                                   | none                    | Reason: ADR-tech-0003     |
 
+### TypeScript (`console-client`)
+
+A TypeScript function is `camelCase`, verb first, the verb from the table below. A name that starts with a noun (`trailColour`, `metresBetween`) is wrong: it hides which category the function is in. Source for every row: Verb vocabulary, except where a row says otherwise.
+
+| Category                         | Verb and name shape                                                                                     | Examples                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Retrieval, remote/IO             | `fetch<Noun>`, async, never rejects when its result type carries the failure                            | `fetchClientConfig`, `fetchBasemapStyle`                            |
+| Retrieval, local/sync            | `get<Noun>`: a lookup or a derivation of one value from its argument                                    | `getTrailColour`, `getBuildingHeight`, `getVehicleKey`              |
+| Existence/state                  | `is<State>`, `has<Noun>`                                                                                | `isHidden3d`, `isDebugRequested`                                    |
+| Construction/creation            | `create<Noun>`                                                                                          | `createPlayhead`, `createVehicleStore`, `createFrameWindow`         |
+| Pure transform                   | `parse<Shape>` for text or unknown in, `format<Shape>` for a value to text                              | `parseBacklog`, `parseClientConfig`, `formatMetrics`                |
+| Removal, local/sync              | `remove<Noun>`, returning the smaller value; never mutating                                             | `removeSilentVehicles`, `removeStyleLayers`                         |
+| Computation (derived, see Notes) | `calculate<Noun>`: a number from numbers, no state                                                      | `calculateMedian`, `calculatePercentile`, `calculateDistanceMetres` |
+| State transition                 | `apply<Noun>`: old state and an input in, new state out (Derived from `applyReports`, the reducer shape) | `applyReports`                                                      |
+| Store selector                   | `select<Noun>`: a read of a store's state (Ecosystem: the selector idiom of state libraries)            | `selectSnapshot`, `selectTrails`                                    |
+| React hook                       | `use<Noun>`, see the React hook row                                                                     | `useVehicleStream`                                                  |
+
+Not applicable here: Update, persisted/remote and Side-effect command (the page writes nothing); Local mutation (state is immutable and moves by `apply<Noun>`).
+
 ### Notes
 
+- TypeScript Computation: the Verb table has no category for a number computed from numbers, and `to*`, `parse*`, `format*` and `extract*` do not fit it. `calculate<Noun>` is Derived from the three functions that needed it; the gap in the shared table is reported upstream.
+- TypeScript file names: a file is named for its function in `kebab-case` (`fetch-client-config.ts`), so renaming the verb renames the file.
 - Pure transform, wire to project: `normalize` flips the sign of `dl`, takes `dir` minus 1 and keeps instants in UTC, per `ADR-domain-0003`; no later stage converts again.
 - Existence/state: `Late` in `CONTEXT.md` is a message outcome, not a Delay measure, so no Delay predicate is named for it; the Delay predicate is `is_on_time`.
 - A GTFS row converts through `parse_<shape>` and a row model (`docs/stack/CONVENTIONS.md`, Totality: Python).

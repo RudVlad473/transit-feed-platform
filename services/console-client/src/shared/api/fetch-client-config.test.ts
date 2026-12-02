@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseClientConfig } from "./load-client-config";
+import { parseClientConfig } from "./fetch-client-config";
 
 describe("parseClientConfig accepts", () => {
     it("an object whose map_style_url is an https URL, and returns it as mapStyleUrl", () => {

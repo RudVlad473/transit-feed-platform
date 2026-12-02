@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { trailColour } from "./trail-colour";
+import { getTrailColour } from "./trail-colour";
 
-describe("trailColour", () => {
+describe("getTrailColour", () => {
     it.each([
         ["bus", [23, 184, 190]],
         ["tram", [253, 128, 93]],
@@ -10,11 +10,11 @@ describe("trailColour", () => {
         ["metro", [255, 87, 170]],
         ["ferry", [190, 214, 70]],
     ])("colours a %s trail %j", (mode, expected) => {
-        expect(trailColour(mode)).toEqual(expected);
+        expect(getTrailColour(mode)).toEqual(expected);
     });
 
     it("gives the five modes five different colours", () => {
-        const colours = ["bus", "tram", "train", "metro", "ferry"].map((mode) => trailColour(mode).join(","));
+        const colours = ["bus", "tram", "train", "metro", "ferry"].map((mode) => getTrailColour(mode).join(","));
 
         expect(new Set(colours).size).toBe(5);
     });
@@ -22,14 +22,14 @@ describe("trailColour", () => {
     it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
         "draws the Object.prototype name %s in the neutral colour, not a crash",
         (mode) => {
-            expect(trailColour(mode)).toEqual([200, 200, 210]);
+            expect(getTrailColour(mode)).toEqual([200, 200, 210]);
         },
     );
 
     it("draws a mode it has not seen in a neutral colour that no known mode uses", () => {
-        const colour = trailColour("ubus");
+        const colour = getTrailColour("ubus");
 
         expect(colour).toEqual([200, 200, 210]);
-        expect(["bus", "tram", "train", "metro", "ferry"].map((mode) => trailColour(mode))).not.toContainEqual(colour);
+        expect(["bus", "tram", "train", "metro", "ferry"].map((mode) => getTrailColour(mode))).not.toContainEqual(colour);
     });
 });

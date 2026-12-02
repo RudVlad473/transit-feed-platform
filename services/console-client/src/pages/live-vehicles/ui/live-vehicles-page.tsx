@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useVehicleStream } from "@/entities/vehicle";
-import { type ClientConfigResult, loadClientConfig } from "@/shared/api";
+import { type ClientConfigResult, fetchClientConfig } from "@/shared/api";
 
 import { VehicleMap } from "./vehicle-map";
 
@@ -11,7 +11,7 @@ export const LiveVehiclesPage = () => {
 
     useEffect(() => {
         let current = true;
-        void loadClientConfig().then((result) => {
+        void fetchClientConfig().then((result) => {
             if (current) {
                 setConfig(result);
             }

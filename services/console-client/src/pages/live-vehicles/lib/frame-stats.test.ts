@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFrameWindow, formatFrameWindow, median, percentile } from "./frame-stats";
+import { calculateMedian, calculatePercentile, createFrameWindow, formatFrameWindow } from "./frame-stats";
 
 const range = (count: number): number[] => Array.from({ length: count }, (_, index) => index + 1);
 
@@ -17,19 +17,19 @@ const feed = (window: ReturnType<typeof createFrameWindow>, intervals: readonly 
 
 describe("percentile", () => {
     it("takes the nearest rank, index ceil(p * n) - 1", () => {
-        expect(percentile(range(20), 0.95)).toBe(19);
-        expect(percentile(range(10), 0.95)).toBe(10);
-        expect(percentile([5], 0.95)).toBe(5);
+        expect(calculatePercentile(range(20), 0.95)).toBe(19);
+        expect(calculatePercentile(range(10), 0.95)).toBe(10);
+        expect(calculatePercentile([5], 0.95)).toBe(5);
     });
 });
 
 describe("median", () => {
     it("is the middle value of an odd count", () => {
-        expect(median([3, 1, 2])).toBe(2);
+        expect(calculateMedian([3, 1, 2])).toBe(2);
     });
 
     it("is the mean of the two middle values of an even count", () => {
-        expect(median([4, 1, 3, 2])).toBe(2.5);
+        expect(calculateMedian([4, 1, 3, 2])).toBe(2.5);
     });
 });
 

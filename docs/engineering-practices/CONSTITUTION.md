@@ -47,6 +47,7 @@ Eight per-Role tables follow, then the identifier families, the kinds not yet co
 | Python pipeline stage   | runtime · function   | the stage verb in `snake_case`: `accept`, `record`                                                                  | none — verb set not lintable                                    | Spec: HIGH-LEVEL-ARCHITECTURE flow spine |
 | React component         | runtime · function   | `kebab-case.tsx` in the slice's `ui` segment, one exported `PascalCase` arrow-function component per file: `pages/live-vehicles/ui/vehicle-map.tsx` | ESLint `check-file/filename-naming-convention` and `prefer-arrow-functions` (gate step `eslint`) | Ecosystem: React component naming        |
 | React hook              | runtime · function   | `use-<noun>.ts`, named for what it returns, in the slice's `api` segment: `entities/vehicle/api/use-vehicle-stream.ts` | ESLint `check-file/filename-naming-convention` and `react-hooks` (gate step `eslint`) | Framework: React rules of hooks          |
+| TypeScript function     | runtime · function   | `camelCase`, verb first (`fetch`, `get`, `is`, `create`, `parse`, `format`, `remove`, `calculate`, `apply`, `select`), file `kebab-case` named for it: `shared/api/fetch-client-config.ts` | none — verb set not lintable; review-only | Verb vocabulary; the verb list is in the router, TypeScript subsection |
 
 ### Role: Boundary-In
 
