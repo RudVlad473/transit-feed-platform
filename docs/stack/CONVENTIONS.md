@@ -32,7 +32,6 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 
 ## Testing: traceability
 
-- Every module under `services/live-processor/src/main`, `services/hfp-feed-ingest/`, and `services/console-server/src/main` has a co-located test file or an entry in `test-map.json` naming the tier that tests it (unit, topology, integration, boundary or end-to-end). Enforcement: a CI script that fails on a module with neither.
 - Each of the three boundary contracts has one test against the real other side running in the local cluster, not a mock: browser and `console-server`, the event schemas, and the marts and `console-server`. Enforcement: the CI job names the three tests and fails if one is skipped.
 
 ## Test rigor

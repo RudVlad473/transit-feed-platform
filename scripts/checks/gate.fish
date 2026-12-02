@@ -313,7 +313,6 @@ if test $mode = fast -o $mode = full
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
     step python-pins uv run python scripts/checks/check_python_pins.py
     step image-digests uv run python scripts/checks/check_image_digests.py
-    step test-map uv run python scripts/checks/check_test_map.py
     step workload-local-operators check_overlay deploy/overlays/local-operators
     step workload-local check_overlay deploy/overlays/local
     step workload-local-services check_overlay deploy/overlays/local-services

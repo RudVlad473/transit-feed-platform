@@ -204,7 +204,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: CTX-4 (Totality: Java); ADR-tech-0003 (ABSENCE).*
 - [ ] **VER-02**: Python rules for `hfp-feed-ingest` (and later `history-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
   *Src: CTX-4 (Totality: Python); ADR-tech-0004 (ABSENCE).*
-- [ ] **VER-03**: Every module under `live-processor/src/main`, `hfp-feed-ingest/` and `console-server/src/main` has a co-located test file or an entry in `test-map.json` naming its tier (unit, topology, integration, boundary or end-to-end); a CI script fails on a module with neither.
+- [ ] **VER-03**: Dropped 2026-12-02 by the user's decision: no module-to-test-tier list and no check for one.
   *Src: CTX-3 (Testing: traceability).*
 - [ ] **VER-04**: Tests assert only against each layer's observable surface (records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total`, `late_total`, HTTP responses of `console-server`, rendered DOM), name the specific outcome, counter value or field the spec promises, and take every expected value from the HSL documentation or the specs, never from running the code.
   *Src: CTX-3 (Test rigor).*
@@ -377,7 +377,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | REPLAY-02 | Descoped | Descoped |
 | VER-01 | Phase 1 | Pending |
 | VER-02 | Phase 1 | Pending |
-| VER-03 | Phase 1 | Pending |
+| VER-03 | Descoped | Descoped |
 | VER-04 | Phase 1 | Pending |
 | VER-05 | Phase 1 | Pending |
 | VER-06 | Phase 1 | Pending |

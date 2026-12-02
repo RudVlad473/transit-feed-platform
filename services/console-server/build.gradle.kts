@@ -93,8 +93,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 // The Avro records come from the one schema source in the repository's schemas/ directory (EVT-04)
-// and are committed under src/generated/java so that a diff shows drift. They sit outside
-// src/main, so the test-map check does not count them.
+// and are committed under src/generated/java so that a diff shows drift.
 avro {
     stringType.set("String")
 }
