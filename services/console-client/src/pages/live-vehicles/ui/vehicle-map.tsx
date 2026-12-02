@@ -1,17 +1,17 @@
 import DeckGL, { type DeckGLRef } from "@deck.gl/react";
-import { setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Map as MapView } from "react-map-gl/maplibre";
 
 import { type LiveSnapshot } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { fetchBasemapStyle } from "../api/fetch-basemap-style";
+import { useBasemapStyle } from "../api/use-basemap-style";
 import { useDeckMetrics } from "../api/use-deck-metrics";
 import { useFrameLoop } from "../api/use-frame-loop";
-import { BASEMAP, VIEW } from "../config/map";
+import { VIEW } from "../config/map";
 import { DEBUG_REQUESTED } from "../lib/debug-flag";
 import { LIGHTING_EFFECTS } from "../lib/lighting-effects";
 import { Attribution } from "./attribution";
@@ -34,23 +34,8 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
     const [trailSeconds, setTrailSeconds] = useState<number>(PROJECT_SETTINGS.trail.seconds);
     // The map's zoom as the last view change left it: the frame loop shows the 3D buildings from a zoom.
     const zoomRef = useRef<number>(VIEW.zoom);
-    // Called before any other hook with an effect, so the loop's effects stay the first to run.
     const frameLine = useFrameLoop({ deckRef, zoomRef, live, trailSeconds });
-
-    // The basemap style with its dropped layer types removed; null until fetched, and the URL if it cannot be.
-    const [basemap, setBasemap] = useState<StyleSpecification | string | null>(null);
-    useEffect(() => {
-        let current = true;
-        void fetchBasemapStyle(styleUrl, BASEMAP.DROPPED_LAYER_TYPES).then((style) => {
-            if (current) {
-                setBasemap(style ?? styleUrl);
-            }
-        });
-        return () => {
-            current = false;
-        };
-    }, [styleUrl]);
-
+    const basemap = useBasemapStyle(styleUrl);
     const { metricsLine, metricsProps } = useDeckMetrics();
 
     /*

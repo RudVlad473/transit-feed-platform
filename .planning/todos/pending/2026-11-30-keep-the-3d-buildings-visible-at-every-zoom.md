@@ -5,6 +5,7 @@ area: ui
 severity: cosmetic
 files:
   - services/console-client/src/pages/live-vehicles/ui/vehicle-map.tsx
+  - services/console-client/src/pages/live-vehicles/lib/create-buildings-layer.ts
   - services/console-client/src/pages/live-vehicles/config/map.ts
   - docs/engineering-practices/PERFORMANCE.md
 ---
