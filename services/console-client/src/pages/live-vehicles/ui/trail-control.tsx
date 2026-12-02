@@ -1,5 +1,7 @@
 import { useId } from "react";
 
+import { PANEL_STYLE } from "./panel-style";
+
 /** The shortest trail the slider offers, in seconds. */
 const MIN_SECONDS = 10;
 const STEP_SECONDS = 10;
@@ -16,7 +18,7 @@ export const TrailControl = ({
 }) => {
     const id = useId();
     return (
-        <div className="absolute top-2 right-2 z-1 flex items-center gap-3 rounded bg-surface/80 px-3 py-2 text-sm text-ink">
+        <div className={`absolute top-2 right-2 z-1 flex items-center gap-3 ${PANEL_STYLE}`}>
             <label htmlFor={id}>Trail</label>
 
             <input
@@ -26,6 +28,7 @@ export const TrailControl = ({
                 max={maxSeconds}
                 step={STEP_SECONDS}
                 value={seconds}
+                className="w-32 accent-panel-ink"
                 onChange={(event) => {
                     onChange(Number(event.target.value));
                 }}

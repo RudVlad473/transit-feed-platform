@@ -11,6 +11,11 @@
     --color-border: #767676;
     --color-attribution-link: rgb(0 0 0 / 75%);
 
+    /* The controls drawn over the dark basemap: a dark translucent panel and light text, so a control
+       reads as part of the map and not as a white card laid on it. */
+    --color-panel: #14161c;
+    --color-panel-ink: #e6e8ee;
+
     /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so
      the map region has a height of its own: 60% of the viewport. */
     --spacing-map: 60vh;

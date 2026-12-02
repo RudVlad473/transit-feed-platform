@@ -23,6 +23,7 @@ import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
 import { getTrailColour } from "../lib/trail-colour";
 import { createPlayhead } from "../lib/trail-playhead";
 import { TrailControl } from "./trail-control";
+import { VehicleLegend } from "./vehicle-legend";
 
 /*
  * MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the
@@ -294,6 +295,8 @@ export const VehicleMap = ({ styleUrl, live }: { readonly styleUrl: string; read
                 maxSeconds={PROJECT_SETTINGS.trail.seconds}
                 onChange={setTrailSeconds}
             />
+
+            <VehicleLegend />
 
             {DEBUG_REQUESTED ? <DebugReadout metricsLine={metricsLine} frameLine={frameLine} /> : null}
 
