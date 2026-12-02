@@ -4,7 +4,7 @@
   "created_at": "2026-12-02T19:38:33.761Z",
   "options": {},
   "base_revision": "909174b30a110639b837d83af31e98c259e62788",
-  "head_revision": "498d11572110055b821f105649765b76c0dae4e5",
+  "head_revision": "7acc167826c3c43d4e5e342facae971c0b4462e2",
   "items": [
     {
       "quick_id": "261202-so5",
@@ -73,7 +73,7 @@
       "quick_id": "261202-so8",
       "client_id": null,
       "description": "this is just a fucking meme and goes against how state should be managed in react and zustand: if (result.reports.length > 0) { store.getState().applyAll(result.reports); store.getState().publish(Date.now()); }",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261202-so5",
         "261202-so6"
@@ -90,7 +90,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 4,
-      "commit": null,
+      "commit": "6c12a13",
       "failure_reason": null
     },
     {

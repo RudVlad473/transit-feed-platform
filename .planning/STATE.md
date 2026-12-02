@@ -163,6 +163,7 @@ Recent decisions affecting current work:
 | 261202-so5 | calling createVehicleStore in useState is a bad pattern | 2026-12-02 | d5a1273 | .planning/quick/261202-so5-calling-createvehiclestore-in-usestate-is-a-bad-pattern |
 | 261202-so6 | i believe assigning source inside useEffect is too | 2026-12-02 | 2ef2e58 | .planning/quick/261202-so6-i-believe-assigning-source-inside-useeffect-is-too |
 | 261202-so7 | backlog kind should have a typescript enum that inherits after the type | 2026-12-02 | 254c609 | .planning/quick/261202-so7-backlog-kind-should-have-a-typescript-enum-that-inherits-aft |
+| 261202-so8 | zustand: one store action for a backlog batch instead of apply then publish behind a condition | 2026-12-02 | 6c12a13 | .planning/quick/261202-so8-this-is-just-a-fucking-meme-and-goes-against-how-state-shoul |
 
 ### Roadmap Evolution
 
