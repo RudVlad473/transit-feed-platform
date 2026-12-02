@@ -15,6 +15,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | Java message outcome   | runtime · type/class | sealed interface `MessageOutcome`, one record per outcome (see Notes)                 | none — the compiler checks matching, not naming                                              | Spec: CONVENTIONS Totality: Java   |
 | Python domain type     | runtime · type/class | `PascalCase` noun from `CONTEXT.md`; a closed set is a `StrEnum` named for the set    | ruff `N801` (family `N` selected in the root `pyproject.toml`; gate step `ruff`)             | Ecosystem: PEP 8                   |
 | Python message outcome | runtime · type/class | `StrEnum` `Outcome`, members `UPPER_SNAKE_CASE` of the `CONTEXT.md` words: `REJECTED` | none — `assert_never` in `accept.py` makes matching total under `mypy`; naming is not linted | Ecosystem: PEP 8                   |
+| Python types module    | runtime · module-as-unit | the package-root `models.py`: the records, enums and errors more than one module shares; no I/O, and no project import except another models module | none — review-only                                      | Spec: Python layout reference      |
 
 ### Notes
 
@@ -61,6 +62,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | ------------------------ | -------------------- | ------------------------------------------------------ | ------------------------------------------------- | ----------------------------------- |
 | Java record publisher    | runtime · type/class | `<Noun>Publisher`, the only class calling the producer | none — ArchUnit is wired, no rule names this kind | Derived from: Java boundary mapper  |
 | Avro conversion function | runtime · function   | `to_avro` in Python, `toAvro` in Java, domain type in  | none — verb set not lintable                      | Verb vocabulary: Pure transform     |
+| Python adapter module    | runtime · module-as-unit | `adapters/<snake_case>.py` named for what it talks to (`event_log.py`, `mqtt_feed.py`), the only code importing that system's client library; only the entry point imports `adapters/` | none — review-only | Spec: Python layout reference |
 | SSE emitter component    | runtime · type/class | `<Stream>Broadcaster`, holds the `SseEmitter` set      | none — ArchUnit is wired, no rule names this kind | Derived from: Java record publisher |
 
 ### Notes
@@ -143,7 +145,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | Entity Kind              | Phase · Form             | Convention                                                                           | Enforcement                                                    | Source           |
 | ------------------------ | ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------- |
 | Python module (any Role) | runtime · module-as-unit | `snake_case.py` named for one concept; never `utils`, `helpers`, `common`, `misc`    | ruff `N999` checks case; the name ban is review-only (`EP-12`) | Ecosystem: PEP 8 |
-| Constants module         | runtime · module-as-unit | Python `constants.py`; Java a `final` class named for its concern, never `Constants` | none — review-only (`EP-10`)                                   | Spec: EP-10      |
+| Constants module         | runtime · module-as-unit | Python: a tunable in the service's `settings.py`, a vocabulary a `StrEnum` in `models.py`, a private detail in its module; Java a `final` class named for its concern, never `Constants` | none — review-only (`EP-10`) | Spec: EP-10, Python layout reference |
 | Private helper           | runtime · function       | Python `_leading_underscore`, Java `private`; beside its one caller                  | none — `N802` checks case, not the underscore                  | Ecosystem: PEP 8 |
 | TypeScript constant object | runtime · module-as-unit | an `UPPER_SNAKE_CASE` `as const` object (enum or constant group), one per file, the file `kebab-case.ts` named for it: `pages/live-vehicles/config/trail-style.ts` | ESLint `no-restricted-syntax` for a second object and `check-file` for the file name's case (gate step `eslint`; run on 2026-12-02, the first seen red); no check ties the file's name to the object's | Spec: X-05       |
 
