@@ -145,6 +145,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 | Python module (any Role) | runtime · module-as-unit | `snake_case.py` named for one concept; never `utils`, `helpers`, `common`, `misc`    | ruff `N999` checks case; the name ban is review-only (`EP-12`) | Ecosystem: PEP 8 |
 | Constants module         | runtime · module-as-unit | Python `constants.py`; Java a `final` class named for its concern, never `Constants` | none — review-only (`EP-10`)                                   | Spec: EP-10      |
 | Private helper           | runtime · function       | Python `_leading_underscore`, Java `private`; beside its one caller                  | none — `N802` checks case, not the underscore                  | Ecosystem: PEP 8 |
+| TypeScript constant object | runtime · module-as-unit | an `UPPER_SNAKE_CASE` `as const` object (enum or constant group), one per file, the file `kebab-case.ts` named for it: `pages/live-vehicles/config/trail-style.ts` | ESLint `no-restricted-syntax` for a second object and `check-file` for the file name's case (gate step `eslint`; run on 2026-12-02, the first seen red); no check ties the file's name to the object's | Spec: X-05       |
 
 ### Notes
 

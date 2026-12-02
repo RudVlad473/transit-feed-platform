@@ -19,6 +19,10 @@ import tseslint from "typescript-eslint";
 
 import pkg from "./package.json" with { type: "json" };
 
+// A top-level statement that declares an `as const` object holding no function; block 11 uses it twice.
+const CONST_OBJECT_STATEMENT =
+    ":has(TSAsExpression[typeAnnotation.typeName.name='const'] > ObjectExpression):not(:has(:function))";
+
 export default defineConfig([
     // The generated contract types are regenerated, never edited, and have their own gate.
     { ignores: ["dist/**", "src/shared/api/vehicle-position-event.d.ts", "src/shared/api/vehicle-backlog-event.d.ts"] },
@@ -173,6 +177,28 @@ export default defineConfig([
                 { ignoreMiddleExtensions: true },
             ],
             "check-file/folder-naming-convention": ["error", { "src/**/": "KEBAB_CASE" }, { ignoreWords: ["@x"] }],
+        },
+    },
+
+    /*
+     * 11. One `as const` object per source file (X-05): each top-level statement declaring one after the
+     * first is reported. Not seen: an object without `as const`, an `as const` array, an `as const` object
+     * that holds a function, a re-export that gathers objects, and test files (a test may hold several
+     * typed fixtures). `tests/browser` has its own config and is not checked. Flat config replaces a
+     * rule's options, so another restricted syntax for these files joins this list.
+     */
+    {
+        files: ["src/**/*.{ts,tsx}"],
+        ignores: ["src/**/*.test.{ts,tsx}"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector: `Program > ${CONST_OBJECT_STATEMENT} ~ ${CONST_OBJECT_STATEMENT}`,
+                    message:
+                        "This file already declares an `as const` object: move this one into its own kebab-case file named for it (X-05).",
+                },
+            ],
         },
     },
 ]);
