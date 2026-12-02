@@ -13,12 +13,6 @@ describe("getTrailColour", () => {
         expect(getTrailColour(mode)).toEqual(expected);
     });
 
-    it("gives the five modes five different colours", () => {
-        const colours = ["bus", "tram", "train", "metro", "ferry"].map((mode) => getTrailColour(mode).join(","));
-
-        expect(new Set(colours).size).toBe(5);
-    });
-
     it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
         "draws the Object.prototype name %s in the neutral colour, not a crash",
         (mode) => {

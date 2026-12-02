@@ -155,3 +155,16 @@ How each class was reached:
 one behaviour test per case, shape pinned once per document
 
 This report was produced at Depth: Full, for both the rigor table and the parsimony report. It reports; it does not gate, and no reviewed file was edited.
+
+## Disposition (2026-12-02)
+
+Fixed, each shown red against a mutant of the source and green with the source restored:
+
+- `test_record.py`: `detail` and `reason` of the failure logs are pinned to exact values (mutants `detail=None` and `reason=str(None)` turn three cases red); the Avro-dict case no longer takes its expected value from `to_avro`.
+- `VehicleStreamBroadcasterTest.SendWatchdog`: a send pool of one and a Tomcat write timeout of 120 s leave only the watchdog to free the permit; deleting `flight.releasePermit()` in `abandonIfStalled` turns it red. The inverted `compareAndSet` at `:325` only delays the release by one tick, so it stays unpinned on purpose.
+
+Accepted by the user's standing choice (best judgment, 2026-12-02), with the reason:
+
+- `cluster-smoke.spec.ts` rules 1 and 6, and the `:369` class M case: the spec runs against the live cluster and the live HSL feed, is tagged `@live` and is kept out of the gate by design. The fiber reads and the shader grep are a known cost of the page exposing no state. Reopens when the console exposes its view state or a test hook.
+- Rule 2 and 3 PARTIAL items (`delivered()` with nothing outstanding, `produce` raising other than `BufferError`, `queue-capacity` never asserted): not tried; no defect known.
+- `Recorder.from_settings` and `serve_health` mutants: exercised by plan 01-12's Testcontainers test and the cluster, not by these files.

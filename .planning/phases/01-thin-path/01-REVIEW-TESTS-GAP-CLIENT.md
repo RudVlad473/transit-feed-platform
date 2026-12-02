@@ -113,6 +113,17 @@ Limits of this review: mutation covered the 8 source files named, not their depe
 
 Depth: full produced both the rigor table and the parsimony report.
 
+## Disposition (2026-12-02)
+
+Fixed, each shown red against a mutant of the source:
+
+- `trailColour` (now `getTrailColour`) threw `TypeError` for a mode named like an `Object.prototype` member: a real bug, fixed with `Object.hasOwn` (`2f0b80e`).
+- `vehicle-backlog.test.ts`: 23 cases for the invalid-input paths, the point-length bound, the Date-range limit and the same-time order. The `>` branch of the tie-break comparator is an equivalent mutant under V8's sort and is not pinned.
+- `equirectangular.test.ts`: a diagonal at latitude 45 (mutants on the mean-latitude divisor and `Math.hypot` turn it red).
+- `fetch-client-config.test.ts` (was `load-client-config`): the four rejection reasons are exact. `fetchClientConfig` itself (the `fetch` of `/config.json`) stays untested here: it drives an external resource and fails visibly, covered by the cluster run.
+
+Deleted: the duplicate (D) `trail-colour.test.ts:16`; the five literals of the `it.each` above it are pairwise different, so it could not fail alone.
+
 ## Corrective rule
 
 one behaviour test per case, shape pinned once per document
