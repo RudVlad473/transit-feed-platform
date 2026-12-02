@@ -1,5 +1,6 @@
 import type { VehicleBacklogEvent, VehiclePositionEvent } from "@/shared/api";
 
+import { BACKLOG_KIND } from "./backlog-kind";
 import { getVehicleKey } from "./vehicle-state";
 
 export type BacklogResult =
@@ -100,13 +101,13 @@ export const parseBacklog = (data: string): BacklogResult => {
         value = JSON.parse(data);
     } catch (error) {
         if (error instanceof SyntaxError) {
-            return { kind: "rejected", reason: `message is not valid JSON: ${error.message}` };
+            return { kind: BACKLOG_KIND.REJECTED, reason: `message is not valid JSON: ${error.message}` };
         }
         throw error;
     }
     if (!isRecord(value) || !Array.isArray(value.vehicles)) {
-        return { kind: "rejected", reason: "no vehicles list" };
+        return { kind: BACKLOG_KIND.REJECTED, reason: "no vehicles list" };
     }
     const timed = (value.vehicles as unknown[]).flatMap(extractTimedPoints).sort(compareByTimeThenKey);
-    return { kind: "reports", reports: timed.map((point) => point.report) };
+    return { kind: BACKLOG_KIND.REPORTS, reports: timed.map((point) => point.report) };
 };

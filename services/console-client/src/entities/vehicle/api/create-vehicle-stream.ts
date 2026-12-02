@@ -2,6 +2,7 @@ import type { StoreApi } from "zustand";
 
 import type { VehiclePositionEvent } from "@/shared/api";
 
+import { BACKLOG_KIND } from "../model/backlog-kind";
 import { parseBacklog } from "../model/vehicle-backlog";
 import type { VehicleStore } from "../model/vehicle-store";
 
@@ -32,7 +33,7 @@ export const createVehicleStream = (store: StoreApi<VehicleStore>): (() => void)
             return;
         }
         const result = parseBacklog(data);
-        if (result.kind === "rejected") {
+        if (result.kind === BACKLOG_KIND.REJECTED) {
             console.warn(`${BACKLOG_EVENT_NAME} rejected: ${result.reason}`);
             return;
         }
