@@ -17,7 +17,7 @@ findings:
     title: "The producer has no `enable.idempotence`, so a retried batch can reorder one Vehicle's records"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A second `up_cluster.fish` run does not roll the pods onto rebuilt `:dev` images"
   - id: WR-05
     severity: warning
@@ -155,7 +155,7 @@ recorded: 2026-11-28T19:09:20.549Z
 | WR-01 | warning | open | - |
 | WR-02 | warning | open | - |
 | WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
+| WR-04 | warning | fixed | `up_cluster.fish` stage 9 restarts the deployments whose image changed (2026-12-02; checked: a run with changed images restarted both, a run with none restarted nothing) |
 | WR-05 | warning | open | - |
 | WR-06 | warning | open | - |
 | WR-07 | warning | open | - |

@@ -29,6 +29,38 @@ end
 
 set -l started (date +%s)
 
+# Stage banners, so a run read from a task pane says which stage it is in and which stage was slow:
+# `stage <n> <name>` closes the previous stage with its duration and opens the next with the clock;
+# `finish_stages` closes the last one and prints every duration. Globals, because the functions
+# run in their own scope.
+set -g stage_names
+set -g stage_seconds
+set -g stage_started (date +%s)
+set -g stage_open 0
+function stage
+    set -l now (date +%s)
+    if test $stage_open -eq 1
+        set -a stage_seconds (math $now - $stage_started)
+        echo "      done in $stage_seconds[-1] s"
+    end
+    set -g stage_open 1
+    set -g stage_started $now
+    set -a stage_names $argv[2]
+    echo ""
+    echo "[$argv[1]/10] $argv[2]  ("(date +%H:%M:%S)")"
+end
+function finish_stages
+    set -l now (date +%s)
+    set -a stage_seconds (math $now - $stage_started)
+    set -g stage_open 0
+    echo "      done in $stage_seconds[-1] s"
+    echo ""
+    echo "stage durations:"
+    for position in (seq (count $stage_names))
+        printf '  %3s s  %s\n' $stage_seconds[$position] $stage_names[$position]
+    end
+end
+
 # The host port the cluster publishes (deploy/k3d/cluster.yaml). k3d rolls the whole cluster back
 # when Docker cannot bind it, so say what holds it before trying.
 function check_host_port_free
@@ -52,6 +84,7 @@ end
 function wait_or_dump
     set -l ns $argv[1]
     set -l cmd $argv[2..-1]
+    echo "      waiting: "(string replace -r '^kubectl --context k3d-hsl (-n \S+ )?' '' -- "$cmd")
     $cmd; and return 0
     echo "--- wait failed: $cmd" >&2
     kubectl --context k3d-hsl -n $ns get pods -o wide >&2
@@ -63,7 +96,7 @@ function wait_or_dump
     exit 1
 end
 
-echo "[1/10] preflight"
+stage 1 "preflight"
 for tool in k3d kubectl kustomize docker curl uv
     if not command -q $tool
         echo "$tool is not on PATH (see mise.toml)" >&2
@@ -89,13 +122,13 @@ end
 # The images are built before the cluster exists: the npm and Gradle builds take the CPU and disk of
 # the one node's host for minutes, and with Kafka starting beside them the probes of Kafka, the
 # registry and the operator time out and the pods restart.
-echo "[2/10] first-party images"
+stage 2 "first-party images"
 fish scripts/cluster/build_images.fish; or begin
     echo "image build failed" >&2
     exit 1
 end
 
-echo "[3/10] cluster hsl"
+stage 3 "cluster hsl"
 if k3d cluster list hsl >/dev/null 2>&1
     set -l running (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null)
     if test "$running" = running
@@ -109,7 +142,7 @@ else
     k3d cluster create --config deploy/k3d/cluster.yaml; or exit 1
 end
 
-echo "[4/10] Strimzi operator"
+stage 4 "Strimzi operator"
 kustomize build deploy/overlays/local-operators | kubectl --context k3d-hsl apply --server-side --force-conflicts -f -
 set -l stage $pipestatus
 if test "$stage" != "0 0"
@@ -121,7 +154,7 @@ for crd in kafkas kafkanodepools kafkatopics
 end
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s
 
-echo "[5/10] platform"
+stage 5 "platform"
 kustomize build deploy/overlays/local | kubectl --context k3d-hsl apply --server-side --force-conflicts -f -
 set stage $pipestatus
 if test "$stage" != "0 0"
@@ -129,7 +162,7 @@ if test "$stage" != "0 0"
     exit 1
 end
 
-echo "[6/10] waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
+stage 6 "waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s
 # After a stop and start the two waits above return at once on the Ready status Kafka had before the
@@ -141,7 +174,7 @@ wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status d
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result.
-echo "[7/10] schema registry subjects"
+stage 7 "schema registry subjects"
 set -l registry_port 18081
 if test -n "$(ss -H -ltn "sport = :$registry_port")"
     echo "local port $registry_port is in use; the registration would talk to whatever holds it" >&2
@@ -182,20 +215,68 @@ if test $registry_status -ne 0
     exit 1
 end
 
-echo "[8/10] import the images into the cluster"
-k3d image import hfp-feed-ingest:dev console-server:dev console-client:dev -c hsl; or exit 1
+stage 8 "import the images into the cluster"
+# Import only the images that changed since the last import: the import copies a tarball into the
+# node (about 55 s for the three), and an unchanged image needs neither that nor a pod restart. A
+# `:dev` tag is the same name for a rebuilt image, so applying the manifests alone does not move a
+# running pod onto it; the deployments of the changed images are restarted in stage 9. The image id
+# Docker reports (a manifest digest) is not the id the node reports (a config digest), so the id
+# imported last is recorded in build/imported-image-ids, and an image counts as unchanged only when
+# its id still equals the record and the node still holds it, which a recreated cluster does not.
+set -l node k3d-hsl-server-0
+set -l record build/imported-image-ids
+set -l images hfp-feed-ingest:dev console-server:dev console-client:dev
+set -l changed_images
+set -l current_ids
+for image in $images
+    set -l local_id (docker image inspect $image --format '{{.Id}}')
+    set -a current_ids "$image $local_id"
+    set -l recorded_id
+    test -f $record; and set recorded_id (awk -v image=$image '$1 == image {print $2}' $record)
+    if test "$local_id" = "$recorded_id"; and docker exec $node crictl inspecti $image >/dev/null 2>&1
+        echo "      $image: unchanged since the last import, not imported"
+    else
+        set -a changed_images $image
+    end
+end
+if test (count $changed_images) -gt 0
+    echo "      importing: $changed_images"
+    k3d image import $changed_images -c hsl; or exit 1
+end
+mkdir -p build; and printf '%s\n' $current_ids >$record
 
-echo "[9/10] services"
+stage 9 "services"
+# A deployment that exists before the apply is running an older image if one of its images changed,
+# so it is restarted after the apply; a first run has no deployment yet and starts on the new image.
+set -l restart_deployments
+for image in $changed_images
+    switch $image
+        case hfp-feed-ingest:dev
+            set -a restart_deployments hfp-feed-ingest
+        case console-server:dev console-client:dev
+            # the console-client assets are copied in by an init container of the console-server pod
+            contains console-server $restart_deployments; or set -a restart_deployments console-server
+    end
+end
+set -l existing_deployments
+for deployment in $restart_deployments
+    kubectl --context k3d-hsl -n $namespace get deploy/$deployment >/dev/null 2>&1; and set -a existing_deployments $deployment
+end
 kustomize build deploy/overlays/local-services | kubectl --context k3d-hsl apply --server-side --force-conflicts -f -
 set stage $pipestatus
 if test "$stage" != "0 0"
     echo "services stage failed (kustomize, kubectl exit codes: $stage)" >&2
     exit 1
 end
+for deployment in $existing_deployments
+    echo "      restarting $deployment onto the rebuilt image"
+    kubectl --context k3d-hsl -n $namespace rollout restart deploy/$deployment; or exit 1
+end
 wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/hfp-feed-ingest deploy/console-server --timeout=300s
 
-echo "[10/10] state"
+stage 10 "state"
 kubectl --context k3d-hsl -n $namespace get pods; or exit 1
+finish_stages
 set -l elapsed (math (date +%s) - $started)
 echo "up in $elapsed s"
 echo "console: http://127.0.0.1:18473"
