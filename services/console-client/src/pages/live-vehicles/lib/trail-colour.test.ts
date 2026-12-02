@@ -24,6 +24,8 @@ describe("getTrailColour", () => {
         const colour = getTrailColour("ubus");
 
         expect(colour).toEqual([200, 200, 210]);
-        expect(["bus", "tram", "train", "metro", "ferry"].map((mode) => getTrailColour(mode))).not.toContainEqual(colour);
+        expect(["bus", "tram", "train", "metro", "ferry"].map((mode) => getTrailColour(mode))).not.toContainEqual(
+            colour,
+        );
     });
 });

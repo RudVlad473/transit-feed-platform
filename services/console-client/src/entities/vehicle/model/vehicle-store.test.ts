@@ -692,9 +692,11 @@ describe("VehicleStore trails", () => {
 
         batched.getState().applyAll(reports);
 
-        // The literals: the newest report of each vehicle (the late report of vehicle 1 ignored; vehicle 3, whose
-        // time does not parse, still shown at its default position) and a trail of the two kept points of
-        // each of the first two vehicles, none for the third.
+        /*
+         * The literals: the newest report of each vehicle (the late report of vehicle 1 ignored; vehicle 3, whose
+         * time does not parse, still shown at its default position) and a trail of the two kept points of
+         * each of the first two vehicles, none for the third.
+         */
         expect(selectSnapshot(batched.getState()).map((r) => [r.vehicle_number, r.latitude])).toEqual([
             ["00001", 60.1001],
             ["00002", 60.2001],

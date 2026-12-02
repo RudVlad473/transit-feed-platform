@@ -115,7 +115,10 @@ describe("parseBacklog", () => {
         ["operator_id missing", { vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
         ["operator_id a number", { operator_id: 55, vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
         ["vehicle_number missing", { operator_id: "0055", mode: "bus", points: [[T0, 60.1, 24.1]] }],
-        ["vehicle_number a number", { operator_id: "0055", vehicle_number: 1, mode: "bus", points: [[T0, 60.1, 24.1]] }],
+        [
+            "vehicle_number a number",
+            { operator_id: "0055", vehicle_number: 1, mode: "bus", points: [[T0, 60.1, 24.1]] },
+        ],
         ["mode missing", { operator_id: "0055", vehicle_number: "A", points: [[T0, 60.1, 24.1]] }],
         ["mode null", { operator_id: "0055", vehicle_number: "A", mode: null, points: [[T0, 60.1, 24.1]] }],
         ["points missing", { operator_id: "0055", vehicle_number: "A", mode: "bus" }],
