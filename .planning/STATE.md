@@ -168,6 +168,7 @@ Recent decisions affecting current work:
 | 261202-soa | client config fetched in useEffect: remove config.json and build the map style URL in | 2026-12-02 | cf14555 | .planning/quick/261202-soa-wtf-is-this-lmao-useeffect-let-current-true-void-fetchclient |
 | 261202-sob | vehicle-map.tsx has too much in one file | 2026-12-02 | d936fad | .planning/quick/261202-sob-services-console-client-src-pages-live-vehicles-ui-vehicle-m |
 | 261202-sod | lint rule: one React component per file | 2026-12-02 | 9b27824 | .planning/quick/261202-sod-add-a-lint-rule-that-there-can-t-be-2-react-components-in-1 |
+| 261202-soe | one enum per file: split config/map.ts and fail a second as-const object | 2026-12-02 | b12f6ae | .planning/quick/261202-soe-1-ts-enum-should-belong-to-1-file-dont-cluster-them |
 
 ### Roadmap Evolution
 
