@@ -22,7 +22,7 @@ final class HslExample {
     static final String EXAMPLE_VEHICLE = "01216";
 
     private static final Path FIXTURE = Path.of(System.getProperty("repo.root"))
-            .resolve("services/hfp-feed-ingest/hfp_feed_ingest/tests/fixtures/hsl_doc_vp_0055_01216.json");
+            .resolve("services/hfp-feed-ingest/src/hfp_feed_ingest/tests/fixtures/hsl_doc_vp_0055_01216.json");
 
     private final String topic;
     private final ObjectNode payload;

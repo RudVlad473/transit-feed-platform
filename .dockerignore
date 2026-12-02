@@ -5,6 +5,7 @@ data
 docs
 deploy
 console-client
+services/hfp-feed-ingest/**/tests
 **/node_modules
 **/build
 **/dist

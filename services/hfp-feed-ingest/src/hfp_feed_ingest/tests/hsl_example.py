@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hsl_doc_vp_0055_01216.json"
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[5]
 VEHICLE_POSITION_SCHEMA = REPO_ROOT / "schemas" / "VehiclePosition.avsc"
 
 # A fixed Ingest time: ingest_time comes from an injected clock, never from the wall clock.

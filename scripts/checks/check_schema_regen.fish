@@ -11,7 +11,7 @@ cd $root; or exit 1
 
 set -l generated_paths \
     services/console-server/src/generated \
-    services/hfp-feed-ingest/hfp_feed_ingest/generated \
+    services/hfp-feed-ingest/src/hfp_feed_ingest/generated \
     services/console-client/src/shared/api/vehicle-position-event.d.ts \
     services/console-client/src/shared/api/vehicle-backlog-event.d.ts
 

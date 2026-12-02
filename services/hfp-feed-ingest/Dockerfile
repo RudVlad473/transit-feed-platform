@@ -34,7 +34,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY services/hfp-feed-ingest/hfp_feed_ingest /app/hfp_feed_ingest
+COPY services/hfp-feed-ingest/src/hfp_feed_ingest /app/hfp_feed_ingest
 COPY schemas /app/schemas
 USER 10001:10001
 EXPOSE 8080

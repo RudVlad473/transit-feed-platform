@@ -26,17 +26,18 @@ dev = [
 ]
 
 [tool.uv]
-# The service is run from its source directory (python -m hfp_feed_ingest), not installed.
+# The service is not installed: it runs with src/ on the import path (python -m hfp_feed_ingest).
 package = false
 
 [tool.pytest.ini_options]
 # --disable-socket makes any test that touches the network fail (VER-06, no live network).
 addopts = "--import-mode=importlib --disable-socket"
-testpaths = ["hfp_feed_ingest"]
+testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name.
-pythonpath = ["."]
+pythonpath = ["src"]
 
 [tool.mypy]
+mypy_path = "src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

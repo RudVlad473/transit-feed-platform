@@ -152,7 +152,7 @@ end
 
 # mypy reads its configuration from the working directory, so it runs inside the service.
 function check_types
-    uv --directory services/hfp-feed-ingest run mypy hfp_feed_ingest
+    uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 end
 
 function check_secrets
