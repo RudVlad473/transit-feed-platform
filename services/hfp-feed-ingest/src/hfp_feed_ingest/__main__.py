@@ -49,6 +49,13 @@ def main() -> None:
         feed.stop()
 
     signal.signal(signal.SIGTERM, on_sigterm)
+    host, port = settings.broker_address()
+    log_event(
+        LogEvent.BROKER_SELECTED,
+        host=host,
+        port=str(port),
+        test_environment=str(settings.test_environment).lower(),
+    )
     feed.run()
 
     producer.flush()

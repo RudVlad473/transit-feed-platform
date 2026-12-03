@@ -35,6 +35,7 @@ class ParseFailure:
 
 
 class LogEvent(StrEnum):
+    BROKER_SELECTED = "broker_selected"
     MQTT_CONNECTED = "mqtt_connected"
     MQTT_DISCONNECTED = "mqtt_disconnected"
     PARSE_FAILURE = "parse_failure"

@@ -1,0 +1,48 @@
+# The stand-in for HSL's broker, applied only by deploy/overlays/test. It takes anonymous publishers,
+# so it has no node port and never belongs to the real overlays.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto
+  labels:
+    app.kubernetes.io/name: mosquitto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mosquitto
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mosquitto
+    spec:
+      serviceAccountName: mosquitto
+      enableServiceLinks: false
+      containers:
+        - name: mosquitto
+          image: mosquitto:dev
+          imagePullPolicy: Never
+          ports:
+            - name: mqtt
+              containerPort: 1883
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 250m
+              memory: 64Mi
+          readinessProbe:
+            tcpSocket:
+              port: mqtt
+          livenessProbe:
+            tcpSocket:
+              port: mqtt
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mosquitto-config

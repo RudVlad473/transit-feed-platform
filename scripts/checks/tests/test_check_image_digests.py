@@ -106,7 +106,9 @@ def test_yaml_image_without_digest_fails(
     assert "deploy/pod.yaml:6:" in result.stdout
 
 
-@pytest.mark.parametrize("name", ["hfp-feed-ingest", "console-server", "console-client"])
+@pytest.mark.parametrize(
+    "name", ["hfp-feed-ingest", "console-server", "console-client", "mosquitto"]
+)
 def test_first_party_image_with_pull_policy_never_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree, name: str
 ) -> None:

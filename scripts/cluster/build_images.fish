@@ -1,6 +1,6 @@
 #!/usr/bin/env fish
-# Build the three first-party images from the repository root: the end-to-end test (tests/e2e) uses
-# the first two, the cluster (scripts/cluster/up_cluster.fish) all three. Every build context is the
+# Build the four first-party images from the repository root: the end-to-end test (tests/e2e) uses
+# the first two, the cluster (scripts/cluster/up_cluster.fish) all four. Every build context is the
 # repository root, because the services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer cache.
 #
 # One line per image: the build's own output is written to build/image-<service>.log and shown only
@@ -9,7 +9,7 @@
 
 mkdir -p build; or exit 1
 
-for service in hfp-feed-ingest console-server console-client
+for service in hfp-feed-ingest console-server console-client mosquitto
     set -l log build/image-$service.log
     set -l started (date +%s)
     echo "      building $service:dev"

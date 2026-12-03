@@ -62,7 +62,7 @@ class MqttFeed:
 
     def run(self) -> None:
         """Block until `stop`, connecting again after every failure, the first one included."""
-        self._client.connect_async(self._settings.mqtt_host, self._settings.mqtt_port)
+        self._client.connect_async(*self._settings.broker_address())
         self._client.loop_forever(retry_first_connection=True)
 
     def stop(self) -> None:

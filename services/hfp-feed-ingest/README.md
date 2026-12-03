@@ -35,6 +35,7 @@ Settings are read from the environment. The service holds no secret and reads no
 | `VEHICLE_POSITION_TOPIC`  | no       |
 | `SCHEMA_PATH`             | no       |
 | `HEALTH_PORT`             | no       |
+| `TEST_ENVIRONMENT`        | no       |
 
 The defaults are the fields of `Settings` in `src/hfp_feed_ingest/settings.py`.
 

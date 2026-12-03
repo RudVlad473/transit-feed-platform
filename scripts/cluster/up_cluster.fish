@@ -3,8 +3,9 @@
 # the k3d cluster hsl, the Strimzi 1.3.1 operator, one Kafka 4.3.2 node with its topic, the
 # Schema Registry with its subjects and their compatibility, Prometheus and Fluent Bit on volumes of
 # their own (the platform's readings and its container logs, outside Kafka, collected from the first
-# start), then the three first-party images and
-# the services that run them (hfp-feed-ingest, console-server and the console-client assets), all
+# start), then the four first-party images and
+# the services that run them (hfp-feed-ingest, console-server and the console-client assets; the
+# mosquitto image is only imported, deploy/overlays/test runs it), all
 # from the manifests under deploy/ and contracts/event-log.json. Run it from the repository root;
 # it takes no argument, reads no secret, and a second run on a running cluster changes nothing
 # that did not change (the image builds come from Docker's layer cache).
@@ -246,7 +247,7 @@ stage 8 "import the images into the cluster"
 # its id still equals the record and the node still holds it, which a recreated cluster does not.
 set -l node k3d-hsl-server-0
 set -l record build/imported-image-ids
-set -l images hfp-feed-ingest:dev console-server:dev console-client:dev
+set -l images hfp-feed-ingest:dev console-server:dev console-client:dev mosquitto:dev
 set -l changed_images
 set -l current_ids
 for image in $images

@@ -21,6 +21,10 @@ POLL_ON_FULL_QUEUE_SECONDS = 1.0
 FLUSH_SECONDS = 10.0
 
 
+TEST_BROKER_HOST = "mosquitto"
+TEST_BROKER_PORT = 1883
+
+
 class ReconnectDelaySeconds(IntEnum):
     MIN = 1
     MAX = 30
@@ -41,3 +45,9 @@ class Settings(BaseSettings):
     vehicle_position_topic: str = "hfp.vehicle-position.v1"
     schema_path: str = "schemas/VehiclePosition.avsc"
     health_port: Port = 8080
+    test_environment: bool = False
+
+    def broker_address(self) -> tuple[str, int]:
+        if self.test_environment:
+            return (TEST_BROKER_HOST, TEST_BROKER_PORT)
+        return (self.mqtt_host, self.mqtt_port)

@@ -7,10 +7,10 @@ Exit 0 when every reference is digest-pinned, 1 on any violation, 2 when fewer r
 A reference the script cannot resolve to one literal (a `FROM ${BASE}`, a Testcontainers call
 with a variable) is a violation, not a pass: the gate cannot see through it.
 
-Only `hfp-feed-ingest`, `console-server` and `console-client` are exempt, and only in a YAML
-container whose `imagePullPolicy` is `Never` (images this repository builds and imports into
-k3d; their base images are checked in the Dockerfile), or as the `:dev` Testcontainers literals
-of the first two.
+Only `hfp-feed-ingest`, `console-server`, `console-client` and `mosquitto` are exempt, and only
+in a YAML container whose `imagePullPolicy` is `Never` (images this repository builds and imports
+into k3d; their base images are checked in the Dockerfile), or as the `:dev` Testcontainers
+literals of the first two.
 """
 
 import argparse
@@ -25,7 +25,7 @@ import yaml
 from repo_tree import iter_files
 
 DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
-FIRST_PARTY_YAML = frozenset({"hfp-feed-ingest", "console-server", "console-client"})
+FIRST_PARTY_YAML = frozenset({"hfp-feed-ingest", "console-server", "console-client", "mosquitto"})
 FIRST_PARTY_TESTCONTAINERS = frozenset({"hfp-feed-ingest:dev", "console-server:dev"})
 UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
 JAVA_PARSE = re.compile(

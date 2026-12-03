@@ -12,6 +12,7 @@ ENVIRONMENT_NAMES = (
     "VEHICLE_POSITION_TOPIC",
     "SCHEMA_PATH",
     "HEALTH_PORT",
+    "TEST_ENVIRONMENT",
 )
 
 
@@ -33,6 +34,31 @@ def test_defaults_apply_when_only_the_required_values_are_set() -> None:
     assert settings.vehicle_position_topic == "hfp.vehicle-position.v1"
     assert settings.schema_path == "schemas/VehiclePosition.avsc"
     assert settings.health_port == 8080
+
+
+def test_by_default_the_broker_is_the_live_feed() -> None:
+    settings = Settings()
+
+    assert settings.test_environment is False
+    assert settings.broker_address() == ("mqtt.hsl.fi", 1883)
+
+
+def test_the_test_environment_selects_the_test_broker_over_the_configured_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_ENVIRONMENT", "true")
+    monkeypatch.setenv("MQTT_HOST", "elsewhere.example")
+
+    address = Settings().broker_address()
+
+    assert address == ("mosquitto", 1883)
+
+
+def test_an_unreadable_test_environment_flag_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TEST_ENVIRONMENT", "maybe")
+
+    with pytest.raises(ValidationError):
+        Settings()
 
 
 def test_required_values_come_from_the_environment() -> None:
