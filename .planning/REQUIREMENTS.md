@@ -61,7 +61,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Feed emulator and refinement (2026-12-03)
 
-- [ ] **EMU-01**: A script stands in for HSL's MQTT producer and publishes scenarios given as data (events, repeats, order, timing) through a modular, data-standardized API designed with the `data-modeling` skill. Only the external producer is replaced; every platform service runs for real.
+- [x] **EMU-01**: A script stands in for HSL's MQTT producer and publishes scenarios given as data (events, repeats, order, timing) through a modular, data-standardized API designed with the `data-modeling` skill. Only the external producer is replaced; every platform service runs for real.
   *Src: user decision 2026-12-03.*
 - [ ] **EMU-02**: A test overlay on the k3d cluster adds a Mosquitto broker; `hfp-feed-ingest` has a boolean test-environment setting, off by default, that makes it connect to that broker and is logged at startup.
   *Src: user decision 2026-12-03.*
@@ -364,7 +364,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | ING-02 | Phase 4 | Pending |
 | ING-03 | Phase 1 | Complete |
 | ING-04 | Phase 4 | Pending |
-| EMU-01 | Phase 2 | Pending |
+| EMU-01 | Phase 2 | Complete |
 | EMU-02 | Phase 2 | Pending |
 | CLEAN-01 | Phase 3 | Pending |
 | CLEAN-02 | Phase 3 | Pending |

@@ -18,3 +18,28 @@
   ending in the shutdown hook. In the plan's second deploy, stage 4 waited 154 s for its rollout.
   **Not verified:** the cause, and whether the unpause is what triggers it.
   **Why left:** nothing plan 02-05 changed touches the operator.
+  **Plan 02-07:** 18 restarts at the first reading and 24 at the later one, `CrashLoopBackOff` at
+  two of three readings. `schema-registry` had restarted once by then (cause not read).
+
+- The browser tests' end-offset read can come back empty on a loaded host
+  status: open
+  **What:** `tests/browser/event-log.ts`, `readEndOffset`: `kafka-get-offsets.sh` exited 0 with
+  nothing on stdout once (plan 02-07, the first run after a 325 s deploy), which failed the burst
+  spec before it published anything. The helper now puts the tool's stderr in the error.
+  **Not verified:** the cause; the stderr of that failure was thrown away.
+  **Why left:** seen once, and a retry would be a guess until the stderr of a second case is read.
+
+- `tests/browser` no longer passes a type check
+  status: open
+  **What:** the helpers import `node:` modules and the config reads `process.env`, and
+  `@types/node` is not installed, so `tsc6 --noEmit` reports TS2591. It passed before plan 02-07.
+  ESLint (the gate step) passes and Playwright runs the files.
+  **Why left:** plan 02-07 installs no package (T-02-SC). The fix is `@types/node` pinned to
+  Node 24 with `"types": ["node"]`, and no gate step type-checks this project either way.
+
+- Constitution Section 1 and 2 do not know the `@emulator` specs
+  status: open
+  **What:** the Browser end-to-end test row says every title carries `@live` and runs against the
+  live feed. `@emulator` specs run in test mode through `run_stack_tests.fish`, and a plain
+  `playwright test` leaves them out unless `FEED_TEST_MODE=1`.
+  **Why left:** for the phase's `rushmore update` (plan 02-15).

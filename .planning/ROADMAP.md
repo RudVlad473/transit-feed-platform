@@ -155,7 +155,7 @@ Plans:
   4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
   5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
   6. A `console-server` integration test sends foreign bytes and then a valid record, and the valid one arrives (VER-05 gap G1, carried from Phase 1 by the user on 2026-12-03).
-**Plans:** 7/16 plans executed in 14 waves
+**Plans:** 8/16 plans executed in 14 waves
 
 Plans:
 
@@ -177,7 +177,7 @@ Plans:
 - [x] 02-06-PLAN.md — scenario model (data-modeling) and publisher
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 02-07-PLAN.md — browser observation spike, burst-with-duplicates and malformed Playwright specs
+- [x] 02-07-PLAN.md — browser observation spike, burst-with-duplicates and malformed Playwright specs
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 02-08-PLAN.md — fast-check properties on the full stack
@@ -275,7 +275,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
-| 2. Feed emulator and test restructure | v1.0 | 7/16 | In Progress | - |
+| 2. Feed emulator and test restructure | v1.0 | 8/16 | In Progress | - |
 | 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
