@@ -14,6 +14,10 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 - Before shipping a phase that added or swapped any of the above: run
   `rushmore update`. Don't leave it stale for the next `rushmore audit` to catch.
 
+## Local cluster
+
+The cluster `hsl` is normally paused. Run anything that needs it as `fish scripts/cluster/with_cluster.fish -- <command>`, deploys included; a hanging `kubectl` or console request probably means it is paused. For UAT, `open_cluster.fish` holds it open until `close_cluster.fish`.
+
 ## GSD planning
 
 `/gsd-plan-phase` runs the plan-checker once and sends its findings to the planner for at most one revision, then accepts the plans and lists what the checker left open. Do not re-run the checker after the revision: the workflow's own cap of 3 rounds is hardcoded in the shipped `plan-phase.md` (step 12) and has no config key, so this line is the project's setting. `workflow.plan_check` in `.planning/config.json` is the only switch, and it turns the checker off entirely.

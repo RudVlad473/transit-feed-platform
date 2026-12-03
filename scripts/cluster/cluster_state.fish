@@ -12,8 +12,9 @@
 # lock without blocking. fish cannot keep a lock on a file descriptor of its own, so a locked step
 # is a second fish, started under flock, that sources this file and calls one function.
 #
-# Tested by hand against the real cluster, with pauses of minutes. Not tested: pauses of hours,
-# Windows sleep, a reboot.
+# Tested by hand against the real cluster, with pauses of minutes; the stopped state through
+# down_cluster.fish. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health
+# timeout, an offset that stalls while the console answers, an open and a close run concurrently.
 
 set -g cluster_script (status filename)
 set -g cluster_nodes k3d-hsl-server-0 k3d-hsl-serverlb
@@ -116,6 +117,17 @@ function wait_healthy
     timeout 30 docker exec k3d-hsl-server-0 kubectl get pods -A -o wide >&2
     timeout 30 docker exec k3d-hsl-server-0 kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp >&2
     return 1
+end
+
+# Remove the hold marker. Another close may remove it first, which counts as success.
+function remove_hold
+    if test -e $cluster_hold_file
+        set -l failure (trash-put $cluster_hold_file 2>&1)
+        or if test -e $cluster_hold_file
+            printf '%s\n' $failure >&2
+            return 1
+        end
+    end
 end
 
 # Pause the running containers unless a hold exists. Call close_if_unused, which holds both locks.

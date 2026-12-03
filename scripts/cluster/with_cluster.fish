@@ -17,9 +17,10 @@
 # until the command has really ended. While opening, the inner run dies of the signal and the command
 # is not started. While the command runs, both runs wait for it, then close. A command that ignores
 # the signal keeps the wrapper and the cluster open until it ends. A signal sent to the wrapper's own
-# process id only is acted on after the command ends. Not covered: SIGHUP and SIGKILL (the cluster
-# may stay open until the next use), a second signal while closing, and a signal that arrives while
-# the wrapper still waits for the lock (the command then runs anyway).
+# process id only is ignored: the command runs on and the wrapper closes after it. The closing step
+# runs in a session of its own (setsid), so a signal to the process group does not reach it or its
+# `docker pause`; tried with repeated INT and with repeated TERM during the close. Not covered: SIGHUP and SIGKILL (the cluster may stay open until the next use),
+# and a signal that arrives while the wrapper still waits for the lock (the command then runs anyway).
 #
 # What was and was not tested about pausing itself: see cluster_state.fish.
 
@@ -57,6 +58,8 @@ env --ignore-signal=INT,TERM flock -s -o $cluster_users_lock \
     env --default-signal=INT,TERM fish --no-config (status filename) --inside $argv
 set -l result $status
 
-close_if_unused >&2
+# INT and TERM must not abort the close and leave the cluster running. Ignoring them is not enough,
+# since docker installs handlers of its own, so the close leaves the signalled process group.
+setsid --wait fish --no-config -c 'source $argv[1]; and close_if_unused' $cluster_script >&2
 or echo "with_cluster.fish: closing failed; run fish scripts/cluster/close_cluster.fish" >&2
 exit $result

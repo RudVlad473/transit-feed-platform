@@ -9,6 +9,11 @@
 # it takes no argument, reads no secret, and a second run on a running cluster changes nothing
 # that did not change (the image builds come from Docker's layer cache).
 #
+# A paused cluster (see cluster_state.fish) is unpaused in stage 3 and this script never pauses it:
+# deploy with `fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/up_cluster.fish`, which
+# closes it afterwards. It holds the users lock, shared, for the whole run, so no one else pauses the
+# cluster under it. Tested with pauses of minutes; not tested: pauses of hours, Windows sleep, a reboot.
+#
 # Every kubectl call names --context k3d-hsl, so a developer's other kubeconfig contexts are never
 # touched (T-01-16). The services start last, because the producer does not register schemas and
 # the consumer needs the topic.
@@ -25,6 +30,15 @@ end
 if test (count $argv) -ne 0
     echo "usage: up_cluster.fish (no argument)" >&2
     exit 2
+end
+
+source (status dirname)/cluster_state.fish; or exit 1
+
+# fish cannot hold a lock itself, so the run restarts under flock. -o keeps the lock out of children,
+# so a leftover port-forward cannot hold the cluster open.
+if not set -q HSL_UP_HOLDS_USERS_LOCK
+    set -lx HSL_UP_HOLDS_USERS_LOCK 1
+    exec flock -s -o $cluster_users_lock fish (status filename)
 end
 
 set -l started (date +%s)
@@ -130,6 +144,10 @@ end
 
 stage 3 "cluster hsl"
 if k3d cluster list hsl >/dev/null 2>&1
+    set -l state (cluster_state); or exit 1
+    if contains -- $state paused mixed
+        open_nodes; or exit 1
+    end
     set -l running (docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb 2>/dev/null)
     if test "$running" = running
         echo "      already running"

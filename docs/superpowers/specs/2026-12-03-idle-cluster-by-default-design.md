@@ -1,6 +1,6 @@
 # Idle cluster by default: design
 
-Status: awaiting approval.
+Status: approved 2026-12-03.
 
 ## Intent
 
@@ -45,8 +45,10 @@ All scripts are fish, under `scripts/cluster/`, run from the repository root.
 - The cluster is closed when the last user leaves: no wrapper running and no hold. A wrapper pauses
   even if it found the cluster open, so a state left over from a reboot or a manual `docker unpause`
   is corrected by the next use.
-- Users are tracked with `flock` on a file under `build/`: a wrapper holds a shared lock while its
-  command runs. Opening and pausing are serialised by a second lock. The hold is a marker file.
+- Users are tracked with `flock` on a file under `<git-common-dir>/hsl-cluster/`, which every
+  worktree shares (a per-checkout `build/` would split the locks): a wrapper holds a shared lock
+  while its command runs. Opening and pausing are serialised by a second lock. The hold is a marker
+  file in the same directory.
 - Healthy means the console answers on `127.0.0.1:18473` **and** the end offset of
   `hfp.vehicle-position.v1` advances. Pod status alone is not enough: right after unpause it is the
   status from before the pause. If it is not healthy within a time limit, the wrapper prints the

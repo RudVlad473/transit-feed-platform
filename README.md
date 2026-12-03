@@ -82,6 +82,14 @@ uv run pytest -q                                    # repository tests
 (cd services/console-client && pnpm test)           # console
 ```
 
+An existing local cluster is normally paused, so it uses no CPU (`up_cluster.fish` creates or redeploys it):
+
+```text
+fish scripts/cluster/with_cluster.fish -- <command>   # open, run the command, close
+fish scripts/cluster/open_cluster.fish                # open and hold it open
+fish scripts/cluster/close_cluster.fish               # drop the hold and close
+```
+
 ## Project layout
 
 ```text

@@ -1,4 +1,4 @@
-// Run with `task: spawn` (alt-shift-r) and pick one by name. Both are safe to run twice.
+// Run with `task: spawn` (alt-shift-r) and pick one by name. All are safe to run twice.
 [
   {
     // Creates, restarts or leaves running the cluster, then prints the frontend URL.
@@ -14,6 +14,24 @@
     "label": "Stop stack",
     "command": "fish",
     "args": ["scripts/cluster/down_cluster.fish"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    // Unpauses the cluster and holds it open until "Close stack".
+    "label": "Open stack",
+    "command": "fish",
+    "args": ["scripts/cluster/open_cluster.fish"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    // Removes the hold and pauses the cluster, unless a command is still using it.
+    "label": "Close stack",
+    "command": "fish",
+    "args": ["scripts/cluster/close_cluster.fish"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"

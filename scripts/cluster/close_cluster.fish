@@ -9,7 +9,5 @@ end
 
 source (status dirname)/cluster_state.fish; or exit 1
 
-if test -e $cluster_hold_file
-    trash-put $cluster_hold_file; or exit 1
-end
+remove_hold; or exit 1
 close_if_unused
