@@ -45,7 +45,7 @@ Where the prototype text in the intel still names an earlier object store or lea
 
 ### Release structure
 
-- **One milestone (v1.0): phases 1 to 5.** Live map hardening, history capture, history in the UI, then measurement and acceptance (ACC-02). The earlier split into Release 1 and a gated Release 2 was dropped on 2026-11-27.
+- **One milestone (v1.0): phases 1 to 7** (re-planned 2026-12-03). Feed emulator, refinement processor, live map hardening, history capture, history in the UI, then measurement and acceptance (ACC-02). The earlier split into Release 1 and a gated Release 2 was dropped on 2026-11-27.
 
 ### Descoped (2026-11-27)
 
@@ -57,7 +57,28 @@ The user narrowed the project to a live map and a history of positions queryable
 - **Drills and Replay:** DRILL-01 to DRILL-03, REPLAY-01, REPLAY-02
 - **Marts, scheduler, planner screens:** MART-02 to MART-05, SCHED-01, PLAN-03, PLAN-04
 
-Deduplication stays, in the history path only: HIST-02's cleaned history drops Duplicates inside the watermark. The live map shows the latest report per Vehicle, so a duplicate does no harm there.
+Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-12-03), for the live path and the history cursor alike.
+
+### Feed emulator and refinement (2026-12-03)
+
+- [ ] **EMU-01**: A script stands in for HSL's MQTT producer and publishes scenarios given as data (events, repeats, order, timing) through a modular, data-standardized API designed with the `data-modeling` skill. Only the external producer is replaced; every platform service runs for real.
+  *Src: user decision 2026-12-03.*
+- [ ] **EMU-02**: A test overlay on the k3d cluster adds a Mosquitto broker; `hfp-feed-ingest` has a boolean test-environment setting, off by default, that makes it connect to that broker and is logged at startup.
+  *Src: user decision 2026-12-03.*
+- [ ] **VER-11**: Integration tests of the end result are driven from the frontend (Playwright) against the whole running stack; duplicate tests assert today's behaviour until Phase 3 changes it.
+  *Src: user decision 2026-12-03.*
+- [ ] **VER-12**: Each service's integration tests live inside the service.
+  *Src: user decision 2026-12-03.*
+- [ ] **VER-13**: The thin-path suite (`tests/e2e`), its gate mode and CI workflow are removed once its cases have new homes. This retires ACC-01's test.
+  *Src: user decision 2026-12-03.*
+- [ ] **SPIKE-06**: PySpark's memory and latency on the host are measured before `refinement-processor` is written.
+  *Src: user decision 2026-12-03 (approved re-plan).*
+- [ ] **CLEAN-01**: `refinement-processor` reads the event log, removes Duplicates and impossible jumps, and writes the Clean event log with `rule_version`.
+  *Src: docs/diagrams/system/position-flow.dfd.md.*
+- [ ] **CLEAN-02**: `console-server` consumes the Clean event log.
+  *Src: docs/diagrams/system/position-flow.dfd.md.*
+- [ ] **CLEAN-03**: The business logic for events moves from the browser into `refinement-processor`. Proposed to move: ignoring older reports, same-time replacement, stale-repeat suppression, jump breaking, the cap on future event times. View rules stay. OPEN: the final list is settled when Phase 3 is discussed.
+  *Src: user decision 2026-12-03.*
 
 ## Requirements (v1.0)
 
@@ -202,7 +223,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
 
 - [ ] **VER-01**: Java rules for `console-server` from its first commit and `live-processor` once it exists: every package is `@NullMarked`, NullAway runs at `ERROR` through ErrorProne with `FutureReturnValueIgnored` on, foreign data (Avro `GenericRecord`, JSON) is converted in `VehiclePositionMapper` (an ArchUnit test fails on `GenericRecord` elsewhere), no `catch` binds `Exception` or `Throwable` (Checkstyle `IllegalCatch`), closed sets are sealed and matched without `default`, and every `@RequestParam` carries a `jakarta.validation` constraint (ArchUnit).
   *Src: CTX-4 (Totality: Java); ADR-tech-0003 (ABSENCE).*
-- [ ] **VER-02**: Python rules for `hfp-feed-ingest` (and later `history-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
+- [ ] **VER-02**: Python rules for `hfp-feed-ingest` (and later `refinement-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
   *Src: CTX-4 (Totality: Python); ADR-tech-0004 (ABSENCE).*
 - [ ] **VER-03**: Dropped 2026-12-02 by the user's decision: no module-to-test-tier list and no check for one.
   *Src: CTX-3 (Testing: traceability).*
@@ -229,7 +250,7 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
   *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); docs/stack/SPIKES.md.*
 - [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
   *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); docs/stack/SPIKES.md.*
-- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the platform and measures sustained lag at 1x, 5x and 10x the average rate, the memory of each process and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers and still applies is evaluated: ADR-tech-0009 (slow clients stall sends) and ADR-tech-0012 (idle memory above budget). Reworded 2026-11-27: the Kafka Streams heap, RocksDB memory, rebalance time and the Trip-table trigger (ADR-tech-0003, 0014) went with the live processor. OPEN: the watermark is set by SPIKE-03 in phase 3 and revised from this measurement in phase 5. The old memory sums assumed the live processor, PostgreSQL and Airflow and are stale; they are estimates, not measurements.
+- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the platform and measures sustained lag at 1x, 5x and 10x the average rate, the memory of each process and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers and still applies is evaluated: ADR-tech-0009 (slow clients stall sends) and ADR-tech-0012 (idle memory above budget). Reworded 2026-11-27: the Kafka Streams heap, RocksDB memory, rebalance time and the Trip-table trigger (ADR-tech-0003, 0014) went with the live processor. OPEN: the watermark is set by SPIKE-03 in phase 5 and revised from this measurement in phase 7. The old memory sums assumed the live processor, PostgreSQL and Airflow and are stale; they are estimates, not measurements.
   *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; docs/stack/SPIKES.md.*
 - [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), watermark (about 60 s, the old "grace period"), delay bound (7,200 s), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
   *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); CTX-1 (On time).*
@@ -238,29 +259,30 @@ Deduplication stays, in the history path only: HIST-02's cleaned history drops D
 
 - [x] **ACC-01**: By the end of the thin path, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic, and the Testcontainers end-to-end test passes. (This is the developer-facing success metric.)
   *Src: PROTO-Accept; PROTO-Thin; CTX-5 (C-026); CTX-4 (Prerequisites).*
-- [ ] **ACC-02**: By the end of phase 5, from a clean host and one command: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history. Reworded 2026-11-27: the health panel, Drills, Replay and the `live-processor` rolling update were removed; the gate on Release 2 no longer exists.
+  Met in Phase 1; its test is retired in Phase 2 (VER-13, 2026-12-03).
+- [ ] **ACC-02**: By the end of phase 7, from a clean host and one command: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history. Reworded 2026-11-27: the health panel, Drills, Replay and the `live-processor` rolling update were removed; the gate on Release 2 no longer exists.
   *Src: PROTO-Accept; CTX-6 (Deferred); CTX-8 (Deferred); user decision 2026-11-27.*
 
-## History requirements (phases 3 and 4)
+## History requirements (phases 5 and 6)
 
 Several depend on spike results that do not exist yet; they stay `OPEN` until SPIKE-05 runs.
 
 ### Spike (SPIKE)
 
-- [ ] **SPIKE-05**: Before the first line of `history-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and, reworded 2026-11-27, nothing further (the dbt-to-PostgreSQL leg went with the marts); it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
+- [ ] **SPIKE-05**: (Amended 2026-12-03: `console-server` never reads the lake, so the DuckDB seam is no longer needed for the cursor.) Before the archive query of `refinement-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and, reworded 2026-11-27, nothing further (the dbt-to-PostgreSQL leg went with the marts); it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried".
   *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); docs/stack/SPIKES.md.*
 
 ### History capture (HIST)
 
 - [ ] **HIST-01**: SeaweedFS serves S3 on one port and its built-in Iceberg REST catalog on another from one `weed` process, with tables in a table bucket. Fallback if the Spark commit through its catalog fails in SPIKE-05 or its memory exceeds the budget: SeaweedFS storage plus Lakekeeper, changing only the catalog.
   *Src: ADR-tech-0005.*
-- [ ] **HIST-02**: write-history: `history-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every event and a cleaned history without Duplicates inside a watermark; a Late event stays recoverable from raw.
-  *Src: HLA-Hist (stage 10); ADR-tech-0004.*
+- [ ] **HIST-02**: write-history: `refinement-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every event with its Kafka offset over a bounded window (size open). No cleaned history is stored; a range is cleaned on request. Reworded 2026-12-03.
+  *Src: HLA-Hist (stage 10); ADR-tech-0004; docs/diagrams/system/position-flow.dfd.md.*
 - [ ] **HIST-03**: The watermark is configuration, set from the SPIKE-03 measurement, and the history path reads it from that one place. Reworded 2026-11-27: there is no Live path to agree with any more.
   *Src: HLA-Fail (Concurrency); user decision 2026-11-27.*
-- [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `history-processor`.
+- [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `refinement-processor`.
   *Src: CTX-2 (Versions and pins); ADR-tech-0004; CTX-4 (Totality: Python).*
-- [ ] **HIST-05**: A restart test shows that stopping and restarting `history-processor` adds no duplicate rows.
+- [ ] **HIST-05**: A restart test shows that stopping and restarting `refinement-processor` adds no duplicate rows.
   *Src: HLA-Dev (Verification); HLA-Fail.*
 - [ ] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past date. OPEN (2026-11-27): Airflow (SCHED-01) is descoped, so the trigger is a Kubernetes CronJob or a manual command; the architecture doc rejected a CronJob only because Airflow existed.
   *Src: HLA-Hist (stage 13 and scheduled jobs).*
@@ -282,15 +304,15 @@ Several depend on spike results that do not exist yet; they stay `OPEN` until SP
 
 ### History in the UI (PLAN)
 
-- [ ] **PLAN-01**: `console-server` answers "where were the vehicles at time T" from the history: every query takes a moment in time as its parameter and returns the latest position per Vehicle at or before it, and Helsinki-time handling happens at this stage. Reworded 2026-11-27: it returns positions from the cleaned history, not summary tables from PostgreSQL. OPEN: how `console-server` reads Iceberg (DuckDB's `iceberg` extension, untried) is decided from SPIKE-05; how far back the history reaches and how playback fetches many moments are decided in phase 4.
+- [ ] **PLAN-01**: `console-server` answers "where were the vehicles at time T" from the history: every query takes a moment in time as its parameter and returns the latest position per Vehicle at or before it, and Helsinki-time handling happens at this stage. Reworded 2026-12-03: `refinement-processor` reads the range from the lake, cleans it and hands it over; `console-server` never reads the lake. OPEN: the hand-off, how far back the history reaches and how playback fetches many moments are decided in phase 6.
   *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); user decision 2026-11-27.*
-- [ ] **PLAN-02**: The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable. Reworded 2026-11-27: the time-range control, Route picker and map-mode switch were dropped. OPEN: the exact controls (scrubber, step buttons, playback) are decided in phase 4; a Route filter is not required.
+- [ ] **PLAN-02**: The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable. Reworded 2026-11-27: the time-range control, Route picker and map-mode switch were dropped. OPEN: the exact controls (scrubber, step buttons, playback) are decided in phase 6; a Route filter is not required.
   *Src: HLA-Hist (Console views); HLA-Bound (contract 2); HLA-Obs (Interaction).*
 - [ ] **PLAN-03**: The Planner screens named in the prototype exist: time-range picker, heatmap, route profile, headway screen and before-and-after screen, with the text and non-colour alternatives the accessibility rules require. OPEN: the intel does not specify what each screen shows beyond the summary tables of MART-03.
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
 - [ ] **PLAN-04**: A cell or segment with too little data is shown as "not enough data", never coloured.
   *Src: HLA-Correct; HLA-Obs (Interaction).*
-- [ ] **PLAN-05**: The history and `console-server` boundary has a test against the real history store, and the CI job from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
+- [ ] **PLAN-05**: The `refinement-processor` and `console-server` boundary has a test against the real processor and history store (reworded 2026-12-03), and the CI job from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
   *Src: ADR-tech-0017; CTX-3 (Testing: traceability).*
 
 ## Deferred (tracked, not in the roadmap)
@@ -339,9 +361,14 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | EVT-05 | Phase 1 | Complete |
 | EVT-06 | Phase 1 | Complete |
 | ING-01 | Phase 1 | Pending |
-| ING-02 | Phase 2 | Pending |
+| ING-02 | Phase 4 | Pending |
 | ING-03 | Phase 1 | Pending |
-| ING-04 | Phase 2 | Pending |
+| ING-04 | Phase 4 | Pending |
+| EMU-01 | Phase 2 | Pending |
+| EMU-02 | Phase 2 | Pending |
+| CLEAN-01 | Phase 3 | Pending |
+| CLEAN-02 | Phase 3 | Pending |
+| CLEAN-03 | Phase 3 | Pending |
 | REF-01 | Descoped | Descoped |
 | REF-02 | Descoped | Descoped |
 | REF-03 | Descoped | Descoped |
@@ -356,10 +383,10 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-03 | Phase 1 | Complete |
 | SERVE-04 | Descoped | Descoped |
 | SERVE-05 | Descoped | Descoped |
-| SERVE-06 | Phase 2 | Pending |
-| SERVE-07 | Phase 2 | Pending |
-| SERVE-08 | Phase 2 | Pending |
-| SERVE-09 | Phase 2 | Pending |
+| SERVE-06 | Phase 4 | Pending |
+| SERVE-07 | Phase 4 | Pending |
+| SERVE-08 | Phase 4 | Pending |
+| SERVE-09 | Phase 4 | Pending |
 | SERVE-10 | Phase 1 | Complete |
 | CONTRACT-01 | Phase 1 | Pending |
 | CONTRACT-02 | Descoped | Descoped |
@@ -383,36 +410,40 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-06 | Phase 1 | Pending |
 | VER-07 | Descoped | Descoped |
 | VER-08 | Descoped | Descoped |
-| VER-09 | Phase 2 | Pending |
-| VER-10 | Phase 2 | Pending |
+| VER-09 | Phase 4 | Pending |
+| VER-10 | Phase 4 | Pending |
+| VER-11 | Phase 2 | Pending |
+| VER-12 | Phase 2 | Pending |
+| VER-13 | Phase 2 | Pending |
 | SPIKE-01 | Phase 1 | Pending |
 | SPIKE-02 | Phase 1 | Pending |
-| SPIKE-03 | Phase 3 | Pending |
-| SPIKE-04 | Phase 5 | Pending |
-| TUNE-01 | Phase 5 | Pending |
+| SPIKE-03 | Phase 5 | Pending |
+| SPIKE-04 | Phase 7 | Pending |
+| SPIKE-06 | Phase 3 | Pending |
+| TUNE-01 | Phase 7 | Pending |
 | ACC-01 | Phase 1 | Complete |
-| ACC-02 | Phase 5 | Pending |
-| SPIKE-05 | Phase 3 | Pending |
-| HIST-01 | Phase 3 | Pending |
-| HIST-02 | Phase 3 | Pending |
-| HIST-03 | Phase 3 | Pending |
-| HIST-04 | Phase 3 | Pending |
-| HIST-05 | Phase 3 | Pending |
-| HIST-06 | Phase 3 | Pending |
+| ACC-02 | Phase 7 | Pending |
+| SPIKE-05 | Phase 5 | Pending |
+| HIST-01 | Phase 5 | Pending |
+| HIST-02 | Phase 5 | Pending |
+| HIST-03 | Phase 5 | Pending |
+| HIST-04 | Phase 5 | Pending |
+| HIST-05 | Phase 5 | Pending |
+| HIST-06 | Phase 5 | Pending |
 | MART-01 | Descoped | Descoped |
 | MART-02 | Descoped | Descoped |
 | MART-03 | Descoped | Descoped |
 | MART-04 | Descoped | Descoped |
 | MART-05 | Descoped | Descoped |
 | SCHED-01 | Descoped | Descoped |
-| PLAN-01 | Phase 4 | Pending |
-| PLAN-02 | Phase 4 | Pending |
+| PLAN-01 | Phase 6 | Pending |
+| PLAN-02 | Phase 6 | Pending |
 | PLAN-03 | Descoped | Descoped |
 | PLAN-04 | Descoped | Descoped |
-| PLAN-05 | Phase 4 | Pending |
+| PLAN-05 | Phase 6 | Pending |
 
 **Coverage:**
-- Requirements: 87 total (57 mapped to phases 1 to 5 and 01.1, 30 Descoped)
+- Requirements: 96 total (65 mapped to phases 1 to 7 and 01.1, 31 Descoped)
 - Unmapped other than Descoped: 0
 
 ---

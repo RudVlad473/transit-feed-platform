@@ -12,7 +12,9 @@ The phase boundaries of the original roadmap came from the ingest set; phases 2 
 
 ## Milestones
 
-- **v1.0: Live map and history** - Phases 1-5 (in progress; ends with the acceptance test)
+- **v1.0: Live map and history** - Phases 1-7 (in progress; ends with the acceptance test)
+
+Phases 2 to 7 were re-planned with the user on 2026-12-03 (`.planning/v1.0-replan-design.md`), following `docs/diagrams/system/position-flow.dfd.md`.
 
 ## Phases
 
@@ -26,10 +28,12 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
 - [x] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart (completed 2026-12-01)
-- [ ] **Phase 2: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
-- [ ] **Phase 3: History capture** - Every position is kept in a raw and a cleaned (deduplicated) Iceberg history on SeaweedFS
-- [ ] **Phase 4: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
-- [ ] **Phase 5: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
+- [ ] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced
+- [ ] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser
+- [ ] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
+- [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
+- [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
+- [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 
 ## Phase Details
 
@@ -140,9 +144,34 @@ Plans:
 **Wave 9** *(blocked on Wave 8 completion)*
 - [x] 01.1-12-PLAN.md — stack documents, Constitution, rushmore update, full gate and the two review steps
 
-### Phase 2: Live map hardening
-**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
+### Phase 2: Feed emulator and test restructure
+**Goal**: A developer sends chosen events and bursts, duplicates included, into the running stack and asserts the result; end-result tests are driven from the browser, each service's integration tests live inside the service, and the thin-path suite is gone.
 **Depends on**: Phase 1
+**Requirements**: EMU-01, EMU-02, VER-11, VER-12, VER-13
+**Success Criteria** (what must be TRUE):
+  1. One command applies a test overlay to the k3d cluster that adds a Mosquitto broker and sets the ingest's test-environment setting; the setting is off by default, the real overlay never sets it, and the ingest logs at startup which broker it uses.
+  2. A script publishes a scenario (events, repeats, order, timing) given as data; its data model is designed with the `data-modeling` skill.
+  3. A Playwright test sends a burst of 10 events including duplicates and asserts that the event log keeps every copy, the map shows one vehicle per identity, and the repeats add no trail point.
+  4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
+  5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 3: Refinement processor, live path
+**Goal**: `refinement-processor` removes duplicates and impossible jumps from the live stream into the Clean event log, `console-server` serves from that log, and the browser no longer holds the event logic.
+**Depends on**: Phase 2 (its tests hold the behaviour while it moves)
+**Requirements**: SPIKE-06, CLEAN-01, CLEAN-02, CLEAN-03
+**Success Criteria** (what must be TRUE):
+  1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
+  2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
+  3. `console-server` consumes the Clean event log, not the raw topic.
+  4. The event rules moved out of the browser are listed and absent from it; view rules (silent-vehicle removal, trail length limits) stay.
+**Plans**: TBD
+**UI hint**: no
+
+### Phase 4: Live map hardening
+**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
+**Depends on**: Phase 3
 **Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, VER-09, VER-10
 **Success Criteria** (what must be TRUE):
   1. Publishing one message of each of the Feed's 14 event types leaves only `VP`, `ARR` and `DEP` in the event log, with the other eleven Ignored and none in `hfp.dlq.v1`; a payload with a decode error, a missing `VP` wrapper or a delay out of bounds lands in `hfp.dlq.v1` with its reason. (Whether `ARR` and `DEP` stay is open, see REQUIREMENTS.md ING-02.)
@@ -153,33 +182,33 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
-### Phase 3: History capture
-**Goal**: Every position is kept in Iceberg tables on SeaweedFS, as a raw history that holds every event and a cleaned history without Duplicates inside a watermark, restart-safe and recoverable.
-**Depends on**: Phase 1 (reads the event log directly; nothing here uses a live processor)
+### Phase 5: History capture
+**Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
+**Depends on**: Phase 3 (the archive is a second streaming query of `refinement-processor`)
 **Requirements**: SPIKE-03, SPIKE-05, HIST-01, HIST-02, HIST-03, HIST-04, HIST-05, HIST-06
 **Success Criteria** (what must be TRUE):
-  1. The one-day SPIKE-03 measurement of Event time against Ingest time is recorded, and the watermark in configuration comes from it, marked provisional until Phase 5.
-  2. The Iceberg-seams spike result is recorded before any `history-processor` code exists: the Spark commit through SeaweedFS's catalog, the DuckDB read, and each process's memory on the 8 GB host; it settles the built-in catalog versus Lakekeeper.
-  3. The raw history holds every event, the cleaned history holds no Duplicate inside the watermark, and a Late event is present in raw and absent from cleaned.
-  4. Stopping and restarting `history-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree.
+  1. The one-day SPIKE-03 measurement of Event time against Ingest time is recorded, and the watermark in configuration comes from it, marked provisional until Phase 7.
+  2. The Iceberg-seams spike result is recorded before the archive query is written: the Spark commit through SeaweedFS's catalog and each process's memory on the host; it settles the built-in catalog versus Lakekeeper.
+  3. The raw history holds every event, Duplicates and Late events included, with its Kafka offset.
+  4. Stopping and restarting `refinement-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree.
   5. The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result.
 **Plans**: TBD
 
-### Phase 4: History in the UI
+### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
-**Depends on**: Phase 3
+**Depends on**: Phase 5
 **Requirements**: PLAN-01, PLAN-02, PLAN-05
 **Success Criteria** (what must be TRUE):
   1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
   2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
-  3. How `console-server` reads the history (DuckDB's `iceberg` extension or another path) is decided from the SPIKE-05 result and recorded before the query code exists, along with how far back the history reaches.
-  4. A boundary test against the real history store passes, and the CI job names it with the other boundary tests and fails if one is skipped.
+  3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
+  4. A boundary test between `console-server` and the real `refinement-processor` passes, and the CI job names it with the other boundary tests and fails if one is skipped.
 **Plans**: TBD
 **UI hint**: yes
 
-### Phase 5: Measurement and acceptance
+### Phase 7: Measurement and acceptance
 **Goal**: The platform is measured against the host's memory and disk budget and passes its acceptance test.
-**Depends on**: Phase 4
+**Depends on**: Phase 6
 **Requirements**: SPIKE-04, TUNE-01, ACC-02
 **Success Criteria** (what must be TRUE):
   1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history.
@@ -189,17 +218,19 @@ Plans:
 
 ## Not scheduled
 
-Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Deferred" and are not phases: alerting and the Controller persona, bunching, the Segment and Bottleneck map (terms still undefined), other event types, alert delivery outside the console, GitOps delivery (trigger: the Phase 5 acceptance test passes), and the cloud footprint (trigger: the platform runs end to end locally). The descoped work (live processor, Delay and Trip matching, summary marts, planner screens, Drills, Replay, health panel) is listed in REQUIREMENTS.md under "Descoped".
+Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Deferred" and are not phases: alerting and the Controller persona, bunching, the Segment and Bottleneck map (terms still undefined), other event types, alert delivery outside the console, GitOps delivery (trigger: the Phase 7 acceptance test passes), and the cloud footprint (trigger: the platform runs end to end locally). The descoped work (live processor, Delay and Trip matching, summary marts, planner screens, Drills, Replay, health panel) is listed in REQUIREMENTS.md under "Descoped".
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 is closed before Phase 2 is executed.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 27/27 | In Progress | - |
-| 2. Live map hardening | v1.0 | 0/TBD | Not started | - |
-| 3. History capture | v1.0 | 0/TBD | Not started | - |
-| 4. History in the UI | v1.0 | 0/TBD | Not started | - |
-| 5. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
+| 2. Feed emulator and test restructure | v1.0 | 0/TBD | Not started | - |
+| 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
+| 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
+| 5. History capture | v1.0 | 0/TBD | Not started | - |
+| 6. History in the UI | v1.0 | 0/TBD | Not started | - |
+| 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

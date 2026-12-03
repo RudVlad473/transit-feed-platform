@@ -11,11 +11,11 @@ last_activity: 2026-12-01
 last_activity_desc: Phase 01.1 complete, transitioned to Phase 1
 state_head: d04fbb9d4baccc1b6174c1ee9690a2e567907ee0
 progress:
-  total_phases: 6
+  total_phases: 8
   completed_phases: 1
   total_plans: 40
   completed_plans: 40
-  percent: 17
+  percent: 13
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: 27
 Status: Phase complete — ready for verification
 Last activity: 2026-12-01 — Phase 01.1 complete, transitioned to Phase 1
 
-Progress: [██░░░░░░░░] 17%
+Progress: [█░░░░░░░░░] 13%
 
 ## Performance Metrics
 
@@ -176,6 +176,7 @@ Recent decisions affecting current work:
 
 - Phase 2 edited: 2026-11-27 user descoped to a live map plus history in the UI: phases 2-5 rewritten, 6-8 removed, 30 requirements Descoped (see REQUIREMENTS.md)
 - Phase 01.1 inserted after Phase 1: Observability floor: per-stage Staleness, ingest saturation, restart-proof evidence, client-side frame readout (user decision 2026-11-30)
+- 2026-12-03: phases 2-5 re-planned as 2-7 (feed emulator and test restructure, refinement processor, then hardening, history, history UI, acceptance); see `.planning/v1.0-replan-design.md`. Phase numbers in older entries are the old ones.
 
 ## Deferred Items
 
