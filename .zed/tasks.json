@@ -10,7 +10,7 @@
     "reveal": "always"
   },
   {
-    // Keeps the cluster's state; "Start stack" brings it back.
+    // PVCs survive, the Kafka topic may not (seen emptied once, cause not confirmed); "Start stack" brings it back.
     "label": "Stop stack",
     "command": "fish",
     "args": ["scripts/cluster/down_cluster.fish"],

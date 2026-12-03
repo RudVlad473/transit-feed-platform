@@ -8,12 +8,12 @@
 #   cluster-users.lock       held shared (flock) by whoever is using the cluster
 #   cluster-transition.lock  held exclusively while containers are paused or unpaused
 #   cluster-hold             marker file: do not pause
-# Lock order: the users lock first, then the transition lock. The closer only ever tries the users
-# lock without blocking. fish cannot keep a lock on a file descriptor of its own, so a locked step
+# Lock order: the users lock first, then the transition lock. The closer and down_cluster.fish take
+# the users lock exclusively and only ever try it without blocking. fish cannot keep a lock on a file descriptor of its own, so a locked step
 # is a second fish, started under flock, that sources this file and calls one function.
 #
 # Tested by hand against the real cluster, with pauses of minutes; the stopped state through
-# down_cluster.fish. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health
+# down_cluster.fish and by stopping the load balancer container alone. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health
 # timeout, an offset that stalls while the console answers, an open and a close run concurrently.
 
 set -g cluster_script (status filename)
@@ -141,6 +141,10 @@ function _close_nodes_locked
         case absent
             echo "cluster hsl is absent, nothing to pause"
             return 0
+        case stopped
+            # pausing the container that still runs would leave a mix that no script repairs
+            echo "cluster hsl is stopped, nothing paused"
+            return 0
     end
     for node in $cluster_nodes
         set -l node_state (docker inspect -f '{{.State.Status}}' $node); or return 1
@@ -148,11 +152,7 @@ function _close_nodes_locked
             docker pause $node >/dev/null; or return 1
         end
     end
-    if test $state = stopped
-        echo "cluster hsl is stopped"
-    else
-        echo "paused: cluster hsl is closed"
-    end
+    echo "paused: cluster hsl is closed"
 end
 
 # Close the cluster when nobody uses it. Status 0 whether it was paused, is held or is in use.

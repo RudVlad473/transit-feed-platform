@@ -11,7 +11,10 @@
 #
 # A paused cluster (see cluster_state.fish) is unpaused in stage 3 and this script never pauses it:
 # deploy with `fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/up_cluster.fish`, which
-# closes it afterwards. It holds the users lock, shared, for the whole run, so no one else pauses the
+# closes it afterwards. with_cluster.fish refuses a cluster that is stopped, absent or unhealthy: then
+# (also after a reboot or down_cluster.fish) run this script directly, and close_cluster.fish after it.
+# The same recovery applies when a restart exceeds the wrapper's 300 s health limit (stage 6 took
+# 412 s once). It holds the users lock, shared, for the whole run, so no one else pauses the
 # cluster under it. Tested with pauses of minutes; not tested: pauses of hours, Windows sleep, a reboot.
 #
 # Every kubectl call names --context k3d-hsl, so a developer's other kubeconfig contexts are never
