@@ -10,3 +10,11 @@
   as re-raising), and whether HSL's broker or Mosquitto would relay such a topic at all.
   **Why left:** D-09 is narrow (integers and timestamps), and the properties start at
   `ingest_message`, behind the adapter.
+
+- The Strimzi cluster operator keeps restarting on the local cluster
+  status: open
+  **What:** `strimzi-cluster-operator` went from 11 restarts (end of plan 02-16; 8 after 02-01) to 16
+  during plan 02-05, across many pause and unpause cycles. The two exits read had code 1 and a log
+  ending in the shutdown hook. In the plan's second deploy, stage 4 waited 154 s for its rollout.
+  **Not verified:** the cause, and whether the unpause is what triggers it.
+  **Why left:** nothing plan 02-05 changed touches the operator.
