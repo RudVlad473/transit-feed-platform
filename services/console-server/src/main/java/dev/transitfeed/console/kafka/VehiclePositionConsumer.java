@@ -37,8 +37,8 @@ import org.springframework.stereotype.Component;
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are
  * history and only fill the broadcaster's buffer; later records are live and published. An
- * undecodable record is skipped, so one foreign record does not stop the stream. Runs on one
- * dedicated platform thread, because the Kafka client blocks in poll.
+ * undecodable record, or one of another type, is skipped, so one foreign record does not stop the
+ * stream. Runs on one dedicated platform thread, because the Kafka client blocks in poll.
  */
 @Component
 public class VehiclePositionConsumer implements SmartLifecycle {
@@ -241,12 +241,19 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     /**
      * Hands each record to the broadcaster: history is remembered, a live record is observed, then
      * published. A live record is observed before the mapper, so one with no coordinates still counts
-     * as an ingested report.
+     * as an ingested report. A value of another type is skipped: the deserializer returns whatever
+     * the writer's schema names, whatever this consumer declares.
      */
     void dispatch(Iterable<ConsumerRecord<String, VehiclePosition>> records, HistoryReplay replay) {
         for (ConsumerRecord<String, VehiclePosition> record : records) {
-            VehiclePosition value = record.value();
-            if (value == null) {
+            // Read as Object: reading it as the declared type is itself the cast that fails.
+            Object read = ((ConsumerRecord<?, ?>) record).value();
+            if (read == null) {
+                continue;
+            }
+            if (!(read instanceof VehiclePosition value)) {
+                LOG.warn("skipping a record of another type: topic {} partition {} offset {} type {}",
+                        record.topic(), record.partition(), record.offset(), read.getClass().getName());
                 continue;
             }
             if (replay.isHistory(record)) {

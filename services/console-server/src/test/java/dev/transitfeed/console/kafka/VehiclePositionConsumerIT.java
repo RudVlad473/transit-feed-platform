@@ -7,9 +7,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.events.StopEvent;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import io.confluent.kafka.serializers.subject.RecordNameStrategy;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -159,6 +161,36 @@ class VehiclePositionConsumerIT {
             produce(report("0055", "01005").build());
 
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+        }
+    }
+
+    @Test
+    void record_afterOneOfAnotherSchema_isStillPushed() throws Exception {
+        StopEvent arrival = StopEvent.newBuilder()
+                .setEventType("ARR")
+                .setOperatorId("0055")
+                .setVehicleNumber("01006")
+                .setMode("bus")
+                .setStopId("1020453")
+                .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
+                .build();
+        try (SseTestClient stream = SseTestClient.open(port);
+                // The record-name subject: under the topic's own subject the registry refuses a second record.
+                Producer<String, StopEvent> stops = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
+                        AbstractKafkaSchemaSerDeConfig.VALUE_SUBJECT_NAME_STRATEGY, RecordNameStrategy.class,
+                        AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()))) {
+            Future<RecordMetadata> sent = stops.send(new ProducerRecord<>(TOPIC, "0055/01006", arrival));
+            stops.flush();
+            sent.resultNow();
+            produce(report("0055", "01007").build());
+
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
         }

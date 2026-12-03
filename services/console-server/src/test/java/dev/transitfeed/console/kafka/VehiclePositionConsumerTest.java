@@ -80,6 +80,18 @@ class VehiclePositionConsumerTest {
         assertThat(observer.attempts).isEqualTo(2);
     }
 
+    // The map is raw because the case is a value whose type breaks the consumer's declared one.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Test
+    void dispatch_historyRecordOfAnotherType_isSkippedAndTheNextIsHandled() {
+        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        ConsumerRecord foreign = new ConsumerRecord<>(TOPIC, 0, 9L, "0055/01216", "not a vehicle position");
+
+        consumer.dispatch(List.of((ConsumerRecord<String, VehiclePosition>) foreign, record(10L, 60.1699)), replay);
+
+        assertThat(ingestReceiptCount()).isEqualTo(1.0);
+    }
+
     /** An observer whose every call fails, as one with a later defect would. */
     private static final class FailingObserver extends StageAgeObserver {
 
