@@ -136,3 +136,10 @@ None beyond the plan's register: T-01-22 (cap, bounded queue, send pool, watchdo
 
 - Files present: `services/console-server/Dockerfile`, `services/console-server/test-map.json`, `VehicleStreamBroadcaster.java`, `VehiclePositionConsumer.java`, `SecurityHeadersFilter.java`, `PlatformSettings.java`, `BroadcastConfig.java`, `VehiclePositionMapper.java`.
 - Commits `4194ebf`, `8f771a3`, `6195c57` are ancestors of HEAD.
+
+## Rushmore warnings
+
+From `01-RUSHMORE-REVIEW.md` (2026-12-02), attributed to this plan by `git blame` of the cited lines; not re-checked against later code.
+
+- X-04, EP-13: the SSE event names are one closed set held as separate constants (`VehicleStreamBroadcaster.java`).
+- EP-12: `VehiclePositionConsumer` and `VehicleStreamBroadcaster` need "and" to state their responsibility.

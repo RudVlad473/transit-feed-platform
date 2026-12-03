@@ -110,3 +110,9 @@ None.
 ## Self-Check: PASSED
 
 Created files exist (the seven manifests, the three modified scripts and this file) and commits ad5c93c, 54d2b65, 8c9076b and a96ccc6 are ancestors of HEAD.
+
+## Rushmore warnings
+
+From `01-RUSHMORE-REVIEW.md` (2026-12-02), attributed to this plan by `git blame` of the cited lines; not re-checked against later code.
+
+- EP-04: a dated claim without a re-checking test (`deploy/overlays/local/kustomization.yaml`).

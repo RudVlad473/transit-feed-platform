@@ -140,3 +140,11 @@ None beyond the plan's register. T-01-26 is implemented: messages are validated 
 
 - Files present (checked against `git ls-files`): all 20 created files listed under key-files.created, plus the two modified.
 - Commits `fbb3d91`, `a1ab8a0`, `e5b46aa` are ancestors of HEAD.
+
+## Rushmore warnings
+
+From `01-RUSHMORE-REVIEW.md` (2026-12-02), attributed to this plan by `git blame` of the cited lines; not re-checked against later code.
+
+- EP-10: shared tunables restated beside their users (`use-vehicle-stream.ts`).
+- X-04, EP-13: the SSE event names held as separate constants (`use-vehicle-stream.ts`).
+- EP-12: `vehicle-map.tsx` needs "and" to state its responsibility (337 lines at review).

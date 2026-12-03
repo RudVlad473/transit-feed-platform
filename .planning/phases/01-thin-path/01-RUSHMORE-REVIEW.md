@@ -49,6 +49,10 @@ I read the code behind five findings myself (the `catch` in `fetch-basemap-style
 | Constitution, review-only | `fetch-basemap-style.ts:20` | `catch { return null; }` swallows every error class; `fetch-client-config.ts:40-44` names `TypeError` and `SyntaxError` and rethrows the rest. The reviewer cited a "no catch without a named class" rule; I did not locate it |
 | Constitution TypeScript row | private helpers `byKey`, `joinsPrevious`, `withPoint`, `reportOf`, `timedPoints`, `byTimeThenKey`, `ascending`, `figure`, `radians`, `colourOfTrail`, `heightOfBuilding`, `hiddenFlagOfBuilding`, `groundPolygon`, `frameLayers` | Not verb first. The 2026-12-02 rename covered exported functions only; whether the row binds private helpers is undecided |
 
+## Where the warnings were recorded (2026-12-03)
+
+By `git blame` of the cited lines at `34867f8`, warnings were copied into the SUMMARYs of plans 01-10, 01-11, 01-16, 01.1-03, 01.1-04, 01.1-05 and 01.1-06. The rest came from commits that carry no plan number (or have no single cited line, as with `analyse_report_capture.py` and the helper names), so no SUMMARY holds them and this report remains their record. The user accepted the partial coverage above on 2026-12-03.
+
 ## Clean
 
 EP-02 (each fix seen has a test; none run against the unfixed code), EP-05, EP-07, EP-09, EP-11, X-02 apart from the two above. EP-06 is a process rule a diff cannot show.
