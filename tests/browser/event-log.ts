@@ -15,20 +15,20 @@ const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
 const run = promisify(execFile);
 
-async function runKafkaTool(tool: string, args: string[]): Promise<string> {
-  const { stdout } = await run(
-    "docker",
-    [...IN_KAFKA_POD, tool, "--bootstrap-server", "localhost:9092", ...args],
-    { timeout: HANG_LIMIT_MS, maxBuffer: MAX_OUTPUT_BYTES },
-  );
-  return stdout;
+// Both streams: kafka-get-offsets.sh was seen to exit 0 with nothing on stdout, so stderr is
+// what says why.
+async function runKafkaTool(tool: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
+  return run("docker", [...IN_KAFKA_POD, tool, "--bootstrap-server", "localhost:9092", ...args], {
+    timeout: HANG_LIMIT_MS,
+    maxBuffer: MAX_OUTPUT_BYTES,
+  });
 }
 
 export async function readEndOffset(): Promise<number> {
-  const output = await runKafkaTool("bin/kafka-get-offsets.sh", ["--topic", TOPIC]);
-  const offset = new RegExp(`^${TOPIC.replaceAll(".", "\\.")}:0:(\\d+)$`, "m").exec(output)?.[1];
+  const { stdout, stderr } = await runKafkaTool("bin/kafka-get-offsets.sh", ["--topic", TOPIC]);
+  const offset = new RegExp(`^${TOPIC.replaceAll(".", "\\.")}:0:(\\d+)$`, "m").exec(stdout)?.[1];
   if (offset === undefined) {
-    throw new Error(`no end offset of ${TOPIC} in: ${output}`);
+    throw new Error(`no end offset of ${TOPIC}; stdout: ${stdout} stderr: ${stderr}`);
   }
   return Number(offset);
 }
@@ -40,13 +40,13 @@ export async function readKeys(start: number, end: number): Promise<string[]> {
     return [];
   }
   // Exactly `count` messages, so the consumer ends on its own and not on a timeout.
-  const output = await runKafkaTool("bin/kafka-console-consumer.sh", [
+  const { stdout, stderr } = await runKafkaTool("bin/kafka-console-consumer.sh", [
     ...["--topic", TOPIC, "--partition", "0", "--offset", String(start), "--max-messages", String(count)],
     ...["--formatter-property", "print.key=true", "--formatter-property", "print.value=false"],
   ]);
-  const keys = output.split("\n").filter((line) => line !== "");
+  const keys = stdout.split("\n").filter((line) => line !== "");
   if (keys.length !== count) {
-    throw new Error(`read ${keys.length} keys from offset ${start}, expected ${count}`);
+    throw new Error(`read ${keys.length} keys from offset ${start}, expected ${count}; stderr: ${stderr}`);
   }
   return keys;
 }
