@@ -174,6 +174,27 @@ def test_only_the_first_undelivered_message_starts_the_wait(
     assert not state.is_live()
 
 
+def test_a_quiet_feed_past_the_timeout_is_live_when_idleness_does_not_end_liveness(
+    clock: SteppedClock,
+) -> None:
+    state = HealthState(clock, idle_ends_liveness=False)
+
+    clock.advance(TIMEOUT + timedelta(microseconds=1))
+
+    assert state.is_live()
+
+
+def test_an_undelivered_message_past_the_timeout_ends_liveness_when_idleness_does_not(
+    clock: SteppedClock,
+) -> None:
+    state = HealthState(clock, idle_ends_liveness=False)
+    state.produced()
+
+    clock.advance(TIMEOUT + timedelta(microseconds=1))
+
+    assert not state.is_live()
+
+
 def test_live_endpoint_answers_200_ok_when_live(state: HealthState) -> None:
     assert health_response(state, "/healthz/live") == (HTTPStatus.OK, b"ok")
 
