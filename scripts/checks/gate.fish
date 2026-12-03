@@ -35,9 +35,9 @@ end
 
 set -g gate_failed
 
-# The overlays the cluster is built from. `trivy config` and the remote image scan both read their
-# render (build/scan/), so this is the one place the list is written.
-set -g scan_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+# The overlays the cluster is built from, and the test overlay. `trivy config` and the remote image
+# scan both read their render (build/scan/), so this is the one place their list is written.
+set -g scan_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services deploy/overlays/test
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -92,28 +92,32 @@ function check_overlay --argument-names overlay
 end
 
 # Exactly one thing is reachable from outside the cluster: the console-server Service (D-04,
-# T-01-39). Both platform overlays are rendered and every Service of type NodePort or LoadBalancer,
-# every Ingress, and every Kafka listener that is not internal (Strimzi creates the Services of
-# those itself, so they are not in the render) is listed; the list must be exactly console-server.
+# T-01-39). The platform overlay is rendered with the services overlay, and again with the test
+# overlay that takes its place in test mode, never all three (console-server would be listed twice).
+# For each pair, every Service of type NodePort or LoadBalancer, every Ingress, and every Kafka
+# listener that is not internal (Strimzi creates the Services of those itself, so they are not in
+# the render) is listed; the list must be exactly console-server.
 function check_exposed_services
-    set -l rendered
-    for overlay in deploy/overlays/local deploy/overlays/local-services
-        set -l one (kustomize build $overlay | string collect); or return 1
-        if test -z "$one"
-            echo "check_exposed_services: $overlay rendered nothing" >&2
+    for services in deploy/overlays/local-services deploy/overlays/test
+        set -l rendered
+        for overlay in deploy/overlays/local $services
+            set -l one (kustomize build $overlay | string collect); or return 1
+            if test -z "$one"
+                echo "check_exposed_services: $overlay rendered nothing" >&2
+                return 1
+            end
+            set -a rendered $one
+        end
+        set -l exposed (printf '%s\n---\n' $rendered | yq -N -r '
+            select(.kind == "Service" and (.spec.type == "NodePort" or .spec.type == "LoadBalancer")) | .metadata.name,
+            select(.kind == "Ingress") | "Ingress/" + .metadata.name,
+            select(.kind == "Kafka") | .spec.kafka.listeners[] | select(.type != "internal") | "Kafka listener " + .name'
+        )
+        or return 1
+        if test "$exposed" != console-server
+            echo "check_exposed_services: with $services, exposed outside the cluster: '$exposed', expected exactly 'console-server'" >&2
             return 1
         end
-        set -a rendered $one
-    end
-    set -l exposed (printf '%s\n---\n' $rendered | yq -N -r '
-        select(.kind == "Service" and (.spec.type == "NodePort" or .spec.type == "LoadBalancer")) | .metadata.name,
-        select(.kind == "Ingress") | "Ingress/" + .metadata.name,
-        select(.kind == "Kafka") | .spec.kafka.listeners[] | select(.type != "internal") | "Kafka listener " + .name'
-    )
-    or return 1
-    if test "$exposed" != console-server
-        echo "check_exposed_services: exposed outside the cluster: '$exposed', expected exactly 'console-server'" >&2
-        return 1
     end
 end
 
@@ -122,7 +126,7 @@ end
 # looks across documents. Every serviceAccountName of a Deployment must be a ServiceAccount of the
 # same render.
 function check_service_accounts
-    for overlay in deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+    for overlay in $scan_overlays
         set -l rendered (kustomize build $overlay | string collect); or return 1
         set -l missing (printf '%s\n' $rendered | yq ea -r '
             [select(.kind == "Deployment") | .spec.template.spec.serviceAccountName] as $used
@@ -316,6 +320,7 @@ if test $mode = fast -o $mode = full
     step workload-local-operators check_overlay deploy/overlays/local-operators
     step workload-local check_overlay deploy/overlays/local
     step workload-local-services check_overlay deploy/overlays/local-services
+    step workload-test check_overlay deploy/overlays/test
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step event-log-registry check_event_log

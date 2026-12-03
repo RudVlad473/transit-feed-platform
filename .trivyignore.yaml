@@ -78,11 +78,12 @@ misconfigurations:
       scripts/checks/check_image_digests.py enforces, so the content is pinned whatever the registry.
     expired_at: 2027-05-27
   - id: KSV-01010
-    paths: ["local-services.yaml"]
+    paths: ["local-services.yaml", "test.yaml"]
     statement: >-
       False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
       sensitive; they are port numbers. The ConfigMap holds no credential, which
-      scripts/checks/check_workload_spec.py checks by name.
+      scripts/checks/check_workload_spec.py checks by name. test.yaml is the render of
+      deploy/overlays/test, which holds the same ConfigMap and raises the same false positive.
     expired_at: 2027-05-27
   - id: DS-0026
     paths: ["**/Dockerfile"]
