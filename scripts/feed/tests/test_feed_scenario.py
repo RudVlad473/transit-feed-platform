@@ -5,14 +5,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
-
 from feed_scenario import (
     PublishedMessage,
     parse_scenario,
     render_scenario,
     scenario_schema,
 )
+from pydantic import ValidationError
 
 PUBLISH_START = datetime(2026, 11, 25, 10, 0, 0, tzinfo=UTC)
 BUS = {"operator_id": "9000", "vehicle_number": "00101", "mode": "bus"}

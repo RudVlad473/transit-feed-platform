@@ -1,0 +1,265 @@
+{
+  "$defs": {
+    "Mode": {
+      "enum": [
+        "bus",
+        "tram",
+        "train",
+        "metro",
+        "ferry"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "PositionReport": {
+      "additionalProperties": false,
+      "description": "A Position report. `id` only lets a later repeat name it and is not published.",
+      "properties": {
+        "kind": {
+          "const": "position_report",
+          "title": "Kind",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "wait_seconds": {
+          "default": 0,
+          "description": "Seconds to wait before publishing the message.",
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Wait Seconds",
+          "type": "number"
+        },
+        "vehicle": {
+          "$ref": "#/$defs/Vehicle"
+        },
+        "event_seconds_before_start": {
+          "description": "Event time, as seconds before the moment the publishing starts.",
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Event Seconds Before Start",
+          "type": "number"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latitude"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Longitude"
+        },
+        "raw_delay_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Published as `dl`: negative when the Vehicle is late.",
+          "title": "Raw Delay Seconds"
+        },
+        "raw_direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RawDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Published as `dir`."
+        },
+        "operating_contractor_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Published as `oper`.",
+          "title": "Operating Contractor Id"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Published as `desi`.",
+          "title": "Designation"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "vehicle",
+        "event_seconds_before_start",
+        "latitude",
+        "longitude"
+      ],
+      "title": "PositionReport",
+      "type": "object"
+    },
+    "RawDirection": {
+      "enum": [
+        "1",
+        "2"
+      ],
+      "title": "RawDirection",
+      "type": "string"
+    },
+    "RawMessage": {
+      "additionalProperties": false,
+      "description": "Any text under a Vehicle's valid topic, for a malformed message.",
+      "properties": {
+        "kind": {
+          "const": "raw",
+          "title": "Kind",
+          "type": "string"
+        },
+        "wait_seconds": {
+          "default": 0,
+          "description": "Seconds to wait before publishing the message.",
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Wait Seconds",
+          "type": "number"
+        },
+        "vehicle": {
+          "$ref": "#/$defs/Vehicle"
+        },
+        "payload": {
+          "title": "Payload",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "vehicle",
+        "payload"
+      ],
+      "title": "RawMessage",
+      "type": "object"
+    },
+    "Repeat": {
+      "additionalProperties": false,
+      "description": "An earlier Position report sent again, byte for byte.",
+      "properties": {
+        "kind": {
+          "const": "repeat",
+          "title": "Kind",
+          "type": "string"
+        },
+        "wait_seconds": {
+          "default": 0,
+          "description": "Seconds to wait before publishing the message.",
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Wait Seconds",
+          "type": "number"
+        },
+        "repeats": {
+          "description": "The `id` of an earlier position_report.",
+          "title": "Repeats",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "repeats"
+      ],
+      "title": "Repeat",
+      "type": "object"
+    },
+    "Vehicle": {
+      "additionalProperties": false,
+      "description": "A Vehicle's identity and Mode, as the topic carries them.",
+      "properties": {
+        "operator_id": {
+          "pattern": "^[0-9]{4}$",
+          "title": "Operator Id",
+          "type": "string"
+        },
+        "vehicle_number": {
+          "pattern": "^[0-9]{5}$",
+          "title": "Vehicle Number",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode"
+        }
+      },
+      "required": [
+        "operator_id",
+        "vehicle_number",
+        "mode"
+      ],
+      "title": "Vehicle",
+      "type": "object"
+    }
+  },
+  "$id": "urn:transitfeed:contracts:scenario",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Messages the feed emulator publishes, in list order.",
+  "properties": {
+    "messages": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "position_report": "#/$defs/PositionReport",
+            "raw": "#/$defs/RawMessage",
+            "repeat": "#/$defs/Repeat"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/PositionReport"
+          },
+          {
+            "$ref": "#/$defs/Repeat"
+          },
+          {
+            "$ref": "#/$defs/RawMessage"
+          }
+        ]
+      },
+      "title": "Messages",
+      "type": "array"
+    }
+  },
+  "required": [
+    "messages"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}
