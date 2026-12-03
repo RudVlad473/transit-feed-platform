@@ -1,6 +1,6 @@
 # Prometheus's HTTP API and UI, inside the cluster only: the type is ClusterIP and never changes,
-# because the API answers any query and any reader of it sees every reading (T-01.1-10). The gate
-# fails any NodePort or LoadBalancer Service other than console-server.
+# because the API answers any query. The gate fails any NodePort or LoadBalancer Service other than
+# console-server.
 apiVersion: v1
 kind: Service
 metadata:

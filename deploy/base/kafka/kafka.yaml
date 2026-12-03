@@ -1,6 +1,5 @@
-# One Kafka 4.3.2 cluster (ADR 0001, ADR 0013). Based on examples/kafka/kafka-single-node.yaml
-# of the Strimzi 1.3.1 release. Reachable only from inside the cluster: one internal listener,
-# no external one. Authentication and TLS are out of scope for Phase 1 (threat T-01-17).
+# One Kafka 4.3.2 cluster (ADR 0001, ADR 0013), based on examples/kafka/kafka-single-node.yaml of
+# Strimzi 1.3.1. Internal listener only. Authentication and TLS are deliberately not configured.
 apiVersion: kafka.strimzi.io/v1
 kind: Kafka
 metadata:
@@ -21,7 +20,7 @@ spec:
       transaction.state.log.min.isr: 1
       default.replication.factor: 1
       min.insync.replicas: 1
-      # A topic exists only because a manifest creates it (plan 01-15).
+      # A topic exists only because a manifest creates it.
       auto.create.topics.enable: false
   entityOperator:
     topicOperator:

@@ -47,8 +47,8 @@ final class ThinPathStack {
     private static final Path REPO_ROOT = Path.of(System.getProperty("repo.root"));
     private static final Path SCHEMA_FILE = REPO_ROOT.resolve("schemas/VehiclePosition.avsc");
 
-    // Tags and digests as resolved on 2026-11-25 (plan 01-03 for the first two; Mosquitto 2.0.23 is
-    // the newest 2.0 release). Every third-party reference carries a digest (scripts/checks/check_image_digests.py).
+    // Tags and digests as resolved on 2026-11-25 (Mosquitto 2.0.23 was the newest 2.0 release).
+    // Every third-party reference carries a digest (scripts/checks/check_image_digests.py).
     // Testcontainers keeps "apache/kafka:4.3.2" as the repository when a digest follows the tag, so its
     // compatibility check against "apache/kafka" fails unless the substitution is declared.
     private static final DockerImageName KAFKA_IMAGE = DockerImageName.parse(
@@ -133,7 +133,7 @@ final class ThinPathStack {
                 throw new IllegalStateException(
                         "registering the same schema twice answered " + registeredSchemaId + " and " + again);
             }
-            // EVT-05: a subject without its own mode, or a schema that breaks the baseline, stops the
+            // A subject without its own mode, or a schema that breaks the baseline, stops the
             // run here, before any test method executes.
             runRegistryCommand("check-compat");
             mosquitto.start();
@@ -166,7 +166,6 @@ final class ThinPathStack {
         return new TopicReader(kafka.getBootstrapServers(), TOPIC, SCHEMA_FILE);
     }
 
-    /** The HTTP status of the ingest's readiness endpoint, asked from the host. */
     int ingestReadinessStatus() {
         return statusOf(URI.create("http://" + ingest.getHost() + ":" + ingest.getMappedPort(8080) + "/healthz/ready"));
     }
@@ -193,11 +192,10 @@ final class ThinPathStack {
     }
 
     /**
-     * Publishes the example every 500 ms until the stream carries an event for the vehicle in the
-     * example's topic, and returns that event; fails after 60 seconds. The consumer starts at the end
-     * of the topic, so a single early publish could be missed. Events of other vehicles, such as the
-     * tail of an earlier test's publishing, are skipped; the stream's own record of them stays in
-     * {@link SseClient#received()}.
+     * Publishes the example until the stream carries an event for its vehicle, and returns that event.
+     *
+     * Fails after 60 seconds. Republishes because the consumer starts at the end of the topic. Events of
+     * other vehicles are skipped; they stay in {@link SseClient#received()}.
      */
     SseClient.Event publishUntilSeen(SseClient stream, HslExample example, String vehicleNumber) {
         Instant deadline = Instant.now().plus(PATIENCE);
@@ -234,8 +232,8 @@ final class ThinPathStack {
     }
 
     /**
-     * Registers every subject recorded for phase 1 with its recorded compatibility mode, the command
-     * the cluster start runs, and returns the id the registry gave {@link #SUBJECT}'s schema.
+     * Registers every subject recorded with {@code register_in_phase} 1 and its compatibility mode, the
+     * command the cluster start runs, and returns the id the registry gave {@link #SUBJECT}'s schema.
      */
     private int registerSchemas() {
         String output = runRegistryCommand("register-all");

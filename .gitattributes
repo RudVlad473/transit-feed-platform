@@ -1,9 +1,7 @@
-# Line endings: every text file is stored with lf.
 * text=auto eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
-# Binary types the repo keeps
 *.jar binary
 *.png binary
 *.jpg binary
@@ -24,6 +22,5 @@ gradle/wrapper/** linguist-generated=true
 .planning/** linguist-generated=true
 services/console-client/src/shared/api/*.d.ts linguist-generated=true
 
-# Vendored code
 vendor/** linguist-vendored=true
 third_party/** linguist-vendored=true

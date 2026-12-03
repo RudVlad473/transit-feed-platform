@@ -1,8 +1,8 @@
-# OBS-04: the share of reports that reached console-server within 5 s of Ingest time, over a rolling
-# hour. It reads ingest_to_console_seconds (now minus Ingest time, both stamped by cluster clocks),
-# not the ages from Event time, because most of those are clamped to 0 on this host (plan 01.1-05).
-# The SSE hop and the client's batching are not in it. The 5 s bucket's le label is "5.0", as the
-# observer's scrape pins in StageAgeObserverTest.
+# Share of reports that reached console-server within 5 s of Ingest time, over a rolling hour.
+#
+# Uses ingest_to_console_seconds (both ends stamped by cluster clocks), not the Event-time ages, most
+# of which are clamped to 0 on this host. The SSE hop and the client's batching are not measured.
+# The 5 s bucket's le label is "5.0", as StageAgeObserverTest pins.
 groups:
   - name: sli
     rules:

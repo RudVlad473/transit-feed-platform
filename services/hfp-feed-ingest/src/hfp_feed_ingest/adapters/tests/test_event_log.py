@@ -1,7 +1,7 @@
 """EventLogProducer: its three named outcomes (produced, dropped on a full queue, dropped on a
 serialization failure), its two health hooks and its flush.
 
-The Kafka and registry hop is exercised for real by plan 01-12's Testcontainers test; the stub
+The Kafka and registry hop is exercised for real by the end-to-end Testcontainers test; the stub
 producer here only drives the retry and drop branches that a healthy broker never reaches.
 """
 

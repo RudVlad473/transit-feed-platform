@@ -1,8 +1,7 @@
 name: thin-path-e2e
 
-# The Testcontainers end-to-end test of the thin path. It builds the first-party images, so it
-# needs Docker, which the runner image has, scans each built image with Trivy, and then runs the
-# test. It has not run on GitHub yet: no remote exists.
+# The thin path's Testcontainers end-to-end test: build the first-party images, scan them with
+# Trivy, then run the test.
 
 on:
   push:
@@ -19,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The schema compatibility check compares with the schema at the base branch (EVT-05).
+          # The schema compatibility check compares with the schema at the base branch.
           fetch-depth: 0
       - name: Baseline of the schema compatibility check
         if: github.event_name == 'pull_request'

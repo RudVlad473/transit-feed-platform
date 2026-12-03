@@ -1,4 +1,4 @@
-"""Process wiring: HSL's MQTT feed in, VehiclePosition records out (tested end to end, 01-12)."""
+"""Process wiring: HSL's MQTT feed in, VehiclePosition records out (tested end to end)."""
 
 import signal
 from datetime import UTC, datetime

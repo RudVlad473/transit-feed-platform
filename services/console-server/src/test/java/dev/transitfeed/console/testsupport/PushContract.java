@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** The push-message contract of plan 01-07, read from the repository file and not restated here. */
+/** The push-message contract, read from the repository file and not restated here. */
 public final class PushContract {
 
     private static final Schema POSITION_SCHEMA = load("vehicle-position-event");
@@ -19,12 +19,10 @@ public final class PushContract {
 
     private PushContract() {}
 
-    /** Every violation of the vehicle-position event's contract. */
     public static List<String> violations(String json) {
         return violations(POSITION_SCHEMA, json);
     }
 
-    /** Every violation of the vehicle-backlog event's contract. */
     public static List<String> backlogViolations(String json) {
         return violations(BACKLOG_SCHEMA, json);
     }

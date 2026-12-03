@@ -22,7 +22,7 @@ java {
 }
 
 // Exact versions sit in this file; the lockfile holds the transitive set, so a drifted
-// resolution fails the build (PLAT-05). Refresh with `./gradlew :console-server:dependencies --write-locks`.
+// resolution fails the build. Refresh with `./gradlew :console-server:dependencies --write-locks`.
 dependencyLocking {
     lockAllConfigurations()
 }
@@ -48,16 +48,15 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     // The Prometheus exposition of the Micrometer meters; the version is Spring Boot's managed
-    // 1.18.0, the line already locked for micrometer-core (approved in plan 01.1-01).
+    // 1.18.0, the line already locked for micrometer-core.
     implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.apache.kafka:kafka-clients")
     implementation("org.jspecify:jspecify")
-    // 1.12.1 is the Avro that io.confluent:kafka-avro-serializer 8.4.1 (the release plan 01-10 uses)
-    // declares in its parent POM (avro.version). The plugin's own compiler writes the classes; the
-    // runtime must be at least as new as that compiler.
+    // 1.12.1 is the Avro that io.confluent:kafka-avro-serializer 8.4.1 declares in its parent POM
+    // (avro.version). The runtime must be at least as new as the Avro plugin's compiler.
     implementation("org.apache.avro:avro:1.12.1")
-    // 8.4.1 is the Confluent release of the Schema Registry image pinned in plan 01-03. The
+    // 8.4.1 is the Confluent release of the pinned Schema Registry image. The
     // deserializer returns the generated VehiclePosition because specific.avro.reader is on.
     implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
@@ -87,12 +86,12 @@ tasks.withType<JavaCompile>().configureEach {
         // The generated Avro records carry no nullness annotations; their optional fields are null.
         // Treating the package as unannotated lets the mapper and its tests handle those nulls.
         option("NullAway:UnannotatedSubPackages", "dev.transitfeed.events")
-        // Generated Avro classes (plan 01-07 writes them to src/generated) are not edited by a human.
+        // Generated Avro classes under src/generated are not edited by a human.
         excludedPaths = ".*/src/generated/.*"
     }
 }
 
-// The Avro records come from the one schema source in the repository's schemas/ directory (EVT-04)
+// The Avro records come from the one schema source in the repository's schemas/ directory
 // and are committed under src/generated/java so that a diff shows drift.
 avro {
     stringType.set("String")
@@ -107,7 +106,7 @@ sourceSets.main {
     java.srcDir("src/generated/java")
 }
 
-// Generated classes contain `default` labels in switches, which the closed-set rule bans (plan 01-04).
+// Generated classes contain `default` labels in switches, which the closed-set rule bans.
 // The path is matched on the file, because an exclude pattern is relative to its source root.
 tasks.named<Checkstyle>("checkstyleMain") {
     exclude { it.file.path.contains("/src/generated/") }

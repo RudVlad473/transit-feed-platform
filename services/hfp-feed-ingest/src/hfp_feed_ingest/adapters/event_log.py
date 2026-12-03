@@ -67,11 +67,10 @@ class EventLogProducer:
     ) -> Self:
         """Build the real producer and the registry-backed Avro serializer.
 
-        The subject `<topic>-value` must already be registered (scripts/cluster/
-        manage_schema_registry.py does it): a producer cannot register an unreviewed schema
-        (T-01-21). Fetching the latest version here makes a missing subject or an unreachable
-        registry stop the process at start. The serializer then caches that version for good, so
-        a registry restart later cannot reach a running service.
+        The subject `<topic>-value` must already be registered
+        (scripts/cluster/manage_schema_registry.py): a producer cannot register an unreviewed
+        schema. Fetching it here stops the process at start if the subject is missing or the
+        registry unreachable; the cached version then survives a later registry restart.
         """
         registry = SchemaRegistryClient({"url": settings.schema_registry_url})
         registry.get_latest_version(f"{settings.vehicle_position_topic}-value")
@@ -83,8 +82,7 @@ class EventLogProducer:
         producer = Producer(
             {
                 "bootstrap.servers": settings.kafka_bootstrap_servers,
-                # The value of `producer_partitioner` in contracts/event-log.json; plan 01-15's
-                # check holds the two together.
+                # Must equal `producer_partitioner` in contracts/event-log.json.
                 "partitioner": "murmur2_random",
                 "acks": "all",
                 "linger.ms": 5,

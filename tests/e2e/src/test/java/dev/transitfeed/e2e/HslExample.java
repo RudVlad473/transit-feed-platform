@@ -32,7 +32,6 @@ final class HslExample {
         this.payload = payload;
     }
 
-    /** The documentation example exactly as the HSL page shows it. */
     static HslExample documentation() {
         try {
             JsonNode fixture = JSON.readTree(Files.readString(FIXTURE));

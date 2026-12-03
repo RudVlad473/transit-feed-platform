@@ -22,7 +22,7 @@ def accept(topic: str, payload: bytes) -> Accepted | ParseFailure:
         case EventType.VP:
             pass
         case EventType.ARR | EventType.DEP:
-            # Arrival and Departure reports are Phase 2 (ING-02).
+            # Arrival and departure reports are not supported.
             return ParseFailure(FailureReason.UNSUPPORTED_EVENT_TYPE)
         case unreachable:
             assert_never(unreachable)

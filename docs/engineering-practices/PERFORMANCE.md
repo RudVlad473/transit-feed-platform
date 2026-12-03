@@ -244,6 +244,38 @@ finding of the same capture).
 - deck.gl as the cause of the opening-view lag: ruled out by the background-only style.
 - `debounceTime: 200` on the building tile layer: no change beyond noise on the deep cycle (PQ-11).
 
+## Building tiles
+
+`BUILDINGS` in `config/buildings.ts`.
+
+**Zoom.** Heights exist only in zoom 14 tiles: the zoom 13 tile holds one merged polygon with no properties. With
+`ZOOM_OFFSET` 1 and a 512 px tile, a map at zoom 12.5 or above reads zoom 14 tiles, and `MIN_ZOOM` 14 keeps it from
+asking for the zoom 13 tile.
+
+**Cache cap** (`MAX_CACHED_TILES` 200). deck.gl's default cap is 5 times the tiles selected when a tile is created: 0
+below zoom 12.5 and about 20 at zoom 16, so a pan while zoomed in drops the wide view's tiles and a zoom out asks for
+them again. deck.gl's tile selection (`_Tileset2D`, 2026-11-29) picks 133 tiles at 1920x1080, pitch 45 and zoom 12.5,
+the lowest zoom that has tiles; 200 is 1.5 times that, rounded up to a multiple of 50. At pitch 60 the same view selects
+328, which is more than the cap. The 36 tiles of the opening view held 111 KB of decoded arrays each on average and
+348 KB at most, so 200 tiles are 22 MB on average and 70 MB at most in typed arrays alone (GPU buffers and polygon
+indices were not counted).
+
+**Hidden, not left out** (`VISIBLE_FROM_ZOOM`, `EXTENT`). deck.gl 9.4.2's `TileLayer` treats a view below `minZoom` as
+hidden and then destroys every tile's sub-layers, so each zoom in across that level created the layers of every cached
+tile in one frame (a 250 to 550 ms stall, 2026-11-30). A layer with `visible: false` keeps its buffers and costs nothing
+to show. Giving it an `extent` makes `TileLayer` skip that destroy branch (`!extent` in `renderLayers`); the tiles asked
+for are still limited by `MIN_ZOOM`, and the extent is the whole world, so it excludes nothing.
+
+## The trail playhead
+
+The newest event time minus `project.toml`'s `playhead.delay_seconds`, carried forward by the wall clock
+(`lib/trail-playhead.ts`). Being behind the newest report, `TripsLayer` only interpolates between reports that have
+arrived: nothing is extrapolated, and a vehicle silent for longer than the delay stays at its last report. The newest
+event time does not advance by exactly the wall-clock second between two snapshots (the messages arrive in bursts), so
+taking each snapshot's value at face value moved every trail head by the difference at once, a step a second. The
+playhead keeps the offset between event time and the wall clock and moves that offset a share (`playhead.ease`) of the
+way to each snapshot's, so a burst is absorbed over several seconds, and it never runs backwards.
+
 ## Open questions
 
 Each question says what would answer it. Close one by moving it to "Answered" with the date, the number and
@@ -385,6 +417,21 @@ the plan 10 reading, and 57.9 % in the minute after the ingest restarted. With t
 edge of the lowest bucket and not a measured age; only the tail (the p95) shows the unclamped reports.
 `ingest_to_console_seconds` uses one clock and is not clamped, which is why the SLI reads it.
 
+**What the meters record** (`StageAgeObserver`). The ages come from the timestamps every record already carries, so
+no schema changes and the ingest does no timing of its own. The age at a stage is a Timer `stage.age`, exported as
+`stage_age_seconds`, with the fixed tag `stage`, never a vehicle, route or operator, whose values are unbounded. The
+three stages are the ingest receipt, after the Kafka produce and the console-server receipt, each counted from the
+report's Event time. A fourth Timer, `ingest.to.console`, is the time from Ingest time to the console-server receipt:
+it is not an age from Event time, so it is not a stage. The buckets are service-level objectives, the 5 s bound of the
+delivery objective among them, so the share of reports within a bound is a ratio of two counters. Every series is
+registered at construction, so it exists before the first record. A vehicle's clock can be ahead, so an age can be
+negative; a Timer drops a negative amount, so it is recorded as zero and counted in `stage.age.clamped`, and the bad
+clock stays visible. An age beyond ten years is recorded as ten years, so an absurd Event time cannot overflow the
+Timer. The Staleness gauge is the seconds from the newest live Ingest time to the moment of the scrape, so once a live
+record has arrived it keeps rising while the ingest delivers nothing. It is NaN until the first live record of this
+process: a history record does not seed it, so after a restart with the feed already dead it stays NaN, which reads as
+no data and not as a rising value, and no threshold on it can fire.
+
 **The log files.** Fluent Bit writes the `hsl-platform` containers' lines to `container.log` and its rotated
 siblings in the `logs` directory of the PVC `fluent-bit-logs`, which k3d keeps on the node under
 `/var/lib/rancher/k3s/storage/`. Copy that directory into a scratch directory in the repository (`build/` is
@@ -410,7 +457,10 @@ drew it. A figure reads `n/a` when its window held under 30 frames or no draws, 
 of the default Playwright browser prints. There is no age-at-draw figure, because the map runs 3 s behind the
 newest report by design. Nothing is sent to the server. On 2026-12-01 one headless GPU session printed
 `frame p95 16.7 ms | frame max 16.8 ms | draw median 607 ms` in a steady window; these are readings from one session,
-not a result.
+not a result. The numbers of the readout are a measurement for the person reading them, never a pass criterion: a
+frame time depends on the GPU, the host load and the tab. So `tests/browser/debug-readout.spec.ts` checks only that the
+line appears with `?debug=1` and has the documented shape (`n/a` is accepted), and that it does not appear without;
+it is tagged `@live`, and the default gate (no live network) does not run it.
 
 **The ingest's cost per report.** `python3 -I scripts/feed/measure_ingest_threads.py 300 10` divides the ingest
 cgroup's CPU cores by the reports per second counted on the stream, over 10 s windows with at least 100 reports per

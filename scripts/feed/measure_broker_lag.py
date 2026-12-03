@@ -1,4 +1,4 @@
-"""Measure feed lag outside the ingest pod, for comparison with the pod's own lag (PQ-12).
+"""Measure feed lag outside the ingest pod, for comparison with the pod's own lag.
 
 A cheap direct subscription to HSL's MQTT feed: per WINDOW seconds, the lag of each message at
 the moment this process's callback sees it (wall clock - payload tst), with no parsing beyond tst.
@@ -6,7 +6,7 @@ The same feed, topic filter and clock as the ingest pod, but outside the pod: no
 Kafka, no Avro. If it stays low while the ingest pod's lag rises, the delay is inside the pod.
 
 usage (paho comes from the ingest project):
-  uv run --project services/hfp-feed-ingest python \
+  uv run --project services/hfp-feed-ingest python \\
     scripts/feed/measure_broker_lag.py TOTAL_SECONDS [WINDOW_SECONDS]
 """
 

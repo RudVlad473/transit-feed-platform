@@ -1,13 +1,9 @@
-# Prometheus only, no Grafana (D-10): the readings are read through its own HTTP API.
+# Prometheus only, no Grafana; readings are read through its HTTP API.
 #
-# Its data is a PVC of its own (the claim template `data`), separate from Kafka's emptyDir, so the
-# readings outlive a Prometheus pod or a Kafka restart (OBS-06); k3d's local-path volume survives a
-# pod deletion and a cluster stop, not a cluster delete.
-# Seven days and the size cap are D-13, under the 5 GB "Prometheus and logs" reserve in
-# deploy/base/kafka/nodepool.yaml; retention.size 1700MB is under the 80 to 85 percent of the 2Gi
-# claim that the Prometheus storage documentation advises.
-# GOMEMLIMIT sits below the 512Mi limit so a reading above the 300 MB memory gate is measured and
-# not hidden by an out-of-memory kill.
+# Own PVC so readings outlive a pod or Kafka restart (local-path: not a cluster delete).
+# Retention fits the "Prometheus and logs" reserve in deploy/base/kafka/nodepool.yaml; 1700MB stays
+# under the 80-85% of the 2Gi claim the Prometheus storage docs advise.
+# GOMEMLIMIT is below the limit so exceeding the 300 MB memory gate is measured, not OOM-killed.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

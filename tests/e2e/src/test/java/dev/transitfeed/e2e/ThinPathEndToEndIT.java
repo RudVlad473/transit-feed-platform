@@ -8,7 +8,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** ACC-01: one MQTT message in, one schema-valid server-sent event out, through the real services. */
+/** One MQTT message in, one schema-valid server-sent event out, through the real services. */
 class ThinPathEndToEndIT {
 
     private static ThinPathStack stack;

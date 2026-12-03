@@ -7,7 +7,7 @@
 # file name already gives.
 #
 # Rotation is by size and file count only, so the cap is the rule: 21 files of 100 MB at most, about
-# 2.1 GB. How many days that holds is the log volume's consequence, not enforced (D-13).
+# 2.1 GB. How many days that holds is not enforced.
 service:
   flush: 5
   http_server: on
@@ -38,7 +38,7 @@ pipeline:
       format: plain
       mkdir: true
       rotate: true
-      # The default gzips a rotated file, which grep cannot read (D-12) and which would also make the
+      # The default gzips a rotated file, which grep cannot read and which would also make the
       # cap below a ceiling nobody reaches; plain files make 2.1 GB the true worst case.
       rotate_gzip: false
       rotate_max_size: 100M

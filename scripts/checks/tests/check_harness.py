@@ -1,5 +1,3 @@
-"""Types and constants the check-script tests share; the fixtures themselves are in conftest.py."""
-
 import subprocess
 from collections.abc import Callable, Mapping
 from pathlib import Path

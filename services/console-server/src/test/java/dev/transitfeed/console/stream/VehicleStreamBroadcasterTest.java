@@ -127,7 +127,6 @@ class VehicleStreamBroadcasterTest {
             }
             broadcaster.publish(SamplePositions.report("MARKER", null));
 
-            // Now read everything the server managed to send before the stream closes.
             stalled.setSoTimeout(5_000);
             List<String> received = new ArrayList<>();
             BufferedReader reader =

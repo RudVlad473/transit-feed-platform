@@ -14,16 +14,9 @@ export type Playhead = {
 };
 
 /**
- * The trails' playhead: the newest event time minus project.toml's playhead.delay_seconds, carried
- * forward by the wall clock. Being behind the newest report, TripsLayer only interpolates between
- * reports that have arrived: nothing is extrapolated, and a vehicle silent for longer than the delay
- * stays at its last report.
+ * The trails' playhead: a delayed, eased clock over event time that never runs backwards.
  *
- * The newest event time does not advance by exactly the wall-clock second between two snapshots (the
- * messages arrive in bursts), so taking each snapshot's value at face value moved every trail head
- * by the difference at once, a step a second. The playhead keeps the offset between event time and the
- * wall clock and moves that offset a share (`playhead.ease`) of the way to each snapshot's, so a burst
- * is absorbed over several seconds, and it never runs backwards.
+ * Why it is delayed and eased: docs/engineering-practices/PERFORMANCE.md, "The trail playhead".
  */
 export const createPlayhead = ({ delay_seconds: delaySeconds, ease } = PROJECT_SETTINGS.playhead): Playhead => {
     let offsetSeconds: number | null = null;

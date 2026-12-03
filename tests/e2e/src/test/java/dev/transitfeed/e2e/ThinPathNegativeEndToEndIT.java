@@ -108,7 +108,6 @@ class ThinPathNegativeEndToEndIT {
         assertEquals(List.of(), PushContract.violations(event.data()));
     }
 
-    /** The latitudes of the vehicle's events that differ from the expected one. */
     private static List<Double> latitudesOtherThan(List<SseClient.Event> events, String vehicle, double expected) {
         return events.stream()
                 .filter(event -> vehicle.equals(ThinPathStack.vehicleOf(event)))

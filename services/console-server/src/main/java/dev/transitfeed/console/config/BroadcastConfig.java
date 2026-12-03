@@ -8,10 +8,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Builds the broadcaster with its own executors. They are not beans: a bean of type Executor would
- * make Spring Boot drop its application task executor, which Spring MVC looks up by name.
- */
+/** Builds the broadcaster with its own executors, deliberately not beans (ADR 0009). */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(PlatformSettings.class)
 public class BroadcastConfig {

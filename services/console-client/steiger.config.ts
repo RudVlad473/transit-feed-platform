@@ -9,9 +9,8 @@ export default defineConfig([
     ...fsd.configs.recommended,
     {
         /*
-         * `vehicle` is the domain's own noun and has one consumer today, the live page. Phase 4
-         * (History in the UI, a time cursor over the same vehicles) is the second, so the slice stays
-         * an entity and is not merged into the page. Drop this entry if Phase 4 is descoped.
+         * `vehicle` is the domain's own noun, so the slice stays an entity although only the live page uses it.
+         * TODO: .planning/ROADMAP.md - drop this entry if Phase 4 (History in the UI), the second consumer, is descoped.
          */
         files: ["./src/entities/vehicle/**"],
         rules: { "fsd/insignificant-slice": "off" },

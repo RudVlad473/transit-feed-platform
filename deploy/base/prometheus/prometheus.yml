@@ -7,7 +7,7 @@ rule_files:
   - rules.yml
 
 scrape_configs:
-  # Prometheus's own process_resident_memory_bytes is the memory gate's reading (D-11).
+  # Prometheus's own process_resident_memory_bytes is the memory gate's reading.
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
@@ -25,9 +25,8 @@ scrape_configs:
         action: keep
 
   # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no
-  # sampler and no endpoint (D-08). The kubelet answers 401 without a token, so the job sends the
-  # pod's own ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against
-  # the cluster CA mounted beside it.
+  # sampler and no endpoint. The kubelet answers 401 without a token, so the job sends the pod's own
+  # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.
   - job_name: cadvisor
     scheme: https
     metrics_path: /metrics/cadvisor

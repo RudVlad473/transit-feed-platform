@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a container image reference in the repository has no @sha256 digest (PLAT-04).
+"""Fail when a container image reference in the repository has no @sha256 digest.
 
 Exit 0 when every reference is digest-pinned, 1 on any violation, 2 when fewer references than
 --min-refs were found (a scan that found nothing proves nothing). Reads only repository files.

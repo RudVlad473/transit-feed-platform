@@ -1,10 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Every test is tagged @live: it needs the one-command cluster (scripts/cluster/up_cluster.fish)
-// and the live HSL feed, so the default gate (no live network, VER-06) does not run this suite.
-// The numbers of the readout are a measurement for the person reading them, never a pass criterion:
-// a frame time depends on the GPU, the host load and the tab, so this spec checks that the line
-// appears with ?debug=1 and has the documented shape (n/a is accepted), and that it does not appear without.
+// @live: needs the cluster and the live feed. The readout's numbers are never asserted:
+// docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
 
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
@@ -12,8 +9,7 @@ const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const WINDOW_TIMEOUT_MS = 20_000;
 const NO_FLAG_OBSERVATION_MS = 8_000;
 
-// The documented line: three figures, each a number with its unit or n/a. The pattern is written here,
-// not read from the page's source.
+// Written here and not read from the page's source, so the test states the documented shape itself.
 const FRAME_LINE = /^frame p95 (?:\d+\.\d ms|n\/a) \| frame max (?:\d+\.\d ms|n\/a) \| draw median (?:\d+ ms|n\/a)$/;
 
 // A loaded console is one whose stream request was answered; the readout needs only the page's frame loop.

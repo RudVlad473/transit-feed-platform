@@ -1,9 +1,7 @@
 """The HFP MQTT topic, parsed over its whole shape.
 
-Level positions are the ones SPIKE-01 read off live topics (docs/spikes/C-015-ingest-libraries.md)
-and the HSL page lists: splitting on `/` gives a leading empty string, then `hfp`, `v2`, the
-journey type, the temporal type, the event type (5), the transport mode (6), `operator_id` (7),
-`vehicle_number` (8), `route_id`, `direction_id`, `headsign`, `start_time` and `next_stop`.
+Level positions come from live topics (docs/spikes/C-015-ingest-libraries.md) and the HSL page;
+the topic's leading `/` makes level 0 empty.
 """
 
 from enum import IntEnum

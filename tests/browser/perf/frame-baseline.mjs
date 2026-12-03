@@ -191,7 +191,6 @@ if (process.env.DEEP_ONLY === "1") {
     process.exit(0);
 }
 
-// A: live motion with no input.
 await measure("motion-10s", 10000, (ms) => page.waitForTimeout(ms));
 
 // B: zoom out three wheel notches and back in, across the building minzoom.

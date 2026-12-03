@@ -1,6 +1,4 @@
-# Rules written by hand from the stack in docs/adr/tech and docs/stack/DEFAULTS.md C-037
-# (JVM + Gradle, Python + uv, a Node-based console, dbt-duckdb); the github/gitignore
-# templates were not fetched. Add a rule when a tool's output first shows in `git status`.
+# Hand-written for the stack in docs/adr/tech. Add a rule when a tool's output first shows in `git status`.
 
 # secrets
 .env

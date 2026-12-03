@@ -1,15 +1,10 @@
-# Fluent Bit tails the hsl-platform containers' log files on the node and writes them as JSON lines
-# to rotated files on a PVC of its own (D-12, OBS-06), so the logs before a pod deletion or a Kafka
-# restart survive it and are read with grep or duckdb. Kafka's data is an emptyDir in the local
-# overlay (SEED-261130-5em); this volume is not.
+# Fluent Bit ships the hsl-platform container logs to rotated JSON-lines files on its own PVC.
 #
-# The pod runs as uid 10001 (the hardening baseline) and reads the root-owned log files (0640
-# root:root, in the directory /var/log/pods of 0750 root:root) through group 0. The baseline replaces
-# the pod securityContext of this manifest wholesale, so `supplementalGroups: [0]` is set by a patch
-# in deploy/overlays/local/kustomization.yaml, not here. The hostPath is /var/log only, read-only.
-#
-# A DaemonSet cannot template a claim, so every pod would mount the same ReadWriteOnce PVC: this is
-# right for the one node of k3d and of the VPS, and a multi-node cluster needs a claim per node.
+# The logs survive a pod deletion or a Kafka restart and are read with grep or duckdb.
+# The pod runs as uid 10001 and reads the root-owned log files through group 0. The baseline replaces
+# the pod securityContext wholesale, so `supplementalGroups: [0]` is patched in
+# deploy/overlays/local/kustomization.yaml, not set here.
+# Single node only: a DaemonSet cannot template a claim, so a multi-node cluster needs one per node.
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:

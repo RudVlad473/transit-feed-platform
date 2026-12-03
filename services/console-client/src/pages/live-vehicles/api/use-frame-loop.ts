@@ -28,10 +28,8 @@ export const useFrameLoop = ({
     readonly live: LiveSnapshot;
     readonly trailSeconds: number;
 }): string => {
-    // deck.gl diffs the layers' props on every frame, so unchanged data is not uploaded again.
     const liveRef = useRef(live);
     const trailSecondsRef = useRef(trailSeconds);
-    // The last closed line of the debug frame window.
     const [frameLine, setFrameLine] = useState("");
     // The last snapshot whose layers went to deck.gl, to count each snapshot's arrivals once.
     const drawnRef = useRef(live);
@@ -41,14 +39,11 @@ export const useFrameLoop = ({
         trailSecondsRef.current = trailSeconds;
         playhead.anchor(live);
     }, [live, trailSeconds]);
-    /*
-     * Each frame hands the layers to deck.gl directly. A React state update per frame re-rendered the
-     * map component 60 times a second, and with it MapLibre's symbol placement, which held the opening
-     * view at about 30 frames a second.
-     */
+    // Layers go to deck.gl directly, never through React state: docs/engineering-practices/PERFORMANCE.md.
     useEffect(() => {
         let frame = 0;
         const tick = (timestamp: number) => {
+            // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
             deckRef.current?.deck?.setProps({
                 layers: createFrameLayers(
                     liveRef.current,
@@ -58,7 +53,6 @@ export const useFrameLoop = ({
                 ),
             });
             if (DEBUG_REQUESTED) {
-                // A snapshot is counted once, at the first tick that hands it to deck.gl.
                 if (liveRef.current !== drawnRef.current) {
                     frameWindow.recordDraws(liveRef.current.arrivalsMs, timestamp);
                     drawnRef.current = liveRef.current;

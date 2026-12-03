@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a topic manifest differs from the recorded event-log decision (EVT-01, EVT-03, EVT-06).
+"""Fail when a topic manifest differs from the recorded event-log decision.
 
 Reads multi-document YAML (the rendered overlay) from stdin, or from --file, and compares it with
 `contracts/event-log.json`, where the partition count, the retention and the producer's

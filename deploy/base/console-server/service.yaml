@@ -1,6 +1,5 @@
-# The only Service reachable from outside the cluster (D-04, ADR 0009). Node port 30080 is mapped
-# to 127.0.0.1:18473 by deploy/k3d/cluster.yaml; the gate fails if any other Service is NodePort or
-# LoadBalancer.
+# The only Service reachable from outside the cluster (ADR 0009); the gate fails on any other
+# NodePort or LoadBalancer. deploy/k3d/cluster.yaml maps node port 30080 to 127.0.0.1:18473.
 apiVersion: v1
 kind: Service
 metadata:

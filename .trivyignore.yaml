@@ -1,8 +1,8 @@
-# Accepted Trivy findings (policy is in trivy.yaml). An entry is for a finding that cannot be fixed
-# here; a finding that can be fixed is fixed. Each entry states why and expires, so it is read again
-# when it does: after `expired_at` Trivy stops honouring it and the gate fails on the finding.
-# `paths` keeps an entry from hiding the same finding in a file of ours.
+# Accepted Trivy findings (policy is in trivy.yaml).
 #
+# An entry is for a finding that cannot be fixed here; a finding that can be fixed is fixed. Each
+# entry states why and expires: after `expired_at` the gate fails on the finding again.
+# `paths` keeps an entry from hiding the same finding in a file of ours.
 # `local-operators.yaml` is the rendered deploy/overlays/local-operators (written by the gate to
 # build/scan/); it holds the vendored, unedited Strimzi 1.3.1 operator manifest.
 

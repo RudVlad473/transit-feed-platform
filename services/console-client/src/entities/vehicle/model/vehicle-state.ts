@@ -3,12 +3,9 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { calculateDistanceMetres } from "@/shared/lib";
 
 /**
- * The recent positions of one vehicle, for deck.gl's TripsLayer. `eventSeconds` holds the Event
- * time of each point in seconds from the first report the store saw, because the layer keeps them
- * as 32-bit floats and an epoch time would lose precision. The Event time is capped at the
- * report's Ingest time plus project.toml's trail.max_event_ahead_seconds. A vehicle has one trail
- * item per unbroken run of points, because a gap or a jump between two points breaks the trail.
- * The map colours a trail by `mode`, the mode of the vehicle's first report.
+ * One unbroken run of a vehicle's recent positions, for deck.gl's TripsLayer. `mode` is the first report's.
+ * `eventSeconds` counts from the first report the store saw (32-bit floats would lose epoch precision),
+ * capped at Ingest time plus project.toml's trail.max_event_ahead_seconds.
  */
 export type VehicleTrail = {
     readonly key: string;
@@ -25,7 +22,6 @@ type Points = {
     readonly joinedToPrevious: readonly boolean[];
 };
 
-/** What the store keeps: the latest message of each vehicle and its recent points. */
 export type VehicleState = {
     readonly latest: ReadonlyMap<string, VehiclePositionEvent>;
     readonly points: ReadonlyMap<string, Points>;
@@ -46,7 +42,6 @@ export const EMPTY_STATE: VehicleState = {
     newestSeconds: null,
 };
 
-/** The key of a vehicle: operator_id/vehicle_number. */
 export const getVehicleKey = (message: VehiclePositionEvent): string =>
     `${message.operator_id}/${message.vehicle_number}`;
 
@@ -57,10 +52,6 @@ const compareByKey = ([a]: readonly [string, unknown], [b]: readonly [string, un
     return a > b ? 1 : 0;
 };
 
-/**
- * Whether a point joins the point before it: there is one, the time since it is above 0 and at
- * most trail.max_gap_seconds, and the move implies at most trail.max_speed_ms.
- */
 const isJoinedToPrevious = (
     earlier: readonly [number, number] | undefined,
     earlierSeconds: number | undefined,
@@ -183,12 +174,10 @@ export const applyReports = (
 };
 
 /**
- * Removes every vehicle whose newest report's Ingest time is more than `trailSeconds` behind the
- * newest Ingest time of any vehicle in the state. Silent is measured by Ingest time, the
- * platform's clock (the glossary's Vehicle age), against the stream's own newest Ingest time and
- * not the browser's clock; so a dead stream, whose newest Ingest time stops advancing, evicts
- * nothing and keeps its last picture. This bounds memory; it is not SERVE-08's 30 s display rule.
- * A vehicle whose Ingest time does not parse cannot be measured and is kept.
+ * Evicts vehicles silent for more than `trailSeconds`, to bound memory.
+ *
+ * Age is measured by Ingest time against the newest Ingest time in the state, not the browser clock,
+ * so a dead stream keeps its last picture. A vehicle whose Ingest time does not parse is kept.
  */
 export const removeSilentVehicles = (state: VehicleState, trailSeconds: number): VehicleState => {
     const ingestMs = new Map<string, number>();

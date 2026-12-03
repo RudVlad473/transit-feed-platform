@@ -9,14 +9,13 @@ FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d
 
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 WORKDIR /app
-# The workspace root and its one uv.lock, then only the member being built.
 COPY pyproject.toml uv.lock ./
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 RUN uv sync --frozen --no-dev --package hfp-feed-ingest
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 
-# No secret and no configuration value is set here: the manifest supplies them (plan 01-16).
+# No secret and no configuration value is set here: the manifest supplies them.
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 # pip is a package installer, which a runtime image does not use, and its vendored copies of
 # certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own

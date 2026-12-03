@@ -32,7 +32,6 @@ const BUILDING_MATERIAL = {
 
 type BuildingFeature = { readonly properties: BuildingProperties };
 
-/** A building's height in metres, from its tile feature's render_height. */
 const getHeightOfBuilding = (feature: BuildingFeature): number => getBuildingHeight(feature.properties);
 
 /** 1 for the shell of a building whose parts are drawn instead, 0 for a feature that is drawn. */

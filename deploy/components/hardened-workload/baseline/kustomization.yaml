@@ -16,9 +16,7 @@ replacements:
           - spec.template.spec.containers.*.securityContext
         options:
           create: true
-      # A replacement cannot walk a list a workload does not have, and kustomize cannot select on a
-      # field's presence: a workload with initContainers carries this annotation (the one thing it
-      # states itself), and the gate's `trivy config` fails a workload that forgets it.
+      # A workload with initContainers must carry this annotation (why: Constitution Section 4).
       - select:
           group: apps
           annotationSelector: hardening.local/init-containers=true

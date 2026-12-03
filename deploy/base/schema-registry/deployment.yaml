@@ -1,5 +1,4 @@
-# Confluent Schema Registry (ADR 0002). Same release and digest as the spike stack (plan 01-03,
-# scripts/spike_stack.compose.yaml). No credential exists: literal values only.
+# Confluent Schema Registry (ADR 0002). No credential exists: literal values only.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

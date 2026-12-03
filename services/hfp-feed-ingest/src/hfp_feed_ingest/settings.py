@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LIVENESS_TIMEOUT = timedelta(seconds=120)
 
-# A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds (T-01-18).
+# A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds.
 MAX_PAYLOAD_BYTES = 8192
 
 POLL_ON_FULL_QUEUE_SECONDS = 1.0

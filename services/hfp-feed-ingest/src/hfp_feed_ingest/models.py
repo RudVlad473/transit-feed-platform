@@ -19,8 +19,7 @@ class Mode(StrEnum):
 
 
 class FailureReason(StrEnum):
-    """These reasons are not the Phase 2 `Rejected` outcome: they are what is logged before a
-    message is dropped."""
+    """Reasons logged before a message is dropped; they are not a `Rejected` outcome."""
 
     JSON_DECODE_ERROR = "json_decode_error"
     MISSING_WRAPPER = "missing_wrapper"

@@ -22,10 +22,9 @@ export type VehicleStoreOptions = {
 
 /**
  * What the page shows at one tick, once a second and only when reports arrived.
- * `newestEventSeconds` is the newest event time on the trails' timeline and `takenAtMs` the
- * wall-clock time of the tick, so the map can carry the playhead forward between ticks.
- * `arrivalsMs` is the `performance.now()` at which each live message of this batch arrived, for the
- * debug readout; a backlog snapshot has none, because the backlog is history and not a live arrival.
+ *
+ * `newestEventSeconds` is on the trails' timeline; `takenAtMs` is wall-clock, so the map can carry the
+ * playhead forward. `arrivalsMs` holds `performance.now()` arrivals and is empty for a backlog snapshot.
  */
 export type LiveSnapshot = {
     readonly vehicles: readonly VehiclePositionEvent[];
@@ -80,5 +79,4 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
     }));
 };
 
-/** The page's one store; createVehicleStore builds separate ones, as the store tests do. */
 export const vehicleStore = createVehicleStore();

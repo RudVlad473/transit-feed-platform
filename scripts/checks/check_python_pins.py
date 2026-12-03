@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a Python dependency is not pinned `name==version` or the Python floor drifts (PLAT-05).
+"""Fail when a Python dependency is not pinned `name==version` or the Python floor drifts.
 
 Looks at every pyproject.toml (dependencies, optional dependencies, dependency groups, uv dev
 dependencies) and every PEP 723 `# /// script` block. Build-system requirements are not checked:

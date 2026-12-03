@@ -6,11 +6,7 @@ import { type VehicleTrail } from "@/entities/vehicle";
 import { TRAIL_STYLE } from "../config/trail-style";
 import { getTrailColour } from "./trail-colour";
 
-/*
- * The example sets shadowEnabled: false on its trails. deck.gl 9.4.2 reads that prop in its shadow
- * pass but does not declare it in TripsLayer's props, so a literal would not type-check; spreading
- * this object keeps the example's value without a cast.
- */
+// Spread, because TripsLayer's props do not declare shadowEnabled: ADR 0010.
 const NO_SHADOW = { shadowEnabled: false };
 
 /** A trail's colour by the mode of its vehicle; a module-level function so its identity is stable between renders. */

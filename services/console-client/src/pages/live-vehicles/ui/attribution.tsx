@@ -1,9 +1,8 @@
 /*
- * DeckGL forces its Map child under the deck.gl canvas (z-index -1), so MapLibre's own attribution
- * control would be drawn but covered: its links could not be clicked. This is the same text and
- * links, expanded and never behind a button, in an element above the canvas. It is the terms of use
- * of OpenFreeMap's tiles (ADR 0011); a change of provider is a change of this text as well.
- * Above the deck.gl canvas (its wrapper is z-index 0), styled like MapLibre's own attribution.
+ * Our own attribution, because MapLibre's control would sit under the deck.gl canvas, unclickable.
+ *
+ * The text and links are the terms of use of OpenFreeMap's tiles (ADR 0011): change them with the
+ * provider. Keep them expanded, never behind a button.
  */
 const ATTRIBUTION_LINK = "text-attribution-link";
 

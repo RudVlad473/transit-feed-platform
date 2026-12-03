@@ -14,28 +14,11 @@ import org.apache.kafka.common.record.TimestampType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/**
- * Observes how old each live report is at each stage of the path, from the timestamps every record
- * already carries, so no schema changes and the ingest does no timing of its own.
+/** Observes how old each live report is at each stage, from the timestamps the record already carries.
  *
- * <p>The age at a stage is a Timer named {@code stage.age}, exported as {@code stage_age_seconds}, with
- * the fixed tag {@code stage}: never a vehicle, route or operator, whose values are unbounded. The
- * three stages are the ingest receipt, after the Kafka produce and the console-server receipt, each
- * counted from the report's Event time. A fourth Timer, {@code ingest.to.console}, is the time from
- * Ingest time to the console-server receipt: it is not an age from Event time, so it is not a stage.
- * The buckets are service-level objectives, the 5 s bound of the delivery objective among them, so the
- * share of reports within a bound is a ratio of two counters. Every series is registered at
- * construction, so it exists before the first record.
- *
- * <p>A vehicle's clock can be ahead, so an age can be negative; a Timer drops a negative amount, so it
- * is recorded as zero and counted in {@code stage.age.clamped}, and the bad clock stays visible. An
- * age beyond ten years is recorded as ten years, so an absurd Event time cannot overflow the Timer.
- *
- * <p>The Staleness gauge is the seconds from the newest live Ingest time to the moment of the scrape,
- * so once a live record has arrived it keeps rising while the ingest delivers nothing; no further
- * record has to arrive for it to move. It is NaN until the first live record of this process: a
- * history record does not seed it, so after a restart with the feed already dead it stays NaN, which
- * reads as no data and not as a rising value, and no threshold on it can fire.
+ * <p>Tag meters by {@code stage} only, never by vehicle, route or operator: their values are unbounded.
+ * Clamping and the Staleness gauge's NaN: docs/engineering-practices/PERFORMANCE.md, "What the meters
+ * record".
  */
 @Component
 public class StageAgeObserver {
@@ -124,7 +107,6 @@ public class StageAgeObserver {
         return (clock.millis() - newest) / 1000.0;
     }
 
-    /** One Timer with the counter of the negative ages it was given. */
     private static final class Series {
 
         private final Timer timer;

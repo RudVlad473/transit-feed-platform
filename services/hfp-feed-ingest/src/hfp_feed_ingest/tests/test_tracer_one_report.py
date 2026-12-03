@@ -1,7 +1,7 @@
 """One HSL documentation Position report, from MQTT topic and payload to keyed Avro bytes.
 
-Everything runs for real: parse, normalize, Avro encode and decode against the .avsc file. The
-broker hop is plan 01-12's test. Expected values are read off the HSL page (see the fixture).
+Everything runs for real except the broker hop, which is not checked here. Expected values are
+read off the HSL page (see the fixture).
 """
 
 import io

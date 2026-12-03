@@ -2,11 +2,10 @@ import { useId } from "react";
 
 import { PANEL_STYLE } from "./panel-style";
 
-/** The shortest trail the slider offers, in seconds. */
-const MIN_SECONDS = 10;
+const MIN_TRAIL_SECONDS = 10;
 const STEP_SECONDS = 10;
 
-/** The trail's length as a slider over `MIN_SECONDS` to `maxSeconds`, the longest the store keeps. */
+/** The trail-length slider; `maxSeconds` is the longest trail the store keeps. */
 export const TrailControl = ({
     seconds,
     maxSeconds,
@@ -24,7 +23,7 @@ export const TrailControl = ({
             <input
                 id={id}
                 type="range"
-                min={MIN_SECONDS}
+                min={MIN_TRAIL_SECONDS}
                 max={maxSeconds}
                 step={STEP_SECONDS}
                 value={seconds}

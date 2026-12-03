@@ -1,11 +1,7 @@
 name: supply-chain
 
-# The vulnerability scans on a timer. An advisory is published against a dependency or a base image
-# that nobody touched, and the push and pull-request workflows only run when somebody commits. This
-# one runs the gate's --scan mode weekly (OSV-Scanner over every lockfile, Trivy over the tree,
-# Trivy over the first-party images built exactly as the repository builds them, and Trivy over the
-# third-party images the manifests name, pulled by their pinned digest). It has not run on GitHub
-# yet: no remote exists.
+# Scan weekly: an advisory can be published against a dependency or base image nobody touched,
+# and the push and pull-request workflows run only on a commit.
 
 on:
   schedule:
@@ -23,7 +19,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Pins trivy and osv-scanner from mise.toml, with the rest of the gate's tools.
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - run: sudo apt-get install -y fish
       - run: fish scripts/checks/gate.fish --scan

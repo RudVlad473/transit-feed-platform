@@ -8,9 +8,7 @@ import { createVehicleStore } from "./vehicle-store";
 const FIRST_EVENT_MS = Date.parse("2026-11-25T10:00:00Z");
 
 /**
- * A report whose longitude moves 0.00001 degree (about 0.6 m) for each second of its event time, so reports at
- * different times are at different positions, as a moving vehicle's are; a case that needs a repeated or an
- * exact position passes `longitude`.
+ * A report whose position moves with its event time; pass `longitude` for a repeated or exact position.
  */
 const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent => {
     const eventTime = overrides.event_time ?? "2026-11-25T10:00:00Z";
@@ -27,7 +25,6 @@ const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositio
     };
 };
 
-/** The Event time `seconds` after 10:00:00Z on the day the cases use. */
 const eventTimeAtSecond = (seconds: number): string =>
     new Date(Date.parse("2026-11-25T10:00:00Z") + seconds * 1000).toISOString();
 
@@ -694,11 +691,6 @@ describe("VehicleStore trails", () => {
 
         batched.getState().applyBatch(reports, 0);
 
-        /*
-         * The literals: the newest report of each vehicle (the late report of vehicle 1 ignored; vehicle 3, whose
-         * time does not parse, still shown at its default position) and a trail of the two kept points of
-         * each of the first two vehicles, none for the third.
-         */
         expect(selectSnapshot(batched.getState()).map((r) => [r.vehicle_number, r.latitude])).toEqual([
             ["00001", 60.1001],
             ["00002", 60.2001],
@@ -709,7 +701,6 @@ describe("VehicleStore trails", () => {
             ["0055/00002", [0, 2]],
         ]);
         expect(selectNewestEventSeconds(batched.getState())).toBe(2);
-        // And the same as one at a time.
         expect(selectSnapshot(batched.getState())).toEqual(selectSnapshot(oneByOne.getState()));
         expect(selectTrails(batched.getState())).toEqual(selectTrails(oneByOne.getState()));
     });

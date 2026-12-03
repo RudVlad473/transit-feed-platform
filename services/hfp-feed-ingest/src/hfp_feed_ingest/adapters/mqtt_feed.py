@@ -1,4 +1,4 @@
-"""HSL's MQTT feed (tested end to end, plan 01-12).
+"""HSL's MQTT feed.
 
 The produce work stays inside the MQTT callback. SPIKE-01 (docs/spikes/C-015-ingest-libraries.md)
 ran this shape for 10 minutes at 1106 messages/s with no loss and no disconnect, although the

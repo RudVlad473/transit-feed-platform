@@ -1,4 +1,4 @@
-"""Show what the ingest process is doing during a lag stall, window by window (PQ-12).
+"""Show what the ingest process is doing during a lag stall, window by window.
 
 Per WINDOW seconds it prints: the arrival lag of the reports in that window (ingest_time -
 event_time, from the console SSE stream), the unread bytes on the ingest process's MQTT socket

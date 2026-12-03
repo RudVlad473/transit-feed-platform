@@ -1,5 +1,3 @@
-"""accept: a message becomes Accepted or a named ParseFailure; only VP is supported in Phase 1."""
-
 import pytest
 
 from hfp_feed_ingest.accept import Accepted, accept

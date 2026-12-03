@@ -10,7 +10,7 @@ from check_harness import RunCheck, WriteTree
 
 SCRIPT = "check_event_log_registry.py"
 LIVE_TOPIC = "hfp.vehicle-position.v1"
-# The recorded decision of plan 01-15: one partition, two days (48 h), a byte cap per partition.
+# The recorded decision: one partition, two days (48 h), a byte cap per partition.
 RECORDED_RETENTION_MS = "172800000"
 RECORDED_RETENTION_BYTES = "81500000000"
 INGEST_RECORD = 'PRODUCER = {"partitioner": "murmur2_random", "acks": "all"}\n'

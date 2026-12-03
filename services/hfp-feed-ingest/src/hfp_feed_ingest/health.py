@@ -61,7 +61,7 @@ class HealthState:
 
 
 def health_response(state: HealthState, path: str) -> tuple[HTTPStatus, bytes]:
-    """One word and a status; no detail leaves the process (T-01-20)."""
+    """One word and a status; no detail leaves the process."""
     match urlsplit(path).path:
         case "/healthz/live":
             healthy = state.is_live()

@@ -20,6 +20,7 @@ Status: accepted 2026-11-23 (user confirmed at the stack walkthrough). Source pr
 ## Consequences
 
 - Topics, key and partition count are fixed in the first path. The record key is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper`.
+- The record key is a one-way door: a different key re-places every Vehicle's records on other partitions and breaks per-Vehicle ordering for data already in the topic.
 - Replication factor 1 means a lost disk loses the log; replay needs the Feed to be recorded elsewhere, which the history (Release 2) provides.
 - Unwind trigger: Strimzi 1.4.0 ships with Kafka 4.4.0 support, or a security fix lands only in a newer line: upgrade the Kafka version through the operator.
 - Exit cost: Kafka protocol clients are portable to any compatible broker, but topics, offsets and the Kafka Streams state are Kafka-specific; moving off Kafka means rewriting the processors and re-ingesting from the Feed. Estimated weeks.

@@ -1,5 +1,5 @@
-# The one node of the cluster, holding both KRaft roles (ADR 0013). The memory figures are starting
-# values that SPIKE-04 (Phase 5) measures; the volume size is derived below.
+# The one node of the cluster, holding both KRaft roles (ADR 0013). Memory figures are starting
+# values; the volume size is derived below.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaNodePool
 metadata:

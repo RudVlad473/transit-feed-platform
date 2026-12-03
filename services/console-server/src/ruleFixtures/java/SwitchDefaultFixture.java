@@ -1,4 +1,4 @@
-// Negative case for the closed-set rule (VER-01): each method holds a switch with a default label
+// Negative case for the closed-set rule: each method holds a switch with a default label
 // in one of its three forms. Not in any source set: Gradle's verifyClosedSetRule parses it only,
 // and demands exactly three violations of the rule.
 class SwitchDefaultFixture {

@@ -1,7 +1,6 @@
 """parse_feed_payload: the whole shape of the HFP payload, and a named failure for each way out.
 
-Valid examples are the HSL documentation's payload (fixture). The size cap is the one of T-01-18:
-8192 bytes parse and 8193 do not.
+Valid examples are the HSL documentation's payload (fixture).
 """
 
 from datetime import UTC, date, datetime
@@ -165,8 +164,7 @@ def test_fields_the_platform_does_not_carry_are_ignored() -> None:
 
 
 def test_stop_is_accepted_as_text_or_as_an_integer() -> None:
-    """The HSL page types `stop` as a String, but the live feed sends an integer for most
-    messages (live check 2026-11-25: 7908 of 19312), so both shapes are the contract."""
+    """Both shapes are the contract (domain ADR 0003)."""
     assert parsed(example_payload(stop="1130435")).stop == "1130435"
     assert parsed(example_payload(stop=1130435)).stop == 1130435
 

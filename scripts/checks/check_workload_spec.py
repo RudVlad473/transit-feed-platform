@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a manifest lacks resources or probes, or commits a credential (PLAT-07, PLAT-09).
+"""Fail when a manifest lacks resources or probes, or commits a credential.
 
 Reads multi-document YAML from stdin, or from --file. Exit 0 when clean, 1 on any violation, 2
 when the input holds no workload (a scan that found nothing proves nothing). One output line per

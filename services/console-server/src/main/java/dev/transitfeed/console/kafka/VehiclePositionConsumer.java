@@ -32,14 +32,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-/**
- * Reads {@code hfp.vehicle-position.v1} and hands each report with coordinates to the broadcaster.
+/** Reads {@code hfp.vehicle-position.v1} and hands each report with coordinates to the broadcaster.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
- * consumer group: the gateway needs no committed progress. The records that were already on the topic
- * when it started are history and only fill the broadcaster's buffer; every later record is live and
- * is published. A record that cannot be decoded is skipped, so one foreign record does not stop the
- * stream. Runs on one dedicated platform thread, because the Kafka client blocks in poll.
+ * consumer group: the gateway needs no committed progress. Records already on the topic at start are
+ * history and only fill the broadcaster's buffer; later records are live and published. An
+ * undecodable record is skipped, so one foreign record does not stop the stream. Runs on one
+ * dedicated platform thread, because the Kafka client blocks in poll.
  */
 @Component
 public class VehiclePositionConsumer implements SmartLifecycle {
@@ -74,7 +73,6 @@ public class VehiclePositionConsumer implements SmartLifecycle {
         this.observer = observer;
     }
 
-    /** The client settings: the Confluent deserializer returns the generated record, nothing is committed. */
     static Map<String, Object> consumerProperties(PlatformSettings.Kafka settings) {
         return Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, settings.bootstrapServers(),

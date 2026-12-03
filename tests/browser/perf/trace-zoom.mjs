@@ -131,7 +131,6 @@ for (const e of longTasks) {
     console.log(`${(e.dur / 1000).toFixed(0).padStart(7)} ms`);
 }
 
-// Nested events inside those tasks, by name and function, by total time (events of 3 ms or more).
 const insideAny = (e) => longTasks.some((t) => e.tid === t.tid && e.pid === t.pid && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur);
 const inside = new Map();
 for (const e of events) {

@@ -1,12 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 
 // Every test is tagged @live: it needs the one-command cluster (scripts/cluster/up_cluster.fish)
-// and the live HSL feed, so the default gate (no live network, VER-06) does not run this suite.
+// and the live HSL feed, so the default gate (no live network) does not run this suite.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-// ADR-tech-0011's map origin, a literal on purpose (X-02): the expected value is not read from the
-// project's own settings.
+// ADR-tech-0011's map origin, a literal on purpose: not read from the project's own settings.
 const MAP_ORIGIN = "https://tiles.openfreemap.org";
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
@@ -88,7 +87,6 @@ async function afterTwoAnimationFrames(page: Page): Promise<void> {
   );
 }
 
-// Wheels the map under the pointer, one step at a time, until the zoom read from the map satisfies `done`.
 async function wheelUntilZoom(
   page: Page,
   deltaY: number,
@@ -168,13 +166,11 @@ function watchBuildingTiles(page: Page, origin: string) {
   };
 }
 
-// Leaves the map between viewport zoom 12.5 and 12.9: out until at most 12.9, then back in by fine steps if that overshot 12.5.
 async function zoomIntoTileWindow(page: Page): Promise<void> {
   await wheelUntilZoom(page, WHEEL_STEP, (zoom) => zoom <= TILE_WINDOW_TOP_ZOOM);
   await wheelUntilZoom(page, -FINE_WHEEL_STEP, (zoom) => zoom >= BELOW_TILE_MINIMUM_ZOOM);
 }
 
-// Drags the map sideways until the layer asks for a tile URL it has not asked for before.
 async function panUntilNewTile(page: Page, distinctRequested: () => number): Promise<void> {
   const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
   expect(region, "the map region has a box").not.toBeNull();
@@ -261,7 +257,7 @@ test.describe("console against the local cluster", () => {
     const view = await readMapView(page);
 
     expect(view, "the map instance is reachable through the React fiber tree").not.toBeNull();
-    // SERVE-10: the pitch and zoom of deck.gl's trips example (its source sets pitch 45, zoom 13).
+    // The pitch and zoom of deck.gl's trips example.
     expect.soft(view?.pitch, "pitch of the first view").toBe(45);
     expect.soft(view?.zoom, "zoom of the first view").toBe(13);
   });
@@ -381,7 +377,6 @@ test.describe("console against the local cluster", () => {
     });
     await openConsoleAndWaitForMap(page);
 
-    // Trails exist after a few reports per vehicle; the layer draws and animates meanwhile.
     // eslint-disable-next-line playwright/no-wait-for-timeout -- trails exist only after a few reports per vehicle, so the layer is left to run for a fixed window
     await page.waitForTimeout(20_000);
     const violations = await page.evaluate(

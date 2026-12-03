@@ -19,7 +19,7 @@ import tseslint from "typescript-eslint";
 
 import pkg from "./package.json" with { type: "json" };
 
-// A top-level statement that declares an `as const` object holding no function; block 11 uses it twice.
+// A top-level statement that declares an `as const` object holding no function.
 const CONST_OBJECT_STATEMENT =
     ":has(TSAsExpression[typeAnnotation.typeName.name='const'] > ObjectExpression):not(:has(:function))";
 
@@ -65,14 +65,12 @@ export default defineConfig([
             "react-hooks/exhaustive-deps": "error",
             // 3b. A blank line between sibling JSX elements.
             "react/jsx-newline": ["error", { prevent: false }],
-            // 3c. A boolean prop is written in full: `isOpen={true}`, never the bare shorthand.
             "react/jsx-boolean-value": ["error", "always"],
             /*
              * 3d. One component per file, exported or not. The option that ignores stateless components
              * stays off: it exempts function components, and every component here is one.
              */
             "react/no-multi-comp": "error",
-            // 3e. Render and list-key mistakes.
             "react/jsx-no-leaked-render": "error",
             "react/no-unstable-nested-components": "error",
             "react/no-array-index-key": "error",
@@ -96,7 +94,6 @@ export default defineConfig([
             ],
             // 4b. `type` over `interface`; stylisticTypeChecked defaults to the opposite.
             "@typescript-eslint/consistent-type-definitions": ["error", "type"],
-            // 4c. Every `if`, `else`, `for` and `while` body has braces: `if (x) return y;` is an error.
             curly: ["error", "all"],
         },
     },
@@ -167,19 +164,18 @@ export default defineConfig([
     },
 
     /*
-     * 10c. kebab-case file AND folder names, every code extension. A middle extension such as `.test` is
-     * ignored. `@x` is Feature-Sliced Design's cross-reference folder of an entity.
-     */
-    /*
      * 7. Zustand's own practices: selectors, no state mutation, one store per module. The plugin declares
      * ESLint 8 and 9 as peers and runs here on ESLint 10; the bad-file check of the gate shows it fires.
      */
     ...zustandRules.configs["flat/recommended"].map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
-    // 8. Tests: Vitest's and Testing Library's recommended rules, on the test files only.
     { ...vitest.configs.recommended, files: ["src/**/*.test.{ts,tsx}"] },
     { ...testingLibrary.configs["flat/react"], files: ["src/**/*.test.{ts,tsx}"] },
     // 9. An effect that only derives state from props or state belongs in render.
     { ...youMightNotNeedAnEffect.configs.recommended, files: ["src/**/*.{ts,tsx}"] },
+    /*
+     * 10c. kebab-case file and folder names. A middle extension such as `.test` is ignored. `@x` is
+     * Feature-Sliced Design's cross-reference folder of an entity.
+     */
     {
         files: ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
         plugins: { "check-file": checkFile },

@@ -26,21 +26,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/**
- * Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
+/** Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
  *
- * <p>The first event of every connection is one backlog frame, a snapshot of the recent positions
- * of every vehicle. {@link #publish}, {@link #remember} and {@link #subscribe} take one lock, so a
- * snapshot and the subscriber's registration are one step: a report is either in the snapshot or
- * enqueued behind it, never neither and never before it. The snapshot is held outside the bounded
- * queue, so overflow of live items cannot discard it.
- *
- * <p>Each subscriber owns a bounded queue that drops its oldest item when full (a position is
- * superseded by the next one), and at most one drain runs for it, which serialises its sends. Drains
- * run on virtual threads; a semaphore holds the number of sends in flight at {@code send-pool-size}.
- * A send that exceeds {@code send-timeout} gives its permit back and closes that client's stream, so
- * one client that never reads cannot delay another. The cap on subscribers is released only when
- * the connection has really ended.
+ * <p>Every connection opens with one backlog snapshot, held outside the subscriber's drop-oldest
+ * queue. {@link #publish}, {@link #remember} and {@link #subscribe} take one lock, so no report is
+ * lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
 public class VehicleStreamBroadcaster implements SmartLifecycle {
 

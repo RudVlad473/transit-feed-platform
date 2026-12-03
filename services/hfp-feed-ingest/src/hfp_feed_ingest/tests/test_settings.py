@@ -1,5 +1,3 @@
-"""Settings: environment overrides defaults, and a value of the wrong shape is rejected."""
-
 import pytest
 from pydantic import ValidationError
 

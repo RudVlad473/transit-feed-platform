@@ -5,8 +5,8 @@
 # ///
 """Send a recorded HFP file into Kafka at a multiple of its recorded rate, and measure consumer lag.
 
-A load generator for SPIKE-02 (partition count and retention) and, in Phase 5, SPIKE-04. It is not
-the Replay surface: "Replay" in CONTEXT.md means recomputing a past period with identical results.
+A load generator for sizing partitions and retention. It is not the Replay surface: "Replay" in
+CONTEXT.md means recomputing a past period with identical results.
 
     scripts/feed/load_recorded_hfp.py produce --input data/hfp-vp-0800.jsonl \\
         --bootstrap localhost:9092 --topic spike.hfp --partitions 4 --multiplier 1.5 --duration 600
@@ -17,8 +17,7 @@ the Replay surface: "Replay" in CONTEXT.md means recomputing a past period with 
 Start `consume` once `produce` has created the topic: `produce` deletes and recreates it.
 
 The input is the JSON lines of scripts/feed/sample_hfp.py. The value sent is the raw payload
-JSON, not Avro (the product schema does not exist yet), so byte rates are higher and decode cost
-lower than the real consumer's.
+JSON, not Avro, so byte rates are higher and decode cost lower than the real consumer's.
 """
 
 import argparse

@@ -18,7 +18,7 @@ export default defineConfig({
     define: { __PROJECT_SETTINGS__: JSON.stringify(projectSettings) },
     test: {
         environment: "jsdom",
-        // Random order from the first test (VER-06): a test that depends on another's state fails early.
+        // Random order: a test that depends on another's state fails early.
         sequence: { shuffle: true },
     },
 });

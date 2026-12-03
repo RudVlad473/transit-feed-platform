@@ -6,7 +6,7 @@
 #     "fastavro==1.13.1",
 # ]
 # ///
-"""Generate the Python event models from the Avro schemas in schemas/ (EVT-04).
+"""Generate the Python event models from the Avro schemas in schemas/.
 
 Reads every schemas/*.avsc in name order and writes events.py, plus an empty __init__.py, into
 services/hfp-feed-ingest/src/hfp_feed_ingest/generated/. The output is a pure function of the

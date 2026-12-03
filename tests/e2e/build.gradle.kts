@@ -16,8 +16,7 @@ java {
     }
 }
 
-// Exact versions sit in this file; the lockfile holds the transitive set (PLAT-05).
-// Refresh with `./gradlew :tests:e2e:dependencies --write-locks`.
+// Refresh the lockfile with `./gradlew :tests:e2e:dependencies --write-locks`.
 dependencyLocking {
     lockAllConfigurations()
 }
