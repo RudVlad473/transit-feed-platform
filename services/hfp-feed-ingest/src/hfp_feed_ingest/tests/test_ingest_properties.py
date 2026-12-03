@@ -1,0 +1,197 @@
+"""Properties of the ingest's own logic over generated topics and payloads (VER-12).
+
+The schema registry is the client's in-memory mock and the producer a recorder, so nothing here
+checks the Kafka or registry hop. Expected values are counts and comparisons, never a rebuilt key.
+"""
+
+import json
+from contextlib import redirect_stdout
+from datetime import date, datetime, timedelta, timezone
+from io import StringIO
+
+import pytest
+from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
+from confluent_kafka.schema_registry.avro import AvroSerializer
+from hypothesis import event, given, settings
+from hypothesis import strategies as st
+
+from hfp_feed_ingest.adapters.event_log import EventLogProducer, ValueSerializer
+from hfp_feed_ingest.adapters.tests.test_event_log import StubProducer
+from hfp_feed_ingest.ingest import ingest_message
+from hfp_feed_ingest.tests.hsl_example import (
+    VEHICLE_POSITION_SCHEMA,
+    example_payload,
+    example_topic,
+    fixed_clock,
+)
+
+EVENT_LOG_TOPIC = "hfp.vehicle-position.v1"
+JOURNEY_PREFIX = "/hfp/v2/journey/ongoing/"
+
+
+def journey_topic(levels: list[str]) -> str:
+    return JOURNEY_PREFIX + "/".join(levels)
+
+
+def vehicle_topic(operator_id: str, vehicle_number: str) -> str:
+    return journey_topic(
+        ["vp", "bus", operator_id, vehicle_number, "1069", "1", "Malmi", "07:20", "1130106"]
+    )
+
+
+def mostly(*known: str) -> st.SearchStrategy[str]:
+    return st.one_of(st.sampled_from(known), st.text())
+
+
+# Event type, mode, operator id and vehicle number are each known half the time, then anything.
+RANDOM_LEVELS = st.tuples(
+    mostly("vp", "arr", "dep"),
+    mostly("bus", "tram"),
+    mostly("0055"),
+    mostly("01216"),
+    st.lists(st.text(), max_size=10),
+).map(lambda parts: journey_topic([*parts[:4], *parts[4]]))
+# A known vehicle with random descriptors, so that the payload is read often.
+KNOWN_VEHICLE = st.lists(st.text(), min_size=5, max_size=8).map(
+    lambda rest: journey_topic(["vp", "bus", "0055", "01216", *rest])
+)
+TOPICS = st.one_of(st.text(), RANDOM_LEVELS, KNOWN_VEHICLE)
+PAYLOADS = st.one_of(st.binary(), st.just(example_payload()))
+
+OPERATOR_IDS = st.from_regex(r"[0-9]{4}", fullmatch=True)
+VEHICLE_NUMBERS = st.from_regex(r"[0-9]{5}", fullmatch=True)
+CONTRACTOR_IDS = st.integers(min_value=0, max_value=9999)
+
+# Small values reach the send; unbounded ones leave int32.
+INTEGERS = st.one_of(st.none(), st.integers(min_value=-1000, max_value=1000), st.integers())
+OFFSETS = st.integers(min_value=-1439, max_value=1439).map(
+    lambda minutes: timezone(timedelta(minutes=minutes))
+)
+# The first and last day a datetime holds are drawn on purpose: an offset moves them out of range.
+INSTANTS = st.one_of(
+    st.datetimes(timezones=OFFSETS),
+    st.datetimes(max_value=datetime.min + timedelta(days=1), timezones=OFFSETS),
+    st.datetimes(min_value=datetime.max - timedelta(days=1), timezones=OFFSETS),
+).map(datetime.isoformat)
+TEXTS = st.one_of(st.none(), st.text(max_size=20))
+NUMBERS = st.one_of(st.none(), st.floats())
+VP_FIELDS = st.fixed_dictionaries(
+    {"tst": INSTANTS},
+    optional={
+        "dir": st.sampled_from(["1", "2", None]),
+        "dl": INTEGERS,
+        "oper": INTEGERS,
+        "hdg": INTEGERS,
+        "tsi": INTEGERS,
+        "stop": st.one_of(TEXTS, st.integers()),
+        "desi": TEXTS,
+        "start": TEXTS,
+        "oday": st.one_of(st.none(), st.dates().map(date.isoformat)),
+        "spd": NUMBERS,
+        "lat": NUMBERS,
+        "long": NUMBERS,
+    },
+)
+
+
+@pytest.fixture(scope="module")
+def serialize_value() -> ValueSerializer:
+    schema = VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8")
+    registry = SchemaRegistryClient.new_client({"url": "mock://ingest-properties"})
+    registry.register_schema(f"{EVENT_LOG_TOPIC}-value", Schema(schema, "AVRO"))
+    serializer: ValueSerializer = AvroSerializer(
+        registry, schema, conf={"auto.register.schemas": False, "use.latest.version": True}
+    )
+    return serializer
+
+
+def sent_keys(messages: list[tuple[str, bytes]]) -> list[str]:
+    keys: list[str] = []
+    for topic, payload in messages:
+        ingest_message(topic, payload, clock=fixed_clock, send=lambda key, _: keys.append(key))
+    return keys
+
+
+def test_hypothesis_draws_from_the_printed_seed_also_under_ci() -> None:
+    derandomized = settings().derandomize
+
+    assert derandomized is False
+
+
+@given(topic=TOPICS, payload=PAYLOADS)
+def test_ingest_message_sends_or_logs_exactly_once_under_any_topic_and_payload(
+    topic: str, payload: bytes
+) -> None:
+    keys: list[str] = []
+    log = StringIO()
+
+    with redirect_stdout(log):
+        ingest_message(topic, payload, clock=fixed_clock, send=lambda key, _: keys.append(key))
+
+    assert len(keys) + len(log.getvalue().splitlines()) == 1
+
+
+@given(
+    operator_id=OPERATOR_IDS,
+    vehicle_number=VEHICLE_NUMBERS,
+    oper=CONTRACTOR_IDS,
+    copies=st.integers(min_value=2, max_value=20),
+)
+def test_ingest_message_sends_each_copy_of_a_valid_message_once_under_one_key(
+    operator_id: str, vehicle_number: str, oper: int, copies: int
+) -> None:
+    message = (vehicle_topic(operator_id, vehicle_number), example_payload(oper=oper))
+
+    keys = sent_keys([message] * copies)
+
+    assert len(keys) == copies
+    assert len(set(keys)) == 1
+
+
+@given(
+    operator_id=OPERATOR_IDS,
+    vehicle_number=VEHICLE_NUMBERS,
+    opers=st.lists(CONTRACTOR_IDS, min_size=2, max_size=2, unique=True),
+)
+def test_ingest_message_keeps_the_key_when_only_the_payload_oper_changes(
+    operator_id: str, vehicle_number: str, opers: list[int]
+) -> None:
+    topic = vehicle_topic(operator_id, vehicle_number)
+
+    keys = sent_keys([(topic, example_payload(oper=oper)) for oper in opers])
+
+    assert len(keys) == 2
+    assert len(set(keys)) == 1
+
+
+@given(
+    operator_ids=st.lists(OPERATOR_IDS, min_size=2, max_size=2, unique=True),
+    vehicle_number=VEHICLE_NUMBERS,
+    oper=CONTRACTOR_IDS,
+)
+def test_ingest_message_changes_the_key_when_the_topic_operator_changes(
+    operator_ids: list[str], vehicle_number: str, oper: int
+) -> None:
+    payload = example_payload(oper=oper)
+
+    keys = sent_keys(
+        [(vehicle_topic(operator_id, vehicle_number), payload) for operator_id in operator_ids]
+    )
+
+    assert len(set(keys)) == 2
+
+
+@given(fields=VP_FIELDS)
+def test_the_event_log_takes_or_refuses_every_vp_message_without_raising(
+    serialize_value: ValueSerializer, fields: dict[str, object]
+) -> None:
+    producer = StubProducer()
+    event_log = EventLogProducer(producer, EVENT_LOG_TOPIC, serialize_value)
+    payload = json.dumps({"VP": fields}).encode("utf-8")
+    log = StringIO()
+
+    with redirect_stdout(log):
+        ingest_message(example_topic(), payload, clock=fixed_clock, send=event_log.send)
+
+    event("produced" if producer.produced else "refused")
+    assert len(producer.produced) + len(log.getvalue().splitlines()) == 1
