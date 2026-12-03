@@ -10,8 +10,10 @@
 # failed. On a failing command the logs of the ingest, console-server and mosquitto are written to
 # build/stack-test-logs/ before the restore.
 #
-# From the apply onward every path ends in the restore, INT and TERM included. Not covered: SIGHUP,
-# SIGKILL and a reboot, which leave test mode on.
+# From the apply onward every path ends in the restore, and a handler is there so INT and TERM reach
+# it too. Not covered: SIGHUP, SIGKILL and a reboot, which leave test mode on. Tried against the
+# cluster: a command that succeeds and one that fails. Not tried: INT, TERM, a failing setup, a
+# failing restore.
 
 # kubectl and kustomize are pinned in mise.toml and are not on PATH outside `mise exec`.
 if begin
