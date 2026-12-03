@@ -36,6 +36,8 @@ pipes and filters refactor the user folded in.
   `/home/andre/dev/custom-ai-skills/docs/reference/architecture-presets/pipeline-java.md`, replacing the
   `PositionSink` and `SseEmitter` split. The user: "we need to include that refactoring instead".
 
+- **D-12:** Both `stream/` and `web/` of `console-server` move under `adapters/`.
+
 ### After research (2026-12-03, `02-RESEARCH.md`)
 - **D-07:** Build a small patched Mosquitto image from the digest-pinned official one; no accepted findings.
 - **D-08:** The schema compatibility check and the per-push image build and scan move into the main gate workflow
