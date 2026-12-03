@@ -3,28 +3,26 @@ status: testing
 phase: 01-thin-path
 source: [01-VERIFICATION.md]
 started: 2026-11-27T22:50:00Z
-updated: 2026-11-29T13:30:00Z
+updated: 2026-12-03T00:00:00Z
 ---
 
 ## Current Test
 
-number: 1
-name: Open the console in a normal (non-headless) browser against a cluster started with `fish scripts/cluster/up_cluster.fish`
+number: 2
+name: Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
 expected: |
-  Helsinki streets and buildings on the basemap, vehicles drawn as dots that shift position between
-  looks a few seconds apart, the attribution line "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
-  readable in a corner of the map, and the table below listing the same vehicles.
+  See test 2 below.
 awaiting: user response
 
 ## Tests
 
 ### 1. Open the console page in a normal browser against the one-command cluster
 expected: See "Current Test" above; full wording in 01-VERIFICATION.md `human_verification`.
-result: issue
-reported: "the styling is still different from what i'd expect from tripslayer - https://deck.gl/examples/trips-layer 1) the vehicle pointer style is different, heads are too big, tail is delayed and doesnt follow the vehicle pointer exactly 2) i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky 3) original map feels a lot smoother, the buildings look sharper and less laggy. when we zoom out of our map, it feels like laggy. i want the style to replicate the example in trips layer exactly, not us inventing our own style"
-severity: major
-seen_on: 2026-11-29, normal browser, cluster image rebuilt from HEAD 4ebf86d (plan 01-21 code)
-previous: issue (2026-11-28) on the light liberty style and once-a-second jumps; plan 01-20 answered it with the client-side darkening and dead reckoning this report rejects.
+result: pass
+reported: "approved, no stutter", then chose to record it for this check (2026-12-03)
+seen_on: 2026-12-03, the cluster deployed after batch 261202-so4
+previous: issue (2026-11-29, HEAD 4ebf86d): "the styling is still different from what i'd expect from tripslayer - https://deck.gl/examples/trips-layer 1) the vehicle pointer style is different, heads are too big, tail is delayed and doesnt follow the vehicle pointer exactly 2) i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky 3) original map feels a lot smoother, the buildings look sharper and less laggy. when we zoom out of our map, it feels like laggy. i want the style to replicate the example in trips layer exactly, not us inventing our own style"
+earlier: issue (2026-11-28) on the light liberty style and once-a-second jumps; plan 01-20 answered it with the client-side darkening and dead reckoning this report rejects.
 
 ### 2. Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
 expected: Exit 0; six pods 1/1 Running (console-server, hfp-feed-ingest, hsl-dual-0, hsl-entity-operator, schema-registry, strimzi-cluster-operator); the script ends with `console: http://127.0.0.1:18473`; the health endpoint answers. Verified by the verifier only from SUMMARY claims (five cold starts, 381 s to 552 s), not re-run.
@@ -52,17 +50,17 @@ result: [pending]
 
 ### 8. SERVE-10, the view of the trails: watch the map for a minute in a normal browser on a machine with a real GPU
 expected: The map is tilted over extruded 3D buildings at zoom 14, each vehicle dot has a trail behind it that tapers from a dark head to a faint tail and follows the streets, and the trails keep moving. Fading, trail geometry and the dot at the head are not asserted by any test (01-VERIFICATION.md, `PRESENT_BEHAVIOR_UNVERIFIED`). Test 4 is satisfied by 01-SECURITY.md (verified, `threats_open: 0`, re-run 2026-11-28 for T-01-46 to T-01-50).
-result: issue
-reported: "i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky" (same report as test 1, items 1 and 2)
-severity: major
-seen_on: 2026-11-29, normal browser, cluster image rebuilt from HEAD 4ebf86d
-previous: issue (2026-11-28), dots jumping once a second and unbounded history; plan 01-20 answered it with dead reckoning and eviction.
+result: pass
+reported: "approved, no stutter", then chose to record it for this check (2026-12-03)
+seen_on: 2026-12-03, the cluster deployed after batch 261202-so4
+previous: issue (2026-11-29, HEAD 4ebf86d): "i feel like our prediction mechanism is a bit off the mark, the pointer feel jerky"
+earlier: issue (2026-11-28), dots jumping once a second and unbounded history; plan 01-20 answered it with dead reckoning and eviction.
 
 ## Summary
 
 total: 8
-passed: 0
-issues: 2
+passed: 2
+issues: 0
 pending: 6
 skipped: 0
 blocked: 0
@@ -71,7 +69,7 @@ blocked: 0
 
 - gap_id: G-01-1
   truth: "The console looks like deck.gl's trips example (https://deck.gl/examples/trips-layer), copied rather than restyled: its basemap, its lit 3D buildings, its trail styling and no separate head marker, and the map pans and zooms as smoothly as the example"
-  status: failed
+  status: resolved
   reason: "User reported: the styling is still different from the trips example; heads too big, tail delayed and not following the pointer; the example is smoother, its buildings sharper and less laggy, and zooming out of ours lags. Replicate the example exactly, not our own style."
   severity: major
   test: 1
@@ -102,7 +100,7 @@ blocked: 0
 
 - gap_id: G-01-8
   truth: "Each vehicle moves smoothly along its trail with its head exactly at the trail's end, with no jumps or corrections"
-  status: failed
+  status: resolved
   reason: "User reported: our prediction mechanism is a bit off the mark, the pointer feels jerky; the tail is delayed and does not follow the pointer"
   severity: major
   test: 8
