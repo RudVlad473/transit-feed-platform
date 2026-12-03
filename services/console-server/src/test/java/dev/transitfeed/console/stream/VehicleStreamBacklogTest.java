@@ -213,6 +213,29 @@ class VehicleStreamBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = {"platform.backlog.max-held-points=3", "platform.backlog.min-point-spacing=0s"})
+    class WithABudgetEqualToTheBacklog {
+
+        @LocalServerPort private int budgetPort;
+
+        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+
+        @Test
+        void connect_backlogOfThreePointsAgainstABudgetOfThree_isAdmitted() throws Exception {
+            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN, 60.1, 24.9));
+            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN.plusSeconds(1), 60.2, 25.0));
+            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN.plusSeconds(2), 60.3, 25.1));
+
+            try (SseTestClient client = SseTestClient.open(budgetPort)) {
+                assertThat(client.status()).isEqualTo(200);
+            }
+        }
+    }
+
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
             properties = "platform.stream.max-emitters=100")
     class WithNothingPublished {
 

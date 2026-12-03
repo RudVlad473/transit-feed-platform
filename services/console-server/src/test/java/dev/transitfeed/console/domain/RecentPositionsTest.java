@@ -126,4 +126,74 @@ class RecentPositionsTest {
         assertThat(positions.vehicleCount()).isEqualTo(1);
         assertThat(positions.snapshot()).extracting(trail -> trail.vehicleId().vehicleNumber()).containsExactly("B");
     }
+
+    @Test
+    void add_pointExactlyOneWindowBehindTheNewest_isKept() {
+        RecentPositions positions = buffer(Duration.ZERO);
+
+        positions.add(report("01216", TEN, 60.1, 24.9));
+        positions.add(report("01216", TEN.plusSeconds(180), 60.2, 25.0));
+
+        assertThat(trailOf(positions, "01216").points())
+                .containsExactly(new Point(1795600800000L, 60.1, 24.9), new Point(1795600980000L, 60.2, 25.0));
+    }
+
+    @Test
+    void add_pointOneMillisecondMoreThanAWindowBehindTheNewest_isDropped() {
+        RecentPositions positions = buffer(Duration.ZERO);
+
+        positions.add(report("01216", TEN, 60.1, 24.9));
+        positions.add(report("01216", TEN.plusMillis(180_001), 60.2, 25.0));
+
+        assertThat(trailOf(positions, "01216").points()).containsExactly(new Point(1795600980001L, 60.2, 25.0));
+    }
+
+    @Test
+    void add_vehicleSilentForExactlyAWindow_isKept() {
+        RecentPositions positions = buffer(Duration.ZERO);
+        positions.add(report("A", TEN, 60.1, 24.9));
+
+        positions.add(report("B", TEN.plusSeconds(180), 60.2, 25.0));
+
+        assertThat(positions.snapshot())
+                .extracting(trail -> trail.vehicleId().vehicleNumber())
+                .containsExactlyInAnyOrder("A", "B");
+    }
+
+    @Test
+    void add_newestReportExactlyOneWindowAfterTheFirst_removesAVehicleAlreadyOutsideIt() {
+        RecentPositions positions = buffer(Duration.ZERO);
+        positions.add(report("B", TEN, 60.1, 24.9));
+        positions.add(report("A", TEN.minusSeconds(1), 60.2, 25.0));
+
+        positions.add(report("C", TEN.plusSeconds(180), 60.3, 25.1));
+
+        assertThat(positions.snapshot())
+                .extracting(trail -> trail.vehicleId().vehicleNumber())
+                .containsExactlyInAnyOrder("B", "C");
+    }
+
+    @Test
+    void add_exactlyThePointCap_keepsEveryPoint() {
+        RecentPositions positions = buffer(Duration.ZERO);
+
+        for (int i = 0; i < 300; i++) {
+            positions.add(report("01216", TEN.plusMillis(100L * i), 60.0, 24.9));
+        }
+
+        assertThat(trailOf(positions, "01216").points()).hasSize(300);
+        assertThat(trailOf(positions, "01216").points().getFirst().timeMillis()).isEqualTo(1795600800000L);
+    }
+
+    @Test
+    void add_oneReportPastThePointCap_dropsOnlyTheOldest() {
+        RecentPositions positions = buffer(Duration.ZERO);
+
+        for (int i = 0; i < 301; i++) {
+            positions.add(report("01216", TEN.plusMillis(100L * i), 60.0, 24.9));
+        }
+
+        assertThat(trailOf(positions, "01216").points()).hasSize(300);
+        assertThat(trailOf(positions, "01216").points().getFirst().timeMillis()).isEqualTo(1795600800100L);
+    }
 }

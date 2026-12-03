@@ -18,6 +18,13 @@ Date 2026-12-03, HEAD 169b775. Files, under `services/console-server/src/test/ja
 | 6. Independence and determinism | PASS | Passed three times, with JUnit's random method and class order configured; loopback only, event times injected. |
 | 7. Oracle provenance | PASS | Expected values are literals derived from the stated inputs. |
 
+## Dispositions (2026-12-03, the user's choice)
+
+- Rules 3 and 4: fixed. Seven boundary cases added (six in RPT, one in VSBT). Each went red against a one-line fault in a disposable copy, and `./gradlew :console-server:check` passes. Lines flipped, `RecentPositions.java`: window `<` to `<=`; window `- windowMillis` to `- windowMillis - 1`; sweep trigger `>=` to `>`; sweep edge `<` to `<=`; cap `>` to `>=`; cap to `maxPointsPerVehicle + 1`. `VehicleStreamBroadcaster.java`: backlog budget `>` to `>=`. PIT was not re-run.
+- Rules 1 and 2: accepted as they stand.
+
+The tables above describe the files before these additions.
+
 ## Mutation runs
 
 PIT 1.30.1, Gradle plugin `info.solidsoft.pitest` 1.19.0, JUnit 5 plugin 1.2.3, `addJUnitPlatformLauncher` false, in a disposable worktree, `./gradlew :console-server:pitest`.
