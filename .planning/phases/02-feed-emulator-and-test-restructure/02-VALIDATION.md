@@ -46,7 +46,8 @@ No suite was run during research or planning.
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 02-01-01 | 01 | 1 | EMU-02 | T-02-01 | artifacts re-resolved before approval | check | registry query printing `resolved-ok` | n/a | ⬜ pending |
 | 02-01-02 | 01 | 1 | EMU-02 | T-02-SC | human approval before any install | manual | checkpoint, blocking-human | n/a | ⬜ pending |
-| 02-01-03 | 01 | 1 | EMU-02 | T-02-04 | flag off by default, restore on every path | unit, e2e | `uv --directory services/hfp-feed-ingest run pytest -q`; cluster tracer printing `tracer-ok`, `restored-ok` | ✅ extends | ⬜ pending |
+| 02-01-03 | 01 | 1 | EMU-02 | T-02-04 | flag off by default, check restores on exit | unit, e2e | `uv --directory services/hfp-feed-ingest run pytest -q`; cluster tracer printing `tracer-ok`, `restored-ok` | ✅ extends | ⬜ pending |
+| 02-16-01 | 16 | 3 | EMU-02 | T-02-41, T-02-42 | runs only against the test broker, then restores | cluster | `ran-in-test-mode`, `restored-ok` | n/a | ⬜ pending |
 | 02-02-01 | 02 | 2 | EMU-02 | T-02-07 | delivery wait still ends liveness | unit | `... pytest src/hfp_feed_ingest/tests/test_health.py` | ✅ extends | ⬜ pending |
 | 02-02-02 | 02 | 2 | EMU-02 | T-02-08 | only console-server exposed | static | `fish scripts/checks/gate.fish --fast` | ✅ | ⬜ pending |
 | 02-02-03 | 02 | 2 | EMU-02 | T-02-06 | real overlays never carry test mode | check test | `uv run pytest scripts/checks/tests/test_check_test_mode.py` | ❌ W0 | ⬜ pending |
@@ -57,7 +58,7 @@ No suite was run during research or planning.
 | 02-04-02 | 04 | 3 | VER-12 | T-02-12 | crafted input is dropped | unit, property | `uv --directory services/hfp-feed-ingest run pytest -q` | ✅ extends | ⬜ pending |
 | 02-05-01 | 05 | 4 | EMU-02 | T-02-15 | a deploy ends on the live feed | cluster | `up_cluster.fish` through the wrapper | n/a | ⬜ pending |
 | 02-05-02 | 05 | 4 | EMU-02 | T-02-17 | forward on loopback only | cluster | `healthy-in-test-mode`, `idle-not-restarted`, `restored-ok` | n/a | ⬜ pending |
-| 02-05-03 | 05 | 4 | EMU-02, VER-11 | T-02-16 | restore on failure and interrupt | cluster | `failure-propagated`, `restored-ok`, `lock-refused` | n/a | ⬜ pending |
+| 02-05-03 | 05 | 4 | EMU-02, VER-11 | T-02-16 | restore on failure and interrupt, shown after a marker from inside test mode | cluster | `failure-propagated`, `interrupted-in-test-mode`, `restored-ok`, `lock-refused` | n/a | ⬜ pending |
 | 02-06-01 | 06 | 5 | EMU-01 | T-02-18 | invalid scenarios refused | unit | `uv run pytest scripts/feed/tests -q` | ❌ W0 | ⬜ pending |
 | 02-06-02 | 06 | 5 | EMU-01 | T-02-19 | N/A | cluster | dry run `ten-messages`; stack `counts-ok` | ❌ W0 | ⬜ pending |
 | 02-07-01 | 07 | 6 | VER-11 | T-02-22 | bounded heap in the broker pod | spike | temporary probe spec | ❌ W0 | ⬜ pending |
@@ -77,9 +78,8 @@ No suite was run during research or planning.
 | 02-12-03 | 12 | 11 | VER-12 | — | N/A | integration | `pytest -m integration`, image build | ✅ | ⬜ pending |
 | 02-13-01 | 13 | 12 | VER-12 | T-02-36 | slot released, streams ended | unit | `... --tests '*VehicleStreamLifecycleTest' --rerun` | ❌ W0 | ⬜ pending |
 | 02-13-02 | 13 | 12 | VER-12 | T-02-37 | history not pushed live | integration | `... --tests '*VehiclePositionDispatchTest' --rerun` | ❌ W0 | ⬜ pending |
-| 02-14-01 | 14 | 13 | VER-12 | — | N/A | manual | checkpoint:decision, blocking-human | n/a | ⬜ pending |
-| 02-14-02 | 14 | 13 | VER-12 | T-02-38 | one place converts foreign data | unit, property | `./gradlew :console-server:test --rerun` | ❌ W0 | ⬜ pending |
-| 02-14-03 | 14 | 13 | VER-12 | T-02-38, T-02-39 | wrong dependency fails the build | ArchUnit | `./gradlew :console-server:check`, three suite runs | ✅ extends | ⬜ pending |
+| 02-14-01 | 14 | 13 | VER-12 | T-02-38 | one place converts foreign data | unit, property | `./gradlew :console-server:test --rerun` | ❌ W0 | ⬜ pending |
+| 02-14-02 | 14 | 13 | VER-12 | T-02-38, T-02-39, T-02-43 | wrong dependency fails the build; behaviour unchanged by the move | ArchUnit | `./gradlew :console-server:check`, three suite runs | ✅ extends | ⬜ pending |
 | 02-15-01 | 15 | 14 | VER-13 | — | N/A | static | records check printing `records-ok` | ✅ | ⬜ pending |
 | 02-15-02 | 15 | 14 | VER-13, EMU-02 | T-02-40 | ends on the live feed | full | `gate.fish --full`, `--images`, `--remote-images`, stack and live specs | ✅ | ⬜ pending |
 
@@ -107,7 +107,6 @@ The research's gaps, each created by the plan named, before anything depends on 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
 | Approval of new packages and images | EMU-02 | a person decides what is installed | plan 01, Task 2 |
-| Layout of the serving side in console-server (D-11) | VER-12 | the preset does not decide it | plan 14, Task 1 |
 | Manual play in test mode (D-01) | EMU-01, EMU-02 | visual judgment | plan 06, Task 2 `<human-check>` |
 | Test rigor, engineering preferences and comments over the phase diff | VER-12 | project CLAUDE.md review steps | `/review-tests --depth full`, `/rushmore review` with the preset path, `/review-comments` |
 | Main gate workflow on GitHub | VER-13 | nothing is pushed by this phase; no workflow run is claimed | read the run after the user pushes; check branch protection for the removed workflow |
@@ -116,7 +115,7 @@ The research's gaps, each created by the plan named, before anything depends on 
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies (the two checkpoints are manual)
+- [ ] All tasks have `<automated>` verify or Wave 0 dependencies (the approval checkpoint is manual)
 - [ ] Sampling continuity: no 3 consecutive tasks without automated verify
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags

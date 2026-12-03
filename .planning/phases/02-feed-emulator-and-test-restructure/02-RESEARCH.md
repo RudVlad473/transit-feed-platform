@@ -138,7 +138,7 @@ pnpm --dir tests/browser add -D fast-check@4.11.0
 | paho-mqtt | PyPI | already installed | eclipse-paho/paho.mqtt.python | SUS (too-new) | Already locked |
 | jetCheck 0.3.0 | Maven | 2026-07 | JetBrains/jetCheck | not covered; jar SHA-1 matched Central | Human checkpoint |
 | testcontainers-kafka 2.0.5 | Maven | used by `tests/e2e` today | testcontainers/testcontainers-java | not covered | Already approved in Phase 1 |
-| testcontainers (PyPI) | PyPI | 4.15.0 | testcontainers/testcontainers-python | SUS | Not recommended (Pattern 7) |
+| testcontainers (PyPI) | PyPI | 4.15.0 | testcontainers/testcontainers-python | SUS | Needed after D-10 (was: not recommended); approval in plan 02-01, used in plan 02-09 |
 
 **Removed for [SLOP]:** none. **Flagged [SUS]:** hypothesis, import-linter, fast-check. The planner adds one blocking `checkpoint:human-verify` covering these, jetCheck and the Mosquitto image (the Phase 1 pattern, plan 01-01).
 
@@ -289,12 +289,12 @@ docker exec k3d-hsl-server-0 kubectl -n hsl-platform exec hsl-dual-0 -c kafka --
 
 ### Pattern 7: tests inside each service (VER-12)
 
-**`hfp-feed-ingest` (recommendation: in process, no containers).** Drive `ingest_message` (the MQTT callback's body) with Hypothesis:
+**`hfp-feed-ingest`.** The recommendation made here (in process, no containers) is overturned by D-10: these Hypothesis cases are unit tests of pure logic (plan 02-04), and the integration tests use real containers (plan 02-09). Drive `ingest_message` (the MQTT callback's body) with Hypothesis:
 - arbitrary payload bytes and topic strings never raise;
 - every valid generated message produces exactly one `send` per copy, keyed `<operator_id>/<vehicle_number>` from the topic even when `oper` differs;
 - through `EventLogProducer` with the real `AvroSerializer` and `SchemaRegistryClient.new_client({"url": "mock://..."})` and a recording producer, nothing escapes. `VehiclePositionDeserializationTest` already uses the registry's in-memory mock, so this has an in-project precedent. This path is where the escape of Pitfall 9 reproduced.
 
-A container-based ingest test would add `testcontainers` (PyPI) and need `--disable-socket` lifted. The real wiring is exercised by the full-stack tests (see Open Question 4).
+The container-based ingest test that D-10 requires adds `testcontainers` (PyPI) and lifts `--disable-socket` for its marker (plan 02-09; see Open Question 4).
 
 **`console-server`:**
 - `<Subject>IT` under `src/test/java` with real Kafka and a real Schema Registry in Testcontainers (Constitution Section 2: "Testcontainers for a service against real Kafka, registry and PostgreSQL"). Create the topic first (the consumer waits for partitions and auto-create is off); set `platform.kafka.consumer-auto-start=true`, which `application.properties` turns off for tests.
@@ -568,13 +568,13 @@ fish has no `finally`: run the tests, store `$status`, restore, and define an IN
 | A7 | QoS 0 delivery to the ingest does not drop at these burst sizes | Pattern 4 | counts fail; reduce burst or pace |
 | A8 | Testcontainers Kafka plus registry fits beside a paused cluster | Environment | the IT cannot run locally while the cluster exists |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Mosquitto image findings.** (a) A small repository Dockerfile `FROM` the pinned digest that upgrades the three packages, like the ingest Dockerfile's upgrade layer; it adds a fourth built image to `build_images.fish`, the import list in `up_cluster.fish`, and the first-party list in `check_image_digests.py`. (b) Accept the findings in `.trivyignore.yaml` with an expiry, which contradicts "a finding with a fix is fixed, not accepted" and needs the user's approval. Recommendation: (a), or (b) if a rebuilt official image is expected soon. User decision, before planning the overlay.
-2. **Where EVT-05's CI check and the per-push image scan go** once the workflow is deleted. Recommendation: Pattern 8's homes. Without them EVT-05 stops being met.
-3. **Fix the ingest escape in this phase?** No Phase 2 requirement asks for it, but a Phase 2 property test finds it and the emulator can trigger it. Recommendation: fix it here, narrowly (range bounds), leaving the dead-letter topic to Phase 4.
-4. **Does an in-process ingest test count as VER-12's "integration test"?** Recommendation: yes, with the real broker path covered by the full-stack tests; otherwise add `testcontainers` and socket-enabled tests.
-5. **Generated full-stack run count and run time.** Unmeasured; the plan records it from the first run.
+1. **Mosquitto image findings.** RESOLVED by D-07, plan 02-01: a patched image built from the pinned digest, no accepted findings. Correction to Pitfall 3 (Trivy, 2026-12-03): 3.5.9-r0 is the installed `libcrypto3`/`libssl3`; the fix is 3.5.10-r0, and busybox, `busybox-binsh` and `ssl_client` are fixed in 1.37.0-r32.
+2. **Where EVT-05's CI check and the per-push image scan go** once the workflow is deleted. RESOLVED by D-08, plan 02-10: both move into the main gate workflow before plan 02-11 deletes the old one.
+3. **Fix the ingest escape in this phase?** RESOLVED by D-09, plan 02-04: fixed here, narrowly; the dead-letter topic stays in Phase 4.
+4. **Does an in-process ingest test count as VER-12's "integration test"?** RESOLVED by D-10: no. A service's integration tests run against real running dependencies (plan 02-09, containers started by the test with `testcontainers`). The in-process properties of plan 02-04 are unit tests of pure logic. This overturns the earlier recommendation here and in Pattern 7.
+5. **Generated full-stack run count and run time.** RESOLVED as a measurement left to planning discretion: plan 02-07 times a stack run and plan 02-08 sets the run count from it.
 
 ## Environment Availability
 

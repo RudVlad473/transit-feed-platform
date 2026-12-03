@@ -155,7 +155,7 @@ Plans:
   4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
   5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
   6. A `console-server` integration test sends foreign bytes and then a valid record, and the valid one arrives (VER-05 gap G1, carried from Phase 1 by the user on 2026-12-03).
-**Plans:** 15 plans in 14 waves
+**Plans:** 16 plans in 14 waves
 
 Plans:
 
@@ -168,6 +168,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 02-04-PLAN.md — ingest Hypothesis properties and the narrow fix of the crash on input that parses (D-09)
+- [ ] 02-16-PLAN.md — the one command that applies test mode, runs and restores (D-01), split out of the tracer
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 02-05-PLAN.md — cluster tooling for test mode: health, lock, enter and leave, port-forward, restore on failure
@@ -197,7 +198,7 @@ Plans:
 - [ ] 02-13-PLAN.md — `console-server` flake baseline and tests for the untested code the move touches
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 02-14-PLAN.md — `console-server` to the pipes and filters preset (D-11), layout decision first, ArchUnit rule
+- [ ] 02-14-PLAN.md — `console-server` to the pipes and filters preset (D-11), `stream/` and `web/` under `adapters/` (D-12), ArchUnit rule
 
 **Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 02-15-PLAN.md — `rushmore update`, README, full gate and one stack run
@@ -274,7 +275,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
-| 2. Feed emulator and test restructure | v1.0 | 0/15 | Not started | - |
+| 2. Feed emulator and test restructure | v1.0 | 0/16 | Not started | - |
 | 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
