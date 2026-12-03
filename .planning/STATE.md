@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 2
+current_phase: 02
 current_phase_name: Feed emulator and test restructure
-status: planning
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-12-03T16:50:36.288Z"
+status: executing
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-12-03T17:32:14.287Z"
 last_activity: 2026-12-03
-last_activity_desc: Phase 01 complete, transitioned to Phase 2
-state_head: dceee9ba7f30ad911988fa7ffc0cd8c312b895cb
+last_activity_desc: Phase 02 execution started
+state_head: 5fde38adf8b1d1f0bc39d894dda995b6f24b06d9
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 42
+  completed_plans: 43
   percent: 13
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 01.1 — Observability floor
+**Current focus:** Phase 02 — Feed emulator and test restructure
 
 ## Current Position
 
-Phase: 2 — Feed emulator and test restructure
-Plan: 3 of 16
+Phase: 02 (Feed emulator and test restructure) — EXECUTING
+Plan: 4 of 16
 Status: Ready to execute
-Last activity: 2026-12-03 — Completed 02-02-PLAN.md
+Last activity: 2026-12-03 — Phase 02 execution started
 
 Progress: [█░░░░░░░░░] 13%
 
@@ -84,6 +84,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01.1 P11 | 80 min | 3 tasks | 1 files |
 | Phase 01.1 P12 | 1h 51m | 3 tasks | 15 files |
 | Phase 02 P02 | 20 min | 3 tasks | 7 files |
+| Phase 02 P03 | 34 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -136,6 +137,8 @@ Recent decisions affecting current work:
 - [Phase 01.1]: 01.1-12: the full gate passed under mise exec after two fixes outside the phase (ingest Dockerfile apt-utils pin for hadolint, cross-spawn 7.1.0 override for GHSA-ghv9-86vm-4v8m); the mutation tools found four surviving mutants in the phase's tests, fixed
 - [Phase 01.1]: The 3 h Prometheus memory reading was taken after all, by plan 12 at 19:03:13Z: RSS 76,607,488 bytes at 11,253 s (below the 96.6 MB hour reading), informational; the WINDOWS.md entries are fixed
 - [Phase 02]: 02-02: check_test_mode.py matches TEST_ENVIRONMENT whatever its case, because the ingest reads it that way; EMU-02 stays Pending (plans 05 and 16 also carry it)
+- [Phase 02]: 02-03: user chose to fix the foreign-schema crash in the plan; console-server's consumer logs and skips a record of another type on the live and history paths
+- [Phase 02]: 02-03: open question, not blocking: a late copy of a swept vehicle re-creates its trail until the next sweep (jetCheck counterexample with times wider than the window); is that intended
 
 ### Pending Todos
 
@@ -192,6 +195,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T16:50:35.647Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-12-03T17:32:13.520Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None
