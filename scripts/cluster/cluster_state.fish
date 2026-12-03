@@ -21,6 +21,8 @@ set -g cluster_nodes k3d-hsl-server-0 k3d-hsl-serverlb
 set -g cluster_console_url http://127.0.0.1:18473
 set -g cluster_topic hfp.vehicle-position.v1
 set -g cluster_health_limit 300
+# Operator 9000 and vehicle 00000 on a Warmup headsign: a report no HSL vehicle sends.
+set -g cluster_warmup_topic /hfp/v2/journey/ongoing/vp/bus/9000/00000/1069/1/Warmup/00:00/0
 
 set -l git_dir (git -C (status dirname) rev-parse --path-format=absolute --git-common-dir)
 or begin
@@ -92,6 +94,14 @@ function _cluster_end_offset
     set -l offsets (string match -rg ':([0-9]+)$' -- $lines)
     test (count $offsets) -gt 0; or return 1
     math (string join + -- $offsets)
+end
+
+# Publish one report to the test broker, which only test mode has. It carries no coordinates, so
+# console-server never draws it.
+function publish_test_warmup
+    set -l now (date -u +%Y-%m-%dT%H:%M:%SZ)
+    timeout 30 docker exec k3d-hsl-server-0 kubectl -n hsl-platform exec deploy/mosquitto -- \
+        mosquitto_pub -h localhost -q 1 -t $cluster_warmup_topic -m '{"VP":{"tst":"'$now'"}}'
 end
 
 # Healthy means the console answers and the topic's end offset advances between two readings. Pod
