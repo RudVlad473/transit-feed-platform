@@ -35,9 +35,11 @@ end
 
 set -g gate_failed
 
-# The overlays the cluster is built from, and the test overlay. `trivy config` and the remote image
-# scan both read their render (build/scan/), so this is the one place their list is written.
-set -g scan_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services deploy/overlays/test
+# The overlays the cluster is built from, which must never carry test mode, and with them the test
+# overlay. `trivy config` and the remote image scan both read their render (build/scan/), so this is
+# the one place the lists are written.
+set -g real_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+set -g scan_overlays $real_overlays deploy/overlays/test
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -139,6 +141,20 @@ function check_service_accounts
             return 1
         end
     end
+end
+
+# No real overlay may carry the ingest's test mode or the test broker (EMU-02).
+function check_test_mode
+    set -l rendered
+    for overlay in $real_overlays
+        set -l one (kustomize build $overlay | string collect); or return 1
+        if test -z "$one"
+            echo "check_test_mode: $overlay rendered nothing" >&2
+            return 1
+        end
+        set -a rendered $one
+    end
+    printf '%s\n---\n' $rendered | uv run python scripts/checks/check_test_mode.py
 end
 
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
@@ -323,6 +339,7 @@ if test $mode = fast -o $mode = full
     step workload-test check_overlay deploy/overlays/test
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
+    step no-test-mode-in-real-overlays check_test_mode
     step event-log-registry check_event_log
     step promtool check_prometheus
     step hadolint lint_dockerfiles
