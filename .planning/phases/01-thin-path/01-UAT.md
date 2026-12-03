@@ -8,10 +8,10 @@ updated: 2026-12-03T00:00:00Z
 
 ## Current Test
 
-number: 3
-name: Set `git config core.hooksPath .githooks`, or record that the hook is deliberately left off
+number: 5
+name: Accept or reject the SPIKE-02 deviations
 expected: |
-  See test 3 below.
+  See test 5 below.
 awaiting: user response
 
 ## Tests
@@ -32,7 +32,8 @@ evidence: "exit 0, `up in 725 s`, last line `console: http://127.0.0.1:18473`, /
 
 ### 3. Set `git config core.hooksPath .githooks`, or record that the hook is deliberately left off
 expected: A commit touching code runs `fish scripts/checks/gate.fish --fast` before it lands; a commit touching only `.planning/` skips it.
-result: [pending]
+result: pass
+decision: "2026-12-03, user: the hook is deliberately left off (`core.hooksPath` stays unset). `gate.fish --fast` passed at 15ad7e3 and took 311 s at load about 9.6; that wait on every code commit is the reason. Checks run by hand and in CI."
 
 ### 4. Run `/gsd-secure-phase 1`, or record why it is waived
 expected: A 01-SECURITY.md verifying the T-01-* threat mitigations, with no open finding at or above `security_block_on: high`.
@@ -61,9 +62,9 @@ earlier: issue (2026-11-28), dots jumping once a second and unbounded history; p
 ## Summary
 
 total: 8
-passed: 3
+passed: 4
 issues: 0
-pending: 5
+pending: 4
 skipped: 0
 blocked: 0
 
