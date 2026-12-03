@@ -7,13 +7,21 @@ repeat (hypothesis 6.170.27 with pytest-randomly 5.1.0, observed).
 import secrets
 
 import pytest
-from hypothesis import settings
+from hypothesis import HealthCheck, settings
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    # When CI is set, hypothesis 6.170.27 loads a derandomized profile, which ignores the seed:
-    # seeds 1 and 2 drew the same examples (observed).
-    settings.register_profile("seeded", settings.default, derandomize=False)
+    # derandomize: when CI is set, hypothesis 6.170.27 loads a derandomized profile, which ignores
+    # the seed (seeds 1 and 2 drew the same examples, observed).
+    # too_slow and deadline: with no .hypothesis/ directory the first text strategy builds its
+    # character tables, and that failed a property as "input generation is slow" (observed).
+    settings.register_profile(
+        "seeded",
+        settings.default,
+        derandomize=False,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow],
+    )
     settings.load_profile("seeded")
     if config.getoption("--hypothesis-seed") is None:
         config.option.hypothesis_seed = str(secrets.randbits(32))

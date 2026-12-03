@@ -92,6 +92,14 @@ VP_FIELDS = st.fixed_dictionaries(
         "long": NUMBERS,
     },
 )
+# One integer alone: among many wild fields, one that is still bounded gets the message refused
+# and hides a bound missing from another.
+ONE_INTEGER = st.builds(
+    lambda name, value: {"tst": "2019-05-23T14:15:16Z", name: value},
+    st.sampled_from(["dl", "oper", "hdg"]),
+    st.integers(),
+)
+VP_MESSAGES = st.one_of(VP_FIELDS, ONE_INTEGER)
 
 
 @pytest.fixture(scope="module")
@@ -181,7 +189,8 @@ def test_ingest_message_changes_the_key_when_the_topic_operator_changes(
     assert len(set(keys)) == 2
 
 
-@given(fields=VP_FIELDS)
+@settings(max_examples=500)
+@given(fields=VP_MESSAGES)
 def test_the_event_log_takes_or_refuses_every_vp_message_without_raising(
     serialize_value: ValueSerializer, fields: dict[str, object]
 ) -> None:
