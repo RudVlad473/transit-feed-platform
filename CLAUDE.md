@@ -39,3 +39,9 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 A reviewer reads `docs/engineering-practices/ENGINEERING_PREFERENCES.md` and the preset it names (`/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`) before judging a diff; those rules have no runnable check.
 
 The phase verification step also runs `/rushmore review` over the phase's diff (the commits of its plans), next to `/review-tests`. The review looks for the preset under `docs/reference/engineering-preferences/` of this project, which this project does not carry, so the run is given the preset path above as well. Its BLOCKER and ERROR findings are fixed or accepted by the user before the phase closes; its WARNING findings are listed in the SUMMARY of the plan that caused them.
+
+## Review
+
+Apply `rushmore` Mode: Review to every diff; apply `review-tests` only when the diff touches test files; apply `review-comments` (diff scope, against the commit the change is measured from) only when it touches comments. The phase verification step runs `/review-comments` over the phase's diff too, and each verdict other than `keep` is applied or accepted by the user before the phase closes.
+
+These skills reach GSD's code reviewer through `agent_skills` and `agent_skills_security` in `.planning/config.json`. After a change to either, `gsd-tools query agent-skills gsd-code-reviewer` must print all three, else nothing is injected.

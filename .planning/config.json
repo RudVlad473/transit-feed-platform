@@ -61,7 +61,13 @@
   },
   "project_code": null,
   "phase_naming": "sequential",
-  "agent_skills": {},
+  "agent_skills": {
+    "gsd-code-reviewer": [
+      "global:rushmore",
+      "global:review-tests",
+      "global:review-comments"
+    ]
+  },
   "claude_md_path": "./.claude/CLAUDE.md",
   "plan_review": {
     "source_grounding": true,
@@ -85,5 +91,10 @@
     "models": {
       "agy": "gemini-3.1-pro-preview"
     }
+  },
+  "agent_skills_security": {
+    "trusted_global_roots": [
+      "~/dev/custom-ai-skills/skills"
+    ]
   }
 }
