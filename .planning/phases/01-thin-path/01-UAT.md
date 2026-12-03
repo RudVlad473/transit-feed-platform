@@ -8,10 +8,10 @@ updated: 2026-12-03T00:00:00Z
 
 ## Current Test
 
-number: 2
-name: Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
+number: 3
+name: Set `git config core.hooksPath .githooks`, or record that the hook is deliberately left off
 expected: |
-  See test 2 below.
+  See test 3 below.
 awaiting: user response
 
 ## Tests
@@ -26,7 +26,9 @@ earlier: issue (2026-11-28) on the light liberty style and once-a-second jumps; 
 
 ### 2. Cold-start the cluster once with `fish scripts/cluster/up_cluster.fish`
 expected: Exit 0; six pods 1/1 Running (console-server, hfp-feed-ingest, hsl-dual-0, hsl-entity-operator, schema-registry, strimzi-cluster-operator); the script ends with `console: http://127.0.0.1:18473`; the health endpoint answers. Verified by the verifier only from SUMMARY claims (five cold starts, 381 s to 552 s), not re-run.
-result: [pending]
+result: pass
+seen_on: 2026-12-03, HEAD 15ad7e3, run by Claude after `k3d cluster delete hsl` (the user's choice)
+evidence: "exit 0, `up in 725 s`, last line `console: http://127.0.0.1:18473`, /readyz 200; 8 pods 1/1 Running (the six listed plus prometheus-0 and fluent-bit from Phase 01.1); strimzi-cluster-operator restarted 3 times during the start. Docker's image and layer cache was kept, so this is not a bare host."
 
 ### 3. Set `git config core.hooksPath .githooks`, or record that the hook is deliberately left off
 expected: A commit touching code runs `fish scripts/checks/gate.fish --fast` before it lands; a commit touching only `.planning/` skips it.
@@ -59,9 +61,9 @@ earlier: issue (2026-11-28), dots jumping once a second and unbounded history; p
 ## Summary
 
 total: 8
-passed: 2
+passed: 3
 issues: 0
-pending: 6
+pending: 5
 skipped: 0
 blocked: 0
 
