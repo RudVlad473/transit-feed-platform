@@ -86,15 +86,15 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 - [x] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command.
   *Src: ADR-tech-0012; HLA-Dev (Delivery); PROTO-Accept; CTX-6 Known Constraints (the whole platform runs as Kubernetes workloads, user-imposed).*
-- [ ] **PLAT-02**: Kafka 4.3.2 (KRaft) is deployed by the Strimzi operator 1.3.1 as one `KafkaNodePool` with the controller and broker roles and replication factor 1 everywhere, including internal topics. The cluster, Kafka version and Strimzi version are pinned together before the first topic exists (Strimzi 1.3.1 supports Kafka only up to 4.3.2; Kafka 4.3.0 is never used); the `version` field of the Strimzi `Kafka` resource is the enforcement.
+- [x] **PLAT-02**: Kafka 4.3.2 (KRaft) is deployed by the Strimzi operator 1.3.1 as one `KafkaNodePool` with the controller and broker roles and replication factor 1 everywhere, including internal topics. The cluster, Kafka version and Strimzi version are pinned together before the first topic exists (Strimzi 1.3.1 supports Kafka only up to 4.3.2; Kafka 4.3.0 is never used); the `version` field of the Strimzi `Kafka` resource is the enforcement.
   *Src: ADR-tech-0001; ADR-tech-0013; CTX-2 (Versions and pins); CTX-4 (Prerequisites).*
-- [ ] **PLAT-03**: The Confluent Schema Registry (community, self-managed) runs as a workload.
+- [x] **PLAT-03**: The Confluent Schema Registry (community, self-managed) runs as a workload.
   *Src: ADR-tech-0002.*
-- [ ] **PLAT-04**: Every container base image is pinned by digest, each service has one Dockerfile, and a CI check fails on any image reference without `@sha256:`. Checks are GitHub Actions workflow files; the first gate may run locally because no remote exists yet.
+- [x] **PLAT-04**: Every container base image is pinned by digest, each service has one Dockerfile, and a CI check fails on any image reference without `@sha256:`. Checks are GitHub Actions workflow files; the first gate may run locally because no remote exists yet.
   *Src: CTX-2 (Versions and pins); CTX-5 (C-035, C-039); HLA-Dev (Delivery).*
-- [ ] **PLAT-05**: Every Python dependency is pinned exactly as `name==version` and `uv lock --check` runs in CI; the JVM build uses Gradle, with dependencies pinned as the architecture's Delivery rule says (exact versions for the ingest code, lockfiles for the rest).
+- [x] **PLAT-05**: Every Python dependency is pinned exactly as `name==version` and `uv lock --check` runs in CI; the JVM build uses Gradle, with dependencies pinned as the architecture's Delivery rule says (exact versions for the ingest code, lockfiles for the rest).
   *Src: CTX-2 (Versions and pins); CTX-5 (C-037); HLA-Dev (Delivery).*
-- [ ] **PLAT-06**: `kafka-clients` resolves to 4.3.2 in `console-server` and `live-processor` (a Gradle dependency constraint overrides Spring Boot's dependency management in `console-server`), enforced by a CI task that fails on any other version. OPEN: the convention also names `hfp-feed-ingest`, which is a Python service; a Gradle task cannot cover it, and its client library is decided by SPIKE-01.
+- [x] **PLAT-06**: `kafka-clients` resolves to 4.3.2 in `console-server` and `live-processor` (a Gradle dependency constraint overrides Spring Boot's dependency management in `console-server`), enforced by a CI task that fails on any other version. OPEN: the convention also names `hfp-feed-ingest`, which is a Python service; a Gradle task cannot cover it, and its client library is decided by SPIKE-01.
   *Src: CTX-2 (Versions and pins); ADR-tech-0003; ADR-tech-0009; CONFLICTS (INFO, Kafka 4.3.2 pin lists a Python service).*
 - [x] **PLAT-07**: Every workload declares resource requests and limits and readiness and liveness probes, takes its configuration from outside the image, and keeps state on a volume where the state must survive.
   *Src: HLA-Dev (Delivery).*
@@ -107,11 +107,11 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 - [x] **EVT-01**: Topic names (`hfp.*`, `gtfs.*`, `drill.*`) and registry subject names, including the separate Drill subject, are fixed on the first path and recorded in the repository (one-way doors). Names given in the intel: topics `hfp.vehicle-position.v1` and `hfp.dlq.v1`; subjects `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`. OPEN: the intel gives no names for the StopEvent topic, the `gtfs.*` topics or the `drill.*` topics.
   *Src: PROTO-Doors; ADR-tech-0002; CTX-2 (Event log and schemas); CTX-4 (Prerequisites).*
-- [ ] **EVT-02**: The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper` (the payload's `oper` is the Journey's Operating contractor). A producer test in `hfp-feed-ingest` uses HSL's documentation example `0055/01216` against a payload with a different `oper`.
+- [x] **EVT-02**: The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper` (the payload's `oper` is the Journey's Operating contractor). A producer test in `hfp-feed-ingest` uses HSL's documentation example `0055/01216` against a payload with a different `oper`.
   *Src: ADR-domain-0001; ADR-tech-0001; CTX-2 (Event log and schemas).*
 - [x] **EVT-03**: The partition count of `hfp.vehicle-position.v1` is chosen from the SPIKE-02 result and fixed on the first path. Kafka cannot reduce partitions, and the source says adding them changes where a key lands (labelled general knowledge, not checked).
   *Src: PROTO-Doors; CTX-4 (Prerequisites).*
-- [ ] **EVT-04**: The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file; a CI step regenerates both and fails on a diff.
+- [x] **EVT-04**: The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file; a CI step regenerates both and fails on a diff.
   *Src: CTX-2 (Event log and schemas); PROTO-Doors; ADR-tech-0002.*
 - [x] **EVT-05**: Schema compatibility is set explicitly per subject, and a CI step calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value` before a schema change merges. OPEN: the compatibility mode value is not stated in the intel.
   *Src: ADR-tech-0002; CTX-2 (Event log and schemas); PROTO-Doors.*
@@ -120,11 +120,11 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Ingest (ING)
 
-- [ ] **ING-01**: `hfp-feed-ingest` subscribes to HSL's public MQTT feed (no account), parses each Position report payload over its whole shape, and writes it as Avro through the registry to `hfp.vehicle-position.v1`. It is the only stage that talks to the open internet for the Feed.
+- [x] **ING-01**: `hfp-feed-ingest` subscribes to HSL's public MQTT feed (no account), parses each Position report payload over its whole shape, and writes it as Avro through the registry to `hfp.vehicle-position.v1`. It is the only stage that talks to the open internet for the Feed.
   *Src: PROTO-Thin; HLA-Live (stages 1 and 3); HLA-Bound.*
 - [ ] **ING-02**: Only `VP`, `ARR` and `DEP` events enter the event log; the other eleven of the Feed's 14 event types are Ignored, counted, and never sent to `hfp.dlq.v1`. A test publishes one message of each of the 14 types. OPEN (2026-11-27): `ARR` and `DEP` only feed the descoped stop-event screens; whether they stay in the log or the filter narrows to `VP` is the user's call.
   *Src: ADR-domain-0002; CTX-2 (Event log and schemas).*
-- [ ] **ING-03**: `hfp-feed-ingest` normalizes once, on the way in: Delay positive-is-late (the sign of `dl` flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC, and the topic's descriptors and the payload merged into one record carrying the Vehicle identity. No later stage converts again. Unit tests on `normalize` use `dl` values `-57`, `0` and `84` and Direction values `"1"` and `"2"`.
+- [x] **ING-03**: `hfp-feed-ingest` normalizes once, on the way in: Delay positive-is-late (the sign of `dl` flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC, and the topic's descriptors and the payload merged into one record carrying the Vehicle identity. No later stage converts again. Unit tests on `normalize` use `dl` values `-57`, `0` and `84` and Direction values `"1"` and `"2"`.
   *Src: ADR-domain-0003; HLA-Live (stage 2); CTX-2 (Event log and schemas).*
 - [ ] **ING-04**: A message that fails validation is Rejected: sent to `hfp.dlq.v1` with its reason (JSON decode error, missing `VP` wrapper, `delay_out_of_bounds`) and counted in `rejected_total`. A message with missing or out-of-region coordinates is Flagged: kept and marked with the reason. OPEN: the delay bound of 7,200 s is an assumption to be tuned from one measured day, and the intel gives no region bounds.
   *Src: CTX-2 (Event log and schemas); CTX-4 (Totality: Python); CTX-1 (Rejected, Flagged); CTX-3 (Test rigor, boundary values); CTX-7 (Open Questions, item 6).*
@@ -178,7 +178,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Contracts (CONTRACT)
 
-- [ ] **CONTRACT-01**: JSON Schema files for the push-stream messages exist in the repository before the browser and `console-server` are built independently of each other.
+- [x] **CONTRACT-01**: JSON Schema files for the push-stream messages exist in the repository before the browser and `console-server` are built independently of each other.
   *Src: CTX-4 (Prerequisites); ADR-tech-0017; HLA-Bound (contract 2).*
 - [ ] **CONTRACT-02**: An OpenAPI document for the REST surface, including the request and response shapes of the Drill commands, exists before the health panel's REST reads and the drill controls are built. OPEN: the intel lists no Release 1 REST endpoint other than the Drill commands.
   *Src: CTX-4 (Prerequisites); ADR-tech-0017; HLA-Bound (contract 2).*
@@ -221,17 +221,17 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Verification (VER)
 
-- [ ] **VER-01**: Java rules for `console-server` from its first commit and `live-processor` once it exists: every package is `@NullMarked`, NullAway runs at `ERROR` through ErrorProne with `FutureReturnValueIgnored` on, foreign data (Avro `GenericRecord`, JSON) is converted in `VehiclePositionMapper` (an ArchUnit test fails on `GenericRecord` elsewhere), no `catch` binds `Exception` or `Throwable` (Checkstyle `IllegalCatch`), closed sets are sealed and matched without `default`, and every `@RequestParam` carries a `jakarta.validation` constraint (ArchUnit).
+- [x] **VER-01**: Java rules for `console-server` from its first commit and `live-processor` once it exists: every package is `@NullMarked`, NullAway runs at `ERROR` through ErrorProne with `FutureReturnValueIgnored` on, foreign data (Avro `GenericRecord`, JSON) is converted in `VehiclePositionMapper` (an ArchUnit test fails on `GenericRecord` elsewhere), no `catch` binds `Exception` or `Throwable` (Checkstyle `IllegalCatch`), closed sets are sealed and matched without `default`, and every `@RequestParam` carries a `jakarta.validation` constraint (ArchUnit).
   *Src: CTX-4 (Totality: Java); ADR-tech-0003 (ABSENCE).*
-- [ ] **VER-02**: Python rules for `hfp-feed-ingest` (and later `refinement-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
+- [x] **VER-02**: Python rules for `hfp-feed-ingest` (and later `refinement-processor` and `marts-processor`): absence is `None` tested with `is None`, never truthiness (a `delay_seconds` of `0` is valid); `mypy --strict`, ruff `RUF013`, `BLE001`, `S110`, `RUF006`; closed sets are `StrEnum`s ending in `assert_never`; each payload is parsed by a `pydantic` model in a `parsing` package under `mypy --disallow-any-expr`.
   *Src: CTX-4 (Totality: Python); ADR-tech-0004 (ABSENCE).*
 - [ ] **VER-03**: Dropped 2026-12-02 by the user's decision: no module-to-test-tier list and no check for one.
   *Src: CTX-3 (Testing: traceability).*
-- [ ] **VER-04**: Tests assert only against each layer's observable surface (records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total`, `late_total`, HTTP responses of `console-server`, rendered DOM), name the specific outcome, counter value or field the spec promises, and take every expected value from the HSL documentation or the specs, never from running the code.
+- [x] **VER-04**: Tests assert only against each layer's observable surface (records on `hfp.vehicle-position.v1` and `hfp.dlq.v1`, the counters `rejected_total`, `duplicates_total`, `late_total`, HTTP responses of `console-server`, rendered DOM), name the specific outcome, counter value or field the spec promises, and take every expected value from the HSL documentation or the specs, never from running the code.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-05**: Each layer carries about three negative or boundary tests for every positive one, counted against the clean stage's outcomes and the Trip-match outcomes, and boundary values are tested at the bound and one past: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, empty and truncated payloads.
+- [x] **VER-05**: Each layer carries about three negative or boundary tests for every positive one, counted against the clean stage's outcomes and the Trip-match outcomes, and boundary values are tested at the bound and one past: `delaySeconds` at 7,200 and 7,201, an event exactly `GRACE` behind the watermark and one more behind, null `lat` and `long`, empty and truncated payloads.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-06**: Every test passes alone and in randomized order (`MethodOrderer.Random` for JUnit, `pytest-randomly` for Python), with the clock injected as event time and no live network.
+- [x] **VER-06**: Every test passes alone and in randomized order (`MethodOrderer.Random` for JUnit, `pytest-randomly` for Python), with the clock injected as event time and no live network.
   *Src: CTX-3 (Test rigor).*
 - [ ] **VER-07**: Stream logic has topology-level tests with no broker, using Kafka Streams' own test driver.
   *Src: HLA-Dev (Verification); CTX-5 (C-025).*
@@ -244,9 +244,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Spikes and measurement (SPIKE, TUNE)
 
-- [ ] **SPIKE-01**: Before `hfp-feed-ingest` is written, spike C-015 runs the ingest libraries against the live feed, and its result names the client libraries the service uses (and the replacement if a candidate fails). Pass observation from docs/stack/SPIKES.md (outside the ingest set): `paho-mqtt` 2.x and `confluent-kafka` behave as recalled, with no message loss over a 10-minute run at the measured rate.
+- [x] **SPIKE-01**: Before `hfp-feed-ingest` is written, spike C-015 runs the ingest libraries against the live feed, and its result names the client libraries the service uses (and the replacement if a candidate fails). Pass observation from docs/stack/SPIKES.md (outside the ingest set): `paho-mqtt` 2.x and `confluent-kafka` behave as recalled, with no message loss over a 10-minute run at the measured rate.
   *Src: CTX-4 (Prerequisites); docs/stack/SPIKES.md.*
-- [ ] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from docs/stack/SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; docs/stack/SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
+- [x] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from docs/stack/SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; docs/stack/SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
   *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); docs/stack/SPIKES.md.*
 - [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
   *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); docs/stack/SPIKES.md.*
@@ -346,23 +346,23 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | PLAT-01 | Phase 1 | Complete |
-| PLAT-02 | Phase 1 | Pending |
-| PLAT-03 | Phase 1 | Pending |
-| PLAT-04 | Phase 1 | Pending |
-| PLAT-05 | Phase 1 | Pending |
-| PLAT-06 | Phase 1 | Pending |
+| PLAT-02 | Phase 1 | Complete |
+| PLAT-03 | Phase 1 | Complete |
+| PLAT-04 | Phase 1 | Complete |
+| PLAT-05 | Phase 1 | Complete |
+| PLAT-06 | Phase 1 | Complete |
 | PLAT-07 | Phase 1 | Complete |
 | PLAT-08 | Descoped | Descoped |
 | PLAT-09 | Phase 1 | Complete |
 | EVT-01 | Phase 1 | Complete |
-| EVT-02 | Phase 1 | Pending |
+| EVT-02 | Phase 1 | Complete |
 | EVT-03 | Phase 1 | Complete |
-| EVT-04 | Phase 1 | Pending |
+| EVT-04 | Phase 1 | Complete |
 | EVT-05 | Phase 1 | Complete |
 | EVT-06 | Phase 1 | Complete |
-| ING-01 | Phase 1 | Pending |
+| ING-01 | Phase 1 | Complete |
 | ING-02 | Phase 4 | Pending |
-| ING-03 | Phase 1 | Pending |
+| ING-03 | Phase 1 | Complete |
 | ING-04 | Phase 4 | Pending |
 | EMU-01 | Phase 2 | Pending |
 | EMU-02 | Phase 2 | Pending |
@@ -388,7 +388,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-08 | Phase 4 | Pending |
 | SERVE-09 | Phase 4 | Pending |
 | SERVE-10 | Phase 1 | Complete |
-| CONTRACT-01 | Phase 1 | Pending |
+| CONTRACT-01 | Phase 1 | Complete |
 | CONTRACT-02 | Descoped | Descoped |
 | OBS-01 | Descoped | Descoped |
 | OBS-02 | Descoped | Descoped |
@@ -402,12 +402,12 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | DRILL-03 | Descoped | Descoped |
 | REPLAY-01 | Descoped | Descoped |
 | REPLAY-02 | Descoped | Descoped |
-| VER-01 | Phase 1 | Pending |
-| VER-02 | Phase 1 | Pending |
+| VER-01 | Phase 1 | Complete |
+| VER-02 | Phase 1 | Complete |
 | VER-03 | Descoped | Descoped |
-| VER-04 | Phase 1 | Pending |
-| VER-05 | Phase 1 | Pending |
-| VER-06 | Phase 1 | Pending |
+| VER-04 | Phase 1 | Complete |
+| VER-05 | Phase 1 | Complete |
+| VER-06 | Phase 1 | Complete |
 | VER-07 | Descoped | Descoped |
 | VER-08 | Descoped | Descoped |
 | VER-09 | Phase 4 | Pending |
@@ -415,8 +415,8 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-11 | Phase 2 | Pending |
 | VER-12 | Phase 2 | Pending |
 | VER-13 | Phase 2 | Pending |
-| SPIKE-01 | Phase 1 | Pending |
-| SPIKE-02 | Phase 1 | Pending |
+| SPIKE-01 | Phase 1 | Complete |
+| SPIKE-02 | Phase 1 | Complete |
 | SPIKE-03 | Phase 5 | Pending |
 | SPIKE-04 | Phase 7 | Pending |
 | SPIKE-06 | Phase 3 | Pending |

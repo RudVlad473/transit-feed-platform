@@ -26,7 +26,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### 🚧 v1.0 Live map and history (In Progress)
 
-- [ ] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed
+- [x] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed (completed 2026-12-03)
 - [x] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart (completed 2026-12-01)
 - [ ] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced
 - [ ] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser
@@ -47,7 +47,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. The Testcontainers end-to-end test for the thin path passes (ACC-01, the developer-facing success metric).
   4. The one-way doors are fixed and checkable in the repository: the `0055/01216` producer test shows the key is the topic's `operator_id` plus `vehicle_number`, not the payload's `oper`; topic and subject names (including the Drill subject) are recorded; compatibility is set per subject and its CI check passes; the Avro schemas regenerate for Java and Python with no diff; the partition count and event-log retention in days come from the recorded SPIKE-02 result; the SPIKE-01 result naming the ingest libraries is recorded before `hfp-feed-ingest` is written; the push-stream JSON Schema exists; the `normalize` unit tests (`dl` -57, 0, 84; Direction "1", "2") pass.
   5. CI fails on an image reference without a digest, an unpinned Python dependency, a `kafka-clients` version other than 4.3.2, and a Java or Python totality violation; the suites pass alone and in randomized order with an injected clock and no live network.
-**Plans:** 27/27 plans executed in 10 waves
+**Plans:** 28/27 plans complete in 10 waves
 
 Plans:
 - [x] 01-21-PLAN.md
@@ -228,7 +228,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 1. Thin path | v1.0 | 27/27 | In Progress | - |
+| 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 0/TBD | Not started | - |
 | 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |

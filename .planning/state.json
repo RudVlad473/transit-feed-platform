@@ -6,25 +6,35 @@
     {
       "number": "1",
       "name": "Thin path",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "2",
-      "name": "Live map hardening",
+      "name": "Feed emulator and test restructure",
       "status": "pending"
     },
     {
       "number": "3",
-      "name": "History capture",
+      "name": "Refinement processor, live path",
       "status": "pending"
     },
     {
       "number": "4",
-      "name": "History in the UI",
+      "name": "Live map hardening",
       "status": "pending"
     },
     {
       "number": "5",
+      "name": "History capture",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "History in the UI",
+      "status": "pending"
+    },
+    {
+      "number": "7",
       "name": "Measurement and acceptance",
       "status": "pending"
     }
@@ -34,5 +44,5 @@
     "label": "Resume work",
     "reason": "Work is paused — pick up where you left off"
   },
-  "updated_at": "2026-12-01T20:23:47.042Z"
+  "updated_at": "2026-12-03T14:13:28.173Z"
 }
