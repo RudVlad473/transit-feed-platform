@@ -5,6 +5,19 @@
 <!-- Totality rules from docs/stack/CONVENTIONS.md "Totality: Java", not style rules: no Java formatter is
      chosen yet (Constitution Section 3). -->
 <module name="Checker">
+  <!-- A comment block is at most 8 lines, delimiters included; longer reasoning goes to an ADR or a
+       doc. The first module counts stacked "//" lines, the second a block or Javadoc comment. -->
+  <module name="RegexpMultiline">
+    <property name="format" value="(?:^[ \t]*+//[^\n]*+\n){9}"/>
+    <property name="fileExtensions" value="java"/>
+    <property name="message" value="Comment block over 8 lines: move the reasoning to an ADR or a doc."/>
+  </module>
+  <module name="RegexpMultiline">
+    <property name="format" value="^[ \t]*+/\*(?>(?:[^*\n]++|\*(?!/))*+\n){8}"/>
+    <property name="fileExtensions" value="java"/>
+    <property name="message" value="Comment block over 8 lines: move the reasoning to an ADR or a doc."/>
+  </module>
+
   <module name="TreeWalker">
 
     <!-- Failure is handled per named outcome: no catch clause binds Exception or Throwable. -->
