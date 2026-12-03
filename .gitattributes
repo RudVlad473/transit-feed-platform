@@ -22,6 +22,7 @@ gradlew linguist-generated=true
 gradlew.bat linguist-generated=true
 gradle/wrapper/** linguist-generated=true
 .planning/** linguist-generated=true
+services/console-client/src/shared/api/*.d.ts linguist-generated=true
 
 # Vendored code
 vendor/** linguist-vendored=true
