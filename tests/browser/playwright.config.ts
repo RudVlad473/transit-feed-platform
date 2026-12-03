@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
+  // The @emulator specs publish to the test broker, which only test mode has;
+  // scripts/cluster/run_stack_tests.fish applies it and sets the variable.
+  grepInvert: process.env.FEED_TEST_MODE === "1" ? undefined : /@emulator/,
   fullyParallel: false,
   workers: 1,
   // The data is the live HSL feed, so one retry absorbs a quiet minute or a slow tile fetch.

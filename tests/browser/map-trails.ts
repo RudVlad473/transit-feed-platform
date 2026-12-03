@@ -1,4 +1,8 @@
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+const STREAM_PATH = "/api/v1/vehicle-positions/stream";
+const FIRST_LOAD_TIMEOUT_MS = 60_000;
+const TRAIL_TIMEOUT_MS = 60_000;
 
 /** One item of the trails layer's data: an unbroken run of two or more points of one vehicle. */
 export type DrawnTrail = {
@@ -34,4 +38,22 @@ export async function readMapTrails(page: Page): Promise<DrawnTrail[] | null> {
     const layer = fiber?.ref?.current?.deck?.props?.layers?.find((candidate) => candidate?.id === "trails");
     return layer ? layer.props.data.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds })) : null;
   });
+}
+
+/** Opens the console and returns once its stream request was answered. */
+export async function openConsole(page: Page): Promise<void> {
+  const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
+    timeout: FIRST_LOAD_TIMEOUT_MS,
+  });
+  await page.goto("/");
+  expect((await stream).status()).toBe(200);
+}
+
+export async function waitForTrail(page: Page, key: string): Promise<void> {
+  await expect
+    .poll(async () => (await readMapTrails(page))?.some((trail) => trail.key === key) ?? false, {
+      message: `a trail of ${key} on the map`,
+      timeout: TRAIL_TIMEOUT_MS,
+    })
+    .toBe(true);
 }

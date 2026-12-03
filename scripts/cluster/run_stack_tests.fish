@@ -4,8 +4,9 @@
 #
 #   fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/run_stack_tests.fish [-- <command> [args...]]
 #
-# With no command it runs the browser specs tagged @emulator. The command is an external program (run
-# through env) and starts only after the ingest's log names the test broker and a warm-up report has
+# With no command it runs the browser specs tagged @emulator, with FEED_TEST_MODE=1 so Playwright
+# includes them, inside with_test_broker.fish so the publisher reaches the test broker. A given
+# command gets neither. The command is an external program (run through env) and starts only after the ingest's log names the test broker and a warm-up report has
 # reached the event log. The exit status is the command's; 2 for bad usage; 1 if setup or restore
 # failed. On a failing command the logs of the ingest, console-server and mosquitto are written to
 # build/stack-test-logs/ before the restore. It holds the test-mode lock for the whole run and is
@@ -32,7 +33,8 @@ if test "$argv[1]" = --inside
     set -e argv[1]
 end
 
-set -l command_line pnpm --dir tests/browser exec playwright test --grep @emulator --retries=0
+set -l command_line env FEED_TEST_MODE=1 fish (status dirname)/with_test_broker.fish -- \
+    pnpm --dir tests/browser exec playwright test --grep @emulator --retries=0
 if test (count $argv) -gt 0
     if test (count $argv) -lt 2; or test "$argv[1]" != --
         echo "usage: run_stack_tests.fish [-- <command> [args...]]" >&2
