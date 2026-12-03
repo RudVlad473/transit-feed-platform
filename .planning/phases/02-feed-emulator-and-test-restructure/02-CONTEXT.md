@@ -32,7 +32,19 @@ pipes and filters refactor the user folded in.
 - **D-06:** The pipes and filters refactor comes after the restructured tests are in place. Scope:
   `.planning/todos/pending/2026-12-03-fold-the-pipes-and-filters-refactor-into-phase-2.md`.
 
+### After research (2026-12-03, `02-RESEARCH.md`)
+- **D-07:** Build a small patched Mosquitto image from the digest-pinned official one; no accepted findings.
+- **D-08:** The schema compatibility check and the per-push image build and scan move into the main gate workflow
+  before the thin-path workflow is deleted.
+- **D-09:** The ingest crash on input that parses (out-of-range integer, extreme timestamp) is fixed in this phase,
+  narrowly.
+- **D-10:** A service's integration tests (VER-12) run against real running dependencies, not in-process stand-ins. The
+  user: "if we can run tests against real thing, we should". This narrows D-04: many generated cases are for pure
+  logic; generated runs that touch a real broker are few.
+
 ### Claude's Discretion
+- Whether a service's integration tests get their real broker and registry from containers started by the test or from
+  the cluster.
 - The host reaches Mosquitto by port-forward, so no new port is exposed.
 - How a test reads the event log, and how many generated full-stack runs fit this host.
 
