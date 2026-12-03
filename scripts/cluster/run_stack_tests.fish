@@ -8,7 +8,8 @@
 # through env) and starts only after the ingest's log names the test broker and a warm-up report has
 # reached the event log. The exit status is the command's; 2 for bad usage; 1 if setup or restore
 # failed. On a failing command the logs of the ingest, console-server and mosquitto are written to
-# build/stack-test-logs/ before the restore.
+# build/stack-test-logs/ before the restore. It holds the test-mode lock for the whole run and is
+# refused, with status 1, while that is taken.
 #
 # From the apply onward every path ends in the restore, and a handler is there so INT and TERM reach
 # it too. Not covered: SIGHUP, SIGKILL and a reboot, which leave test mode on. Tried against the
@@ -22,6 +23,12 @@ if begin
     and command -q mise; and not set -q HSL_STACK_UNDER_MISE
     set -lx HSL_STACK_UNDER_MISE 1
     exec mise exec -- fish (status filename) $argv
+end
+
+set -l inside 0
+if test "$argv[1]" = --inside
+    set inside 1
+    set -e argv[1]
 end
 
 set -l command_line pnpm --dir tests/browser exec playwright test --grep @emulator --retries=0
@@ -46,6 +53,11 @@ end
 
 source (status dirname)/test_mode.fish; or exit 1
 
+if test $inside -eq 0
+    run_holding_test_mode_lock (status filename) --inside $argv
+    exit $status
+end
+
 # A handler stops fish from dying of the signal, so the restore below is still reached.
 set -g stack_interrupted 0
 function _on_stop_signal --on-signal INT --on-signal TERM
@@ -68,9 +80,7 @@ else
     echo "test mode was not set up; the command was not run" >&2
 end
 
-# A session of its own, so a second INT or TERM to the process group does not abort the restore.
-setsid --wait fish --no-config -c 'source $argv[1]; and restore_real_overlay' $test_mode_script
-or begin
+if not restore_in_own_session
     echo "restoring the live feed failed; run: fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/up_cluster.fish" >&2
     set result 1
 end

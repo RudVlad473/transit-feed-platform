@@ -72,3 +72,9 @@ function restore_real_overlay
     $test_mode_kubectl rollout status deploy/hfp-feed-ingest --timeout=180s >&2; or return 1
     wait_healthy >&2
 end
+
+# restore_real_overlay in a session of its own, so an INT or TERM to the caller's process group does
+# not abort it.
+function restore_in_own_session
+    setsid --wait fish --no-config -c 'source $argv[1]; and restore_real_overlay' $test_mode_script
+end
