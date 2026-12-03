@@ -155,7 +155,52 @@ Plans:
   4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
   5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
   6. A `console-server` integration test sends foreign bytes and then a valid record, and the valid one arrives (VER-05 gap G1, carried from Phase 1 by the user on 2026-12-03).
-**Plans**: TBD
+**Plans:** 15 plans in 14 waves
+
+Plans:
+
+**Wave 1**
+- [ ] 02-01-PLAN.md — approval of new packages and images, then the tracer: one report through the test broker, live feed restored
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 02-02-PLAN.md — test mode safe to leave on: no idle restart, gate checks for the test overlay, real overlays never carry it
+- [ ] 02-03-PLAN.md — `console-server` integration tests against real Kafka and registry, foreign bytes (G1), jetCheck properties
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 02-04-PLAN.md — ingest Hypothesis properties and the narrow fix of the crash on input that parses (D-09)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 02-05-PLAN.md — cluster tooling for test mode: health, lock, enter and leave, port-forward, restore on failure
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 02-06-PLAN.md — scenario model (data-modeling) and publisher
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 02-07-PLAN.md — browser observation spike, burst-with-duplicates and malformed Playwright specs
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 02-08-PLAN.md — fast-check properties on the full stack
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 02-09-PLAN.md — ingest integration tests against real dependencies (D-10)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 02-10-PLAN.md — schema compatibility check and image build and scan move into the main gate workflow (D-08)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 02-11-PLAN.md — remove `tests/e2e`, its gate mode, workflow and live mentions
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 02-12-PLAN.md — ingest `pipeline/` package and import-linter contracts
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 02-13-PLAN.md — `console-server` flake baseline and tests for the untested code the move touches
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 02-14-PLAN.md — `console-server` to the pipes and filters preset (D-11), layout decision first, ArchUnit rule
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 02-15-PLAN.md — `rushmore update`, README, full gate and one stack run
 **UI hint**: no
 
 ### Phase 3: Refinement processor, live path
@@ -229,7 +274,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
-| 2. Feed emulator and test restructure | v1.0 | 0/TBD | Not started | - |
+| 2. Feed emulator and test restructure | v1.0 | 0/15 | Not started | - |
 | 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |

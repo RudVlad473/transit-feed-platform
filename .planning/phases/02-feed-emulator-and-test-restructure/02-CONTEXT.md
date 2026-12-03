@@ -32,6 +32,10 @@ pipes and filters refactor the user folded in.
 - **D-06:** The pipes and filters refactor comes after the restructured tests are in place. Scope:
   `.planning/todos/pending/2026-12-03-fold-the-pipes-and-filters-refactor-into-phase-2.md`.
 
+- **D-11:** The `console-server` refactor follows
+  `/home/andre/dev/custom-ai-skills/docs/reference/architecture-presets/pipeline-java.md`, replacing the
+  `PositionSink` and `SseEmitter` split. The user: "we need to include that refactoring instead".
+
 ### After research (2026-12-03, `02-RESEARCH.md`)
 - **D-07:** Build a small patched Mosquitto image from the digest-pinned official one; no accepted findings.
 - **D-08:** The schema compatibility check and the per-push image build and scan move into the main gate workflow

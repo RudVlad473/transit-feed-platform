@@ -29,13 +29,13 @@ Target: the preset `/home/andre/dev/custom-ai-skills/docs/reference/architecture
 
 ## Java (`console-server`)
 
-Read as the stricter version sketched in the same session (an interpretation: the sketch's author had
-advised against it until a second delivery path exists, and the user then asked for the refactor).
+Target: the preset `/home/andre/dev/custom-ai-skills/docs/reference/architecture-presets/pipeline-java.md`.
+The user, 2026-12-03: "we need to include that refactoring instead". It replaces the earlier scope (a
+`PositionSink` port plus an `SseEmitter` split, with no `pipeline/` package).
 
-- A `PositionSink` port (`remember`, `publish`) that `VehiclePositionConsumer` depends on.
-- The `SseEmitter` handling moved out of `stream/` into `web/` behind a second port.
-- No `VehiclePositionPipeline` class and no `pipeline/` package: the path is one mapping and a hand-off.
-- A rule in `ArchitectureTest` for the new direction, shown to fail on a violation.
-
-The broadcaster's subscriber and slow-client handling is concurrent code. Read its body and tests before
-planning the split; its cost has not been estimated from the source.
+- The preset's shape: `pipeline/` (the order and the filters), `adapters/`, `model/`, wiring in a Spring
+  `@Configuration` class (Stack notes).
+- `pipeline/` uses no adapter, transport, web or `org.springframework` type, held by the ArchUnit rule,
+  shown to fail on a violation.
+- The preset's "partly a pipeline" rule applies: the path from consumed record to hand-off is the
+  pipeline; serving browsers and keeping subscribers is not forced into filters.
