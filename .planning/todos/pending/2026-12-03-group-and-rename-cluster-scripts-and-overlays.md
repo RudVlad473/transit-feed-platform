@@ -27,7 +27,8 @@ names of the scripts and folders, so one convention covers them all.
 ## Solution
 
 1. Write the naming standard first (folders, commands, sourced files, overlays, apply order) and
-   record it in the Constitution; hold it with a check if one can.
+   record it in the Constitution as an agreement in words. No lint or gate check enforces it: it is
+   too much code to maintain (user, 2026-12-03).
 2. Starting grouping, not final: lifecycle (`up`, `down`, `open`, `close`, `with_cluster`,
    `cluster_state`), test mode (`enter_test_mode`, `leave_test_mode`, `test_mode`,
    `run_stack_tests`, `with_test_broker`), build and checks (`build_images`,
