@@ -7,6 +7,11 @@ covered_files: [".githooks/pre-commit",".github/workflows/gate.yml",".github/wor
 covered_digest: "v4:sha256:4e69c3b4cdf6f2b99763ca7e1ab910f3e7eaf939d3417b9ff9e88e42a13b5400"
 behavior_unverified: 6
 overrides_applied: 0
+overrides:
+  - must_have: "SPIKE-02: the smallest partition count that keeps consumer lag under 10 s at 1.5 times the measured average, from a recording started at 08:00 Helsinki time"
+    reason: "C-019 ran 6 of 12 cells on a 14:55-15:55 Helsinki hour on a shared host; no count passed; the user chose partitions=1 as a judgment in plan 01-15 and accepted it as final on 2026-12-03."
+    accepted_by: "RudVlad473"
+    accepted_at: "2026-12-03"
 re_verification:
   previous_status: gaps_found
   previous_score: 22/31

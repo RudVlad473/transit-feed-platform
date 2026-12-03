@@ -8,10 +8,10 @@ updated: 2026-12-03T00:00:00Z
 
 ## Current Test
 
-number: 5
-name: Accept or reject the SPIKE-02 deviations
+number: 6
+name: Decide whether the VER-05 negative-to-positive test ratio of the console layers is acceptable for Phase 1
 expected: |
-  See test 5 below.
+  See tests 6 and 7 below.
 awaiting: user response
 
 ## Tests
@@ -42,7 +42,8 @@ evidence: "01-SECURITY.md frontmatter read 2026-12-03: status verified, threats_
 
 ### 5. Accept or reject the SPIKE-02 deviations
 expected: A recorded decision that partitions=1 and retention 2 days stand on a judgment, not on a measured pick (no partition count held lag under 10 s at 1.5x the rate; recording was 14:55-15:55 Helsinki, not 08:00; 6 of 12 cells ran).
-result: [pending]
+result: pass
+decision: "2026-12-03, user: accepted as final. partitions=1 and retention 2 days stand on a judgment; not re-examined unless a problem shows. Override recorded in 01-VERIFICATION.md."
 
 ### 6. Decide whether the VER-05 negative-to-positive test ratio of the console layers is acceptable for Phase 1
 expected: Either an accepted note that about 3:1 is held for ingest and the check scripts and is under that for console-server and console-client, or added tests.
@@ -63,9 +64,9 @@ earlier: issue (2026-11-28), dots jumping once a second and unbounded history; p
 ## Summary
 
 total: 8
-passed: 5
+passed: 6
 issues: 0
-pending: 3
+pending: 2
 skipped: 0
 blocked: 0
 
