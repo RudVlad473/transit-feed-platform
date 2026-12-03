@@ -4,6 +4,9 @@ Live means the process saw something recently (a connect, a disconnect or a mess
 MQTT loop is restarted, and that no produced message has waited longer than the timeout for its
 delivery report, so a producer that cannot reach the broker is restarted too. Ready means it is
 connected and has a producer, so traffic is not routed to a pod that cannot yet do its job.
+
+In test mode the first half is off: the test broker is quiet between scenarios, and a restart
+for that would be wrong. The wait for a delivery report still counts.
 """
 
 from collections.abc import Callable
@@ -16,10 +19,15 @@ from hfp_feed_ingest.settings import LIVENESS_TIMEOUT
 
 class HealthState:
     def __init__(
-        self, clock: Callable[[], datetime], liveness_timeout: timedelta = LIVENESS_TIMEOUT
+        self,
+        clock: Callable[[], datetime],
+        liveness_timeout: timedelta = LIVENESS_TIMEOUT,
+        *,
+        idle_ends_liveness: bool = True,
     ) -> None:
         self._clock = clock
         self._liveness_timeout = liveness_timeout
+        self._idle_ends_liveness = idle_ends_liveness
         self._newest_event = clock()
         self._undelivered_since: datetime | None = None
         self._is_connected = False
@@ -54,7 +62,10 @@ class HealthState:
             self._undelivered_since is not None
             and now - self._undelivered_since > self._liveness_timeout
         )
-        return now - self._newest_event <= self._liveness_timeout and not waiting_too_long
+        idle_too_long = (
+            self._idle_ends_liveness and now - self._newest_event > self._liveness_timeout
+        )
+        return not (idle_too_long or waiting_too_long)
 
     def is_ready(self) -> bool:
         return self._is_connected and self._has_producer

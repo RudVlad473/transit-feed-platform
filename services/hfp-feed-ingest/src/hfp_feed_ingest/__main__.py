@@ -22,7 +22,7 @@ def utc_now() -> datetime:
 
 def main() -> None:
     settings = Settings()
-    health = HealthState(utc_now)
+    health = HealthState(utc_now, idle_ends_liveness=not settings.test_environment)
     producer = EventLogProducer.from_settings(
         settings, on_produced=health.produced, on_delivered=health.delivered
     )
