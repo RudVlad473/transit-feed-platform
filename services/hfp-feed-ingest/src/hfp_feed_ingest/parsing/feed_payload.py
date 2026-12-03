@@ -6,10 +6,11 @@ the platform does not carry (`acc`, `odo`, `veh`, `route`, ...) are ignored, so 
 later does not break parsing. Types are strict: a string `dl` is a failure, not a coerced number.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -24,18 +25,32 @@ from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 
 WRAPPER_KEY = "VP"
 
+# The event log's integer fields are Avro `int`, which is 32 bits (schemas/VehiclePosition.avsc).
+Int32 = Annotated[int, Field(ge=-2147483648, le=2147483647)]
+# The record stores the negation of `dl`, so its lowest value is one above int32's.
+NegatableInt32 = Annotated[int, Field(ge=-2147483647, le=2147483647)]
+
+
+def _require_utc_instant(value: datetime) -> datetime:
+    """Refuse an instant near year 1 or 9999 that its offset moves out of range in UTC."""
+    try:
+        value.astimezone(UTC)
+    except OverflowError:
+        raise ValueError("the instant is out of range in UTC") from None
+    return value
+
 
 class FeedPayload(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
 
-    tst: AwareDatetime
+    tst: Annotated[AwareDatetime, AfterValidator(_require_utc_instant)]
     raw_direction: Annotated[Literal["1", "2"] | None, Field(alias="dir")] = None
-    raw_delay_seconds: Annotated[int | None, Field(alias="dl")] = None
-    operating_contractor_id: Annotated[int | None, Field(alias="oper")] = None
+    raw_delay_seconds: Annotated[NegatableInt32 | None, Field(alias="dl")] = None
+    operating_contractor_id: Annotated[Int32 | None, Field(alias="oper")] = None
     desi: str | None = None
     tsi: int | None = None
     spd: float | None = None
-    hdg: int | None = None
+    hdg: Int32 | None = None
     lat: float | None = None
     long: float | None = None
     oday: date | None = None
