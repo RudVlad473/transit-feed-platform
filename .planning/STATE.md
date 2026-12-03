@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-12-03T17:57:04.822Z"
+stopped_at: Completed 02-16-PLAN.md
+last_updated: "2026-12-03T18:08:31.947Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: f38b2203ed56e8e788ec8db33071ad09a5c53a0a
+state_head: e84f6e81348e49935b791dca46d45c14147b01b4
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 44
+  completed_plans: 45
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 5 of 16
+Plan: 6 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -86,6 +86,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P02 | 20 min | 3 tasks | 7 files |
 | Phase 02 P03 | 34 min | 3 tasks | 6 files |
 | Phase 02 P04 | 22 min | 2 tasks | 8 files |
+| Phase 02 P16 | 9 min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -142,6 +143,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-03: open question, not blocking: a late copy of a swept vehicle re-creates its trail until the next sweep (jetCheck counterexample with times wider than the window); is that intended
 - [Phase 02]: 02-04: the ingest's Hypothesis profile is not derandomized under CI, because a derandomized run ignores the printed seed
 - [Phase 02]: 02-04: dl is bounded to -2147483647..2147483647 because the record stores its negation; open: a non-UTF-8 topic still raises in the adapter callback (phase 02 deferred-items.md)
+- [Phase 02]: 02-16: run_stack_tests.fish does not start the command if INT or TERM arrived during setup; it goes straight to the restore (INT and TERM not yet run, plan 05)
+- [Phase 02]: 02-16: the test-mode scripts take the repository root as working directory, as up_cluster.fish does
 
 ### Pending Todos
 
@@ -198,6 +201,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T17:57:04.172Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-12-03T18:08:31.228Z
+Stopped at: Completed 02-16-PLAN.md
 Resume file: None
