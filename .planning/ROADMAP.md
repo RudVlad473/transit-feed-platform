@@ -154,6 +154,7 @@ Plans:
   3. A Playwright test sends a burst of 10 events including duplicates and asserts that the event log keeps every copy, the map shows one vehicle per identity, and the repeats add no trail point.
   4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
   5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
+  6. A `console-server` integration test sends foreign bytes and then a valid record, and the valid one arrives (VER-05 gap G1, carried from Phase 1 by the user on 2026-12-03).
 **Plans**: TBD
 **UI hint**: no
 
