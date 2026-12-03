@@ -52,6 +52,15 @@ end
 
 # apply does not prune, so the broker is deleted by what its base renders. `delete -k` of the test
 # overlay would take the ingest and console-server with it.
+function delete_test_broker
+    kustomize build deploy/base/mosquitto | $test_mode_kubectl delete --ignore-not-found -f - >&2
+    set -l stages $pipestatus
+    if test "$stages" != "0 0"
+        echo "deleting the test broker failed (kustomize, kubectl exit codes: $stages)" >&2
+        return 1
+    end
+end
+
 function restore_real_overlay
     kustomize build deploy/overlays/local-services | kubectl --context k3d-hsl apply --server-side --force-conflicts -f - >&2
     set -l stages $pipestatus
@@ -59,12 +68,7 @@ function restore_real_overlay
         echo "applying local-services failed (kustomize, kubectl exit codes: $stages)" >&2
         return 1
     end
-    kustomize build deploy/base/mosquitto | $test_mode_kubectl delete --ignore-not-found -f - >&2
-    set stages $pipestatus
-    if test "$stages" != "0 0"
-        echo "deleting the test broker failed (kustomize, kubectl exit codes: $stages)" >&2
-        return 1
-    end
+    delete_test_broker; or return 1
     $test_mode_kubectl rollout status deploy/hfp-feed-ingest --timeout=180s >&2; or return 1
     wait_healthy >&2
 end

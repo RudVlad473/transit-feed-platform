@@ -18,6 +18,9 @@
 # 412 s once). It holds the users lock, shared, for the whole run, so no one else pauses the
 # cluster under it. Tested with pauses of minutes; not tested: pauses of hours, Windows sleep, a reboot.
 #
+# It holds the test-mode lock too and refuses, with status 1, while that is taken. It deletes the test
+# broker before it applies the services, so a deploy always ends on the live feed.
+#
 # Every kubectl call names --context k3d-hsl, so a developer's other kubeconfig contexts are never
 # touched (T-01-16). The services start last, because the producer does not register schemas and
 # the consumer needs the topic.
@@ -36,13 +39,18 @@ if test (count $argv) -ne 0
     exit 2
 end
 
-source (status dirname)/cluster_state.fish; or exit 1
+source (status dirname)/test_mode.fish; or exit 1
 
 # fish cannot hold a lock itself, so the run restarts under flock. -o keeps the lock out of children,
 # so a leftover port-forward cannot hold the cluster open.
 if not set -q HSL_UP_HOLDS_USERS_LOCK
     set -lx HSL_UP_HOLDS_USERS_LOCK 1
     exec flock -s -o $cluster_users_lock fish (status filename)
+end
+if not set -q HSL_UP_HOLDS_TEST_MODE_LOCK
+    set -lx HSL_UP_HOLDS_TEST_MODE_LOCK 1
+    run_holding_test_mode_lock (status filename)
+    exit $status
 end
 
 set -l started (date +%s)
@@ -284,6 +292,7 @@ set -l existing_deployments
 for deployment in $restart_deployments
     kubectl --context k3d-hsl -n $namespace get deploy/$deployment >/dev/null 2>&1; and set -a existing_deployments $deployment
 end
+delete_test_broker; or exit 1
 kustomize build deploy/overlays/local-services | kubectl --context k3d-hsl apply --server-side --force-conflicts -f -
 set stage $pipestatus
 if test "$stage" != "0 0"

@@ -8,9 +8,14 @@
 #   cluster-users.lock       held shared (flock) by whoever is using the cluster
 #   cluster-transition.lock  held exclusively while containers are paused or unpaused
 #   cluster-hold             marker file: do not pause
-# Lock order: the users lock first, then the transition lock. The closer and down_cluster.fish take
-# the users lock exclusively and only ever try it without blocking. fish cannot keep a lock on a file descriptor of its own, so a locked step
-# is a second fish, started under flock, that sources this file and calls one function.
+#   cluster-test-mode.lock   held exclusively by whoever may change which broker the ingest reads:
+#                            run_stack_tests.fish, enter_test_mode.fish, leave_test_mode.fish and
+#                            up_cluster.fish. Only ever tried without blocking: a second one is refused.
+#                            Test mode left on holds no lock; wait_healthy recognises it.
+# Lock order: the users lock first, then the test-mode lock, then the transition lock. The closer and
+# down_cluster.fish take the users lock exclusively and only ever try it without blocking. fish cannot
+# keep a lock on a file descriptor of its own, so a locked step is a second fish, started under flock,
+# that sources this file (run_holding_test_mode_lock starts a whole script instead).
 #
 # Tested by hand against the real cluster, with pauses of minutes; the stopped state through
 # down_cluster.fish and by stopping the load balancer container alone. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health
@@ -33,7 +38,27 @@ set -g cluster_state_dir $git_dir/hsl-cluster
 set -g cluster_users_lock $cluster_state_dir/cluster-users.lock
 set -g cluster_transition_lock $cluster_state_dir/cluster-transition.lock
 set -g cluster_hold_file $cluster_state_dir/cluster-hold
+set -g cluster_test_mode_lock $cluster_state_dir/cluster-test-mode.lock
 mkdir -p $cluster_state_dir; or return 1
+
+# Run a fish script holding the test-mode lock exclusively and return its status; 1 when the lock is
+# taken, and then the script is not run. flock ignores INT and TERM, so the lock is held until the
+# script has really ended, and the calling shell waits for it (as with_cluster.fish does). -o keeps
+# the lock out of the script's children. Usage: run_holding_test_mode_lock <script> [args...]
+function run_holding_test_mode_lock
+    function _wait_for_locked_script --on-signal INT --on-signal TERM
+    end
+    # 213 is flock's own status here for "the lock is taken"; the wrapped command of
+    # run_stack_tests.fish passes its status through, so it must be one nothing else uses
+    env --ignore-signal=INT,TERM flock -n -x -E 213 -o $cluster_test_mode_lock \
+        env --default-signal=INT,TERM fish --no-config $argv
+    set -l result $status
+    if test $result -eq 213
+        echo "refused: the test-mode lock is held (a test run, a deploy, or entering or leaving test mode)" >&2
+        return 1
+    end
+    return $result
+end
 
 # Print open, paused, mixed (one running, one paused), stopped or absent (a container is missing).
 function cluster_state
@@ -104,8 +129,23 @@ function publish_test_warmup
         mosquitto_pub -h localhost -q 1 -t $cluster_warmup_topic -m '{"VP":{"tst":"'$now'"}}'
 end
 
-# Healthy means the console answers and the topic's end offset advances between two readings. Pod
-# status is not used: right after an unpause it is the status from before the pause.
+# Whether the ingest Deployment's ConfigMap says TEST_ENVIRONMENT is true. Status 1 also when it
+# cannot be read.
+function ingest_in_test_mode
+    set -l kubectl timeout 30 docker exec k3d-hsl-server-0 kubectl -n hsl-platform
+    set -l config_map ($kubectl get deploy hfp-feed-ingest \
+        -o 'jsonpath={.spec.template.spec.containers[0].envFrom[0].configMapRef.name}' 2>/dev/null)
+    or return 1
+    test -n "$config_map"; or return 1
+    set -l value ($kubectl get configmap $config_map -o 'jsonpath={.data.TEST_ENVIRONMENT}' 2>/dev/null)
+    or return 1
+    string match -qi true -- $value
+end
+
+# Healthy means the console answers and the topic's end offset advances between two readings. In test
+# mode nothing publishes by itself, so a warm-up report is sent before each reading: healthy still
+# means broker to ingest to Kafka works. Pod status is not used: right after an unpause it is the
+# status from before the pause.
 function wait_healthy
     set -l started (date +%s)
     set -l deadline (math $started + $cluster_health_limit)
@@ -115,6 +155,10 @@ function wait_healthy
     while test (date +%s) -lt $deadline
         set console no
         curl -fsS -o /dev/null --max-time 5 $cluster_console_url 2>/dev/null; and set console yes
+        # asked on every turn: the API may not answer on the first, and a deploy may change the mode
+        if ingest_in_test_mode
+            publish_test_warmup >/dev/null 2>&1
+        end
         set -l offset (_cluster_end_offset)
         if test $console = yes; and test -n "$previous"; and test -n "$offset"; and test $offset -gt $previous
             echo "healthy after "(math (date +%s) - $started)" s (end offset $previous -> $offset)"
