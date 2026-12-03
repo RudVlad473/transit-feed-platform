@@ -1,0 +1,69 @@
+{
+  "messages": [
+    {
+      "kind": "position_report",
+      "id": "a1",
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00101", "mode": "bus" },
+      "event_seconds_before_start": 6,
+      "latitude": 60.17,
+      "longitude": 24.94
+    },
+    { "kind": "repeat", "repeats": "a1", "wait_seconds": 0.2 },
+    {
+      "kind": "position_report",
+      "id": "b1",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00102", "mode": "tram" },
+      "event_seconds_before_start": 4,
+      "latitude": 60.17,
+      "longitude": 24.942
+    },
+    {
+      "kind": "position_report",
+      "id": "a2",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00101", "mode": "bus" },
+      "event_seconds_before_start": 4,
+      "latitude": 60.17045,
+      "longitude": 24.94
+    },
+    {
+      "kind": "position_report",
+      "id": "a3",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00101", "mode": "bus" },
+      "event_seconds_before_start": 2,
+      "latitude": 60.1709,
+      "longitude": 24.94
+    },
+    { "kind": "repeat", "repeats": "a2", "wait_seconds": 0.2 },
+    {
+      "kind": "position_report",
+      "id": "b2",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00102", "mode": "tram" },
+      "event_seconds_before_start": 2,
+      "latitude": 60.17045,
+      "longitude": 24.942
+    },
+    { "kind": "repeat", "repeats": "b2", "wait_seconds": 0.2 },
+    {
+      "kind": "position_report",
+      "id": "a4",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00101", "mode": "bus" },
+      "event_seconds_before_start": 0,
+      "latitude": 60.17135,
+      "longitude": 24.94
+    },
+    {
+      "kind": "position_report",
+      "id": "b3",
+      "wait_seconds": 0.2,
+      "vehicle": { "operator_id": "9000", "vehicle_number": "00102", "mode": "tram" },
+      "event_seconds_before_start": 0,
+      "latitude": 60.1709,
+      "longitude": 24.942
+    }
+  ]
+}

@@ -352,6 +352,7 @@ if test $mode = full
     step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-checks uv run pytest scripts/checks/tests
+    step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm --dir services/console-client install --frozen-lockfile
     step pnpm-install-browser pnpm --dir tests/browser install --frozen-lockfile
     step vitest pnpm --dir services/console-client run test
