@@ -155,7 +155,7 @@ Plans:
   4. What concerns one service is tested inside that service (`hfp-feed-ingest`, `console-server`), and each new test has been shown failing first.
   5. `tests/e2e`, its gate mode, its CI workflow and every live document naming it are removed, after each of its cases has a new home.
   6. A `console-server` integration test sends foreign bytes and then a valid record, and the valid one arrives (VER-05 gap G1, carried from Phase 1 by the user on 2026-12-03).
-**Plans:** 1/16 plans executed in 14 waves
+**Plans:** 2/16 plans executed in 14 waves
 
 Plans:
 
@@ -163,7 +163,7 @@ Plans:
 - [x] 02-01-PLAN.md — approval of new packages and images, then the tracer: one report through the test broker, live feed restored
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-02-PLAN.md — test mode safe to leave on: no idle restart, gate checks for the test overlay, real overlays never carry it
+- [x] 02-02-PLAN.md — test mode safe to leave on: no idle restart, gate checks for the test overlay, real overlays never carry it
 - [ ] 02-03-PLAN.md — `console-server` integration tests against real Kafka and registry, foreign bytes (G1), jetCheck properties
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -275,7 +275,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
-| 2. Feed emulator and test restructure | v1.0 | 1/16 | In Progress | - |
+| 2. Feed emulator and test restructure | v1.0 | 2/16 | In Progress | - |
 | 3. Refinement processor, live path | v1.0 | 0/TBD | Not started | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |

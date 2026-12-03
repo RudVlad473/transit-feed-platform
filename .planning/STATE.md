@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 2
 current_phase_name: Feed emulator and test restructure
 status: planning
-stopped_at: Phase 01 complete, ready to plan Phase 2
-last_updated: "2026-12-03T14:13:28.145Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-12-03T16:50:36.288Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 01 complete, transitioned to Phase 2
-state_head: cc5377a88a021af54651eebfd13df0a63b86e7b7
+state_head: dceee9ba7f30ad911988fa7ffc0cd8c312b895cb
 progress:
   total_phases: 8
   completed_phases: 1
-  total_plans: 40
-  completed_plans: 40
+  total_plans: 56
+  completed_plans: 42
   percent: 13
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 2 — Feed emulator and test restructure
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-03 — Phase 01 complete, transitioned to Phase 2
+Plan: 3 of 16
+Status: Ready to execute
+Last activity: 2026-12-03 — Completed 02-02-PLAN.md
 
 Progress: [█░░░░░░░░░] 13%
 
@@ -83,6 +83,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01.1 P13 | 60min | 4 tasks | 6 files |
 | Phase 01.1 P11 | 80 min | 3 tasks | 1 files |
 | Phase 01.1 P12 | 1h 51m | 3 tasks | 15 files |
+| Phase 02 P02 | 20 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,7 @@ Recent decisions affecting current work:
 - [Phase 01.1]: Second Prometheus memory reading (3 h) left pending by the user's choice; due after 2026-12-01T18:55:41Z, queries in 01.1-MEASUREMENTS.md
 - [Phase 01.1]: 01.1-12: the full gate passed under mise exec after two fixes outside the phase (ingest Dockerfile apt-utils pin for hadolint, cross-spawn 7.1.0 override for GHSA-ghv9-86vm-4v8m); the mutation tools found four surviving mutants in the phase's tests, fixed
 - [Phase 01.1]: The 3 h Prometheus memory reading was taken after all, by plan 12 at 19:03:13Z: RSS 76,607,488 bytes at 11,253 s (below the 96.6 MB hour reading), informational; the WINDOWS.md entries are fixed
+- [Phase 02]: 02-02: check_test_mode.py matches TEST_ENVIRONMENT whatever its case, because the ingest reads it that way; EMU-02 stays Pending (plans 05 and 16 also carry it)
 
 ### Pending Todos
 
@@ -190,6 +192,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T19:09:11.793Z
-Stopped at: Phase 01 complete, ready to plan Phase 2
+Last session: 2026-12-03T16:50:35.647Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
