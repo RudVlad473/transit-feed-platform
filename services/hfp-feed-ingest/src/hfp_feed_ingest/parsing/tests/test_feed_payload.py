@@ -178,3 +178,67 @@ def test_offset_tst_is_parsed_as_the_same_instant() -> None:
     payload = parsed(example_payload(tst="2019-05-23T17:15:16.000+03:00"))
 
     assert payload.tst == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("oper", [2147483647, -2147483648])
+def test_oper_at_an_int32_bound_is_accepted(oper: int) -> None:
+    raw = example_payload(oper=oper)
+
+    payload = parsed(raw)
+
+    assert payload.operating_contractor_id == oper
+
+
+@pytest.mark.parametrize("hdg", [2147483647, -2147483648])
+def test_hdg_at_an_int32_bound_is_accepted(hdg: int) -> None:
+    raw = example_payload(hdg=hdg)
+
+    payload = parsed(raw)
+
+    assert payload.hdg == hdg
+
+
+@pytest.mark.parametrize("value", [2147483648, -2147483649])
+@pytest.mark.parametrize("field", ["oper", "hdg"])
+def test_oper_or_hdg_one_beyond_int32_is_invalid(field: str, value: int) -> None:
+    raw = example_payload(**{field: value})
+
+    reason = failure_reason(raw)
+
+    assert reason is FailureReason.INVALID_PAYLOAD
+
+
+# The record stores the negation of dl, so int32's minimum is refused and its negation is not.
+@pytest.mark.parametrize("delay", [2147483647, -2147483647])
+def test_dl_whose_negation_fits_int32_is_accepted(delay: int) -> None:
+    raw = example_payload(dl=delay)
+
+    payload = parsed(raw)
+
+    assert payload.raw_delay_seconds == delay
+
+
+@pytest.mark.parametrize("delay", [2147483648, -2147483648])
+def test_dl_whose_negation_or_value_leaves_int32_is_invalid(delay: int) -> None:
+    raw = example_payload(dl=delay)
+
+    reason = failure_reason(raw)
+
+    assert reason is FailureReason.INVALID_PAYLOAD
+
+
+@pytest.mark.parametrize("tst", ["9999-12-31T23:59:59-01:00", "0001-01-01T00:00:00+01:00"])
+def test_tst_that_utc_cannot_hold_is_invalid(tst: str) -> None:
+    raw = example_payload(tst=tst)
+
+    reason = failure_reason(raw)
+
+    assert reason is FailureReason.INVALID_PAYLOAD
+
+
+def test_tst_at_the_last_second_utc_holds_is_accepted() -> None:
+    raw = example_payload(tst="9999-12-31T23:59:59Z")
+
+    payload = parsed(raw)
+
+    assert payload.tst == datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
