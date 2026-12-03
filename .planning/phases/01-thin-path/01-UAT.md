@@ -37,7 +37,8 @@ decision: "2026-12-03, user: the hook is deliberately left off (`core.hooksPath`
 
 ### 4. Run `/gsd-secure-phase 1`, or record why it is waived
 expected: A 01-SECURITY.md verifying the T-01-* threat mitigations, with no open finding at or above `security_block_on: high`.
-result: [pending]
+result: pass
+evidence: "01-SECURITY.md frontmatter read 2026-12-03: status verified, threats_open 0, block_on high. Its audit dates from 2026-11-27 and 2026-11-28; code changed after that was not re-audited."
 
 ### 5. Accept or reject the SPIKE-02 deviations
 expected: A recorded decision that partitions=1 and retention 2 days stand on a judgment, not on a measured pick (no partition count held lag under 10 s at 1.5x the rate; recording was 14:55-15:55 Helsinki, not 08:00; 6 of 12 cells ran).
@@ -62,9 +63,9 @@ earlier: issue (2026-11-28), dots jumping once a second and unbounded history; p
 ## Summary
 
 total: 8
-passed: 4
+passed: 5
 issues: 0
-pending: 4
+pending: 3
 skipped: 0
 blocked: 0
 
