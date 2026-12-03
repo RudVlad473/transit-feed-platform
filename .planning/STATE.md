@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-12-03T17:32:14.287Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-12-03T17:57:04.822Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 5fde38adf8b1d1f0bc39d894dda995b6f24b06d9
+state_head: f38b2203ed56e8e788ec8db33071ad09a5c53a0a
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 43
+  completed_plans: 44
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 4 of 16
+Plan: 5 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -85,6 +85,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 01.1 P12 | 1h 51m | 3 tasks | 15 files |
 | Phase 02 P02 | 20 min | 3 tasks | 7 files |
 | Phase 02 P03 | 34 min | 3 tasks | 6 files |
+| Phase 02 P04 | 22 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -139,6 +140,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-02: check_test_mode.py matches TEST_ENVIRONMENT whatever its case, because the ingest reads it that way; EMU-02 stays Pending (plans 05 and 16 also carry it)
 - [Phase 02]: 02-03: user chose to fix the foreign-schema crash in the plan; console-server's consumer logs and skips a record of another type on the live and history paths
 - [Phase 02]: 02-03: open question, not blocking: a late copy of a swept vehicle re-creates its trail until the next sweep (jetCheck counterexample with times wider than the window); is that intended
+- [Phase 02]: 02-04: the ingest's Hypothesis profile is not derandomized under CI, because a derandomized run ignores the printed seed
+- [Phase 02]: 02-04: dl is bounded to -2147483647..2147483647 because the record stores its negation; open: a non-UTF-8 topic still raises in the adapter callback (phase 02 deferred-items.md)
 
 ### Pending Todos
 
@@ -195,6 +198,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T17:32:13.520Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-12-03T17:57:04.172Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
