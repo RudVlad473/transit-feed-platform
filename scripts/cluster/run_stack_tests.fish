@@ -11,10 +11,11 @@
 # build/stack-test-logs/ before the restore. It holds the test-mode lock for the whole run and is
 # refused, with status 1, while that is taken.
 #
-# From the apply onward every path ends in the restore, and a handler is there so INT and TERM reach
-# it too. Not covered: SIGHUP, SIGKILL and a reboot, which leave test mode on. Tried against the
-# cluster: a command that succeeds and one that fails. Not tried: INT, TERM, a failing setup, a
-# failing restore.
+# From the apply onward every path ends in the restore, and a handler is there so INT and TERM, sent
+# to the process group, reach it too. Not covered: SIGHUP, SIGKILL and a reboot, which leave test mode
+# on (leave_test_mode.fish gets out of it). Tried against the cluster: a command that succeeds and one that fails; INT and
+# TERM during the command; INT during setup (the command is not started); a held test-mode lock. Not
+# tried: a setup that fails by itself, a failing restore, a second signal during the restore.
 
 # kubectl and kustomize are pinned in mise.toml and are not on PATH outside `mise exec`.
 if begin

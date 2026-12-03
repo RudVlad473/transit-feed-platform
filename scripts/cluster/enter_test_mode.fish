@@ -9,7 +9,8 @@
 # interrupted by INT or TERM, the live feed is restored and the cluster closed; when the restore
 # fails too, the cluster stays held open and the message says what to run. It refuses while the
 # test-mode lock is held, and holds it only while it runs: test mode left on holds no lock. Not
-# covered: SIGHUP, SIGKILL and a reboot during the run.
+# covered: SIGHUP, SIGKILL and a reboot during the run. Tried against the cluster: success, INT
+# during setup, a held lock. Not tried: TERM, a setup that fails by itself, a failing restore.
 
 # kubectl and kustomize are pinned in mise.toml and are not on PATH outside `mise exec`.
 if begin

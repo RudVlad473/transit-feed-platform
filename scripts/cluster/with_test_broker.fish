@@ -7,7 +7,9 @@
 # The command is an external program (run through env). The exit status is the command's; 2 for bad
 # usage; 1 when the port is taken or the forward does not listen in 30 s, and then the command is not
 # run. The forward is killed after the command, also after a failing one and after an INT or TERM to
-# the process group. Not covered: SIGHUP and SIGKILL, which can leave the forward behind.
+# the process group. Not covered: SIGHUP and SIGKILL, which can leave the forward behind. Tried
+# against the cluster: a publish, a failing command, INT during the command, a taken port, no test
+# broker. Not tried: TERM.
 
 # kubectl is pinned in mise.toml and is not on PATH outside `mise exec`.
 if not command -q kubectl; and command -q mise; and not set -q HSL_BROKER_UNDER_MISE

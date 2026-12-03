@@ -18,8 +18,9 @@
 # that sources this file (run_holding_test_mode_lock starts a whole script instead).
 #
 # Tested by hand against the real cluster, with pauses of minutes; the stopped state through
-# down_cluster.fish and by stopping the load balancer container alone. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health
-# timeout, an offset that stalls while the console answers, an open and a close run concurrently.
+# down_cluster.fish and by stopping the load balancer container alone. Health in test mode, after a
+# pause, too. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health timeout, an
+# offset that stalls while the console answers, an open and a close run concurrently.
 
 set -g cluster_script (status filename)
 set -g cluster_nodes k3d-hsl-server-0 k3d-hsl-serverlb

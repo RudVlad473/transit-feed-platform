@@ -9,7 +9,8 @@
 # stays open until that one ends. Exit status 0 when the live feed is back, 2 for bad usage, 1
 # otherwise; when the restore fails the cluster stays held open and the message says what to run. It
 # refuses while the test-mode lock is held. A stopped or absent cluster is not started here. Not
-# covered: SIGHUP, SIGKILL and a reboot during the run.
+# covered: SIGHUP, SIGKILL and a reboot during the run. Tried against the cluster: under the wrapper,
+# from a paused cluster without it, a held lock. Not tried: INT, TERM, a failing restore.
 
 # kubectl and kustomize are pinned in mise.toml and are not on PATH outside `mise exec`.
 if begin

@@ -19,7 +19,8 @@
 # cluster under it. Tested with pauses of minutes; not tested: pauses of hours, Windows sleep, a reboot.
 #
 # It holds the test-mode lock too and refuses, with status 1, while that is taken. It deletes the test
-# broker before it applies the services, so a deploy always ends on the live feed.
+# broker before it applies the services, so a deploy always ends on the live feed. Both were tried:
+# a deploy over test mode, and a deploy under a held lock.
 #
 # Every kubectl call names --context k3d-hsl, so a developer's other kubeconfig contexts are never
 # touched (T-01-16). The services start last, because the producer does not register schemas and
