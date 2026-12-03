@@ -1190,6 +1190,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "pydantic" },
     { name = "pytest" },
     { name = "pytest-randomly" },
     { name = "pytest-socket" },
@@ -1200,6 +1201,7 @@ requires-dist = [{ name = "pyyaml", specifier = "==6.0.4" }]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "pydantic", specifier = "==2.14.4" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-randomly", specifier = "==5.1.0" },
     { name = "pytest-socket", specifier = "==0.8.1" },
