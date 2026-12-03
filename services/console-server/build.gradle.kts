@@ -2,6 +2,7 @@ import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import net.ltgt.gradle.errorprone.errorprone
+import java.util.concurrent.ThreadLocalRandom
 
 plugins {
     java
@@ -72,6 +73,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testImplementation("com.networknt:json-schema-validator:3.0.9")
+    testImplementation("org.jetbrains:jetCheck:0.3.0")
+    testImplementation("org.testcontainers:testcontainers-kafka")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     errorprone("com.google.errorprone:error_prone_core:2.53.0")
@@ -119,6 +122,12 @@ checkstyle {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // A property test prints nothing when it passes, so the seed of its generator is chosen here and
+    // printed: a failure is repeated with -PpropertySeed=<seed>.
+    val propertySeed = providers.gradleProperty("propertySeed")
+        .getOrElse(ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE).toString())
+    systemProperty("property.seed", propertySeed)
+    doFirst { logger.lifecycle("property seed $propertySeed; replay with -PpropertySeed=$propertySeed") }
     testLogging {
         events("passed", "failed", "skipped")
     }
