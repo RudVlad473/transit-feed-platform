@@ -10,8 +10,11 @@ import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -27,6 +30,7 @@ import org.apache.kafka.clients.producer.Producer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,6 +120,47 @@ class VehiclePositionConsumerIT {
             assertThat(data.get("latitude").asDouble()).isEqualTo(60.1699);
             assertThat(data.get("longitude").asDouble()).isEqualTo(24.9384);
             assertThat(data.get("delay_seconds").asInt()).isEqualTo(57);
+        }
+    }
+
+    @Test
+    void record_withoutCoordinates_isNotPushedWhileTheFollowingOneIs() throws Exception {
+        List<Frame> received = new ArrayList<>();
+        try (SseTestClient stream = SseTestClient.open(port)) {
+            produce(report("0055", "01002").setLatitude(null).setLongitude(null).build());
+            produce(report("0055", "01003").build());
+
+            stream.awaitFrame(
+                    candidate -> {
+                        received.add(candidate);
+                        return isPositionOf(candidate, "01003");
+                    },
+                    WAIT);
+        }
+
+        assertThat(received).noneMatch(frame -> frame.data().contains("\"01002\""));
+    }
+
+    @Test
+    void record_afterForeignBytes_isStillPushed() throws Exception {
+        byte[] withoutMagicByte = "not an event".getBytes(StandardCharsets.UTF_8);
+        // The magic byte 0, a schema id the registry never gave out, and four bytes of body.
+        byte[] unknownSchemaId = ByteBuffer.allocate(9).put((byte) 0).putInt(Integer.MAX_VALUE).putInt(0).array();
+        try (SseTestClient stream = SseTestClient.open(port);
+                Producer<String, byte[]> foreign = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class))) {
+            for (byte[] value : List.of(withoutMagicByte, unknownSchemaId)) {
+                Future<RecordMetadata> sent = foreign.send(new ProducerRecord<>(TOPIC, "foreign", value));
+                foreign.flush();
+                sent.resultNow();
+            }
+            produce(report("0055", "01005").build());
+
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
         }
     }
 
