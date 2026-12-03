@@ -47,6 +47,10 @@ pipes and filters refactor the user folded in.
 - **D-10:** A service's integration tests (VER-12) run against real running dependencies, not in-process stand-ins. The
   user: "if we can run tests against real thing, we should". This narrows D-04: many generated cases are for pure
   logic; generated runs that touch a real broker are few.
+- **D-13:** The ingest's integration tests (plan 02-09) run the patched `mosquitto:dev` of D-07, not the official image.
+  Source: the plan 02-01 checkpoint. The user's reply reached the executor only as a coordinator's message quoting
+  "apprved"; reading it as the recommended pick of each question (here Q2, the patched broker) is an interpretation.
+  That relayed reply did not open plan 02-01's blocking gate for the new artifacts.
 
 ### Claude's Discretion
 - Whether a service's integration tests get their real broker and registry from containers started by the test or from
