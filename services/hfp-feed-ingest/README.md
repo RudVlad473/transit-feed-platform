@@ -43,10 +43,19 @@ The defaults are the fields of `Settings` in `src/hfp_feed_ingest/settings.py`.
 
 All commands run from the repository root.
 
-Unit tests. They need no broker, and any test that opens a socket fails:
+Unit tests. They need no broker and no Docker, any test that opens a socket fails, and the
+integration tests are left out:
 
 ```bash
 uv --directory services/hfp-feed-ingest run pytest
+```
+
+Integration tests: the service as a process against a real Mosquitto, Kafka and Schema Registry that
+the tests start and remove. They need Docker, and the broker image `mosquitto:dev` built first:
+
+```bash
+fish scripts/cluster/build_images.fish mosquitto
+uv --directory services/hfp-feed-ingest run pytest -m integration
 ```
 
 Types:
@@ -119,8 +128,6 @@ The reference is `docs/reference/architecture-presets/general-python.md` in `cus
   No check holds the dependency direction; a pending todo tracks it.
 - **No `.env.example`:** the service has no secret and reads no `.env` file, so an example nothing
   reads would go stale. `.env` is still ignored.
-- **No pytest marker for test kinds:** no pytest test crosses a real boundary (sockets are
-  disabled). The boundary test is the Java end-to-end test.
 - **No `scripts/` folder:** the service has no operator tool; repository tools are in `/scripts`.
 - **No `docs/` or `data/` folder:** decisions are in the root `docs/`, and the service writes no
   file.

@@ -9,6 +9,7 @@ import json
 import subprocess
 import time
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -17,6 +18,8 @@ from confluent_kafka import OFFSET_BEGINNING, Consumer, TopicPartition
 from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroDeserializer
 from confluent_kafka.serialization import MessageField, SerializationContext
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from paho.mqtt.enums import CallbackAPIVersion
 
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
@@ -24,6 +27,11 @@ from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
 
 TIMEOUT_SECONDS = 30
+
+
+def vehicle_topic(vehicle_number: str, operator_id: str = "0055") -> str:
+    """The documented example's topic, for another vehicle."""
+    return example_topic().replace("/0055/01216/", f"/{operator_id}/{vehicle_number}/")
 
 
 class Platform:
@@ -62,7 +70,7 @@ class Platform:
         marker = next(self._markers)
         marker_vehicle = f"{90000 + marker}"
         self.publish(
-            example_topic().replace("/0055/01216/", f"/0099/{marker_vehicle}/"),
+            vehicle_topic(marker_vehicle, operator_id="0099"),
             # A payload no other message has, so the marker is never a copy of the one before it.
             example_payload(tsi=marker),
         )
@@ -138,6 +146,56 @@ def test_one_published_report_is_recorded_under_its_vehicle_with_the_documented_
     assert record["mode"] == "bus"
     assert record["latitude"] == 24.9435
     assert record["delay_seconds"] == -600
+
+
+def test_malformed_messages_are_dropped_and_the_following_report_is_recorded(
+    platform: Platform,
+) -> None:
+    topic = vehicle_topic("00001")
+    report = example_payload()
+    wrong_wrapper = report.replace(b'"VP"', b'"ARR"')
+
+    for payload in (b"", report[: len(report) // 2], wrong_wrapper, report):
+        platform.publish(topic, payload)
+
+    assert len(platform.recorded("0055/00001")) == 1
+
+
+def test_values_the_record_cannot_hold_are_dropped_and_the_service_keeps_running(
+    platform: Platform, ingest_service: subprocess.Popen[bytes]
+) -> None:
+    topic = vehicle_topic("00002")
+    oper_beyond_int32 = example_payload(oper=2147483648)
+    instant_beyond_utc = example_payload(tst="9999-12-31T23:59:59-01:00")
+    report = example_payload()
+
+    for payload in (oper_beyond_int32, instant_beyond_utc, report):
+        platform.publish(topic, payload)
+
+    [record] = platform.recorded("0055/00002")
+    assert record["operating_contractor_id"] == 12
+    assert record["event_time"] == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
+    assert ingest_service.poll() is None
+
+
+# Each generated run has a vehicle of its own, because the event log keeps the earlier runs.
+_generated_vehicles = itertools.count(10000)
+
+
+# Few runs: each one goes through the real broker and event log. Never one copy, so that every
+# run has a repeat to lose.
+@settings(max_examples=5, deadline=None)
+@given(copies=st.integers(2, 4), wire_delay=st.integers(-900, 900))
+def test_every_copy_of_a_report_is_recorded(
+    platform: Platform, copies: int, wire_delay: int
+) -> None:
+    vehicle = f"{next(_generated_vehicles)}"
+    report = example_payload(dl=wire_delay)
+
+    for _ in range(copies):
+        platform.publish(vehicle_topic(vehicle), report)
+
+    assert len(platform.recorded(f"0055/{vehicle}")) == copies
 
 
 def test_startup_output_says_the_service_is_not_in_a_test_environment(

@@ -351,6 +351,9 @@ if test $mode = full
     step gradle-check ./gradlew :console-server:check
     step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
+    # The integration tests run the patched broker, and --full builds no other image.
+    step build-broker-image fish scripts/cluster/build_images.fish mosquitto
+    step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
     step pytest-checks uv run pytest scripts/checks/tests
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm --dir services/console-client install --frozen-lockfile
