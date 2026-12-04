@@ -24,6 +24,8 @@ names (`local`, `local-operators`, `local-services`) do not say so.
 Do it after phase 2, as its own cleanup, once plan 02-11 has removed `tests/e2e`. Standardize the
 names of the scripts and folders, so one convention covers them all.
 
+**Start (user, 2026-12-04):** as a separate task, right after phase 2 is pushed.
+
 ## Solution
 
 1. Write the naming standard first (folders, commands, sourced files, overlays, apply order) and
