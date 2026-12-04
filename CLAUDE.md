@@ -33,6 +33,15 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 - An expected value is a literal or a spec value, never read from the fixture or the harness (`X-02` in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`).
 - The phase verification step runs `/review-tests` at Full depth (`--depth full`, which runs a mutation tool on a disposable copy; Light never gives rule 4 a real verdict) over every test file the phase added, and its FAIL findings are fixed or accepted by the user before the phase closes.
 
+## Which tests to run when
+
+| When | Run |
+| --- | --- |
+| While editing a test | only that file or class |
+| Before a task's commit | the touched service's suite and `fish scripts/checks/gate.fish --fast` |
+| Closing a plan | browser specs only if the console client, console server or deploy changed, and only the matching spec file |
+| Closing a phase | everything once; after a fix, rerun only what failed or what the fix touched |
+
 ## Engineering preferences
 
 A reviewer reads `docs/engineering-practices/ENGINEERING_PREFERENCES.md` and the preset it names (`/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`) before judging a diff; those rules have no runnable check.
