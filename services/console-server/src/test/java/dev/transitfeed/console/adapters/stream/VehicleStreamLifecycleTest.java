@@ -35,10 +35,13 @@ class VehicleStreamLifecycleTest {
         assertThat(Duration.ofNanos(System.nanoTime() - subscribedAt)).isGreaterThanOrEqualTo(Duration.ofSeconds(1));
     }
 
-    /** Its own context, closed afterwards: a stopped broadcaster cannot start again. */
+    /**
+     * Its own context, closed afterwards: a stopped broadcaster cannot start again. The property is
+     * set by no other class, so no cached context with another class's subscribers is handed over.
+     */
     @Nested
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
-    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "test.context=shutdown")
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     class Shutdown {
 
