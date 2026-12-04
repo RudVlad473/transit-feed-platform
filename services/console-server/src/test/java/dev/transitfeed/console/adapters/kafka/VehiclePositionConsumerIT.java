@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.model.Origin;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
@@ -12,6 +14,7 @@ import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.RecordNameStrategy;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -19,8 +22,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -37,6 +42,7 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
@@ -78,6 +84,8 @@ class VehiclePositionConsumerIT {
                     AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()));
 
     @LocalServerPort private int port;
+
+    @Autowired private PlatformSettings settings;
 
     @DynamicPropertySource
     static void eventLog(DynamicPropertyRegistry registry) {
@@ -193,6 +201,28 @@ class VehiclePositionConsumerIT {
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
+        }
+    }
+
+    @Test
+    void consumer_startingOverARecordAlreadyOnTheTopic_handsItOnAsHistory() throws Exception {
+        produce(report("0055", "01008").build());
+        BlockingQueue<Origin> handedOn = new LinkedBlockingQueue<>();
+        VehiclePositionConsumer starting = new VehiclePositionConsumer(
+                settings,
+                (value, origin) -> {
+                    if (value.getVehicleNumber().toString().equals("01008")) {
+                        handedOn.add(origin);
+                    }
+                },
+                new StageAgeObserver(new SimpleMeterRegistry()));
+
+        starting.start();
+
+        try {
+            assertThat(handedOn.poll(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(Origin.HISTORY);
+        } finally {
+            starting.stop();
         }
     }
 

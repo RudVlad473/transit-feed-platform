@@ -5,9 +5,13 @@ checks the Kafka or registry hop. Expected values are counts and comparisons, ne
 """
 
 import json
+import os
+import subprocess
+import sys
 from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
@@ -27,6 +31,17 @@ from hfp_feed_ingest.tests.hsl_example import (
 
 EVENT_LOG_TOPIC = "hfp.vehicle-position.v1"
 JOURNEY_PREFIX = "/hfp/v2/journey/ongoing/"
+SERVICE_ROOT = Path(__file__).parents[3]
+SEED_PROBE = """
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+
+@settings(max_examples=20, database=None)
+@given(st.integers())
+def test_probe(number: int) -> None:
+    print(f"drawn {number}")
+"""
 
 
 def journey_topic(levels: list[str]) -> str:
@@ -120,10 +135,28 @@ def sent_keys(messages: list[tuple[str, bytes]]) -> list[str]:
     return keys
 
 
-def test_hypothesis_draws_from_the_printed_seed_also_under_ci() -> None:
-    derandomized = settings().derandomize
+def examples_drawn_under_ci(probe_dir: Path, seed: int) -> list[str]:
+    """Run the probe in its own pytest, with CI set and the service's conftest.py as a plugin."""
+    run = subprocess.run(  # noqa: S603  # the executable is this interpreter, the arguments are ours
+        [sys.executable, "-m", "pytest", "-s", "-p", "conftest", f"--hypothesis-seed={seed}"],
+        cwd=probe_dir,
+        env=os.environ | {"CI": "1", "PYTHONPATH": str(SERVICE_ROOT)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return [line for line in run.stdout.splitlines() if line.startswith("drawn ")]
 
-    assert derandomized is False
+
+def test_hypothesis_draws_other_examples_from_another_seed_also_under_ci(tmp_path: Path) -> None:
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    (tmp_path / "test_probe.py").write_text(SEED_PROBE, encoding="utf-8")
+
+    first, second = (examples_drawn_under_ci(tmp_path, seed) for seed in (1, 2))
+
+    assert first
+    assert second
+    assert first != second
 
 
 @given(topic=TOPICS, payload=PAYLOADS)

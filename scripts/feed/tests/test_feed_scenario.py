@@ -126,6 +126,21 @@ def test_render_publishes_a_raw_payload_unchanged_under_the_vehicles_topic() -> 
             id="repeat-naming-no-report",
         ),
         pytest.param([report(), report()], "is used twice", id="report-id-used-twice"),
+        pytest.param(
+            [report(event_seconds_before_start=86400.001)],
+            "event_seconds_before_start",
+            id="time-more-than-a-day-before-the-start",
+        ),
+        pytest.param([report(wait_seconds=-0.001)], "wait_seconds", id="negative-wait"),
+        pytest.param([report(wait_seconds=3600.001)], "wait_seconds", id="wait-over-an-hour"),
+        pytest.param([report(latitude=float("nan"))], "latitude", id="latitude-nan"),
+        pytest.param([report(longitude=float("inf"))], "longitude", id="longitude-infinity"),
+        pytest.param(
+            [report(event_seconds_before_start="6")],
+            "event_seconds_before_start",
+            id="number-written-as-a-string",
+        ),
+        pytest.param([report(id="")], "id\n  String should have at least 1", id="empty-id"),
     ],
 )
 def test_parse_refuses_an_invalid_scenario(
@@ -135,6 +150,23 @@ def test_parse_refuses_an_invalid_scenario(
 
     with pytest.raises(ValidationError, match=named_in_the_error):
         parse_scenario(raw)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({"event_seconds_before_start": 0}, id="time-at-the-publish-start"),
+        pytest.param({"event_seconds_before_start": 86400}, id="time-a-day-before-the-start"),
+        pytest.param({"wait_seconds": 0}, id="no-wait"),
+        pytest.param({"wait_seconds": 3600}, id="wait-of-an-hour"),
+    ],
+)
+def test_parse_accepts_a_report_at_a_bound(changes: dict[str, object]) -> None:
+    raw = scenario_json(report(**changes))
+
+    scenario = parse_scenario(raw)
+
+    assert len(scenario.messages) == 1
 
 
 def test_the_committed_schema_equals_the_schema_of_the_model() -> None:
