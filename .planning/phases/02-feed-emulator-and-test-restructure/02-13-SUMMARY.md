@@ -146,7 +146,8 @@ No code was auto-fixed. One acceptance criterion is not met.
 - **Issue:** the plan says swapping `remember` and `publish` turns the first two cases red. It cannot turn the second red: `publish` also adds the report to the history, so a client connecting afterwards still finds the vehicle in its backlog. The run confirmed the case stays green.
 - **What the case covers:** the backlog frame after a history record. Dropping the `remember` call for history records should turn it red; this was reasoned from the code and not run.
 - **Consequence:** the routing mix-up of T-02-37 is still caught, by the live-first case. That a history record is kept for the backlog is held by a case not yet proven able to fail.
-- **Recorded:** `.planning/WINDOWS.md` entry 3 (`unmet-truth`, open). An open entry blocks `/gsd-ship` until fixed or waived.
+- **Recorded:** `.planning/WINDOWS.md` entry 3 (`unmet-truth`).
+- **Settled after the plan:** with the history record's `remember` call removed, the backlog case failed (3 run, 1 failed); restored, all three passed. Entry 3 is marked fixed.
 
 ## Issues Encountered
 
