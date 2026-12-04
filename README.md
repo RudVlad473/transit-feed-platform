@@ -5,7 +5,6 @@
 **For anyone who needs HSL's live vehicle feed as a governed Kafka stream: every report is checked against a schema and shown on a live map.**
 
 [![Gate](https://github.com/RudVlad473/transit-feed-platform/actions/workflows/gate.yml/badge.svg)](https://github.com/RudVlad473/transit-feed-platform/actions/workflows/gate.yml)
-[![Thin-path e2e](https://github.com/RudVlad473/transit-feed-platform/actions/workflows/thin-path-e2e.yml/badge.svg)](https://github.com/RudVlad473/transit-feed-platform/actions/workflows/thin-path-e2e.yml)
 [![Last commit](https://img.shields.io/github/last-commit/RudVlad473/transit-feed-platform)](https://github.com/RudVlad473/transit-feed-platform/commits)
 
 [Documentation](docs/) · [Report an issue](https://github.com/RudVlad473/transit-feed-platform/issues/new)
@@ -82,6 +81,8 @@ uv run pytest -q                                    # repository tests
 (cd services/console-client && pnpm test)           # console
 ```
 
+Each service's integration tests live inside the service: the gateway's run with `:console-server:check`, and the ingest's with `pytest -m integration` once the `mosquitto:dev` image is built ([ingest README](services/hfp-feed-ingest/README.md#test)). The end-result tests in `tests/browser` drive the page against the local cluster and are run by hand. The `gate` workflow runs the full gate, which includes the schema compatibility check, and then builds and scans the images.
+
 An existing local cluster is normally paused, so it uses no CPU (`up_cluster.fish` creates or redeploys it):
 
 ```text
@@ -98,15 +99,14 @@ transit-feed-platform/
 ├── schemas/          Avro schemas; contracts/ holds the push-stream and event-log contracts
 ├── deploy/           Kustomize manifests: Strimzi Kafka, schema registry, local overlays
 ├── scripts/          checks/ (the gate), cluster/, feed/ (record and replay tools), generate/
-├── tests/e2e/        Testcontainers end-to-end test of the thin path
-├── tests/browser/    Playwright check of the console against the local cluster
+├── tests/browser/    Playwright end-result tests of the console against the local cluster
 ├── docs/             adr/, spikes/, stack/, engineering-practices/
 └── .planning/        roadmap, requirements, plans and summaries
 ```
 
 ## Status and roadmap
 
-- [x] Phase 1, plans 01-01 to 01-14: schemas and generators, ingest service, gateway, console, end-to-end test, gate and CI, capacity spike
+- [x] Phase 1, plans 01-01 to 01-14: schemas and generators, ingest service, gateway, console, thin-path acceptance test (retired in Phase 2), gate and CI, capacity spike
 - [ ] Phase 1, plan 01-15: partition count and retention decision, topic manifest, subject compatibility check
 - [ ] Phase 1, plan 01-16: one-command cluster start with a live report reaching the host
 - [ ] Phase 1, plan 01-17: browser check against the cluster

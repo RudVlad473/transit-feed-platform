@@ -4,7 +4,7 @@ Two-way decisions with a nameable default. No research, no ADR. Each line opens 
 
 - C-024 Test layer: unit and logic — the language's standard runner (JUnit for the JVM code, pytest for the Python code); switch freely, tests do not import the runner's internals beyond assertions.
 - C-025 Test layer: topology tests of stream logic with no broker — Kafka Streams' own test driver, as the architecture's Verification section already names.
-- C-026 Test layer: integration through real containers — Testcontainers for JVM and Python, one end-to-end path through the thin Live path.
+- C-026 Test layer: integration through real containers — Testcontainers for JVM and Python, inside the service each test covers; end-result tests are driven from the browser (C-028). The Phase 1 acceptance test, one end-to-end path through the thin Live path in containers, was met and was retired in Phase 2.
 - C-027 Test layer: shallow component tests for the console — the frontend's standard component test runner with Testing Library.
 - C-028 Test layer: end-to-end in a real browser — Playwright against the local cluster.
 - C-030 Coverage verification tool and threshold — JaCoCo for the JVM, coverage.py for Python, the frontend runner's built-in coverage; no enforced threshold until real code exists.

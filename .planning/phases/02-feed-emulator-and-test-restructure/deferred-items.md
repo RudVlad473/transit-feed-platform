@@ -42,11 +42,11 @@
   Node 24 with `"types": ["node"]`, and no gate step type-checks this project either way.
 
 - Constitution Section 1 and 2 do not know the `@emulator` specs
-  status: open
+  status: resolved
   **What:** the Browser end-to-end test row says every title carries `@live` and runs against the
   live feed. `@emulator` specs run in test mode through `run_stack_tests.fish`, and a plain
   `playwright test` leaves them out unless `FEED_TEST_MODE=1`.
-  **Why left:** for the phase's `rushmore update` (plan 02-15).
+  **Resolved:** plan 02-11 rewrote the row, the same row of the entity router and Section 2.
 
 - The schema compatibility check compares nothing on a push run
   status: open
@@ -61,7 +61,17 @@
 - The image scan finds nothing to examine in `console-client:dev`
   status: open
   **What:** `trivy image --scanners vuln,secret console-client:dev` gave `Results: []` and no OS
-  (final stage `busybox`), so its pass in `--images`, `--e2e` and `--scan` says nothing about
+  (final stage `busybox`), so its pass in `--images` and `--scan` says nothing about
   vulnerabilities in that image.
   **Not verified:** whether another scanner or an SBOM would see the busybox binary.
   **Why left:** predates plan 02-10; changing the base image or the scanner is its own decision.
+
+- Records that were already stale before plan 02-11
+  status: open
+  **What:** `README.md` says every new test is proven red by flipping a line of production code (the
+  rule left `CLAUDE.md` in `2a13845`), that the compatibility check "lands in plan 01-15", that the
+  one-command cluster start "is not finished", and lists plans 01-15 to 01-17 as open. The
+  Constitution's Java integration test row says no `*IT` file exists, and `VehiclePositionConsumerIT`
+  does since plan 02-07.
+  **Why left:** plan 02-11 rewrites what removing the suite made false. Plan 02-15 updates the
+  README and the Constitution, but its text does not name these README statements.

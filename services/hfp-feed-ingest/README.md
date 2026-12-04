@@ -64,13 +64,8 @@ Types:
 uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 ```
 
-End to end: the real image against a real broker, registry and MQTT server, driven by Testcontainers.
-`--rerun` is needed because a rebuilt image is not a Gradle input.
-
-```bash
-fish scripts/cluster/build_images.fish
-./gradlew :tests:e2e:test --rerun
-```
+The path from the feed to the map, through the built images, is covered by the browser specs in
+`tests/browser`, which run against the local cluster.
 
 ## Layout
 
