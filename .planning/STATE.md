@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-09-PLAN.md
-last_updated: "2026-12-04T13:44:17.444Z"
+stopped_at: Completed 02-10-PLAN.md
+last_updated: "2026-12-04T14:17:46.250Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 5efd3f3fe8581be6ad6f3fb21c086c8a76df3f1d
+state_head: a77425a610cd6c419d90772fc034aef4420bd6d4
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 50
+  completed_plans: 51
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 11 of 16
+Plan: 12 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -92,6 +92,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P07 | 66 min | 3 tasks | 7 files |
 | Phase 02 P08 | 50 min | 2 tasks | 4 files |
 | Phase Phase 02 PP09 | 23 min | 2 tasks | 9 files |
+| Phase 02 P10 | 31 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -161,6 +162,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-08: the browser properties find their sentinel by position, so a defect in the page's vehicle key reaches the assertion
 - [Phase 02]: 02-09: Ryuk 0.14.0 stays; the ingest's test fixture registers the session itself and requires the ACK, because testcontainers 4.15.0 loses its own registration to a start race
 - [Phase 02]: 02-09: the ingest's integration tests use containers the test starts, not the cluster; they run with pytest -m integration and in gate --full
+- [Phase 02]: 02-10: the schema compatibility check runs on a throwaway compose Kafka and registry in gate --full, and gate --images builds and scans the images in gate.yml
+- [Phase 02]: 02-10: open, for the user: the schema check compares nothing on a push run, only on a pull request (deferred-items.md); trivy finds nothing to examine in console-client:dev
 
 ### Pending Todos
 
@@ -217,6 +220,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T13:44:16.802Z
-Stopped at: Completed 02-09-PLAN.md
+Last session: 2026-12-04T14:17:45.581Z
+Stopped at: Completed 02-10-PLAN.md
 Resume file: None

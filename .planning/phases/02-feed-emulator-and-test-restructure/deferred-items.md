@@ -47,3 +47,21 @@
   live feed. `@emulator` specs run in test mode through `run_stack_tests.fish`, and a plain
   `playwright test` leaves them out unless `FEED_TEST_MODE=1`.
   **Why left:** for the phase's `rushmore update` (plan 02-15).
+
+- The schema compatibility check compares nothing on a push run
+  status: open
+  **What:** `gate.yml` sets `SCHEMA_BASELINE_REF` only on a pull request. On a push the baseline is
+  `HEAD`, the committed schema itself, so a breaking change pushed without a pull request passes.
+  Seen in plan 02-10: with a baseline commit that already held a required field without a default,
+  `check_schema_compat.fish` exited 0. The thin-path workflow set its baseline the same way.
+  **Not verified:** no workflow run on GitHub.
+  **Why left:** plan 02-10 asks for the pull request's merge base only. A push baseline (the commit
+  before the push, `github.event.before`, which is all zeros for a new branch) is the user's choice.
+
+- The image scan finds nothing to examine in `console-client:dev`
+  status: open
+  **What:** `trivy image --scanners vuln,secret console-client:dev` gave `Results: []` and no OS
+  (final stage `busybox`), so its pass in `--images`, `--e2e` and `--scan` says nothing about
+  vulnerabilities in that image.
+  **Not verified:** whether another scanner or an SBOM would see the busybox binary.
+  **Why left:** predates plan 02-10; changing the base image or the scanner is its own decision.
