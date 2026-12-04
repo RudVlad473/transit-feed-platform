@@ -20,6 +20,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "hypothesis==6.170.27",
+    "import-linter==2.17",
     "mypy==2.4.1",
     "pytest==9.2.0",
     "pytest-randomly==5.1.0",
@@ -45,6 +46,30 @@ mypy_path = "src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"
+
+[tool.importlinter]
+# Run by the gate step `import-linter`. It sees static imports only: `importlib`, `__import__` or an
+# object handed in at run time passes. A test under pipeline/ is held by the contracts too.
+root_package = "hfp_feed_ingest"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "the pipeline imports no adapter and no transport library"
+type = "forbidden"
+source_modules = ["hfp_feed_ingest.pipeline"]
+forbidden_modules = ["hfp_feed_ingest.adapters", "paho", "confluent_kafka"]
+
+[[tool.importlinter.contracts]]
+name = "only the entry point imports adapters"
+type = "forbidden"
+source_modules = [
+    "hfp_feed_ingest.pipeline",
+    "hfp_feed_ingest.health",
+    "hfp_feed_ingest.log",
+    "hfp_feed_ingest.models",
+    "hfp_feed_ingest.settings",
+]
+forbidden_modules = ["hfp_feed_ingest.adapters"]
 
 [[tool.mypy.overrides]]
 # Boundary data is parsed over its whole shape, so no expression in pipeline/parsing/, in the shared

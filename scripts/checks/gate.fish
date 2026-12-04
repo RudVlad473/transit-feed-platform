@@ -175,6 +175,12 @@ function check_types
     uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 end
 
+# The service is not installed, so src/ goes on the import path. The contracts are in its
+# pyproject.toml.
+function check_imports
+    uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no-cache
+end
+
 function check_secrets
     gitleaks git . --no-banner --redact; or return 1
     gitleaks dir . --no-banner --redact
@@ -323,6 +329,7 @@ end
 if test $mode = fast -o $mode = full
     step ruff check_style
     step mypy check_types
+    step import-linter check_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
     step eslint pnpm --dir services/console-client run lint
