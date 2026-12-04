@@ -72,3 +72,27 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Mechanical:** `review-only`
 - **Gap:** The lint does not see an object without `as const`, an `as const` array, an `as const` object that holds a function, a re-export that gathers objects, test files or `tests/browser`, and it does not compare the file's name with the object's
 - **Source:** user decision 2026-12-02
+
+### X-06 slow-test-is-a-defect
+
+- **Rule:** A test case that takes more than 3 minutes is profiled, and then made faster, moved to a rarer run or deleted. It is not left in place and rerun.
+- **Why:** A slow case is paid for on every run and again on every retry, and its cost hides inside the suite's total.
+- **Accomplishes:** A run stays short enough to be repeated when a change calls for it.
+- **Bad:** The building-tile browser spec at about 10 minutes per attempt, retried once: about 20 of a 28.4 minute run.
+- **Good:** The same check profiled and cut under 3 minutes, or moved out of the run that every phase repeats. (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check reads case durations; the 3 minutes are judged from a run's report, and a loaded machine stretches them
+- **Source:** user decision 2026-12-04
+
+### X-07 raised-test-timeout-states-its-measurement
+
+- **Rule:** A test that gives itself a longer time limit than its runner's default states on the spot the duration that was measured and why the case needs it.
+- **Why:** A limit raised without a figure absorbs any later slowdown, and nobody can tell a generous limit from a needed one.
+- **Accomplishes:** A reader sees how far the case is from its limit, and a slowdown shows as a failure.
+- **Bad:** `test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 840_000);` with no measured duration.
+- **Good:** `// Measured 96 s on a loaded host: the page zooms across level 14 and waits for tiles twice.` above `test.setTimeout(180_000);` (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check ties a timeout to a measurement, and a stated figure can be stale. Existing limits are not retrofitted; one is brought into the form when its case is next changed
+- **Source:** user decision 2026-12-04
