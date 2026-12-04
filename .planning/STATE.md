@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-10-PLAN.md
-last_updated: "2026-12-04T14:17:46.250Z"
+stopped_at: Completed 02-11-PLAN.md
+last_updated: "2026-12-04T14:52:05.040Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: a77425a610cd6c419d90772fc034aef4420bd6d4
+state_head: 0ae5a9553c5a07e00b7691eb1110231f63bb4819
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 51
+  completed_plans: 52
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 12 of 16
+Plan: 13 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -93,6 +93,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P08 | 50 min | 2 tasks | 4 files |
 | Phase Phase 02 PP09 | 23 min | 2 tasks | 9 files |
 | Phase 02 P10 | 31 min | 2 tasks | 5 files |
+| Phase 02 P11 | 32 min | 3 tasks | 32 files |
 
 ## Accumulated Context
 
@@ -164,6 +165,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-09: the ingest's integration tests use containers the test starts, not the cluster; they run with pytest -m integration and in gate --full
 - [Phase 02]: 02-10: the schema compatibility check runs on a throwaway compose Kafka and registry in gate --full, and gate --images builds and scans the images in gate.yml
 - [Phase 02]: 02-10: open, for the user: the schema check compares nothing on a push run, only on a pull request (deferred-items.md); trivy finds nothing to examine in console-client:dev
+- [Phase 02]: Plan 11: no workflow runs the path from the feed to the map any more; the browser specs hold it against the cluster and are run by hand
+- [Phase 02]: Plan 11: the old 'ingest stays ready' assertion is held by implication (a following report is recorded), and the schema id 1 assertion is dropped
 
 ### Pending Todos
 
@@ -220,6 +223,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T14:17:45.581Z
-Stopped at: Completed 02-10-PLAN.md
+Last session: 2026-12-04T14:52:04.402Z
+Stopped at: Completed 02-11-PLAN.md
 Resume file: None
