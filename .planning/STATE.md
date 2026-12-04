@@ -208,6 +208,7 @@ Recent decisions affecting current work:
 | 261129-tin | Show a little history on load so trails are visible at once (vehicle-backlog SSE frame) | 2026-11-29 | cbf3d3c | [261129-tin-show-a-little-history-on-load-so-trails-](./quick/261129-tin-show-a-little-history-on-load-so-trails-/) |
 | 261202-so5 | calling createVehicleStore in useState is a bad pattern | 2026-12-02 | d5a1273 | .planning/quick/261202-so5-calling-createvehiclestore-in-usestate-is-a-bad-pattern |
 | 261202-so6 | i believe assigning source inside useEffect is too | 2026-12-02 | 2ef2e58 | .planning/quick/261202-so6-i-believe-assigning-source-inside-useeffect-is-too |
+| 261204-wjt | Limit every test to 3 minutes and a browser run to 15 | 2026-12-05 | 36d9ff3 | .planning/quick/261204-wjt-test-time-limits |
 | 261202-so7 | backlog kind should have a typescript enum that inherits after the type | 2026-12-02 | 254c609 | .planning/quick/261202-so7-backlog-kind-should-have-a-typescript-enum-that-inherits-aft |
 | 261202-so8 | zustand: one store action for a backlog batch instead of apply then publish behind a condition | 2026-12-02 | 6c12a13 | .planning/quick/261202-so8-this-is-just-a-fucking-meme-and-goes-against-how-state-shoul |
 | 261202-so9 | EVENT_NAME and BACKLOG_EVENT_NAME should be a shared enum, not 2 atomic variables | 2026-12-02 | 35cfc30 | .planning/quick/261202-so9-event-name-and-backlog-event-name-should-be-a-shared-enum-no |
