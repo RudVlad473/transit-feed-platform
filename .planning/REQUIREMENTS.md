@@ -63,13 +63,13 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 - [x] **EMU-01**: A script stands in for HSL's MQTT producer and publishes scenarios given as data (events, repeats, order, timing) through a modular, data-standardized API designed with the `data-modeling` skill. Only the external producer is replaced; every platform service runs for real.
   *Src: user decision 2026-12-03.*
-- [ ] **EMU-02**: A test overlay on the k3d cluster adds a Mosquitto broker; `hfp-feed-ingest` has a boolean test-environment setting, off by default, that makes it connect to that broker and is logged at startup.
+- [x] **EMU-02**: A test overlay on the k3d cluster adds a Mosquitto broker; `hfp-feed-ingest` has a boolean test-environment setting, off by default, that makes it connect to that broker and is logged at startup.
   *Src: user decision 2026-12-03.*
 - [x] **VER-11**: Integration tests of the end result are driven from the frontend (Playwright) against the whole running stack; duplicate tests assert today's behaviour until Phase 3 changes it.
   *Src: user decision 2026-12-03.*
 - [x] **VER-12**: Each service's integration tests live inside the service.
   *Src: user decision 2026-12-03.*
-- [ ] **VER-13**: The thin-path suite (`tests/e2e`), its gate mode and CI workflow are removed once its cases have new homes. This retires ACC-01's test.
+- [x] **VER-13**: The thin-path suite (`tests/e2e`), its gate mode and CI workflow are removed once its cases have new homes. This retires ACC-01's test.
   *Src: user decision 2026-12-03.*
 - [ ] **SPIKE-06**: PySpark's memory and latency on the host are measured before `refinement-processor` is written.
   *Src: user decision 2026-12-03 (approved re-plan).*
@@ -365,7 +365,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | ING-03 | Phase 1 | Complete |
 | ING-04 | Phase 4 | Pending |
 | EMU-01 | Phase 2 | Complete |
-| EMU-02 | Phase 2 | Pending |
+| EMU-02 | Phase 2 | Complete |
 | CLEAN-01 | Phase 3 | Pending |
 | CLEAN-02 | Phase 3 | Pending |
 | CLEAN-03 | Phase 3 | Pending |
@@ -414,7 +414,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-10 | Phase 4 | Pending |
 | VER-11 | Phase 2 | Complete |
 | VER-12 | Phase 2 | Complete |
-| VER-13 | Phase 2 | Pending |
+| VER-13 | Phase 2 | Complete |
 | SPIKE-01 | Phase 1 | Complete |
 | SPIKE-02 | Phase 1 | Complete |
 | SPIKE-03 | Phase 5 | Pending |

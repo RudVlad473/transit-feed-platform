@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-14-PLAN.md
-last_updated: "2026-12-04T16:52:47.963Z"
+stopped_at: Completed 02-15-PLAN.md
+last_updated: "2026-12-04T18:40:57.582Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: c908242b53e57b301f1c29a5324915e6b798c572
+state_head: 6fb2547c292837ca6528491a530bdc51c1c5a72b
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 55
+  completed_plans: 56
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 15 of 16
+Plan: 16 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -97,6 +97,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P12 | 21 min | 3 tasks | 30 files |
 | Phase Phase 02 PP13 | 27 min | 2 tasks | 2 files |
 | Phase 02 P14 | 59 min | 2 tasks | 44 files |
+| Phase 02 P15 | 108 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -176,6 +177,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Plan 13: open, for the user: the history-to-backlog dispatch case was not seen red, since the plan's remember/publish swap leaves it green (WINDOWS.md entry 3)
 - [Phase 02]: console-server's ArchUnit rules over pipeline and model leave failOnEmptyShould on, so a renamed package cannot pass them
 - [Phase 02]: The nested Shutdown test class has a property no other class sets, so it never inherits another class's subscribers from a cached context
+- [Phase 02]: Plan 15: open, for the user: gate --remote-images fails on HIGH findings in fluent-bit 5.2.1 and the strimzi 1.3.1 images; no newer release found, nothing accepted
+- [Phase 02]: Plan 15: open, for the user: the live building-tile case fails; the page thread fetched no tile twice, so the case appears to count the basemap worker's requests (inference); not changed
 
 ### Pending Todos
 
@@ -232,6 +235,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T16:52:47.267Z
-Stopped at: Completed 02-14-PLAN.md
+Last session: 2026-12-04T18:40:56.963Z
+Stopped at: Completed 02-15-PLAN.md
 Resume file: None
