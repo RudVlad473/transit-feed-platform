@@ -11,7 +11,6 @@ import {
   type Vehicle,
 } from "./publish-scenario";
 
-// @emulator: needs test mode, where the ingest reads the test broker (scripts/cluster/run_stack_tests.fish).
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
@@ -20,8 +19,7 @@ test("@emulator a burst with duplicates keeps every copy on the event log and on
 }, testInfo) => {
   test.setTimeout(240_000);
   const [a, b, sentinel] = createFreshVehicles(3) as [Vehicle, Vehicle, Vehicle];
-  // Ten messages: four reports and two copies of A, three reports and one copy of B. A copy of a2
-  // comes after the later a3, so it arrives older than what the page holds.
+  // a2's copy comes after the later a3, so it arrives older than what the page holds.
   const burst = [
     createPositionReport("a1", a, 6, 60.17, 24.94),
     { kind: "repeat" as const, repeats: "a1" },

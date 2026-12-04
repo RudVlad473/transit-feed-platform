@@ -1,7 +1,7 @@
 # The broker of the test overlay (deploy/overlays/test). The build context is the repository root:
 #   docker build -f services/mosquitto/Dockerfile -t mosquitto:dev .
-# The five upgrades fix the HIGH findings of the pinned base; remove them when a base image with
-# those versions or newer is pinned.
+# The five upgrades fix the HIGH findings of the pinned base.
+# TODO: .planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md - remove them when a base image with those versions or newer is pinned.
 FROM eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
 
 # apk goes after the upgrade: a runtime image has no package installer. /lib/apk stays, so trivy can

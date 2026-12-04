@@ -4,7 +4,6 @@ import dev.transitfeed.console.model.Origin;
 import dev.transitfeed.console.model.PositionReport;
 import java.util.function.Consumer;
 
-/** History is only remembered for the backlog; a live report is published. */
 final class Deliver {
 
     private Deliver() {}

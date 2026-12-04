@@ -13,11 +13,10 @@ import {
 } from "./publish-scenario";
 import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "./scenario-arbitrary";
 
-// @emulator: needs test mode, where the ingest reads the test broker (scripts/cluster/run_stack_tests.fish).
 // A retry would draw a new seed and could hide a failure.
 test.describe.configure({ retries: 0 });
 
-// Few, because each run is a round trip through the whole stack (D-04).
+// Few, because each run is a round trip through the whole stack.
 const RUNS = 5;
 const PROPERTY_TIMEOUT_MS = 600_000;
 const SENTINEL_TIMEOUT_MS = 60_000;

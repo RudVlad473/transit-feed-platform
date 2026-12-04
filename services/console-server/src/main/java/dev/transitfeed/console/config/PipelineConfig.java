@@ -7,7 +7,6 @@ import dev.transitfeed.console.pipeline.Pipeline;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Hands the broadcaster to the pipeline as its two ports, and the pipeline to the Kafka consumer. */
 @Configuration(proxyBeanMethods = false)
 public class PipelineConfig {
 

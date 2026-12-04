@@ -1,4 +1,4 @@
-"""Properties of the ingest's own logic over generated topics and payloads (VER-12).
+"""Properties of the ingest's own logic over generated topics and payloads.
 
 The schema registry is the client's in-memory mock and the producer a recorder, so nothing here
 checks the Kafka or registry hop. Expected values are counts and comparisons, never a rebuilt key.

@@ -1,4 +1,4 @@
-"""The running service between a real Mosquitto and a real Kafka with its Schema Registry (D-10).
+"""The running service between a real Mosquitto and a real Kafka with its Schema Registry.
 
 The fixtures are in conftest.py. Messages go in through the broker, and what the service did with
 them is read from the event log, decoded with the registry's schema.

@@ -1,4 +1,4 @@
-"""Real dependencies for the integration tests, and the service running against them (D-10).
+"""Real dependencies for the integration tests, and the service running against them.
 
 Kafka, the Schema Registry and the patched Mosquitto are containers these fixtures start and
 remove; the service is `python -m hfp_feed_ingest` as a subprocess. Nothing here builds an image,
@@ -209,9 +209,7 @@ def ingest_output(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def _is_ready(health_port: int) -> bool:
     try:
-        with urllib.request.urlopen(  # a literal http URL
-            f"http://127.0.0.1:{health_port}/healthz/ready", timeout=1
-        ):
+        with urllib.request.urlopen(f"http://127.0.0.1:{health_port}/healthz/ready", timeout=1):
             return True
     except (urllib.error.URLError, ConnectionError, TimeoutError):
         return False
@@ -250,7 +248,7 @@ def ingest_service(
         "HEALTH_PORT": str(health_port),
     }
     with ingest_output.open("wb") as output:
-        process = subprocess.Popen(  # this interpreter, running the service
+        process = subprocess.Popen(
             [sys.executable, "-m", "hfp_feed_ingest"],
             # The default SCHEMA_PATH is relative to the repository root.
             cwd=REPO_ROOT,

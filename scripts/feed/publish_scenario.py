@@ -3,7 +3,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["paho-mqtt==2.2.0", "pydantic==2.14.4"]
 # ///
-"""The feed emulator: publish a scenario to the test broker as HSL's producer would (EMU-01).
+"""The feed emulator: publish a scenario to the test broker as HSL's producer would.
 
     scripts/feed/publish_scenario.py SCENARIO                  # to 127.0.0.1:18883
     scripts/feed/publish_scenario.py SCENARIO --dry-run        # one JSON line per message

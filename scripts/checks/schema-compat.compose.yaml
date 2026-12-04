@@ -33,7 +33,7 @@ services:
       SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: "1"
       SCHEMA_REGISTRY_HEAP_OPTS: -Xms128m -Xmx256m
     ports:
-      # No host port: Docker picks a free one, and only this machine reaches it.
+      # No fixed host port: Docker picks a free one, and only this machine reaches it.
       - "127.0.0.1::8081"
     healthcheck:
       # The image has no curl or wget; bash opens the socket itself and wants a 200 from /subjects.

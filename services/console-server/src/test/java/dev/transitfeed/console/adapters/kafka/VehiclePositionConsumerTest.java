@@ -81,7 +81,7 @@ class VehiclePositionConsumerTest {
         assertThat(observer.attempts).isEqualTo(2);
     }
 
-    // The map is raw because the case is a value whose type breaks the consumer's declared one.
+    // The record is raw because the case is a value whose type breaks the consumer's declared one.
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Test
     void dispatch_historyRecordOfAnotherType_isSkippedAndTheNextIsHandled() {

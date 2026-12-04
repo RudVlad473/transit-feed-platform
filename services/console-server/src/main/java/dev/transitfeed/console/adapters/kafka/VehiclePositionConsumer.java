@@ -32,7 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
-/** Reads {@code hfp.vehicle-position.v1} and hands each record on with its {@link Origin}.
+/** Reads hfp.vehicle-position.v1 and hands each record on with its {@link Origin}.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are

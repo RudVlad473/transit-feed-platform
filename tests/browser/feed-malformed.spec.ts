@@ -11,7 +11,6 @@ import {
   type Vehicle,
 } from "./publish-scenario";
 
-// @emulator: needs test mode, where the ingest reads the test broker (scripts/cluster/run_stack_tests.fish).
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 

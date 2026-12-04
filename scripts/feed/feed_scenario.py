@@ -1,6 +1,6 @@
 """The feed emulator's scenario: its model, parser and rendering to MQTT messages.
 
-A scenario is the only thing the publisher reads (D-02). `contracts/scenario.schema.json` is
+A scenario is the only thing the publisher reads. `contracts/scenario.schema.json` is
 generated from `Scenario`; the two rules a JSON Schema cannot say, unique report ids and a repeat
 naming an earlier report, hold only here.
 """
