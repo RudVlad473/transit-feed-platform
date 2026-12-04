@@ -41,7 +41,7 @@ def _require_utc_instant(value: datetime) -> datetime:
 
 
 class FeedPayload(BaseModel):
-    model_config = ConfigDict(strict=True, frozen=True)
+    model_config = ConfigDict(strict=True, frozen=True, allow_inf_nan=False)
 
     tst: Annotated[AwareDatetime, AfterValidator(_require_utc_instant)]
     raw_direction: Annotated[Literal["1", "2"] | None, Field(alias="dir")] = None

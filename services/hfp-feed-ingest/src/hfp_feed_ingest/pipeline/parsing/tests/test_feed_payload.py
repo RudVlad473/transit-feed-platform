@@ -110,6 +110,14 @@ def test_a_string_where_a_number_belongs_is_invalid(field: str) -> None:
     assert failure_reason(example_payload(**{field: "60.1"})) is FailureReason.INVALID_PAYLOAD
 
 
+@pytest.mark.parametrize("number", [b"NaN", b"Infinity", b"-Infinity", b"1e999", b"9" * 400])
+@pytest.mark.parametrize("field", [b"lat", b"long", b"spd"])
+def test_a_number_that_is_not_finite_is_invalid(field: bytes, number: bytes) -> None:
+    raw = b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","%s":%s}}' % (field, number)
+
+    assert failure_reason(raw) is FailureReason.INVALID_PAYLOAD
+
+
 def test_oper_that_is_not_an_integer_is_invalid() -> None:
     assert failure_reason(example_payload(oper="0012")) is FailureReason.INVALID_PAYLOAD
 
