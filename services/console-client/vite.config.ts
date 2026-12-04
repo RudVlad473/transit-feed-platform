@@ -20,5 +20,7 @@ export default defineConfig({
         environment: "jsdom",
         // Random order: a test that depends on another's state fails early.
         sequence: { shuffle: true },
+        // The 3 minutes of EP-14, above Vitest's 5 s. No case needs it: the slowest took 43 ms (2026-12-04).
+        testTimeout: 180_000,
     },
 });
