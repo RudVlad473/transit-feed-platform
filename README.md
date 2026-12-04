@@ -29,7 +29,7 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 - **Capacity measured before the one-way door**: one recorded hour replayed into a test Kafka at 1.5×, 5× and 10× the recorded rate; one partition held 15,718 messages/s with p99 lag of 52 ms, while the 1.5× cells broke the 10 s maximum-lag limit on a shared machine → [spike C-019](docs/spikes/C-019-partitions-and-retention.md)
 - **The real rate, not the assumed one**: 1,570 reports/s measured against the 810 the design assumed → [spike C-019](docs/spikes/C-019-partitions-and-retention.md)
 - **Disk cost measured**: a stored position report is about 85 B in Kafka as Avro (measured on a 300,000-line slice), against 471 B per Feed line → [spike C-019](docs/spikes/C-019-partitions-and-retention.md)
-- **One gate, the same locally and in CI**: 20 steps in 207 s, covering image digests, exact version pins, Kafka held at 4.3.2, generated-code drift and leaked secrets → [constitution](docs/engineering-practices/CONSTITUTION.md)
+- **One gate, the same locally and in CI**: 40 steps in its full mode, covering image digests, exact version pins, Kafka held at 4.3.2, generated-code drift and leaked secrets → [constitution](docs/engineering-practices/CONSTITUTION.md)
 - **Every technology choice has an exit**: 17 accepted ADRs, each naming the trigger that would unwind it, plus 4 domain decisions → [`docs/adr/`](docs/adr/)
 
 ## How it works
@@ -70,7 +70,7 @@ git config core.hooksPath .githooks    # runs the fast gate before each commit
 fish scripts/checks/gate.fish --full
 ```
 
-The gate prints `PASS` for each of its 20 steps and exits 0.
+`gate.fish --full` prints one `PASS` line for each of its 40 steps and exits 0.
 
 ### Start the cluster
 

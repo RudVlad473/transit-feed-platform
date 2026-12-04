@@ -24,6 +24,7 @@
   reported Ready with no `hsl-dual-0` pod, and the pod was created only about five minutes after the
   operator's informers synced (up_cluster stage 6 took 344 s). 4 restarts at the last reading.
   **Not verified:** that the operator's 300 s operation timeout is what delayed it.
+  **Plan 02-15:** 13 restarts and not ready at the final reading, 13 s after an unpause.
 
 - The browser tests' end-offset read can come back empty on a loaded host
   status: open
@@ -66,6 +67,52 @@
   vulnerabilities in that image.
   **Not verified:** whether another scanner or an SBOM would see the busybox binary.
   **Why left:** predates plan 02-10; changing the base image or the scanner is its own decision.
+
+- The remote image scan fails on three third-party images
+  status: open
+  **What:** `gate.fish --remote-images` exit 1 on 2026-12-04 (plan 02-15). `fluent-bit:5.2.1`:
+  `libssl3t64` CVE-2026-107494 and CVE-2026-124709 (HIGH, fixed in Debian `3.5.10-1~deb13u1`).
+  `strimzi/kafka:1.3.1-kafka-4.3.2` and `strimzi/operator:1.3.1`: `json-glib` CVE-2026-120194 (HIGH,
+  fixed in `1.6.6-1.el9_9.1`). `--scan` runs the same step, so `supply-chain.yml` would fail too.
+  **Checked:** each pinned tag still resolves to its pinned digest, and `gh release list` showed no
+  Strimzi release after 1.3.1 and no Fluent Bit release after 5.2.1.
+  **Not verified:** whether a registry holds a rebuilt image under another tag, and whether the
+  flaws are reachable here.
+  **Why left:** no published artifact to bump to was found; an accepted finding is the user's
+  decision, and ADR-tech-0013 names the Strimzi version.
+
+- A building-tile browser case fails, counting requests the building layer did not make
+  status: open
+  **What:** `tests/browser/cluster-smoke.spec.ts`, "a building tile already received is not requested
+  again": 63 repeats on both attempts of the plan 02-15 live run, 62 on a third, instrumented run.
+  In that run the page thread made 34 tile fetches for 34 distinct URLs, while Playwright saw 118
+  requests for 55 URLs. The building layer fetches on the page thread, so the repeats come from a
+  worker; the basemap's MapLibre worker is the only other reader of that tile path (inferred, the
+  requester was not read). The repeats were served from the HTTP cache (0 bytes transferred).
+  **Not verified:** why it passed on 2026-11-29 (quick task 261129-vc8: 12 passed), and whether it
+  fails on the code of that day. Phase 2 changed neither `console-client` behaviour nor this case.
+  **Proposed:** make `watchBuildingTiles` count page-thread requests only, then show it red on an
+  image without `maxCacheSize`.
+  **Why left:** it changes what an earlier test measures, with its history unexplained.
+
+- The stack run failed once on a host out of memory
+  status: open
+  **What:** first run of plan 02-15: 2 passed, 3 failed in 18.3 min. The port-forward to the test
+  broker printed `lost connection to pod` during the third spec, and the next two could not publish;
+  the third failed on `kafka-get-offsets.sh`. No assertion failed. `atop` at 18:35: swap full,
+  memory pressure full 60%, load average 125 on 4 CPUs. The second run, after `./gradlew --stop` and
+  once pressure had settled, passed 5 of 5 in 2.8 min.
+  **Not verified:** which processes caused the pressure. The Gradle daemon left by `gate --full`
+  (520 MB) and another project's containers were running.
+  **Why left:** `with_test_broker.fish` does not restart a lost port-forward, and nothing in the stack
+  scripts checks free memory before a run.
+
+- The last pushed commit's workflows failed on GitHub
+  status: open
+  **What:** `gh run list` on 2026-12-04: `gate` and `thin-path-e2e` both `failure` for the push of
+  2026-11-30; nothing was pushed since. The README's badge shows that run.
+  **Not verified:** the cause; the logs were not read.
+  **Why left:** outside plan 02-15, which does not push.
 
 - Records that were already stale before plan 02-11
   status: resolved
