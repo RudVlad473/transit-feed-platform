@@ -67,7 +67,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: user decision 2026-12-03.*
 - [x] **VER-11**: Integration tests of the end result are driven from the frontend (Playwright) against the whole running stack; duplicate tests assert today's behaviour until Phase 3 changes it.
   *Src: user decision 2026-12-03.*
-- [ ] **VER-12**: Each service's integration tests live inside the service.
+- [x] **VER-12**: Each service's integration tests live inside the service.
   *Src: user decision 2026-12-03.*
 - [ ] **VER-13**: The thin-path suite (`tests/e2e`), its gate mode and CI workflow are removed once its cases have new homes. This retires ACC-01's test.
   *Src: user decision 2026-12-03.*
@@ -413,7 +413,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-09 | Phase 4 | Pending |
 | VER-10 | Phase 4 | Pending |
 | VER-11 | Phase 2 | Complete |
-| VER-12 | Phase 2 | Pending |
+| VER-12 | Phase 2 | Complete |
 | VER-13 | Phase 2 | Pending |
 | SPIKE-01 | Phase 1 | Complete |
 | SPIKE-02 | Phase 1 | Complete |

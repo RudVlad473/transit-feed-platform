@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-13-PLAN.md
-last_updated: "2026-12-04T15:51:10.438Z"
+stopped_at: Completed 02-14-PLAN.md
+last_updated: "2026-12-04T16:52:47.963Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 8083984bb89a9af95791ee807fd5b9d873c1e75e
+state_head: c908242b53e57b301f1c29a5324915e6b798c572
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 54
+  completed_plans: 55
   percent: 13
 ---
 
@@ -96,6 +96,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P11 | 32 min | 3 tasks | 32 files |
 | Phase 02 P12 | 21 min | 3 tasks | 30 files |
 | Phase Phase 02 PP13 | 27 min | 2 tasks | 2 files |
+| Phase 02 P14 | 59 min | 2 tasks | 44 files |
 
 ## Accumulated Context
 
@@ -173,6 +174,8 @@ Recent decisions affecting current work:
 - [Phase 02]: Plan 12: a tests/ folder under pipeline/ needs its __init__.py, or import-linter does not see its modules and still passes; no check holds this
 - [Phase 02]: Plan 13: console-server flake baseline before the rearrangement is 0 failures in 5 runs of 87 cases
 - [Phase 02]: Plan 13: open, for the user: the history-to-backlog dispatch case was not seen red, since the plan's remember/publish swap leaves it green (WINDOWS.md entry 3)
+- [Phase 02]: console-server's ArchUnit rules over pipeline and model leave failOnEmptyShould on, so a renamed package cannot pass them
+- [Phase 02]: The nested Shutdown test class has a property no other class sets, so it never inherits another class's subscribers from a cached context
 
 ### Pending Todos
 
@@ -229,6 +232,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T15:51:09.765Z
-Stopped at: Completed 02-13-PLAN.md
+Last session: 2026-12-04T16:52:47.267Z
+Stopped at: Completed 02-14-PLAN.md
 Resume file: None
