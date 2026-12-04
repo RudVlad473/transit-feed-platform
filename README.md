@@ -30,7 +30,6 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 - **The real rate, not the assumed one**: 1,570 reports/s measured against the 810 the design assumed → [spike C-019](docs/spikes/C-019-partitions-and-retention.md)
 - **Disk cost measured**: a stored position report is about 85 B in Kafka as Avro (measured on a 300,000-line slice), against 471 B per Feed line → [spike C-019](docs/spikes/C-019-partitions-and-retention.md)
 - **One gate, the same locally and in CI**: 20 steps in 207 s, covering image digests, exact version pins, Kafka held at 4.3.2, generated-code drift and leaked secrets → [constitution](docs/engineering-practices/CONSTITUTION.md)
-- **Tests are shown failing first**: every new test is proven red by flipping one line of production code → [`CLAUDE.md`](CLAUDE.md#test-tasks)
 - **Every technology choice has an exit**: 17 accepted ADRs, each naming the trigger that would unwind it, plus 4 domain decisions → [`docs/adr/`](docs/adr/)
 
 ## How it works

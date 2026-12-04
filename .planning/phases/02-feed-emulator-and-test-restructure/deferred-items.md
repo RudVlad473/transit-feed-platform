@@ -49,8 +49,9 @@
   **Resolved:** plan 02-11 rewrote the row, the same row of the entity router and Section 2.
 
 - The schema compatibility check compares nothing on a push run
-  status: open
-  **What:** `gate.yml` sets `SCHEMA_BASELINE_REF` only on a pull request. On a push the baseline is
+  status: resolved
+  **Fixed:** the user chose the tip before the push; `gate.yml` now sets the baseline on push too.
+  **What it was:** `gate.yml` set `SCHEMA_BASELINE_REF` only on a pull request. On a push the baseline was
   `HEAD`, the committed schema itself, so a breaking change pushed without a pull request passes.
   Seen in plan 02-10: with a baseline commit that already held a required field without a default,
   `check_schema_compat.fish` exited 0. The thin-path workflow set its baseline the same way.
