@@ -24,6 +24,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-randomly==5.1.0",
     "pytest-socket==0.8.1",
+    "testcontainers==4.15.0",
 ]
 
 [tool.uv]
@@ -32,7 +33,9 @@ package = false
 
 [tool.pytest.ini_options]
 # --disable-socket makes any test that touches the network fail (VER-06, no live network).
-addopts = "--import-mode=importlib --disable-socket"
+# The integration tests need Docker, so a plain run leaves them out; `-m integration` selects them.
+addopts = "--import-mode=importlib --disable-socket -m 'not integration'"
+markers = ["integration: runs against real containers, needs Docker"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name.
 pythonpath = ["src"]
@@ -49,6 +52,11 @@ python_version = "3.13"
 # Python, boundary data).
 module = ["hfp_feed_ingest.parsing.*", "hfp_feed_ingest.models", "hfp_feed_ingest.settings"]
 disallow_any_expr = true
+
+[[tool.mypy.overrides]]
+# testcontainers 4.15.0 ships no py.typed marker, so mypy has no types for it.
+module = "testcontainers.*"
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # Generated from schemas/*.avsc by scripts/generate/generate_python_models.py; nobody edits it.

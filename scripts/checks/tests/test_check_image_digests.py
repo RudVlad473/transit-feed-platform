@@ -248,6 +248,17 @@ def test_testcontainers_python_literal_without_digest_fails(
     assert f"hfp-feed-ingest/tests/test_x.py:{line}:" in result.stdout
 
 
+def test_testcontainers_python_patched_broker_literal_passes(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    write_tree(tmp_path, {"t/conftest.py": 'x = DockerContainer("mosquitto:dev")\n'})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 1 references" in result.stdout
+
+
 def test_testcontainers_python_digest_literal_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
