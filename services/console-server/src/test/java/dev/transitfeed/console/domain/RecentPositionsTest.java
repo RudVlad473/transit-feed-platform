@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.transitfeed.console.domain.RecentPositions.Point;
 import dev.transitfeed.console.domain.RecentPositions.VehicleTrail;
+import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.model.VehicleId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;

@@ -1,4 +1,4 @@
-package dev.transitfeed.console.domain;
+package dev.transitfeed.console.model;
 
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;

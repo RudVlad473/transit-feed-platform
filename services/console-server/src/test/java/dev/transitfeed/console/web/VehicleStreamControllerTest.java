@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.transitfeed.console.domain.PositionReport;
+import dev.transitfeed.console.model.PositionReport;
 import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;

@@ -2,8 +2,8 @@ package dev.transitfeed.console.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.domain.PositionReport;
-import dev.transitfeed.console.domain.VehicleId;
+import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.model.VehicleId;
 import dev.transitfeed.events.VehiclePosition;
 import java.time.Instant;
 import java.util.Optional;

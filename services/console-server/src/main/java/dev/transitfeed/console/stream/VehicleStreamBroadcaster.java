@@ -1,7 +1,7 @@
 package dev.transitfeed.console.stream;
 
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.domain.PositionReport;
+import dev.transitfeed.console.model.PositionReport;
 import dev.transitfeed.console.domain.RecentPositions;
 import java.io.IOException;
 import java.util.ArrayDeque;

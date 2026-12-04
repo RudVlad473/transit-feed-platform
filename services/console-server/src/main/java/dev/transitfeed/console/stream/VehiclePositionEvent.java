@@ -2,7 +2,7 @@ package dev.transitfeed.console.stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.transitfeed.console.domain.PositionReport;
+import dev.transitfeed.console.model.PositionReport;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 

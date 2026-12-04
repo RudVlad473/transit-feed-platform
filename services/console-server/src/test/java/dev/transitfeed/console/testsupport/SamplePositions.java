@@ -1,7 +1,7 @@
 package dev.transitfeed.console.testsupport;
 
-import dev.transitfeed.console.domain.PositionReport;
-import dev.transitfeed.console.domain.VehicleId;
+import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.model.VehicleId;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
