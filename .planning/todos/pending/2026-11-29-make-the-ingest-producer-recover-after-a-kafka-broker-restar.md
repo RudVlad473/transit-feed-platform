@@ -4,7 +4,7 @@ title: Make the ingest producer recover after a Kafka broker restart
 area: ingest
 severity: major
 files:
-  - services/hfp-feed-ingest/hfp_feed_ingest/record.py
+  - services/hfp-feed-ingest/src/hfp_feed_ingest/pipeline/record.py
   - services/hfp-feed-ingest/hfp_feed_ingest/settings.py
   - deploy/base/hfp-feed-ingest/deployment.yaml
 ---

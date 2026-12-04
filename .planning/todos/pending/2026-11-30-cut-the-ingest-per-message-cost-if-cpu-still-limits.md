@@ -5,8 +5,8 @@ area: ingest
 severity: minor
 files:
   - services/hfp-feed-ingest/hfp_feed_ingest/__main__.py
-  - services/hfp-feed-ingest/hfp_feed_ingest/normalize.py
-  - services/hfp-feed-ingest/hfp_feed_ingest/record.py
+  - services/hfp-feed-ingest/src/hfp_feed_ingest/pipeline/normalize.py
+  - services/hfp-feed-ingest/src/hfp_feed_ingest/pipeline/record.py
   - deploy/base/hfp-feed-ingest/deployment.yaml
   - docs/engineering-practices/PERFORMANCE.md
 ---

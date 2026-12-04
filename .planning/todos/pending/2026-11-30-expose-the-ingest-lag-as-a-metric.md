@@ -4,7 +4,7 @@ title: Expose the ingest lag as a metric
 area: ingest
 severity: minor
 files:
-  - services/hfp-feed-ingest/hfp_feed_ingest/normalize.py
+  - services/hfp-feed-ingest/src/hfp_feed_ingest/pipeline/normalize.py
   - services/hfp-feed-ingest/hfp_feed_ingest/health.py
   - docs/engineering-practices/PERFORMANCE.md
 ---
