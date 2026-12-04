@@ -13,9 +13,9 @@ from hfp_feed_ingest.adapters.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.health_server import serve_health
 from hfp_feed_ingest.adapters.mqtt_feed import MqttFeed
 from hfp_feed_ingest.health import HealthState, health_response
-from hfp_feed_ingest.ingest import ingest_message
 from hfp_feed_ingest.log import log_event
 from hfp_feed_ingest.models import LogEvent
+from hfp_feed_ingest.pipeline.pipeline import ingest_message
 from hfp_feed_ingest.settings import Settings
 
 

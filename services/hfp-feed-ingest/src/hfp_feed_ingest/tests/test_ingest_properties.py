@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 
 from hfp_feed_ingest.adapters.event_log import EventLogProducer, ValueSerializer
 from hfp_feed_ingest.adapters.tests.test_event_log import StubProducer
-from hfp_feed_ingest.ingest import ingest_message
+from hfp_feed_ingest.pipeline.pipeline import ingest_message
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,
     example_payload,

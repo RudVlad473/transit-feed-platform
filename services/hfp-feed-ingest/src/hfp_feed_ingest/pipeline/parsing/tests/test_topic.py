@@ -7,7 +7,7 @@ Level layout: `/hfp/v2/journey/<temporal>/<event>/<mode>/<operator>/<vehicle>/<r
 import pytest
 
 from hfp_feed_ingest.models import EventType, FailureReason, Mode, ParseFailure
-from hfp_feed_ingest.parsing.topic import TopicDescriptors, parse_topic
+from hfp_feed_ingest.pipeline.parsing.topic import TopicDescriptors, parse_topic
 from hfp_feed_ingest.tests.hsl_example import example_topic
 
 

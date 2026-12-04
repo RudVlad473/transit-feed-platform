@@ -7,8 +7,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Literal, assert_never
 
-from hfp_feed_ingest.accept import Accepted
 from hfp_feed_ingest.generated.events import VehiclePosition
+from hfp_feed_ingest.pipeline.accept import Accepted
 
 Clock = Callable[[], datetime]
 

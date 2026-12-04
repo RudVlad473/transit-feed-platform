@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from hfp_feed_ingest.ingest import ingest_message
+from hfp_feed_ingest.pipeline.pipeline import ingest_message
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic, fixed_clock
 
 
