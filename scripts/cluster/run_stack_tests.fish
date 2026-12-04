@@ -84,7 +84,7 @@ else
 end
 
 if not restore_in_own_session
-    echo "restoring the live feed failed; run: fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/up_cluster.fish" >&2
+    echo "restoring the live feed failed; run: fish scripts/cluster/up_cluster.fish, then fish scripts/cluster/close_cluster.fish" >&2
     set result 1
 end
 exit $result
