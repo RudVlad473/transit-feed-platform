@@ -168,3 +168,9 @@ None.
 ## Self-Check: PASSED
 
 Both created files and this SUMMARY exist; `4776db4` and `a77425a` are ancestors of HEAD.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-10: the Kafka and registry image references with digests are written again in `scripts/checks/schema-compat.compose.yaml:5` (and its registry image, 02-10), `services/hfp-feed-ingest/src/hfp_feed_ingest/tests/conftest.py:110,155` (02-09) and `services/console-server/src/test/java/dev/transitfeed/console/adapters/kafka/VehiclePositionConsumerIT.java:233,239` (02-03); no equality check was seen.

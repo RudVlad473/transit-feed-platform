@@ -205,3 +205,10 @@ None.
 
 The four files and the logs named above exist, `70770c9` is an ancestor of HEAD, no throwaway spec
 is left in `tests/browser`, and `services` has no diff.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-13: the movement and repeat limits and the geometry constants (`tests/browser/scenario-arbitrary.ts:13-25`) are loose top-level constants.
+- EP-13: related timeouts are loose constants in `tests/browser/map-trails.ts:4-5` (02-07) and `tests/browser/feed-properties.spec.ts:22-23` (02-08).

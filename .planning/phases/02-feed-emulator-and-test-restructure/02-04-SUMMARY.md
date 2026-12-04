@@ -201,3 +201,9 @@ None.
 
 The three created files and this SUMMARY exist; `102b7b5`, `ecd847d`, `76529f7` and `f38b220` are
 ancestors of HEAD; the suite (237 passed) and mypy were run again at the end.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-04: the `too_slow` observation (`services/hfp-feed-ingest/conftest.py:16-17`) has no re-checking test and is not marked prose-only.

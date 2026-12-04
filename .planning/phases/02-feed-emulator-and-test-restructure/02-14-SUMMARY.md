@@ -174,3 +174,9 @@ Plan 15 can start.
 ## Self-Check: PASSED
 
 The created source and test files, the five commits and the four run logs were found.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-08: the suppression reason is on the line above, not on the excused line (`services/console-server/src/test/java/dev/transitfeed/console/pipeline/PipelineTest.java:67`).

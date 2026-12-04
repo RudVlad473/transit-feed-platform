@@ -223,3 +223,9 @@ None.
 
 The three created files and this SUMMARY exist; `503c031`, `48d665c` and `e1d43b5` are ancestors of
 HEAD.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-10: the test broker port 18883 is defined twice, in `scripts/feed/publish_scenario.py:33` (02-06) and `scripts/cluster/with_test_broker.fish:25` (02-05).

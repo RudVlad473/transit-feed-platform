@@ -52,3 +52,9 @@ check's first-party names.
   them and the check passes.
 - `strimzi-cluster-operator` had 8 restarts and was not ready 31 s after the restore. Not investigated.
 - `deploy/overlays/test` is not yet in the gate's scan overlays; that belongs to plan 02-02.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-13: `TEST_BROKER_HOST` and `TEST_BROKER_PORT` (`services/hfp-feed-ingest/src/hfp_feed_ingest/settings.py:24-25`) are one group written as two constants.

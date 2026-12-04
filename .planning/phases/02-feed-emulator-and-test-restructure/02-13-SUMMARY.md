@@ -164,3 +164,9 @@ Plan 14 can start. The two new classes use only the stream, `dispatch`, `History
 ## Self-Check: PASSED
 
 Both test files and both task commits were found.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- X-03: `services/console-server/src/test/java/dev/transitfeed/console/adapters/stream/VehicleStreamLifecycleTest.java:27-34` does not set arrange, act and precondition apart by blank lines.

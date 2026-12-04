@@ -287,3 +287,10 @@ None.
 
 The five created files and this SUMMARY exist; `e4dc31d`, `59b4af1` and `8938c88` are ancestors of
 HEAD; `scripts/feed/tests` was run again at the end (12 passed).
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-10: the test broker port 18883 is defined twice, in `scripts/feed/publish_scenario.py:33` (02-06) and `scripts/cluster/with_test_broker.fish:25` (02-05).
+- EP-13: related time limits are loose constants in `scripts/feed/publish_scenario.py:34-35` and `scripts/feed/feed_scenario.py:18-19`.

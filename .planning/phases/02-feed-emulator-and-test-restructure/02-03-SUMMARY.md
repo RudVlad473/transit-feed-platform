@@ -189,3 +189,12 @@ is open and blocks nothing.
 ## Self-Check: PASSED
 
 Commits `7b2829d`, `1fc0fda`, `70e6d30` and `5fde38a` are ancestors of HEAD; both new test files exist.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- X-01: `lagSeconds`, `leastLagSeconds` and `mostLagSeconds` (`services/console-server/src/test/java/dev/transitfeed/console/adapters/stream/RecentPositionsPropertyTest.java:86`) use `lag`, which CONTEXT.md avoids; they are Ingest time minus Event time (`ingestAfterEventSeconds`).
+- EP-08: the suppression reason is on the line above, not on the excused line (`services/console-server/src/test/java/dev/transitfeed/console/adapters/stream/RecentPositionsPropertyTest.java:74`; `services/console-server/src/test/java/dev/transitfeed/console/adapters/kafka/VehiclePositionConsumerTest.java:85`).
+- EP-10: the Kafka and registry image references with digests are written again in `scripts/checks/schema-compat.compose.yaml:5` (and its registry image, 02-10), `services/hfp-feed-ingest/src/hfp_feed_ingest/tests/conftest.py:110,155` (02-09) and `services/console-server/src/test/java/dev/transitfeed/console/adapters/kafka/VehiclePositionConsumerIT.java:233,239` (02-03); no equality check was seen.
+- EP-13: the probe identity and wait durations of `services/console-server/src/test/java/dev/transitfeed/console/adapters/kafka/VehiclePositionConsumerIT.java:61-65` are loose constants.

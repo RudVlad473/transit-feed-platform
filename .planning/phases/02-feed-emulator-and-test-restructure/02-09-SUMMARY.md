@@ -208,3 +208,11 @@ None.
 ## Self-Check: PASSED
 
 Both created files and this SUMMARY exist; `ac83649` and `5efd3f3` are ancestors of HEAD.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- X-01: `wire_delay` names the unnormalized value (`services/hfp-feed-ingest/src/hfp_feed_ingest/tests/test_service_integration.py:188-193`); the term is `raw_delay_seconds`.
+- EP-04: the Ryuk reset behaviour (`services/hfp-feed-ingest/src/hfp_feed_ingest/tests/conftest.py:63-68`) is "observed", with no re-checking test and not marked prose-only.
+- EP-10: the Kafka and registry image references with digests are written again in `scripts/checks/schema-compat.compose.yaml:5` (and its registry image, 02-10), `services/hfp-feed-ingest/src/hfp_feed_ingest/tests/conftest.py:110,155` (02-09) and `services/console-server/src/test/java/dev/transitfeed/console/adapters/kafka/VehiclePositionConsumerIT.java:233,239` (02-03); no equality check was seen.

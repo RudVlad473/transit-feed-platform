@@ -217,3 +217,10 @@ None.
 
 The seven files exist; `675d1b4`, `98729ac` and `8e109e0` are ancestors of HEAD; no probe spec is
 left; the two flipped source trees have no diff.
+
+## Rushmore review warnings (open)
+
+From `/rushmore review` over the phase diff (2026-12-04); not fixed. Line numbers are as reviewed.
+
+- EP-04: the `kafka-get-offsets.sh` exit 0 observation (`tests/browser/event-log.ts:18-19`) has no re-checking test and is not marked prose-only.
+- EP-13: related timeouts are loose constants in `tests/browser/map-trails.ts:4-5` (02-07) and `tests/browser/feed-properties.spec.ts:22-23` (02-08).
