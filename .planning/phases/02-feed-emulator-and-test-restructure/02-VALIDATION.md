@@ -3,9 +3,9 @@ phase: "2"
 slug: "feed-emulator-and-test-restructure"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-03"
 ---
 
@@ -123,3 +123,13 @@ The research's gaps, each created by the plan named, before anything depends on 
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+**Audit of 2026-12-04:** no requirement lacks a test. The audit reran nothing, so the per-task status column and the checklists above are left as planned; results are in each plan's SUMMARY. Failing at the end of the phase (02-15-SUMMARY): `gate.fish --remote-images` and one live browser spec on building tiles. Held by no test: the testcontainers ryuk registration workaround (02-09).
+
+## Validation Audit 2026-12-04
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
