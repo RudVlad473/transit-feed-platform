@@ -1,6 +1,7 @@
 name: gate
 
-# The full gate of Constitution Section 5: the same command a developer runs locally.
+# The full gate of Constitution Section 5, then the image build and scan: the same commands a
+# developer runs locally.
 
 on:
   push:
@@ -12,13 +13,23 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # gitleaks scans the whole history.
+          # gitleaks scans the whole history, and the schema compatibility check compares with the
+          # schema at the base branch.
           fetch-depth: 0
           persist-credentials: false
+      - name: Baseline of the schema compatibility check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        # Assigned first: a failing merge-base inside echo would leave the variable empty, and the
+        # check would then compare the pull request's schema with itself.
+        run: |
+          baseline=$(git merge-base "origin/$BASE_REF" HEAD)
+          echo "SCHEMA_BASELINE_REF=$baseline" >> "$GITHUB_ENV"
       # Installs the tools pinned in mise.toml.
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -36,3 +47,4 @@ jobs:
       # fish is the repository's script shell and is not on the runner image.
       - run: sudo apt-get install -y fish
       - run: fish scripts/checks/gate.fish --full
+      - run: fish scripts/checks/gate.fish --images

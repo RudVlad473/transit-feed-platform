@@ -4,7 +4,8 @@
 #   fish scripts/checks/gate.fish [--fast]   static checks; the pre-commit hook runs this
 #   fish scripts/checks/gate.fish --full     --fast plus the test suites, the build and the regen check
 #   fish scripts/checks/gate.fish --e2e      build the images, scan them, then the Testcontainers end-to-end test
-#   fish scripts/checks/gate.fish --scan     the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
+#   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it after --full
+#   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
@@ -23,12 +24,14 @@ for argument in $argv
             set mode full
         case --e2e
             set mode e2e
+        case --images
+            set mode images
         case --scan
             set mode scan
         case --remote-images
             set mode remote-images
         case '*'
-            echo "usage: gate.fish [--fast | --full | --e2e | --scan | --remote-images]" >&2
+            echo "usage: gate.fish [--fast | --full | --e2e | --images | --scan | --remote-images]" >&2
             exit 2
     end
 end
@@ -365,14 +368,14 @@ if test $mode = full
 end
 
 # The scans are the same commands wherever they run: --full takes the lockfiles and the tree, --e2e
-# the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
+# and --images the images they have just built, --scan all three for the scheduled workflow. Trivy reads a
 # licence from the Gradle cache, so the tree scan runs after gradle-check has filled it.
 if test $mode = full -o $mode = scan
     step osv-scanner check_osv
     step trivy-fs check_trivy_fs
 end
 
-if test $mode = e2e -o $mode = scan
+if test $mode = e2e -o $mode = images -o $mode = scan
     step build-images fish scripts/cluster/build_images.fish
     step trivy-images check_trivy_images
 end
