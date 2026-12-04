@@ -3,7 +3,6 @@
 #
 #   fish scripts/checks/gate.fish [--fast]   static checks; the pre-commit hook runs this
 #   fish scripts/checks/gate.fish --full     --fast plus the test suites, the build and the regen check
-#   fish scripts/checks/gate.fish --e2e      build the images, scan them, then the Testcontainers end-to-end test
 #   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it after --full
 #   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
@@ -22,8 +21,6 @@ for argument in $argv
             set mode fast
         case --full
             set mode full
-        case --e2e
-            set mode e2e
         case --images
             set mode images
         case --scan
@@ -31,7 +28,7 @@ for argument in $argv
         case --remote-images
             set mode remote-images
         case '*'
-            echo "usage: gate.fish [--fast | --full | --e2e | --images | --scan | --remote-images]" >&2
+            echo "usage: gate.fish [--fast | --full | --images | --scan | --remote-images]" >&2
             exit 2
     end
 end
@@ -244,8 +241,9 @@ function remote_images
 end
 
 # `trivy image` over every remote image, by the reference the manifest writes, so the bytes scanned are
-# the bytes pinned. Policy is trivy.yaml and .trivyignore.yaml; no policy flag here. Not in --e2e: an
-# advisory appears against an image nobody touched, and a push must not fail on one.
+# the bytes pinned. Policy is trivy.yaml and .trivyignore.yaml; no policy flag here. Not in --images,
+# which the push workflow runs: an advisory appears against an image nobody touched, and a push must
+# not fail on one.
 function check_trivy_remote_images
     set -l images (remote_images); or return 1
     set -l failed 0
@@ -321,8 +319,7 @@ function build_client
     pnpm --dir services/console-client run build
 end
 
-# Fast: the static checks, in the order the Constitution lists them. --e2e skips them: it runs in
-# its own CI job beside the --full one.
+# Fast: the static checks, in the order the Constitution lists them.
 if test $mode = fast -o $mode = full
     step ruff check_style
     step mypy check_types
@@ -367,25 +364,21 @@ if test $mode = full
     step schema-compat fish scripts/checks/check_schema_compat.fish
 end
 
-# The scans are the same commands wherever they run: --full takes the lockfiles and the tree, --e2e
-# and --images the images they have just built, --scan all three for the scheduled workflow. Trivy reads a
+# The scans are the same commands wherever they run: --full takes the lockfiles and the tree,
+# --images the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
 # licence from the Gradle cache, so the tree scan runs after gradle-check has filled it.
 if test $mode = full -o $mode = scan
     step osv-scanner check_osv
     step trivy-fs check_trivy_fs
 end
 
-if test $mode = e2e -o $mode = images -o $mode = scan
+if test $mode = images -o $mode = scan
     step build-images fish scripts/cluster/build_images.fish
     step trivy-images check_trivy_images
 end
 
 if test $mode = scan -o $mode = remote-images
     step trivy-remote-images check_trivy_remote_images
-end
-
-if test $mode = e2e
-    step e2e ./gradlew :tests:e2e:test
 end
 
 if test (count $gate_failed) -gt 0

@@ -3,9 +3,8 @@
 #
 #   fish scripts/cluster/build_images.fish [SERVICE...]
 #
-# With no argument it builds all four: the end-to-end test (tests/e2e) uses the first two, the
-# cluster (scripts/cluster/up_cluster.fish) all four. With service names it builds only those; the
-# ingest's integration tests need mosquitto. Every build context is the repository root, because the
+# With no argument it builds all four, which the cluster (scripts/cluster/up_cluster.fish) runs. With
+# service names it builds only those; the ingest's integration tests need mosquitto. Every build context is the repository root, because the
 # services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer
 # cache.
 #

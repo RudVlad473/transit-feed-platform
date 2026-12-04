@@ -197,6 +197,8 @@ def test_unparseable_yaml_fails_instead_of_hiding_references(
         ('X = DockerImageName.parse("apache/kafka:4.3.2");\n', 1),
         ('class T {\n  Object x = DockerImageName.parse("postgres:18");\n}\n', 2),
         ('val x = DockerImageName.parse("live-processor:dev")\n', 1),
+        ('x = DockerImageName.parse("hfp-feed-ingest:dev");\n', 1),
+        ('x = DockerImageName.parse("console-server:dev");\n', 1),
         (f'x = DockerImageName.parse("apache/kafka:4.3.2@sha256:{"a" * 63}")\n', 1),
         ("x = DockerImageName.parse(IMAGE)\n", 1),
     ],
@@ -212,21 +214,17 @@ def test_testcontainers_java_literal_without_digest_fails(
     assert f"console-server/src/test/java/T.java:{line}:" in result.stdout
 
 
-def test_testcontainers_java_digest_and_first_party_dev_literals_pass(
+def test_testcontainers_java_digest_literals_pass(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
-    source = (
-        f'a = DockerImageName.parse("apache/kafka:4.3.2@{DIGEST}");\n'
-        'b = DockerImageName.parse("hfp-feed-ingest:dev");\n'
-        'c = DockerImageName.parse("console-server:dev");\n'
-    )
+    source = f'a = DockerImageName.parse("apache/kafka:4.3.2@{DIGEST}");\n'
     write_tree(tmp_path, {"console-server/src/test/kotlin/T.kt": source.replace(";", "")})
     write_tree(tmp_path, {"console-server/src/test/java/T.java": source})
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 6 references" in result.stdout
+    assert "checked 2 references" in result.stdout
 
 
 @pytest.mark.parametrize(

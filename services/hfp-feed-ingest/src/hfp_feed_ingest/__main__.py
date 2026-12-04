@@ -1,4 +1,7 @@
-"""Process wiring: HSL's MQTT feed in, VehiclePosition records out (tested end to end)."""
+"""Process wiring: HSL's MQTT feed in, VehiclePosition records out.
+
+tests/test_service_integration.py runs it as a process against a real broker and event log.
+"""
 
 import signal
 from datetime import UTC, datetime

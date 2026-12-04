@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The consumer's own client settings, run through the Confluent deserializer against the registry's
  * in-memory mock: what comes out must be the generated record, never a GenericRecord. The Kafka hop
- * against a real broker is covered by the end-to-end test.
+ * against a real broker is covered by {@code VehiclePositionConsumerIT}.
  */
 class VehiclePositionDeserializationTest {
 
