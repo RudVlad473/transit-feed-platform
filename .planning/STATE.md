@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-11-PLAN.md
-last_updated: "2026-12-04T14:52:05.040Z"
+stopped_at: Completed 02-12-PLAN.md
+last_updated: "2026-12-04T15:23:12.861Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 0ae5a9553c5a07e00b7691eb1110231f63bb4819
+state_head: 38fe70418f47c853052dd20ae845376193360986
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 52
+  completed_plans: 53
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 13 of 16
+Plan: 14 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -94,6 +94,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase Phase 02 PP09 | 23 min | 2 tasks | 9 files |
 | Phase 02 P10 | 31 min | 2 tasks | 5 files |
 | Phase 02 P11 | 32 min | 3 tasks | 32 files |
+| Phase 02 P12 | 21 min | 3 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -167,6 +168,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-10: open, for the user: the schema check compares nothing on a push run, only on a pull request (deferred-items.md); trivy finds nothing to examine in console-client:dev
 - [Phase 02]: Plan 11: no workflow runs the path from the feed to the map any more; the browser specs hold it against the cluster and are run by hand
 - [Phase 02]: Plan 11: the old 'ingest stays ready' assertion is held by implication (a following report is recorded), and the schema id 1 assertion is dropped
+- [Phase 02]: Plan 12: the ingest's stages live in hfp_feed_ingest.pipeline and import-linter (gate step import-linter) refuses adapter, paho and confluent_kafka imports there; static imports only
+- [Phase 02]: Plan 12: a tests/ folder under pipeline/ needs its __init__.py, or import-linter does not see its modules and still passes; no check holds this
 
 ### Pending Todos
 
@@ -223,6 +226,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T14:52:04.402Z
-Stopped at: Completed 02-11-PLAN.md
+Last session: 2026-12-04T15:23:11.958Z
+Stopped at: Completed 02-12-PLAN.md
 Resume file: None
