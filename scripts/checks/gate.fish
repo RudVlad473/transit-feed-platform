@@ -361,6 +361,7 @@ if test $mode = full
     step vitest pnpm --dir services/console-client run test
     step vite-build build_client
     step schema-regen fish scripts/checks/check_schema_regen.fish
+    step schema-compat fish scripts/checks/check_schema_compat.fish
 end
 
 # The scans are the same commands wherever they run: --full takes the lockfiles and the tree, --e2e
