@@ -1,9 +1,9 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.kafka.StageAgeObserver;
-import dev.transitfeed.console.kafka.VehiclePositionConsumer;
+import dev.transitfeed.console.adapters.kafka.StageAgeObserver;
+import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer;
+import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.pipeline.Pipeline;
-import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

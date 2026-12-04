@@ -1,7 +1,7 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.domain.RecentPositions;
-import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.adapters.stream.RecentPositions;
+import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

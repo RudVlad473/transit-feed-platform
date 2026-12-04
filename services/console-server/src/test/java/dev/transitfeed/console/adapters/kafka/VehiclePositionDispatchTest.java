@@ -1,0 +1,91 @@
+package dev.transitfeed.console.adapters.kafka;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer.HistoryReplay;
+import dev.transitfeed.console.testsupport.SseTestClient;
+import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.events.VehiclePosition;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.TopicPartition;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+/**
+ * The path from a consumed record to its hand-off, on the application's own consumer bean and read
+ * back from the stream only. Offsets below 10 are history. The context and its history are shared,
+ * so every case has vehicle numbers of its own.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class VehiclePositionDispatchTest {
+
+    private static final Duration WAIT = Duration.ofSeconds(5);
+    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final long END_OFFSET_AT_START_UP = 10L;
+
+    @LocalServerPort private int port;
+
+    @Autowired private VehiclePositionConsumer consumer;
+
+    @Test
+    void dispatch_historyThenLiveRecordWithAClientConnected_pushesTheLiveVehicleFirst() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port)) {
+            HistoryReplay replay = replay();
+            List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70001"), record(10L, "70002"));
+
+            consumer.dispatch(records, replay);
+
+            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            assertThat(first.data()).contains("\"vehicle_number\":\"70002\"");
+        }
+    }
+
+    @Test
+    void dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog() throws Exception {
+        HistoryReplay replay = replay();
+        List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70003"));
+
+        consumer.dispatch(records, replay);
+
+        try (SseTestClient client = SseTestClient.open(port)) {
+            Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+            assertThat(backlog.data()).contains("\"vehicle_number\":\"70003\"");
+        }
+    }
+
+    @Test
+    void dispatch_recordWithNoValue_skipsItAndPushesTheNext() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port)) {
+            HistoryReplay replay = replay();
+            ConsumerRecord<String, VehiclePosition> noValue = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/70004", null);
+            List<ConsumerRecord<String, VehiclePosition>> records = List.of(noValue, record(11L, "70005"));
+
+            consumer.dispatch(records, replay);
+
+            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            assertThat(first.data()).contains("\"vehicle_number\":\"70005\"");
+        }
+    }
+
+    private static HistoryReplay replay() {
+        return new HistoryReplay(Map.of(new TopicPartition(TOPIC, 0), END_OFFSET_AT_START_UP));
+    }
+
+    private static boolean isPosition(Frame frame) {
+        return frame.event().equals("vehicle-position");
+    }
+
+    private static ConsumerRecord<String, VehiclePosition> record(long offset, String vehicleNumber) {
+        VehiclePosition value = new VehiclePosition(
+                "0055", vehicleNumber, null, "bus", "2550", "55", 1, null, null, null, null,
+                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
+                60.1699, 24.9384, 90, 5.5, 57);
+        return new ConsumerRecord<>(TOPIC, 0, offset, "0055/" + vehicleNumber, value);
+    }
+}

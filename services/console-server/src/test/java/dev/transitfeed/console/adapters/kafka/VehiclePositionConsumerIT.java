@@ -1,0 +1,280 @@
+package dev.transitfeed.console.adapters.kafka;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.testsupport.PushContract;
+import dev.transitfeed.console.testsupport.SseTestClient;
+import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.events.StopEvent;
+import dev.transitfeed.events.VehiclePosition;
+import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
+import io.confluent.kafka.serializers.KafkaAvroSerializer;
+import io.confluent.kafka.serializers.subject.RecordNameStrategy;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.Producer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.AutoClose;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.utility.DockerImageName;
+
+/** Records go onto a real topic and the assertions read the browser stream.
+ *
+ * <p>Kafka and the Schema Registry are containers. The topic has one partition, so the consumer sees
+ * the records in the order they were produced.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+class VehiclePositionConsumerIT {
+
+    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final String PROBE_OPERATOR = "0099";
+    private static final String PROBE_VEHICLE = "09999";
+    private static final Duration PATIENCE = Duration.ofSeconds(60);
+    private static final Duration WAIT = Duration.ofSeconds(15);
+    private static final Duration PROBE_INTERVAL = Duration.ofMillis(500);
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    // Closed by JUnit after Spring's own after-all callback has closed the context.
+    @AutoClose
+    private static final EventLog EVENT_LOG = EventLog.start();
+
+    @AutoClose
+    private final Producer<String, VehiclePosition> producer =
+            new KafkaProducer<>(Map.of(
+                    ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                    ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                    ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
+                    AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()));
+
+    @LocalServerPort private int port;
+
+    @DynamicPropertySource
+    static void eventLog(DynamicPropertyRegistry registry) {
+        registry.add("platform.kafka.bootstrap-servers", EVENT_LOG::bootstrapServers);
+        registry.add("platform.kafka.schema-registry-url", EVENT_LOG::schemaRegistryUrl);
+        registry.add("platform.kafka.consumer-auto-start", () -> "true");
+    }
+
+    /**
+     * The consumer is assigned some time after the context is up, and only what it reads from then on
+     * is pushed. A probe vehicle is published until the stream carries it.
+     */
+    @BeforeEach
+    void waitUntilTheConsumerIsCurrent() throws Exception {
+        try (SseTestClient stream = SseTestClient.open(port);
+                ScheduledExecutorService republisher = Executors.newSingleThreadScheduledExecutor()) {
+            ScheduledFuture<?> probing = republisher.scheduleWithFixedDelay(
+                    () -> produce(report(PROBE_OPERATOR, PROBE_VEHICLE).build()),
+                    0,
+                    PROBE_INTERVAL.toMillis(),
+                    TimeUnit.MILLISECONDS);
+            stream.awaitFrame(frame -> isPositionOf(frame, PROBE_VEHICLE), PATIENCE);
+            probing.cancel(false);
+        }
+    }
+
+    @Test
+    void record_onTheTopic_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
+        try (SseTestClient stream = SseTestClient.open(port)) {
+            produce(report("0055", "01216").setDelaySeconds(57).build());
+
+            Frame frame = stream.awaitFrame(
+                    candidate -> candidate.event().equals("vehicle-position")
+                            && !isPositionOf(candidate, PROBE_VEHICLE),
+                    WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+            JsonNode data = JSON.readTree(frame.data());
+            assertThat(data.get("operator_id").asText()).isEqualTo("0055");
+            assertThat(data.get("vehicle_number").asText()).isEqualTo("01216");
+            assertThat(data.get("mode").asText()).isEqualTo("bus");
+            assertThat(data.get("latitude").asDouble()).isEqualTo(60.1699);
+            assertThat(data.get("longitude").asDouble()).isEqualTo(24.9384);
+            assertThat(data.get("delay_seconds").asInt()).isEqualTo(57);
+        }
+    }
+
+    @Test
+    void record_withoutCoordinates_isNotPushedWhileTheFollowingOneIs() throws Exception {
+        List<Frame> received = new ArrayList<>();
+        try (SseTestClient stream = SseTestClient.open(port)) {
+            produce(report("0055", "01002").setLatitude(null).setLongitude(null).build());
+            produce(report("0055", "01003").build());
+
+            stream.awaitFrame(
+                    candidate -> {
+                        received.add(candidate);
+                        return isPositionOf(candidate, "01003");
+                    },
+                    WAIT);
+        }
+
+        assertThat(received).noneMatch(frame -> frame.data().contains("\"01002\""));
+    }
+
+    @Test
+    void record_afterForeignBytes_isStillPushed() throws Exception {
+        byte[] withoutMagicByte = "not an event".getBytes(StandardCharsets.UTF_8);
+        // The magic byte 0, a schema id the registry never gave out, and four bytes of body.
+        byte[] unknownSchemaId = ByteBuffer.allocate(9).put((byte) 0).putInt(Integer.MAX_VALUE).putInt(0).array();
+        try (SseTestClient stream = SseTestClient.open(port);
+                Producer<String, byte[]> foreign = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class))) {
+            for (byte[] value : List.of(withoutMagicByte, unknownSchemaId)) {
+                Future<RecordMetadata> sent = foreign.send(new ProducerRecord<>(TOPIC, "foreign", value));
+                foreign.flush();
+                sent.resultNow();
+            }
+            produce(report("0055", "01005").build());
+
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+        }
+    }
+
+    @Test
+    void record_afterOneOfAnotherSchema_isStillPushed() throws Exception {
+        StopEvent arrival = StopEvent.newBuilder()
+                .setEventType("ARR")
+                .setOperatorId("0055")
+                .setVehicleNumber("01006")
+                .setMode("bus")
+                .setStopId("1020453")
+                .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
+                .build();
+        try (SseTestClient stream = SseTestClient.open(port);
+                // The record-name subject: under the topic's own subject the registry refuses a second record.
+                Producer<String, StopEvent> stops = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
+                        AbstractKafkaSchemaSerDeConfig.VALUE_SUBJECT_NAME_STRATEGY, RecordNameStrategy.class,
+                        AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()))) {
+            Future<RecordMetadata> sent = stops.send(new ProducerRecord<>(TOPIC, "0055/01006", arrival));
+            stops.flush();
+            sent.resultNow();
+            produce(report("0055", "01007").build());
+
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), WAIT);
+
+            assertThat(PushContract.violations(frame.data())).isEmpty();
+        }
+    }
+
+    private static VehiclePosition.Builder report(String operatorId, String vehicleNumber) {
+        return VehiclePosition.newBuilder()
+                .setOperatorId(operatorId)
+                .setVehicleNumber(vehicleNumber)
+                .setMode("bus")
+                .setLatitude(60.1699)
+                .setLongitude(24.9384)
+                .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"));
+    }
+
+    private void produce(VehiclePosition value) {
+        String key = value.getOperatorId() + "/" + value.getVehicleNumber();
+        Future<RecordMetadata> sent = producer.send(new ProducerRecord<>(TOPIC, key, value));
+        producer.flush();
+        sent.resultNow();
+    }
+
+    private static boolean isPositionOf(Frame frame, String vehicleNumber) {
+        return frame.event().equals("vehicle-position")
+                && frame.data().contains("\"" + vehicleNumber + "\"");
+    }
+
+    /** Kafka and the Schema Registry on one network, started before the Spring context. */
+    private record EventLog(Network network, KafkaContainer kafka, GenericContainer<?> registry)
+            implements AutoCloseable {
+
+        private static final String KAFKA_ALIAS_ADDRESS = "kafka:19092";
+
+        static EventLog start() {
+            Network network = Network.newNetwork();
+            // Testcontainers keeps "apache/kafka:4.3.2" as the repository when a digest follows the
+            // tag, so its compatibility check fails unless the substitution is declared.
+            KafkaContainer kafka = new KafkaContainer(DockerImageName.parse(
+                                    "apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7")
+                            .asCompatibleSubstituteFor("apache/kafka"))
+                    .withNetwork(network)
+                    .withNetworkAliases("kafka")
+                    .withListener(KAFKA_ALIAS_ADDRESS);
+            GenericContainer<?> registry = new GenericContainer<>(DockerImageName.parse(
+                            "confluentinc/cp-schema-registry:8.4.1@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87"))
+                    .withNetwork(network)
+                    .withExposedPorts(8081)
+                    .withEnv("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", KAFKA_ALIAS_ADDRESS)
+                    .withEnv("SCHEMA_REGISTRY_HOST_NAME", "schema-registry")
+                    .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:8081")
+                    // The _schemas topic defaults to replication factor 3 and cannot be created on one broker.
+                    .withEnv("SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR", "1")
+                    .withEnv("SCHEMA_REGISTRY_HEAP_OPTS", "-Xms128m -Xmx256m")
+                    .waitingFor(Wait.forHttp("/subjects").forPort(8081).forStatusCode(200)
+                            .withStartupTimeout(PATIENCE));
+            kafka.start();
+            // The consumer waits for partitions and never creates a topic.
+            try (Admin admin = Admin.create(Map.<String, Object>of(
+                    AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
+                admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1)))
+                        .all()
+                        .toCompletionStage()
+                        .toCompletableFuture()
+                        .orTimeout(PATIENCE.toSeconds(), TimeUnit.SECONDS)
+                        .join();
+            }
+            registry.start();
+            return new EventLog(network, kafka, registry);
+        }
+
+        String bootstrapServers() {
+            return kafka.getBootstrapServers();
+        }
+
+        String schemaRegistryUrl() {
+            return "http://" + registry.getHost() + ":" + registry.getMappedPort(8081);
+        }
+
+        @Override
+        public void close() {
+            registry.stop();
+            kafka.stop();
+            network.close();
+        }
+    }
+}

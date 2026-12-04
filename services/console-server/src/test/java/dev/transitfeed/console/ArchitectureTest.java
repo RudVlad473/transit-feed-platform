@@ -8,6 +8,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaParameter;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
@@ -17,13 +18,16 @@ import org.junit.jupiter.api.Test;
 class ArchitectureTest {
 
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("dev.transitfeed.console");
+    private static final JavaClasses PRODUCTION_CLASSES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("dev.transitfeed.console");
 
     @Test
     void genericRecord_usedOutsideVehiclePositionMapper_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .doNotHaveFullyQualifiedName("dev.transitfeed.console.kafka.VehiclePositionMapper")
+                        .doNotHaveFullyQualifiedName("dev.transitfeed.console.pipeline.parsing.VehiclePositionMapper")
                         .should()
                         .dependOnClassesThat()
                         .haveFullyQualifiedName("org.apache.avro.generic.GenericRecord")
@@ -32,18 +36,45 @@ class ArchitectureTest {
         rule.check(CLASSES);
     }
 
+    // Neither of the next two rules allows an empty set: a moved or renamed package must not pass them.
     @Test
-    void domainClass_dependingOnBoundaryPackage_failsTheBuild() {
+    void pipelineClass_dependingOnAnAdapterOrFramework_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .resideInAPackage("..domain..")
+                        .resideInAPackage("dev.transitfeed.console.pipeline..")
                         .should()
                         .dependOnClassesThat()
-                        .resideInAnyPackage("..kafka..", "..web..")
-                        .allowEmptyShould(true)
-                        .because("dependencies point inward: boundary, then stages, then domain types");
-        rule.check(CLASSES);
+                        .resideInAnyPackage(
+                                "dev.transitfeed.console.adapters..",
+                                "dev.transitfeed.console.config..",
+                                "org.springframework..",
+                                "org.apache.kafka..",
+                                "io.confluent..",
+                                "org.apache.avro..",
+                                "io.micrometer..",
+                                "jakarta.servlet..",
+                                "com.fasterxml.jackson..",
+                                "tools.jackson..")
+                        .because("the pipeline is given its outside effects as ports");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void modelClass_dependingOnAnOuterPackage_failsTheBuild() {
+        ArchRule rule =
+                noClasses()
+                        .that()
+                        .resideInAPackage("dev.transitfeed.console.model..")
+                        .should()
+                        .dependOnClassesThat()
+                        .resideInAnyPackage(
+                                "dev.transitfeed.console.pipeline..",
+                                "dev.transitfeed.console.adapters..",
+                                "dev.transitfeed.console.config..",
+                                "org.springframework..")
+                        .because("dependencies point inward, to the model");
+        rule.check(PRODUCTION_CLASSES);
     }
 
     @Test
