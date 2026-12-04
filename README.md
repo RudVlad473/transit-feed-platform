@@ -49,7 +49,7 @@ The history is the raw positions, so it sits in **Bronze**. The **Silver** stage
 | Layer | Choice | Why this one |
 | --- | --- | --- |
 | Event log | Kafka 4.3.2, KRaft, Strimzi 1.3.1 | One node on an 8 GB host; key and partition count are fixed once and recorded |
-| Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; its CI check lands in plan 01-15 |
+| Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; the gate's `schema-compat` step checks it on a throwaway registry |
 | Ingest | Python, `paho-mqtt`, `confluent-kafka` | Plain client libraries; every dependency pinned as `name==version` |
 | Gateway | Spring Boot 4.2.0, `SseEmitter` on virtual threads | One-way push to browsers with a bounded pool and heartbeats |
 | Console | React, MapLibre GL JS, deck.gl | A tilted map over 3D buildings that deck.gl draws from OpenFreeMap's vector tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, drawn with deck.gl and running 3 s behind the newest report; the browser talks only to the gateway |
@@ -60,8 +60,7 @@ The history is the raw positions, so it sits in **Bronze**. The **Silver** stage
 
 ## Quick start
 
-> [!NOTE]
-> The one-command cluster start is not finished (plan 01-16 of 17). Today you can run the gate and the test suites. Needs Docker, [mise](https://mise.jdx.dev/) and `fish`; developed on Ubuntu under WSL2.
+Needs Docker, [mise](https://mise.jdx.dev/) and `fish`; developed on Ubuntu under WSL2.
 
 ```text
 git clone https://github.com/RudVlad473/transit-feed-platform.git
@@ -71,18 +70,16 @@ git config core.hooksPath .githooks    # runs the fast gate before each commit
 fish scripts/checks/gate.fish --full
 ```
 
-The gate prints `PASS` for each of its 20 steps and exits 0. For one suite at a time:
+The gate prints `PASS` for each of its 20 steps and exits 0.
+
+### Start the cluster
 
 ```text
-uv run pytest -q                                    # repository tests
-(cd services/hfp-feed-ingest && uv run pytest -q)   # ingest service
-./gradlew :console-server:check                     # gateway
-(cd services/console-client && pnpm test)           # console
+fish scripts/cluster/up_cluster.fish     # create or redeploy; the console is at http://127.0.0.1:18473
+fish scripts/cluster/close_cluster.fish  # pause it
 ```
 
-Each service's integration tests live inside the service: the gateway's run with `:console-server:check`, and the ingest's with `pytest -m integration` once the `mosquitto:dev` image is built ([ingest README](services/hfp-feed-ingest/README.md#test)). The end-result tests in `tests/browser` drive the page against the local cluster and are run by hand. The `gate` workflow runs the full gate, which includes the schema compatibility check, and then builds and scans the images.
-
-An existing local cluster is normally paused, so it uses no CPU (`up_cluster.fish` creates or redeploys it):
+An existing local cluster is normally paused, so it uses no CPU:
 
 ```text
 fish scripts/cluster/with_cluster.fish -- <command>   # open, run the command, close
@@ -90,26 +87,68 @@ fish scripts/cluster/open_cluster.fish                # open and hold it open
 fish scripts/cluster/close_cluster.fish               # drop the hold and close
 ```
 
+## Tests
+
+One suite at a time, from the repository root:
+
+```text
+uv run pytest -q scripts/checks/tests                               # repository checks
+uv run pytest -q scripts/feed/tests                                 # scenario model
+uv --directory services/hfp-feed-ingest run pytest -q               # ingest, unit and property tests
+fish scripts/cluster/build_images.fish mosquitto                    # the test broker's image, then:
+uv --directory services/hfp-feed-ingest run pytest -m integration   # ingest, against real containers
+./gradlew :console-server:check                                     # gateway, unit, property and integration tests
+pnpm --dir services/console-client run test                         # console
+```
+
+A run in random order or with generated input prints its seed; how to replay each is in the [constitution](docs/engineering-practices/CONSTITUTION.md#2-testing-architecture). The `gate` workflow runs the full gate and then builds and scans the images.
+
+### Stack tests
+
+One command sends chosen messages into the running stack and asserts on the event log and the map. It switches the ingest to a local test broker, runs the specs tagged `@emulator` in `tests/browser`, and puts the live feed back, also when a spec fails. It needs the cluster and is run by hand:
+
+```text
+pnpm --dir tests/browser install --frozen-lockfile
+pnpm --dir tests/browser exec playwright install chromium
+fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/run_stack_tests.fish
+```
+
+The specs tagged `@live` run against the live feed:
+
+```text
+fish scripts/cluster/with_cluster.fish -- pnpm --dir tests/browser exec playwright test
+```
+
+### Test mode by hand and publishing a scenario
+
+```text
+fish scripts/cluster/enter_test_mode.fish     # test mode on, cluster held open
+fish scripts/cluster/with_test_broker.fish -- scripts/feed/publish_scenario.py scripts/feed/scenarios/burst-with-duplicates.json
+fish scripts/cluster/leave_test_mode.fish     # live feed back, cluster closed
+```
+
+A scenario is one JSON file of messages ([schema](contracts/scenario.schema.json)): position reports, repeats of an earlier report, and raw text for a malformed message. `scripts/feed/publish_scenario.py <file> --dry-run` prints what would be sent. If a test run was killed and left test mode on, `leave_test_mode.fish` restores the live feed.
+
 ## Project layout
 
 ```text
 transit-feed-platform/
-├── services/         hfp-feed-ingest (Python), console-server (Java), console-client (React)
-├── schemas/          Avro schemas; contracts/ holds the push-stream and event-log contracts
-├── deploy/           Kustomize manifests: Strimzi Kafka, schema registry, local overlays
-├── scripts/          checks/ (the gate), cluster/, feed/ (record and replay tools), generate/
-├── tests/browser/    Playwright end-result tests of the console against the local cluster
+├── services/         hfp-feed-ingest (Python), console-server (Java), console-client (React), mosquitto (test broker image)
+├── schemas/          Avro schemas
+├── contracts/        push-stream, scenario and event-log contracts
+├── deploy/           Kustomize manifests: Strimzi Kafka, schema registry, local and test overlays
+├── scripts/          checks/ (the gate), cluster/ (cluster and test mode), feed/ (scenario publisher, record and replay), generate/
+├── tests/browser/    Playwright specs of the console against the local cluster
 ├── docs/             adr/, spikes/, stack/, engineering-practices/
 └── .planning/        roadmap, requirements, plans and summaries
 ```
 
 ## Status and roadmap
 
-- [x] Phase 1, plans 01-01 to 01-14: schemas and generators, ingest service, gateway, console, thin-path acceptance test (retired in Phase 2), gate and CI, capacity spike
-- [ ] Phase 1, plan 01-15: partition count and retention decision, topic manifest, subject compatibility check
-- [ ] Phase 1, plan 01-16: one-command cluster start with a live report reaching the host
-- [ ] Phase 1, plan 01-17: browser check against the cluster
-- [ ] Next: live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time cursor in the browser to scrub through the history, then measured acceptance
+- [x] Phase 1: schemas and generators, ingest service, gateway, console, one-command cluster, gate and CI, capacity spike
+- [x] Phase 01.1: per-stage Staleness, ingest saturation, evidence that survives a restart, browser frame readout
+- [ ] Phase 2, in verification: feed emulator and test mode, tests moved into the services and the browser specs, pipes and filters layout
+- [ ] Next: the refinement processor, live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time cursor in the browser to scrub through the history, then measured acceptance
 - Left out on purpose: the live processor, Delay computation, Trip matching, summary marts, the heatmap and other planner screens, Drills, Replay and the health panel. They can return if the project grows
 
 Not done, deliberately: no authentication on the event stream and no write timeout for a stalled client, still undecided (ADR 0009 marks ASVS V8 as partial); the Iceberg storage per day is unmeasured, so the history window is not yet known; HSL's terms of use for redistributing its data have not been reviewed, and the map shows its basemap attribution.

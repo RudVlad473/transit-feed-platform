@@ -68,7 +68,9 @@
   **Why left:** predates plan 02-10; changing the base image or the scanner is its own decision.
 
 - Records that were already stale before plan 02-11
-  status: open
+  status: resolved
+  **Resolved:** plan 02-15 replaced the README's plan-01-15, plan-01-16 and open-plan statements and the
+  Constitution's "no `*IT` file" text. The README no longer held the "show it fails" statement.
   **What:** `README.md` says every new test is proven red by flipping a line of production code (the
   rule left `CLAUDE.md` in `2a13845`), that the compatibility check "lands in plan 01-15", that the
   one-command cluster start "is not finished", and lists plans 01-15 to 01-17 as open. The

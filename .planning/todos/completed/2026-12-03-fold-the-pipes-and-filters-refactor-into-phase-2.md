@@ -39,3 +39,8 @@ The user, 2026-12-03: "we need to include that refactoring instead". It replaces
   shown to fail on a violation.
 - The preset's "partly a pipeline" rule applies: the path from consumed record to hand-off is the
   pipeline; serving browsers and keeping subscribers is not forced into filters.
+
+## Resolved
+
+2026-12-04. The ingest half in plan 02-12, the `console-server` half in plans 02-13 and 02-14; where the Java
+preset did not hold is listed in `02-14-SUMMARY.md`. The phase verification has not run yet.
