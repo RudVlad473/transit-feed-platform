@@ -31,6 +31,7 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 ## Test tasks
 
 - An expected value is a literal or a spec value, never read from the fixture or the harness (`X-02` in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`).
+- Mutate only functions whose lines the phase changed; with none, report rule 4 as not applicable. A review brief quotes this section word for word.
 - The phase verification step runs `/review-tests` at Full depth (`--depth full`, which runs a mutation tool on a disposable copy; Light never gives rule 4 a real verdict) over every test file the phase added, and its FAIL findings are fixed or accepted by the user before the phase closes.
 
 ## Which tests to run when
