@@ -1,7 +1,7 @@
 package dev.transitfeed.console.kafka;
 
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.model.Origin;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -30,17 +31,15 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.stereotype.Component;
 
-/** Reads {@code hfp.vehicle-position.v1} and hands each report with coordinates to the broadcaster.
+/** Reads {@code hfp.vehicle-position.v1} and hands each record on with its {@link Origin}.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are
- * history and only fill the broadcaster's buffer; later records are live and published. An
- * undecodable record, or one of another type, is skipped, so one foreign record does not stop the
- * stream. Runs on one dedicated platform thread, because the Kafka client blocks in poll.
+ * history; later records are live. An undecodable record, or one of another type, is skipped, so one
+ * foreign record does not stop the stream. Runs on one dedicated platform thread, because the Kafka
+ * client blocks in poll.
  */
-@Component
 public class VehiclePositionConsumer implements SmartLifecycle {
 
     private static final Logger LOG = LoggerFactory.getLogger(VehiclePositionConsumer.class);
@@ -53,8 +52,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
 
     private final PlatformSettings.Kafka settings;
     private final Duration backlogWindow;
-    private final VehiclePositionMapper mapper;
-    private final VehicleStreamBroadcaster broadcaster;
+    private final BiConsumer<VehiclePosition, Origin> handOff;
     private final StageAgeObserver observer;
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private volatile boolean running;
@@ -63,13 +61,11 @@ public class VehiclePositionConsumer implements SmartLifecycle {
 
     public VehiclePositionConsumer(
             PlatformSettings settings,
-            VehiclePositionMapper mapper,
-            VehicleStreamBroadcaster broadcaster,
+            BiConsumer<VehiclePosition, Origin> handOff,
             StageAgeObserver observer) {
         this.settings = settings.kafka();
         this.backlogWindow = settings.backlog().window();
-        this.mapper = mapper;
-        this.broadcaster = broadcaster;
+        this.handOff = handOff;
         this.observer = observer;
     }
 
@@ -239,10 +235,9 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     }
 
     /**
-     * Hands each record to the broadcaster: history is remembered, a live record is observed, then
-     * published. A live record is observed before the mapper, so one with no coordinates still counts
-     * as an ingested report. A value of another type is skipped: the deserializer returns whatever
-     * the writer's schema names, whatever this consumer declares.
+     * Hands each record on; a live one is observed first, so one with no coordinates still counts as
+     * an ingested report. A value of another type is skipped: the deserializer returns whatever the
+     * writer's schema names, whatever this consumer declares.
      */
     void dispatch(Iterable<ConsumerRecord<String, VehiclePosition>> records, HistoryReplay replay) {
         for (ConsumerRecord<String, VehiclePosition> record : records) {
@@ -258,10 +253,10 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             }
             if (replay.isHistory(record)) {
                 replay.counted();
-                mapper.toDomain(value).ifPresent(broadcaster::remember);
+                handOff.accept(value, Origin.HISTORY);
             } else {
                 observe(record);
-                mapper.toDomain(value).ifPresent(broadcaster::publish);
+                handOff.accept(value, Origin.LIVE);
             }
         }
     }

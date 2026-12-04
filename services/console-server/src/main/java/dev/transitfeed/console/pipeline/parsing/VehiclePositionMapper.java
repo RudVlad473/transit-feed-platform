@@ -1,16 +1,14 @@
-package dev.transitfeed.console.kafka;
+package dev.transitfeed.console.pipeline.parsing;
 
 import dev.transitfeed.console.model.PositionReport;
 import dev.transitfeed.console.model.VehicleId;
 import dev.transitfeed.events.VehiclePosition;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
 
 /**
  * The only converter from the Avro record to the domain type. The deserializer is configured for
  * the specific record, so the generated class is the only Avro type that appears here.
  */
-@Component
 public class VehiclePositionMapper {
 
     /** Empty when the record carries no latitude or no longitude: such a report cannot be drawn. */

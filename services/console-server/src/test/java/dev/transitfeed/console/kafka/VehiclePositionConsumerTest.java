@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import dev.transitfeed.console.config.PlatformSettings;
 import dev.transitfeed.console.domain.RecentPositions;
 import dev.transitfeed.console.kafka.VehiclePositionConsumer.HistoryReplay;
+import dev.transitfeed.console.pipeline.Pipeline;
 import dev.transitfeed.console.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.events.VehiclePosition;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
@@ -128,7 +129,8 @@ class VehiclePositionConsumerTest {
                         backlog.maxHeldPoints(),
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);
-        return new VehiclePositionConsumer(settings, new VehiclePositionMapper(), broadcaster, observer);
+        Pipeline pipeline = new Pipeline(broadcaster::remember, broadcaster::publish);
+        return new VehiclePositionConsumer(settings, pipeline::run, observer);
     }
 
     private static ConsumerRecord<String, VehiclePosition> record(long offset, @Nullable Double latitude) {
