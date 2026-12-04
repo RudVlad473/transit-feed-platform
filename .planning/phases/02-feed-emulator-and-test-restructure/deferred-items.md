@@ -20,6 +20,10 @@
   **Why left:** nothing plan 02-05 changed touches the operator.
   **Plan 02-07:** 18 restarts at the first reading and 24 at the later one, `CrashLoopBackOff` at
   two of three readings. `schema-registry` had restarted once by then (cause not read).
+  **Plan 02-08:** after a stopped cluster was started, the Kafka resource and its StrimziPodSet still
+  reported Ready with no `hsl-dual-0` pod, and the pod was created only about five minutes after the
+  operator's informers synced (up_cluster stage 6 took 344 s). 4 restarts at the last reading.
+  **Not verified:** that the operator's 300 s operation timeout is what delayed it.
 
 - The browser tests' end-offset read can come back empty on a loaded host
   status: open

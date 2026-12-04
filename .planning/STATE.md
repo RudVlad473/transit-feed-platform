@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-07-PLAN.md
-last_updated: "2026-12-03T20:17:04.973Z"
+stopped_at: Completed 02-08-PLAN.md
+last_updated: "2026-12-04T13:14:59.250Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 8e109e0177955d72bf92ea796689f9d842d19c79
+state_head: 70770c974d6a6199eed8015500a233911e1c417a
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 48
+  completed_plans: 49
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 9 of 16
+Plan: 10 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -90,6 +90,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P05 | 42 min | 3 tasks | 8 files |
 | Phase 02 P06 | 13 min | 2 tasks | 8 files |
 | Phase 02 P07 | 66 min | 3 tasks | 7 files |
+| Phase 02 P08 | 50 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -155,6 +156,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-06: event time is stored as seconds before the publish start; one Vehicle identity keeping one Mode is not enforced by the scenario model
 - [Phase 02]: 02-07: the browser tests read the map's trails from the deck instance through React fibers; console-client is unchanged
 - [Phase 02]: 02-07: @emulator specs run only when FEED_TEST_MODE is 1, with no retry
+- [Phase 02]: 02-08: numRuns is 5 for each of the three browser properties
+- [Phase 02]: 02-08: the browser properties find their sentinel by position, so a defect in the page's vehicle key reaches the assertion
 
 ### Pending Todos
 
@@ -211,6 +214,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T20:17:04.301Z
-Stopped at: Completed 02-07-PLAN.md
+Last session: 2026-12-04T13:14:58.627Z
+Stopped at: Completed 02-08-PLAN.md
 Resume file: None

@@ -65,7 +65,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: user decision 2026-12-03.*
 - [ ] **EMU-02**: A test overlay on the k3d cluster adds a Mosquitto broker; `hfp-feed-ingest` has a boolean test-environment setting, off by default, that makes it connect to that broker and is logged at startup.
   *Src: user decision 2026-12-03.*
-- [ ] **VER-11**: Integration tests of the end result are driven from the frontend (Playwright) against the whole running stack; duplicate tests assert today's behaviour until Phase 3 changes it.
+- [x] **VER-11**: Integration tests of the end result are driven from the frontend (Playwright) against the whole running stack; duplicate tests assert today's behaviour until Phase 3 changes it.
   *Src: user decision 2026-12-03.*
 - [ ] **VER-12**: Each service's integration tests live inside the service.
   *Src: user decision 2026-12-03.*
@@ -412,7 +412,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-08 | Descoped | Descoped |
 | VER-09 | Phase 4 | Pending |
 | VER-10 | Phase 4 | Pending |
-| VER-11 | Phase 2 | Pending |
+| VER-11 | Phase 2 | Complete |
 | VER-12 | Phase 2 | Pending |
 | VER-13 | Phase 2 | Pending |
 | SPIKE-01 | Phase 1 | Complete |
