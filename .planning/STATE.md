@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 02
 current_phase_name: Feed emulator and test restructure
 status: executing
-stopped_at: Completed 02-08-PLAN.md
-last_updated: "2026-12-04T13:14:59.250Z"
+stopped_at: Completed 02-09-PLAN.md
+last_updated: "2026-12-04T13:44:17.444Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 02 execution started
-state_head: 70770c974d6a6199eed8015500a233911e1c417a
+state_head: 5efd3f3fe8581be6ad6f3fb21c086c8a76df3f1d
 progress:
   total_phases: 8
   completed_phases: 1
   total_plans: 56
-  completed_plans: 49
+  completed_plans: 50
   percent: 13
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 02 (Feed emulator and test restructure) — EXECUTING
-Plan: 10 of 16
+Plan: 11 of 16
 Status: Ready to execute
 Last activity: 2026-12-03 — Phase 02 execution started
 
@@ -91,6 +91,7 @@ Progress: [█░░░░░░░░░] 13%
 | Phase 02 P06 | 13 min | 2 tasks | 8 files |
 | Phase 02 P07 | 66 min | 3 tasks | 7 files |
 | Phase 02 P08 | 50 min | 2 tasks | 4 files |
+| Phase Phase 02 PP09 | 23 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -158,6 +159,8 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-07: @emulator specs run only when FEED_TEST_MODE is 1, with no retry
 - [Phase 02]: 02-08: numRuns is 5 for each of the three browser properties
 - [Phase 02]: 02-08: the browser properties find their sentinel by position, so a defect in the page's vehicle key reaches the assertion
+- [Phase 02]: 02-09: Ryuk 0.14.0 stays; the ingest's test fixture registers the session itself and requires the ACK, because testcontainers 4.15.0 loses its own registration to a start race
+- [Phase 02]: 02-09: the ingest's integration tests use containers the test starts, not the cluster; they run with pytest -m integration and in gate --full
 
 ### Pending Todos
 
@@ -214,6 +217,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T13:14:58.627Z
-Stopped at: Completed 02-08-PLAN.md
+Last session: 2026-12-04T13:44:16.802Z
+Stopped at: Completed 02-09-PLAN.md
 Resume file: None
