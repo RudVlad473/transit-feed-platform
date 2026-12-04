@@ -25,6 +25,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-randomly==5.1.0",
     "pytest-socket==0.8.1",
+    "pytest-timeout==2.4.0",
     "testcontainers==4.15.0",
 ]
 
@@ -37,6 +38,9 @@ package = false
 # The integration tests need Docker, so a plain run leaves them out; `-m integration` selects them.
 addopts = "--import-mode=importlib --disable-socket -m 'not integration'"
 markers = ["integration: runs against real containers, needs Docker"]
+timeout = 180
+# Without the plugin pytest 9.2.0 only warns about `timeout` and runs with no limit.
+required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name.
 pythonpath = ["src"]
