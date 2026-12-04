@@ -147,6 +147,34 @@ Logs are in `build/02-15-*.log`; the first stack run's deployment logs are in `b
 
 All three are in `deferred-items.md`; the first two are also open entries 4 and 5 of `.planning/WINDOWS.md`.
 
+## Follow-up: the building-tile case (2026-12-04, after the run above)
+
+The user chose to count only the page's own requests. Failure 2 above is fixed; the table and D6 above stay as the record of the closing run.
+
+**Requester, read this time.** A temporary wrapper on each worker's `fetch` saw every worker fetch under `/planet/` (66 in one run) come from `maplibre-gl-worker-*.js`; none came from the `mvt-worker` scripts. `styles/dark` names `https://tiles.openfreemap.org/planet` today, the building layer's own TileJSON. The spec's comment says the style named `backup_planet`, so an upstream change would explain the pass on 2026-11-29; that is an inference.
+
+**The change** (`cluster-smoke.spec.ts` only):
+- The case counts calls of `window.fetch` on the page, not Playwright's request events.
+- A wait is quiet only with no tile fetch in flight.
+- The pan is one held drag, moved 1000 px a step until a new tile is asked for (7 steps), in place of repeated 14-event drags.
+- The long zoom in and zoom out use 300-unit wheel notches; the zoom targets are unchanged. The zoom in now ends at 16.31 (before: 16.43).
+- The time limit is 5 min (before: 15), with the measurement beside it.
+
+| Run of the one case (`-g`, `--retries=0`) | Console image | Result | Case time | Host load at the end (1 min) |
+|---|---|---|---|---|
+| counting changed, steps not shortened | committed source | pass | 8.4 min | not read |
+| final steps, with temporary logging | committed source | pass | 1.2 min | 1.5 |
+| final spec | `maxCacheSize` line removed | **fail**, 1 tile requested again | 2.1 min | about 11 |
+| final spec | source restored, redeployed | pass | 2.0 min | about 7 |
+
+**Where the 8.4 min went:** load and first quiet 9 s, first zoom window 10 s, zoom in 70 s, pan 290 s, zoom out 114 s, waits about 2 s each. Each input event costs a software-rendered frame. The host was busier during that run than during the 1.2 min run, so the whole difference is not from the change.
+
+An earlier try of the shortened pan hung: it left the pointer outside the window, where wheel events zoom nothing. My 590 s limit ended it; the spec now moves the pointer back.
+
+`check_console_assets.fish` matched after the restore. `pnpm --dir tests/browser run lint` exit 0; `gate.fish --fast` exit 0. No other browser spec was run. The cluster is paused on the live feed.
+
+Not run: `rushmore review`, `review-tests` and `review-comments` on this change.
+
 ## Deviations from Plan
 
 **1. rushmore update without per-row approval.** The skill's update mode asks the user to approve each new row on what its command shows. This executor cannot ask, so the rows and prose were written from the code and the runs. They are unapproved.

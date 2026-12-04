@@ -81,8 +81,17 @@
   **Why left:** no published artifact to bump to was found; an accepted finding is the user's
   decision, and ADR-tech-0013 names the Strimzi version.
 
-- A building-tile browser case fails, counting requests the building layer did not make
+- The buildings' live check can pass on the basemap's requests alone
   status: open
+  **What:** `cluster-smoke.spec.ts`, "deck.gl draws the buildings from the tile origin", says the dark
+  style names `backup_planet`, so a `/planet` request is deck.gl's. On 2026-12-04 `styles/dark` named
+  `https://tiles.openfreemap.org/planet`, the building layer's own TileJSON, so the basemap alone
+  can satisfy it. The "bundled worker" case's tile count includes the basemap's requests too.
+  **Why left:** the follow-up to plan 02-15 was limited to the refetch case.
+
+- A building-tile browser case fails, counting requests the building layer did not make
+  status: resolved (2026-12-04, follow-up to plan 02-15; see 02-15-SUMMARY.md, which also replaces the
+  inference and the "Not verified" lines below)
   **What:** `tests/browser/cluster-smoke.spec.ts`, "a building tile already received is not requested
   again": 63 repeats on both attempts of the plan 02-15 live run, 62 on a third, instrumented run.
   In that run the page thread made 34 tile fetches for 34 distinct URLs, while Playwright saw 118

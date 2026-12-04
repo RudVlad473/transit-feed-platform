@@ -111,13 +111,14 @@ async function moveToMapCentre(page: Page): Promise<void> {
 }
 
 // Passes when the count has not changed between two polls, so a request still to be made has had time to appear.
-async function waitUntilTileRequestsAreQuiet(count: () => number): Promise<void> {
+async function waitUntilTileRequestsAreQuiet(count: () => number | Promise<number>): Promise<void> {
   let previous = -1;
   await expect
     .poll(
-      () => {
-        const quiet = count() === previous;
-        previous = count();
+      async () => {
+        const current = await count();
+        const quiet = current === previous;
+        previous = current;
         return quiet;
       },
       { message: "building tile requests stopped", intervals: [TILE_POLL_INTERVAL_MS], timeout: 60_000 },
@@ -132,62 +133,98 @@ const FINE_WHEEL_STEP = 20;
 // Zoom 16 selects about 4 tiles, so deck.gl's default cache cap (5 times the selection) is about 20.
 const ZOOMED_IN_ZOOM = 16;
 // At zoom 16 a tile covers about 2000 px, and the wide view at zoom 12.5 has already asked for every
-// tile within several tiles of the centre, so a new URL needs many long drags (400 px drags found none in 8).
+// tile within several tiles of the centre, so a new URL needs a long pan. It is one drag held down and
+// moved on past the window's edge, not a drag per step: headless Chromium renders in software and every
+// mouse event costs a frame (measured 2026-12-04: 290 s with a 14-event drag per 1000 px).
 const PAN_PIXELS = 1000;
-const MAX_PAN_DRAGS = 24;
+const MAX_PAN_STEPS = 24;
+// The controller takes the first move as the start of the drag, so its distance does not pan.
+const DRAG_START_PIXELS = 10;
+// A wheel notch this large zooms by almost one level, the most one event can, so a long zoom takes
+// about 4 frames where WHEEL_STEP takes about 7.
+const LONG_WHEEL_STEP = 300;
 
-// What the page asked the map origin for, under the layer's tile path: a request for a URL whose
-// response has already completed is a refetch (a request aborted before its response is not one).
-function watchBuildingTiles(page: Page, origin: string) {
-  const requested = new Set<string>();
-  const completed = new Set<string>();
-  const refetched: string[] = [];
-  let requestCount = 0;
-  page.on("request", (pageRequest) => {
-    const url = pageRequest.url();
-    if (isBuildingTileUrl(url, origin)) {
-      requestCount += 1;
-      requested.add(url);
-      if (completed.has(url)) {
-        refetched.push(url);
+type FetchEvent = readonly [kind: "request" | "response" | "failed", url: string];
+
+// What the page's own thread asked the map origin for, under the layer's tile path: a request for a
+// URL whose response has already arrived is a refetch (a request aborted before its response is not
+// one). The count is taken from window.fetch, not from Playwright's request events: those also carry
+// the fetches of workers, and the basemap's MapLibre worker reads the same tile URLs, with a cache of
+// its own that says nothing about the building layer's.
+async function watchBuildingTiles(page: Page, origin: string) {
+  await page.addInitScript(() => {
+    const events: FetchEvent[] = [];
+    (window as unknown as { __fetchEvents: FetchEvent[] }).__fetchEvents = events;
+    const original = window.fetch;
+    window.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : new URL(input, location.href).href;
+      events.push(["request", url]);
+      const response = original.call(window, input, init);
+      response.then(
+        () => events.push(["response", url]),
+        () => events.push(["failed", url]),
+      );
+      return response;
+    };
+  });
+  return async () => {
+    const events = await page.evaluate(
+      () => (window as unknown as { __fetchEvents: FetchEvent[] }).__fetchEvents,
+    );
+    const requested = new Set<string>();
+    const completed = new Set<string>();
+    const refetched: string[] = [];
+    let requestCount = 0;
+    let pending = 0;
+    for (const [kind, url] of events.filter(([, url]) => isBuildingTileUrl(url, origin))) {
+      pending += kind === "request" ? 1 : -1;
+      if (kind === "request") {
+        requestCount += 1;
+        requested.add(url);
+        if (completed.has(url)) {
+          refetched.push(url);
+        }
+      } else if (kind === "response") {
+        completed.add(url);
       }
     }
-  });
-  page.on("response", (response) => {
-    if (isBuildingTileUrl(response.url(), origin)) {
-      completed.add(response.url());
-    }
-  });
-  return {
-    requestCount: () => requestCount,
-    distinctRequested: () => requested.size,
-    completedCount: () => completed.size,
-    refetched,
+    return { requestCount, pending, distinctRequested: requested.size, completedCount: completed.size, refetched };
   };
 }
 
-async function zoomIntoTileWindow(page: Page): Promise<void> {
-  await wheelUntilZoom(page, WHEEL_STEP, (zoom) => zoom <= TILE_WINDOW_TOP_ZOOM);
+type ReadBuildingTiles = Awaited<ReturnType<typeof watchBuildingTiles>>;
+
+// NaN equals nothing, so a poll with a fetch still in flight is never quiet.
+const settledRequestCount = (read: ReadBuildingTiles) => async (): Promise<number> => {
+  const tiles = await read();
+  return tiles.pending === 0 ? tiles.requestCount : Number.NaN;
+};
+
+async function zoomIntoTileWindow(page: Page, zoomOutStep = WHEEL_STEP): Promise<void> {
+  await wheelUntilZoom(page, zoomOutStep, (zoom) => zoom <= TILE_WINDOW_TOP_ZOOM);
   await wheelUntilZoom(page, -FINE_WHEEL_STEP, (zoom) => zoom >= BELOW_TILE_MINIMUM_ZOOM);
 }
 
-async function panUntilNewTile(page: Page, distinctRequested: () => number): Promise<void> {
+async function panUntilNewTile(page: Page, read: ReadBuildingTiles): Promise<void> {
   const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
   expect(region, "the map region has a box").not.toBeNull();
   const centreX = (region?.x ?? 0) + (region?.width ?? 0) / 2;
   const centreY = (region?.y ?? 0) + (region?.height ?? 0) / 2;
-  const before = distinctRequested();
-  for (let drag = 0; drag < MAX_PAN_DRAGS; drag += 1) {
-    await page.mouse.move(centreX + PAN_PIXELS / 2, centreY);
-    await page.mouse.down();
-    await page.mouse.move(centreX - PAN_PIXELS / 2, centreY, { steps: 10 });
-    await page.mouse.up();
+  const before = (await read()).distinctRequested;
+  await page.mouse.move(centreX, centreY);
+  await page.mouse.down();
+  await page.mouse.move(centreX - DRAG_START_PIXELS, centreY);
+  for (let step = 1; step <= MAX_PAN_STEPS; step += 1) {
+    await page.mouse.move(centreX - DRAG_START_PIXELS - step * PAN_PIXELS, centreY);
     await afterTwoAnimationFrames(page);
-    if (distinctRequested() > before) {
+    if ((await read()).distinctRequested > before) {
+      await page.mouse.up();
+      // A wheel event outside the window zooms nothing; the zoom out that follows is anchored here.
+      await page.mouse.move(centreX - PAN_PIXELS / 2, centreY);
       return;
     }
   }
-  throw new Error(`no new tile URL was requested in ${MAX_PAN_DRAGS} drags of ${PAN_PIXELS} px`);
+  throw new Error(`no new tile URL was requested in ${MAX_PAN_STEPS} steps of ${PAN_PIXELS} px`);
 }
 
 test.describe("console against the local cluster", () => {
@@ -450,24 +487,29 @@ test.describe("console against the local cluster", () => {
   test("@live a building tile already received is not requested again after zooming in, panning and zooming out", async ({
     page,
   }) => {
-    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 840_000);
-    const tiles = watchBuildingTiles(page, MAP_ORIGIN);
+    // Measured 2026-12-04: 1.2 min on an idle host. Every zoom and pan frame is rendered in software,
+    // and the same steps took 8.4 min before they were shortened, on a host busy with other work, so
+    // the limit leaves about four times the idle figure.
+    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
+    const read = await watchBuildingTiles(page, MAP_ORIGIN);
+    const quiet = () => waitUntilTileRequestsAreQuiet(settledRequestCount(read));
     await openConsoleAndWaitForMap(page);
     await moveToMapCentre(page);
-    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    await quiet();
 
     await zoomIntoTileWindow(page);
-    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
-    await wheelUntilZoom(page, -WHEEL_STEP, (zoom) => zoom >= ZOOMED_IN_ZOOM);
-    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    await quiet();
+    await wheelUntilZoom(page, -LONG_WHEEL_STEP, (zoom) => zoom >= ZOOMED_IN_ZOOM);
+    await quiet();
     // A tile created now is the moment deck.gl resizes its cache.
-    await panUntilNewTile(page, tiles.distinctRequested);
-    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
-    const completedBeforeZoomingOut = tiles.completedCount();
-    await zoomIntoTileWindow(page);
-    await waitUntilTileRequestsAreQuiet(tiles.requestCount);
+    await panUntilNewTile(page, read);
+    await quiet();
+    const completedBeforeZoomingOut = (await read()).completedCount;
+    await zoomIntoTileWindow(page, LONG_WHEEL_STEP);
+    await quiet();
+    const { refetched } = await read();
 
     expect(completedBeforeZoomingOut, "tiles received before the second zoom out").toBeGreaterThan(0);
-    expect(tiles.refetched, `${tiles.refetched.length} tile URLs requested again after their response`).toEqual([]);
+    expect(refetched, `${refetched.length} tile URLs requested again after their response`).toEqual([]);
   });
 });
