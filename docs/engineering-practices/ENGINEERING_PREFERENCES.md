@@ -10,6 +10,7 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 
 - `EP-07` (tests leave no artifact): the preset's check `gate-git-status` is a gate that does not exist yet. Until the gate of Constitution Section 5 is written, treat the rule as `review-only`. Scope: this repository, until pipeline step 12.
 - `EP-08` (an exception names its reason) and `EP-09` (durable values are never renamed): the examples use Python. The rules apply to Java in the same way: a `@SuppressWarnings` or a NullAway exclusion names its reason on the line, and a stored enum value is never changed to tidy a name. Scope: `live-processor`, `console-server`.
+- `EP-01` (no mocking): the in-process property tests may use the Schema Registry client's in-memory `mock://` registry and a stub producer. Reason: they check the ingest's own logic over many generated inputs, not the Kafka or registry hop, and `tests/test_service_integration.py` runs the real path (real broker, Kafka and Schema Registry). Scope: `services/hfp-feed-ingest/src/hfp_feed_ingest/tests/test_ingest_properties.py` only. User decision 2026-12-05.
 
 ## Rules
 
