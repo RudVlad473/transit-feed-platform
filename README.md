@@ -75,16 +75,16 @@ fish scripts/checks/gate.fish --full
 ### Start the cluster
 
 ```text
-fish scripts/cluster/lifecycle/up_cluster.fish     # create or redeploy; the console is at http://127.0.0.1:18473
-fish scripts/cluster/lifecycle/close_cluster.fish  # pause it
+fish scripts/cluster/cluster.fish up     # create or redeploy; the console is at http://127.0.0.1:18473
+fish scripts/cluster/cluster.fish close  # pause it
 ```
 
 An existing local cluster is normally paused, so it uses no CPU:
 
 ```text
-fish scripts/cluster/lifecycle/with_cluster.fish -- <command>   # open, run the command, close
-fish scripts/cluster/lifecycle/open_cluster.fish                # open and hold it open
-fish scripts/cluster/lifecycle/close_cluster.fish               # drop the hold and close
+fish scripts/cluster/cluster.fish run -- <command>   # open, run the command, close
+fish scripts/cluster/cluster.fish open                # open and hold it open
+fish scripts/cluster/cluster.fish close               # drop the hold and close
 ```
 
 ## Tests
@@ -110,24 +110,24 @@ One command sends chosen messages into the running stack and asserts on the even
 ```text
 pnpm --dir tests/browser install --frozen-lockfile
 pnpm --dir tests/browser exec playwright install chromium
-fish scripts/cluster/lifecycle/with_cluster.fish -- fish scripts/cluster/test_mode/run_stack_tests.fish
+fish scripts/cluster/cluster.fish run -- fish scripts/cluster/test_mode.fish run
 ```
 
 The specs tagged `@live` run against the live feed:
 
 ```text
-fish scripts/cluster/lifecycle/with_cluster.fish -- pnpm --dir tests/browser exec playwright test
+fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test
 ```
 
 ### Test mode by hand and publishing a scenario
 
 ```text
-fish scripts/cluster/test_mode/enter_test_mode.fish     # test mode on, cluster held open
-fish scripts/cluster/test_mode/with_test_broker.fish -- scripts/feed/publish_scenario.py scripts/feed/scenarios/burst-with-duplicates.json
-fish scripts/cluster/test_mode/leave_test_mode.fish     # live feed back, cluster closed
+fish scripts/cluster/test_mode.fish enter     # test mode on, cluster held open
+fish scripts/cluster/test_mode.fish forward -- scripts/feed/publish_scenario.py scripts/feed/scenarios/burst-with-duplicates.json
+fish scripts/cluster/test_mode.fish leave     # live feed back, cluster closed
 ```
 
-A scenario is one JSON file of messages ([schema](contracts/scenario.schema.json)): position reports, repeats of an earlier report, and raw text for a malformed message. `scripts/feed/publish_scenario.py <file> --dry-run` prints what would be sent. If a test run was killed and left test mode on, `leave_test_mode.fish` restores the live feed.
+A scenario is one JSON file of messages ([schema](contracts/scenario.schema.json)): position reports, repeats of an earlier report, and raw text for a malformed message. `scripts/feed/publish_scenario.py <file> --dry-run` prints what would be sent. If a test run was killed and left test mode on, `test_mode.fish leave` restores the live feed.
 
 ## Project layout
 

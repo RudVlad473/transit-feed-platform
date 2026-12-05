@@ -1,4 +1,4 @@
-# The services stage, applied by scripts/cluster/lifecycle/up_cluster.fish only after Kafka is ready, the
+# The services stage, applied by scripts/cluster/cluster.fish up only after Kafka is ready, the
 # topic exists and both subjects are registered: the producer does not register schemas
 # (auto.register.schemas is off) and the consumer needs the topic.
 apiVersion: kustomize.config.k8s.io/v1beta1

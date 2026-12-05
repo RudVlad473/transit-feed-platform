@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
   // The @emulator specs publish to the test broker, which only test mode has;
-  // scripts/cluster/test_mode/run_stack_tests.fish applies it and sets the variable.
+  // scripts/cluster/test_mode.fish run applies it and sets the variable.
   grepInvert: process.env.FEED_TEST_MODE === "1" ? undefined : /@emulator/,
   fullyParallel: false,
   workers: 1,

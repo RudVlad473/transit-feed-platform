@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Every test is tagged @live: it needs the one-command cluster (scripts/cluster/lifecycle/up_cluster.fish)
+// Every test is tagged @live: it needs the one-command cluster (scripts/cluster/cluster.fish up)
 // and the live HSL feed, so the default gate (no live network) does not run this suite.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 

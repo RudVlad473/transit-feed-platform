@@ -7,7 +7,7 @@ set -g test_mode_script (status filename)
 set -g test_mode_kubectl kubectl --context k3d-hsl -n hsl-platform
 set -g test_mode_warmup_limit 60
 
-source (status dirname)/cluster_state.fish; or return 1
+source (status dirname)/../lifecycle/state.fish; or return 1
 
 function apply_test_overlay
     kustomize build deploy/overlays/test | kubectl --context k3d-hsl apply --server-side --force-conflicts -f - >&2

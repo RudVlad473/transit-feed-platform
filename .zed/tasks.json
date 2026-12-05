@@ -4,7 +4,7 @@
     // Creates, restarts or leaves running the cluster, then prints the frontend URL.
     "label": "Start stack",
     "command": "fish",
-    "args": ["scripts/cluster/lifecycle/up_cluster.fish"],
+    "args": ["scripts/cluster/cluster.fish", "up"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
@@ -13,7 +13,7 @@
     // PVCs survive, the Kafka topic may not (seen emptied once, cause not confirmed); "Start stack" brings it back.
     "label": "Stop stack",
     "command": "fish",
-    "args": ["scripts/cluster/lifecycle/down_cluster.fish"],
+    "args": ["scripts/cluster/cluster.fish", "down"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
@@ -22,7 +22,7 @@
     // Unpauses the cluster and holds it open until "Close stack".
     "label": "Open stack",
     "command": "fish",
-    "args": ["scripts/cluster/lifecycle/open_cluster.fish"],
+    "args": ["scripts/cluster/cluster.fish", "open"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
@@ -31,7 +31,7 @@
     // Removes the hold and pauses the cluster, unless a command is still using it.
     "label": "Close stack",
     "command": "fish",
-    "args": ["scripts/cluster/lifecycle/close_cluster.fish"],
+    "args": ["scripts/cluster/cluster.fish", "close"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"

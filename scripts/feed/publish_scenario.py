@@ -10,7 +10,7 @@
     scripts/feed/publish_scenario.py --schema                  # the scenario's JSON Schema
 
 The test broker is reached through
-`fish scripts/cluster/test_mode/with_test_broker.fish -- <this command>`, with the cluster in test
+`fish scripts/cluster/test_mode.fish forward -- <this command>`, with the cluster in test
 mode. The format is `contracts/scenario.schema.json`. Event times count back from the moment the
 publishing starts, once the broker has accepted the connection.
 

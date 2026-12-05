@@ -16,9 +16,9 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 
 ## Local cluster
 
-The cluster `hsl` is normally paused. Run anything that needs it as `fish scripts/cluster/lifecycle/with_cluster.fish -- <command>`, deploys included; a hanging `kubectl` or console request probably means it is paused. For UAT, `open_cluster.fish` holds it open until `close_cluster.fish`; the hold survives a reboot.
+The cluster `hsl` is normally paused. Run anything that needs it as `fish scripts/cluster/cluster.fish run -- <command>`, deploys included; a hanging `kubectl` or console request probably means it is paused. For UAT, `cluster.fish open` holds it open until `cluster.fish close`; the hold survives a reboot.
 
-The wrapper refuses a cluster that is stopped, absent or unhealthy. In those states (including after a reboot or stop) run `fish scripts/cluster/lifecycle/up_cluster.fish` directly, then `fish scripts/cluster/lifecycle/close_cluster.fish`. A restart can also exceed the 300 s health limit (stage 6 took 412 s once); recover the same way.
+The wrapper refuses a cluster that is stopped, absent or unhealthy. In those states (including after a reboot or stop) run `fish scripts/cluster/cluster.fish up` directly, then `fish scripts/cluster/cluster.fish close`. A restart can also exceed the 300 s health limit (stage 6 took 412 s once); recover the same way.
 
 ## GSD planning
 

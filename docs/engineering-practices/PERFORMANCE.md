@@ -312,7 +312,7 @@ change was made (the handoff of 2026-11-29 and the commit messages); the decisio
 
 ## How to measure
 
-From the repository root, with the cluster up (`fish scripts/cluster/lifecycle/up_cluster.fish`) and the console at
+From the repository root, with the cluster up (`fish scripts/cluster/cluster.fish up`) and the console at
 `http://127.0.0.1:18473`. The command is named in Constitution Section 2; everything else about it is here.
 
 **The command.** `node tests/browser/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`

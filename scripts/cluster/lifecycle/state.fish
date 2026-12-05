@@ -1,6 +1,6 @@
 # Open and close the local k3d cluster hsl by unpausing and pausing its two containers. Source
 # this file; it is not run. A paused node uses no CPU and keeps its memory and state. Nothing here
-# starts a stopped cluster or creates an absent one: that is up_cluster.fish. Kubernetes is reached
+# starts a stopped cluster or creates an absent one: that is cluster.fish up. Kubernetes is reached
 # through the node's own kubectl, so no mise is needed.
 #
 # Every git worktree shares the one cluster, so the lock and marker files live in the common git
@@ -9,16 +9,16 @@
 #   cluster-transition.lock  held exclusively while containers are paused or unpaused
 #   cluster-hold             marker file: do not pause
 #   cluster-test-mode.lock   held exclusively by whoever may change which broker the ingest reads:
-#                            run_stack_tests.fish, enter_test_mode.fish, leave_test_mode.fish and
-#                            up_cluster.fish. Only ever tried without blocking: a second one is refused.
+#                            test_mode.fish run, test_mode.fish enter, test_mode.fish leave and
+#                            cluster.fish up. Only ever tried without blocking: a second one is refused.
 #                            Test mode left on holds no lock; wait_healthy recognises it.
 # Lock order: the users lock first, then the test-mode lock, then the transition lock. The closer and
-# down_cluster.fish take the users lock exclusively and only ever try it without blocking. fish cannot
+# cluster.fish down take the users lock exclusively and only ever try it without blocking. fish cannot
 # keep a lock on a file descriptor of its own, so a locked step is a second fish, started under flock,
 # that sources this file (run_holding_test_mode_lock starts a whole script instead).
 #
 # Tested by hand against the real cluster, with pauses of minutes; the stopped state through
-# down_cluster.fish and by stopping the load balancer container alone. Health in test mode, after a
+# cluster.fish down and by stopping the load balancer container alone. Health in test mode, after a
 # pause, too. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health timeout, an
 # offset that stalls while the console answers, an open and a close run concurrently.
 
@@ -44,13 +44,13 @@ mkdir -p $cluster_state_dir; or return 1
 
 # Run a fish script holding the test-mode lock exclusively and return its status; 1 when the lock is
 # taken, and then the script is not run. flock ignores INT and TERM, so the lock is held until the
-# script has really ended, and the calling shell waits for it (as with_cluster.fish does). -o keeps
+# script has really ended, and the calling shell waits for it (as cluster.fish run does). -o keeps
 # the lock out of the script's children. Usage: run_holding_test_mode_lock <script> [args...]
 function run_holding_test_mode_lock
     function _wait_for_locked_script --on-signal INT --on-signal TERM
     end
     # 213 is flock's own status here for "the lock is taken"; the wrapped command of
-    # run_stack_tests.fish passes its status through, so it must be one nothing else uses
+    # test_mode.fish run passes its status through, so it must be one nothing else uses
     env --ignore-signal=INT,TERM flock -n -x -E 213 -o $cluster_test_mode_lock \
         env --default-signal=INT,TERM fish --no-config $argv
     set -l result $status
@@ -95,7 +95,7 @@ function _open_nodes_locked
     set -l state (cluster_state); or return 1
     switch $state
         case stopped absent
-            echo "cluster hsl is $state; run fish scripts/cluster/lifecycle/up_cluster.fish" >&2
+            echo "cluster hsl is $state; run fish scripts/cluster/cluster.fish up" >&2
             return 1
     end
     # the server node comes first in $cluster_nodes, so it is awake before the load balancer
@@ -188,7 +188,7 @@ end
 # Pause the running containers unless a hold exists. Call close_if_unused, which holds both locks.
 function _close_nodes_locked
     if test -e $cluster_hold_file
-        echo "held: cluster hsl stays open until fish scripts/cluster/lifecycle/close_cluster.fish"
+        echo "held: cluster hsl stays open until fish scripts/cluster/cluster.fish close"
         return 0
     end
     set -l state (cluster_state); or return 1

@@ -9,7 +9,7 @@ JSON object per line to standard output and answers `/healthz/live` and `/health
 In the local cluster, with the rest of the platform, from the repository root:
 
 ```bash
-fish scripts/cluster/lifecycle/up_cluster.fish
+fish scripts/cluster/cluster.fish up
 ```
 
 By hand, from the repository root (the default `SCHEMA_PATH` is relative to it). This needs a Kafka
