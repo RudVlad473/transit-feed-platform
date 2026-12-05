@@ -210,6 +210,7 @@ Plans:
 **Requirements**: SPIKE-06, CLEAN-01, CLEAN-02, CLEAN-03
 **Added scope, planned as its own wave** (user, 2026-12-05): refactor `console-server` and `hfp-feed-ingest` to hexagonal architecture with one naming standard for folders and files; ban nested classes and records in Java and refactor the existing ones.
 Naming standard (user, 2026-12-05): a type is grouped by kind in a folder and carries that kind as its suffix, as `controllers/` holds `...Controller`; for example `enums/OriginEnum`, `records/PositionReportRecord`.
+Also (user, 2026-12-05): delete every `package-info.java` and `NullMarkedPackagesTest`, since `NullAway:AnnotatedPackages` already covers `dev.transitfeed`; prove it by planting a null error in a package without the file and seeing the build fail.
 Open for discuss-phase: the closed list of kinds; whether the standard applies to the Python service too; whether the ban covers test code (JUnit `@Nested` classes, test helper records) and nested interfaces and enums; which check enforces it; whether `refinement-processor` follows the same layout.
 **Success Criteria** (what must be TRUE):
   1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
