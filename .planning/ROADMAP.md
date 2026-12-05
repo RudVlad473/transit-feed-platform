@@ -212,7 +212,8 @@ Plans:
 Naming standard (user, 2026-12-05): a type is grouped by kind in a folder and carries that kind as its suffix, as `controllers/` holds `...Controller`; for example `enums/OriginEnum`, `records/PositionReportRecord`.
 Also (user, 2026-12-05): delete every `package-info.java` and `NullMarkedPackagesTest`, since `NullAway:AnnotatedPackages` already covers `dev.transitfeed`; prove it by planting a null error in a package without the file and seeing the build fail.
 Enforcement (user, 2026-12-05): the rules in the "Enforcement" sections of the `custom-ai-skills` presets `web-backend-java-spring-boot.md` and `web-backend-python.md` (`03a498ba`).
-Open for discuss-phase: the closed list of kinds; whether the standard applies to the Python service too; whether the ban covers test code (JUnit `@Nested` classes, test helper records) and nested interfaces and enums; which check enforces it; whether `refinement-processor` follows the same layout.
+The ban's reach (user, 2026-12-05): every nested type in main code, enforced as in the Java preset's "No nested types" (`d383e918`); test code and anonymous classes are exempt.
+Open for discuss-phase: the closed list of kinds; whether the standard applies to the Python service too; whether `refinement-processor` follows the same layout.
 **Success Criteria** (what must be TRUE):
   1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
