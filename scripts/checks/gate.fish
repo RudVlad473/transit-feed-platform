@@ -79,10 +79,13 @@ function lint_workflows
     actionlint $files
 end
 
+# A render is held as a list of lines, never through `string collect` or `string split0`: on fish
+# 4.2.1 either one took over 70 s of CPU to capture a 900 KB render that line splitting takes in 50 ms.
+
 # Render one overlay and hand the same text to the workload-spec check and to kubeconform.
 function check_overlay --argument-names overlay
-    set -l rendered (kustomize build $overlay | string collect); or return 1
-    if test -z "$rendered"
+    set -l rendered (kustomize build $overlay); or return 1
+    if test (count $rendered) -eq 0
         echo "check_overlay: $overlay rendered nothing" >&2
         return 1
     end
@@ -103,14 +106,14 @@ function check_exposed_services
     for services in deploy/overlays/local-services deploy/overlays/test
         set -l rendered
         for overlay in deploy/overlays/local $services
-            set -l one (kustomize build $overlay | string collect); or return 1
-            if test -z "$one"
+            set -l one (kustomize build $overlay); or return 1
+            if test (count $one) -eq 0
                 echo "check_exposed_services: $overlay rendered nothing" >&2
                 return 1
             end
-            set -a rendered $one
+            set -a rendered $one ---
         end
-        set -l exposed (printf '%s\n---\n' $rendered | yq -N -r '
+        set -l exposed (printf '%s\n' $rendered | yq -N -r '
             select(.kind == "Service" and (.spec.type == "NodePort" or .spec.type == "LoadBalancer")) | .metadata.name,
             select(.kind == "Ingress") | "Ingress/" + .metadata.name,
             select(.kind == "Kafka") | .spec.kafka.listeners[] | select(.type != "internal") | "Kafka listener " + .name'
@@ -129,7 +132,7 @@ end
 # same render.
 function check_service_accounts
     for overlay in $scan_overlays
-        set -l rendered (kustomize build $overlay | string collect); or return 1
+        set -l rendered (kustomize build $overlay); or return 1
         set -l missing (printf '%s\n' $rendered | yq ea -r '
             [select(.kind == "Deployment") | .spec.template.spec.serviceAccountName] as $used
             | [select(.kind == "ServiceAccount") | .metadata.name] as $made
@@ -147,19 +150,19 @@ end
 function check_test_mode
     set -l rendered
     for overlay in $real_overlays
-        set -l one (kustomize build $overlay | string collect); or return 1
-        if test -z "$one"
+        set -l one (kustomize build $overlay); or return 1
+        if test (count $one) -eq 0
             echo "check_test_mode: $overlay rendered nothing" >&2
             return 1
         end
-        set -a rendered $one
+        set -a rendered $one ---
     end
-    printf '%s\n---\n' $rendered | uv run python scripts/checks/check_test_mode.py
+    printf '%s\n' $rendered | uv run python scripts/checks/check_test_mode.py
 end
 
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
-    set -l rendered (kustomize build deploy/overlays/local | string collect); or return 1
+    set -l rendered (kustomize build deploy/overlays/local); or return 1
     printf '%s\n' $rendered | uv run python scripts/checks/check_event_log_registry.py
 end
 
