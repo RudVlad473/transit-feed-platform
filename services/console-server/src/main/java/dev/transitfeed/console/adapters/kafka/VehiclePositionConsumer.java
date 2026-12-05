@@ -21,6 +21,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.consumer.OffsetAndTimestamp;
+import org.apache.kafka.common.KafkaException;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.RecordDeserializationException;
@@ -132,7 +133,34 @@ public class VehiclePositionConsumer implements SmartLifecycle {
         return Integer.MAX_VALUE;
     }
 
+    /**
+     * Consumes until stopped. A Kafka failure, such as a broker name that does not resolve yet when
+     * the pod starts, builds a new consumer after a growing delay: a dead thread would leave the pod
+     * ready and serving an empty stream. The new consumer replays the backlog window again.
+     */
     private void run() {
+        Duration backoff = FIRST_BACKOFF;
+        try {
+            while (running) {
+                try {
+                    consume();
+                } catch (WakeupException stopped) {
+                    LOG.info("the vehicle position consumer was woken to stop");
+                    return;
+                } catch (KafkaException failure) {
+                    LOG.error("the vehicle position consumer failed; trying again in {}", backoff, failure);
+                    if (waitForStop(backoff)) {
+                        return;
+                    }
+                    backoff = longer(backoff);
+                }
+            }
+        } finally {
+            running = false;
+        }
+    }
+
+    private void consume() {
         try (KafkaConsumer<String, VehiclePosition> kafka =
                 new KafkaConsumer<>(consumerProperties(settings))) {
             consumer = kafka;
@@ -145,12 +173,14 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             while (running) {
                 pollOnce(kafka, replay);
             }
-        } catch (WakeupException stopped) {
-            LOG.info("the vehicle position consumer was woken to stop");
         } finally {
             consumer = null;
-            running = false;
         }
+    }
+
+    private static Duration longer(Duration backoff) {
+        Duration doubled = backoff.multipliedBy(2);
+        return doubled.compareTo(LONGEST_BACKOFF) > 0 ? LONGEST_BACKOFF : doubled;
     }
 
     /**
@@ -206,7 +236,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             if (waitForStop(backoff)) {
                 break;
             }
-            backoff = backoff.multipliedBy(2).compareTo(LONGEST_BACKOFF) > 0 ? LONGEST_BACKOFF : backoff.multipliedBy(2);
+            backoff = longer(backoff);
         }
         return List.of();
     }

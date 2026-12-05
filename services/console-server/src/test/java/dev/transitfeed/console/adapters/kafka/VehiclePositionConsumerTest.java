@@ -24,6 +24,9 @@ import org.apache.kafka.common.TopicPartition;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class VehiclePositionConsumerTest {
 
@@ -93,6 +96,32 @@ class VehiclePositionConsumerTest {
         assertThat(ingestReceiptCount()).isEqualTo(1.0);
     }
 
+    // A name under .invalid never resolves (RFC 2606), so building the Kafka client fails each time.
+    @ExtendWith(OutputCaptureExtension.class)
+    @Test
+    void start_brokerNameDoesNotResolve_keepsRunningAndTriesAgain(CapturedOutput output)
+            throws InterruptedException {
+        VehiclePositionConsumer unresolved = consumer(new StageAgeObserver(registry), "kafka.invalid:9092");
+
+        unresolved.start();
+
+        try {
+            long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+            while (System.nanoTime() < deadline && occurrences(output.toString(), "consumer failed") < 2) {
+                Thread.sleep(50);
+            }
+            assertThat(occurrences(output.toString(), "consumer failed")).isGreaterThanOrEqualTo(2);
+            assertThat(unresolved.isRunning()).isTrue();
+        } finally {
+            unresolved.stop();
+        }
+        assertThat(unresolved.isRunning()).isFalse();
+    }
+
+    private static int occurrences(String text, String part) {
+        return text.split(Pattern.quote(part), -1).length - 1;
+    }
+
     /** An observer whose every call fails, as one with a later defect would. */
     private static final class FailingObserver extends StageAgeObserver {
 
@@ -114,9 +143,13 @@ class VehiclePositionConsumerTest {
     }
 
     private VehiclePositionConsumer consumer(StageAgeObserver observer) {
+        return consumer(observer, "localhost:9092");
+    }
+
+    private VehiclePositionConsumer consumer(StageAgeObserver observer, String bootstrapServers) {
         PlatformSettings settings =
                 new PlatformSettings(
-                        new PlatformSettings.Kafka("localhost:9092", "http://localhost:8081", TOPIC, false),
+                        new PlatformSettings.Kafka(bootstrapServers,"http://localhost:8081", TOPIC, false),
                         new PlatformSettings.Stream(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
                         new PlatformSettings.Backlog(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
                         "/srv/console-client",
