@@ -11,7 +11,7 @@
     {
       "number": "2",
       "name": "Feed emulator and test restructure",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "3",
@@ -41,8 +41,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 3 of 8 · 13% · executing"
+    "label": "Advance to the next step (plan phase 3)",
+    "reason": "Phase 4 of 8 — needs a plan"
   },
-  "updated_at": "2026-12-04T18:40:53.654Z"
+  "updated_at": "2026-12-05T17:17:17.668Z"
 }
