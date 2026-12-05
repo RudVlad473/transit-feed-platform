@@ -30,14 +30,13 @@ result: pass. No FAIL.
 
 ### 5. First gate run on GitHub and branch protection
 expected: gate green; no required check still named thin-path-e2e
-result: skipped
-reason: "Can only happen after the push, which follows phase completion."
+result: pass. Run 47546980651 at 785153f: attempt 1 failed (the Avro Gradle plugin 1.9.1 was not resolved on the runner; cause unknown), attempt 2 passed on the same commit, full and images steps. main has no branch protection.
 
 ## Summary
 
 total: 5
-passed: 4
+passed: 5
 issues: 0
 pending: 0
-skipped: 1
+skipped: 0
 blocked: 0
