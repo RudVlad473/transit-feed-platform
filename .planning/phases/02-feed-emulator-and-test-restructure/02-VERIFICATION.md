@@ -191,5 +191,20 @@ Items 2 and 3 have not been accepted by any decision recorded so far, so they st
 
 ---
 
+## Closing evidence (2026-12-05, after this report)
+
+The user chose to run items 2 to 4 above and to complete the phase.
+
+- **Truth 12, observed.** `run_stack_tests.fish -- false` exited 1, and a run interrupted with INT to its process group ended its command with 130. After each, no Mosquitto Deployment was left and the ingest's `broker_selected` line named `mqtt.hsl.fi`.
+- **Truth 13, observed.** In test mode the cluster wrapper reported healthy; a second `run_stack_tests.fish` and `up_cluster.fish` were refused by the lock; no listener on 18883 after `with_test_broker.fish -- true`; the live feed was back after `leave_test_mode.fish`.
+- **Not clean on the way.** The first `enter_test_mode.fish` failed ("no warm-up report in 60 s", cluster 74 s to healthy) and restored the live feed. The session ended before the close, and some hours later the cluster was unhealthy (ingest in CrashLoopBackOff, node recently NotReady); `up_cluster.fish` recovered it. The cause was not investigated.
+- **Two test files, `/review-tests` Full.** No FAIL. Rule 1 PARTIAL: `test_mqtt_feed.py` enters through a private paho method, and `test_package_layout.py` asserts file layout on purpose. Report: `build/02-review-tests-late.md`.
+- **`21c5bab`** was read inline against the engineering preferences, with no BLOCKER or ERROR found. The three review skills were not run on it.
+- **Defect found while preparing item 1.** console-server's Kafka consumer had died at 16:28Z on a DNS failure while the pod stayed Ready with an empty stream. The health wait did not notice, so the "healthy" results of the truth 13 run say nothing about the console receiving records. Cleared by a rollout restart; todo `2026-12-05-make-console-server-recover-when-its-kafka-consumer-dies.md`.
+- **Item 1, evidence for the user's judgment.** After the restart, a publish in test mode drew one bus and one tram trail in central Helsinki and no live traffic (`build/uat-02/map-after-20000.png`); after `leave_test_mode.fish` the live vehicles were back (`build/uat-02/map-live.png`). The user has not judged them yet.
+- **Still open:** the user's judgment on item 1, and the first CI run (item 5).
+
+---
+
 _Verified: 2026-12-05T00:35:00Z_
 _Verifier: Claude (gsd-verifier)_
