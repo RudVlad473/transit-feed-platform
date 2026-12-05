@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-05T00:35:36.677Z",
+  "phase": "02",
+  "phase_name": "Feed emulator and test restructure",
+  "phase_dir": ".planning/phases/02-feed-emulator-and-test-restructure",
+  "plan": null,
+  "task": null,
+  "total_tasks": 16,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "All 16 plans executed", "status": "done"},
+    {"id": 2, "name": "Phase-end checks and the user's four closing decisions; verification committed", "status": "done", "commit": "f1fcaf5"}
+  ],
+  "remaining_tasks": [
+    {"id": 3, "name": "Q1 and Q2 of the re-verification", "status": "not_started"},
+    {"id": 4, "name": "Mark phase complete, push main, watch the gate run", "status": "not_started"},
+    {"id": 5, "name": "scripts/cluster cleanup as its own task", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "02-VERIFICATION.md is human_needed (19/21, one by override)", "type": "human_action"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Answer Q1 (two cluster script behaviours) and Q2 (two unreviewed test files)", "context": "02-VERIFICATION.md", "blocking": true},
+    {"action": "Manual map check from 02-06-SUMMARY.md", "context": "visual judgment", "blocking": false},
+    {"action": "After the push, check branch protection for the removed thin-path-e2e", "context": "GitHub setting", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Commit and push after phase 2 is done", "rationale": "user, 2026-12-04", "phase": "02"},
+    {"decision": "Stop after the verifier", "rationale": "user, 2026-12-05", "phase": "02"},
+    {"decision": "scripts/cluster cleanup starts right after the phase 2 push", "rationale": "user, 2026-12-04", "phase": "02"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Ask Q1 and Q2 again (default 1 for each), run them, then mark the phase complete and push",
+  "context_notes": "See .continue-here.md in the phase folder."
+}
