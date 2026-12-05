@@ -13,6 +13,8 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
+from hfp_feed_ingest.log import log_event
+from hfp_feed_ingest.models import FailureReason, LogEvent
 from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
 
 
@@ -52,7 +54,16 @@ class MqttFeed:
         def handle_message(
             client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage
         ) -> None:
-            on_message(message.topic, bytes(message.payload))
+            try:
+                topic = message.topic  # paho decodes the bytes on this read
+            except UnicodeDecodeError as error:
+                log_event(
+                    LogEvent.PARSE_FAILURE,
+                    reason=FailureReason.INVALID_TOPIC.value,
+                    topic=error.object.decode(errors="backslashreplace"),
+                )
+                return
+            on_message(topic, bytes(message.payload))
 
         client.on_connect = handle_connect
         client.on_disconnect = handle_disconnect

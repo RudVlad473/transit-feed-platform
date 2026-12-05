@@ -1,7 +1,11 @@
 ## Deferred Items
 
 - A non-UTF-8 MQTT topic can still raise out of the ingest's message callback
-  status: open
+  status: resolved
+  **Resolved:** 2026-12-05. `MqttFeed` catches the error, drops the message and logs
+  `parse_failure` with reason `invalid_topic`; `adapters/tests/test_mqtt_feed.py` failed before the
+  fix. The project's Mosquitto image disconnects a publisher of such a topic and relays nothing
+  (probed the same day); HSL's broker was not probed. The text below is the finding as it was.
   **What:** `adapters/mqtt_feed.py`, `handle_message`, reads `message.topic`; paho-mqtt 2.2.0
   decodes it there, and a `MQTTMessage` with the topic `b"/hfp/\xff"` raised `UnicodeDecodeError`
   (probed, plan 02-04). paho's `_handle_on_message` catches that error for its own filter matching

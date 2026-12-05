@@ -38,7 +38,7 @@ Each was declared `accept` in its plan; the audit found the rationale holds agai
 
 ## Residuals, not counted as open threats
 
-1. A published topic that is not UTF-8 raises `UnicodeDecodeError` out of `MqttFeed.run()` (`adapters/mqtt_feed.py:55`), which `__main__` does not catch. Probed against a stand-in broker; whether a real broker relays such a topic is not verified. T-02-12 covers payload integers and timestamps only (D-09). Also in `deferred-items.md`.
+1. Resolved 2026-12-05: a topic that is not UTF-8 raised `UnicodeDecodeError` out of `MqttFeed.run()`. `adapters/mqtt_feed.py` now drops and logs the message (`adapters/tests/test_mqtt_feed.py`). The project's Mosquitto image disconnects a publisher of such a topic; HSL's broker was not probed.
 2. `cluster_state.fish` runs `kafka-get-offsets.sh` in the broker pod without a heap cap.
 3. `core.hooksPath` is unset in this checkout and no workflow had run a phase 2 commit at audit time.
 4. CI no longer starts the built images or runs the feed-to-map path (02-11).
