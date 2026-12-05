@@ -1,6 +1,6 @@
 #!/usr/bin/env fish
 # EVT-05 gate: register every phase 1 subject twice in a throwaway registry and check its
-# compatibility with scripts/cluster/manage_schema_registry.py. Exit 0 clean, 1 on a violation, 2
+# compatibility with scripts/cluster/deploy/manage_schema_registry.py. Exit 0 clean, 1 on a violation, 2
 # when nothing could be checked (no docker or uv, or the containers did not become healthy).
 #
 # The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the management script reads
@@ -33,7 +33,7 @@ function check_registry
         echo "check_schema_compat: no host port for the registry, so nothing was checked" >&2
         return 2
     end
-    set -l manage uv run scripts/cluster/manage_schema_registry.py
+    set -l manage uv run scripts/cluster/deploy/manage_schema_registry.py
     set -l registry --registry-url http://$address
 
     # The cluster start runs register-all on every start, so a second run must answer the same ids.

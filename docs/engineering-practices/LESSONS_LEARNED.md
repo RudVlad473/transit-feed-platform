@@ -33,7 +33,7 @@ Where the fix lives: this entry; `tests/browser` has no setup script, since a de
 
 What happened: `git config core.hooksPath` printed nothing on 2026-11-27, so no commit of plan 01-17 ran `gate.fish --fast`; the hook activates only after `git config core.hooksPath .githooks`, once per clone. The gate was run by hand before the plan closed.
 
-What would have caught it: a check that fails when the setting is unset, for instance in the preflight of `scripts/cluster/up_cluster.fish` or in the first line of `gate.fish`. None exists; the activation is written in `.githooks/pre-commit` and in Constitution Section 5.
+What would have caught it: a check that fails when the setting is unset, for instance in the preflight of `scripts/cluster/lifecycle/up_cluster.fish` or in the first line of `gate.fish`. None exists; the activation is written in `.githooks/pre-commit` and in Constitution Section 5.
 
 Where the fix lives: not fixed. Whether to enforce it, or to set it in this checkout, is the user's decision.
 

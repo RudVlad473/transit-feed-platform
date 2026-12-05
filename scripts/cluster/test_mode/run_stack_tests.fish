@@ -2,7 +2,7 @@
 # Run one command with the ingest reading the test broker, then put the live feed back (D-01). From
 # the repository root, under the cluster wrapper:
 #
-#   fish scripts/cluster/with_cluster.fish -- fish scripts/cluster/run_stack_tests.fish [-- <command> [args...]]
+#   fish scripts/cluster/lifecycle/with_cluster.fish -- fish scripts/cluster/test_mode/run_stack_tests.fish [-- <command> [args...]]
 #
 # With no command it runs the browser specs tagged @emulator, with FEED_TEST_MODE=1 so Playwright
 # includes them, inside with_test_broker.fish so the publisher reaches the test broker. A given
@@ -54,7 +54,7 @@ if not test -f deploy/overlays/test/kustomization.yaml
     exit 1
 end
 
-source (status dirname)/test_mode.fish; or exit 1
+source (status dirname)/../lib/test_mode.fish; or exit 1
 
 if test $inside -eq 0
     run_holding_test_mode_lock (status filename) --inside $argv
@@ -84,7 +84,7 @@ else
 end
 
 if not restore_in_own_session
-    echo "restoring the live feed failed; run: fish scripts/cluster/up_cluster.fish, then fish scripts/cluster/close_cluster.fish" >&2
+    echo "restoring the live feed failed; run: fish scripts/cluster/lifecycle/up_cluster.fish, then fish scripts/cluster/lifecycle/close_cluster.fish" >&2
     set result 1
 end
 exit $result

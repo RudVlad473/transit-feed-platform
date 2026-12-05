@@ -24,7 +24,7 @@ if test (count $argv) -ne 0
     exit 2
 end
 
-source (status dirname)/cluster_state.fish; or exit 1
+source (status dirname)/../lib/cluster_state.fish; or exit 1
 
 # fish cannot hold a lock itself, so the run happens in a second fish under flock; 75 is flock's own
 # status for "the users lock is taken". -o keeps the lock out of children.

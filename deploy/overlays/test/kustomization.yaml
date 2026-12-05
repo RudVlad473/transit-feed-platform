@@ -1,11 +1,11 @@
 # Test mode: the services plus a local broker, and the ingest told to use it. Applying this rolls
-# only the ingest. Restoring is applying local-services and deleting what ../../base/mosquitto
+# only the ingest. Restoring is applying local/3-services and deleting what ../../base/mosquitto
 # renders, because apply does not prune; never `delete -k` this directory.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform
 resources:
-  - ../local-services
+  - ../local/3-services
   - ../../base/mosquitto
 components:
   - ../../components/hardened-workload

@@ -1,5 +1,7 @@
 # Idle cluster by default: design
 
+> Paths below are as of 2026-12-03. `scripts/cluster/` was grouped on 2026-12-05: see `docs/engineering-practices/CONSTITUTION.md`, Section 6.
+
 Status: approved 2026-12-03.
 
 ## Intent

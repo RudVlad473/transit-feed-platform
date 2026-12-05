@@ -77,7 +77,7 @@ export function createSentinelReports(vehicle: Vehicle): ScenarioMessage[] {
   ];
 }
 
-/** Publishes to the test broker, so it needs test mode (scripts/cluster/run_stack_tests.fish). */
+/** Publishes to the test broker, so it needs test mode (scripts/cluster/test_mode/run_stack_tests.fish). */
 export async function publishScenario(testInfo: TestInfo, scenario: Scenario): Promise<void> {
   const path = testInfo.outputPath("scenario.json");
   await mkdir(testInfo.outputDir, { recursive: true });

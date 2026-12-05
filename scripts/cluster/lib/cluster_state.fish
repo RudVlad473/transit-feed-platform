@@ -95,7 +95,7 @@ function _open_nodes_locked
     set -l state (cluster_state); or return 1
     switch $state
         case stopped absent
-            echo "cluster hsl is $state; run fish scripts/cluster/up_cluster.fish" >&2
+            echo "cluster hsl is $state; run fish scripts/cluster/lifecycle/up_cluster.fish" >&2
             return 1
     end
     # the server node comes first in $cluster_nodes, so it is awake before the load balancer
@@ -188,7 +188,7 @@ end
 # Pause the running containers unless a hold exists. Call close_if_unused, which holds both locks.
 function _close_nodes_locked
     if test -e $cluster_hold_file
-        echo "held: cluster hsl stays open until fish scripts/cluster/close_cluster.fish"
+        echo "held: cluster hsl stays open until fish scripts/cluster/lifecycle/close_cluster.fish"
         return 0
     end
     set -l state (cluster_state); or return 1

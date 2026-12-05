@@ -53,7 +53,7 @@ def _require_broker_image() -> None:
     if found.returncode != 0:
         pytest.fail(
             "no image mosquitto:dev; build it from the repository root with "
-            "`fish scripts/cluster/build_images.fish mosquitto`",
+            "`fish scripts/cluster/deploy/build_images.fish mosquitto`",
             pytrace=False,
         )
 
@@ -173,7 +173,7 @@ def registry_url(
         subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
             [
                 sys.executable,
-                str(REPO_ROOT / "scripts" / "cluster" / "manage_schema_registry.py"),
+                str(REPO_ROOT / "scripts" / "cluster" / "deploy" / "manage_schema_registry.py"),
                 "register-all",
                 "--registry-url",
                 url,

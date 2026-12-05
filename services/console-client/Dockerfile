@@ -1,5 +1,5 @@
 # console-client: the built browser assets and nothing else. The build context is the repository
-# root, like the other images (scripts/cluster/build_images.fish):
+# root, like the other images (scripts/cluster/deploy/build_images.fish):
 #   docker build -f services/console-client/Dockerfile -t console-client:dev .
 # The image holds no server and no configuration. The console-server pod runs it as an init
 # container that copies /dist into a shared volume, which console-server serves.

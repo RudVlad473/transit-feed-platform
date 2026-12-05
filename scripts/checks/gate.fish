@@ -38,7 +38,7 @@ set -g gate_failed
 # The overlays the cluster is built from, which must never carry test mode, and with them the test
 # overlay. `trivy config` and the remote image scan both read their render (build/scan/), so this is
 # the one place the lists are written.
-set -g real_overlays deploy/overlays/local-operators deploy/overlays/local deploy/overlays/local-services
+set -g real_overlays deploy/overlays/local/1-operators deploy/overlays/local/2-platform deploy/overlays/local/3-services
 set -g scan_overlays $real_overlays deploy/overlays/test
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
@@ -103,9 +103,9 @@ end
 # listener that is not internal (Strimzi creates the Services of those itself, so they are not in
 # the render) is listed; the list must be exactly console-server.
 function check_exposed_services
-    for services in deploy/overlays/local-services deploy/overlays/test
+    for services in deploy/overlays/local/3-services deploy/overlays/test
         set -l rendered
-        for overlay in deploy/overlays/local $services
+        for overlay in deploy/overlays/local/2-platform $services
             set -l one (kustomize build $overlay); or return 1
             if test (count $one) -eq 0
                 echo "check_exposed_services: $overlay rendered nothing" >&2
@@ -162,7 +162,7 @@ end
 
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
-    set -l rendered (kustomize build deploy/overlays/local); or return 1
+    set -l rendered (kustomize build deploy/overlays/local/2-platform); or return 1
     printf '%s\n' $rendered | uv run python scripts/checks/check_event_log_registry.py
 end
 
@@ -222,7 +222,7 @@ end
 #     value, so only a string is a reference.
 #  B. the env var STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE of the operator Deployment: Strimzi starts the
 #     entity operator's topic operator from it, and no manifest has an image line for it.
-# First-party images (tag dev, no digest: scripts/cluster/build_images.fish) are dropped, the
+# First-party images (tag dev, no digest: scripts/cluster/deploy/build_images.fish) are dropped, the
 # third-party ones never by name. An empty list or a missing variable is a failure, never a pass.
 function remote_images
     render_scan_overlays; or return 1
@@ -304,7 +304,7 @@ function check_trivy_fs
 end
 
 # Every image the repository builds (one per services/*/Dockerfile, named <service>:dev by
-# scripts/cluster/build_images.fish) must exist and pass: a missing image is a failure.
+# scripts/cluster/deploy/build_images.fish) must exist and pass: a missing image is a failure.
 function check_trivy_images
     set -l files (dockerfiles)
     if test (count $files) -eq 0
@@ -343,9 +343,9 @@ if test $mode = fast -o $mode = full
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
     step python-pins uv run python scripts/checks/check_python_pins.py
     step image-digests uv run python scripts/checks/check_image_digests.py
-    step workload-local-operators check_overlay deploy/overlays/local-operators
-    step workload-local check_overlay deploy/overlays/local
-    step workload-local-services check_overlay deploy/overlays/local-services
+    step workload-operators check_overlay deploy/overlays/local/1-operators
+    step workload-platform check_overlay deploy/overlays/local/2-platform
+    step workload-services check_overlay deploy/overlays/local/3-services
     step workload-test check_overlay deploy/overlays/test
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
@@ -362,7 +362,7 @@ if test $mode = full
     step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     # The integration tests run the patched broker, and --full builds no other image.
-    step build-broker-image fish scripts/cluster/build_images.fish mosquitto
+    step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
     step pytest-checks uv run pytest scripts/checks/tests
     step pytest-feed uv run pytest scripts/feed/tests
@@ -383,7 +383,7 @@ if test $mode = full -o $mode = scan
 end
 
 if test $mode = images -o $mode = scan
-    step build-images fish scripts/cluster/build_images.fish
+    step build-images fish scripts/cluster/deploy/build_images.fish
     step trivy-images check_trivy_images
 end
 

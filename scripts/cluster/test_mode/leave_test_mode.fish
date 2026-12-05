@@ -2,7 +2,7 @@
 # Put the live feed back and close cluster hsl: the way out of enter_test_mode.fish, and the recovery
 # when a test run was killed and left test mode on. From the repository root; it takes no argument:
 #
-#   fish scripts/cluster/leave_test_mode.fish
+#   fish scripts/cluster/test_mode/leave_test_mode.fish
 #
 # It unpauses a paused cluster itself and does not wait for it to be healthy first, so a broken test
 # mode can still be left. It removes the hold; while another command uses the cluster, the cluster
@@ -37,12 +37,12 @@ for tool in kubectl kustomize
         exit 1
     end
 end
-if not test -f deploy/overlays/local-services/kustomization.yaml
-    echo "run this from the repository root: deploy/overlays/local-services not found" >&2
+if not test -f deploy/overlays/local/3-services/kustomization.yaml
+    echo "run this from the repository root: deploy/overlays/local/3-services not found" >&2
     exit 1
 end
 
-source (status dirname)/test_mode.fish; or exit 1
+source (status dirname)/../lib/test_mode.fish; or exit 1
 
 if test $inside -eq 0
     run_holding_test_mode_lock (status filename) --inside
@@ -56,11 +56,11 @@ end
 # The hold first, as open_cluster.fish does: no command that ends meanwhile pauses the cluster.
 touch $cluster_hold_file; or exit 1
 if not open_nodes >&2
-    remove_hold; or echo "the hold is still set; run fish scripts/cluster/close_cluster.fish" >&2
+    remove_hold; or echo "the hold is still set; run fish scripts/cluster/lifecycle/close_cluster.fish" >&2
     exit 1
 end
 if not restore_in_own_session
-    echo "restoring the live feed failed, the cluster stays held open; run: fish scripts/cluster/up_cluster.fish, then fish scripts/cluster/close_cluster.fish" >&2
+    echo "restoring the live feed failed, the cluster stays held open; run: fish scripts/cluster/lifecycle/up_cluster.fish, then fish scripts/cluster/lifecycle/close_cluster.fish" >&2
     exit 1
 end
-setsid --wait fish --no-config (status dirname)/close_cluster.fish
+setsid --wait fish --no-config (status dirname)/../lifecycle/close_cluster.fish

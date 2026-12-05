@@ -1,7 +1,7 @@
 # console-server: the page and the event stream, the platform's one public surface.
 # console-client is not a pod: its image holds only built assets and runs as the init container below,
 # since a separate web server would be a second public surface. Images are built from this repository
-# and imported into k3d (scripts/cluster/build_images.fish), hence imagePullPolicy Never.
+# and imported into k3d (scripts/cluster/deploy/build_images.fish), hence imagePullPolicy Never.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

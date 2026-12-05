@@ -312,7 +312,7 @@ change was made (the handoff of 2026-11-29 and the commit messages); the decisio
 
 ## How to measure
 
-From the repository root, with the cluster up (`fish scripts/cluster/up_cluster.fish`) and the console at
+From the repository root, with the cluster up (`fish scripts/cluster/lifecycle/up_cluster.fish`) and the console at
 `http://127.0.0.1:18473`. The command is named in Constitution Section 2; everything else about it is here.
 
 **The command.** `node tests/browser/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
@@ -376,7 +376,7 @@ read the library's source for what happens on the way in. For staggered motion, 
 **Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
 cluster: `docker build -f services/console-client/Dockerfile -t console-client:dev .`, `k3d image import
 console-client:dev -c hsl`, `kubectl --context k3d-hsl -n hsl-platform rollout restart deploy/console-server`,
-`rollout status`, then `fish scripts/cluster/check_console_assets.fish` to confirm the served bundle is the built
+`rollout status`, then `fish scripts/cluster/deploy/check_console_assets.fish` to confirm the served bundle is the built
 one.
 
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser

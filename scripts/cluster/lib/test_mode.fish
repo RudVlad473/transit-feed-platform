@@ -62,10 +62,10 @@ function delete_test_broker
 end
 
 function restore_real_overlay
-    kustomize build deploy/overlays/local-services | kubectl --context k3d-hsl apply --server-side --force-conflicts -f - >&2
+    kustomize build deploy/overlays/local/3-services | kubectl --context k3d-hsl apply --server-side --force-conflicts -f - >&2
     set -l stages $pipestatus
     if test "$stages" != "0 0"
-        echo "applying local-services failed (kustomize, kubectl exit codes: $stages)" >&2
+        echo "applying 3-services failed (kustomize, kubectl exit codes: $stages)" >&2
         return 1
     end
     delete_test_broker; or return 1

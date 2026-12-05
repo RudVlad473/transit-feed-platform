@@ -11,16 +11,16 @@ if test (count $argv) -ne 0
     exit 2
 end
 
-source (status dirname)/cluster_state.fish; or exit 1
+source (status dirname)/../lib/cluster_state.fish; or exit 1
 
 set -l created_hold no
 test -e $cluster_hold_file; or set created_hold yes
 touch $cluster_hold_file; or exit 1
 if not open_nodes
     if test $created_hold = yes
-        remove_hold; or echo "the hold is still set; run fish scripts/cluster/close_cluster.fish" >&2
+        remove_hold; or echo "the hold is still set; run fish scripts/cluster/lifecycle/close_cluster.fish" >&2
     end
     exit 1
 end
 wait_healthy; or exit 1
-echo "cluster hsl is open; close it with fish scripts/cluster/close_cluster.fish"
+echo "cluster hsl is open; close it with fish scripts/cluster/lifecycle/close_cluster.fish"

@@ -1,9 +1,9 @@
 #!/usr/bin/env fish
 # Build the first-party images from the repository root:
 #
-#   fish scripts/cluster/build_images.fish [SERVICE...]
+#   fish scripts/cluster/deploy/build_images.fish [SERVICE...]
 #
-# With no argument it builds all four, which the cluster (scripts/cluster/up_cluster.fish) runs. With
+# With no argument it builds all four, which the cluster (scripts/cluster/lifecycle/up_cluster.fish) runs. With
 # service names it builds only those; the ingest's integration tests need mosquitto. Every build context is the repository root, because the
 # services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer
 # cache.

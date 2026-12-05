@@ -2,6 +2,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform
 resources:
-  - ../../base/strimzi-operator
+  - ../../../base/strimzi-operator
 components:
-  - ../../components/hardened-workload
+  - ../../../components/hardened-workload

@@ -2,7 +2,7 @@
 # Run one command against the k3d cluster hsl: unpause it, wait until it is healthy, run the command,
 # then pause it again unless another wrapper or a hold still needs it.
 #
-#   fish scripts/cluster/with_cluster.fish -- <command> [args...]
+#   fish scripts/cluster/lifecycle/with_cluster.fish -- <command> [args...]
 #
 # The command is an external program (run through env), with its arguments untouched. The exit status
 # is the command's; 2 for bad usage; 1 if the cluster cannot be opened or is not healthy, and then
@@ -36,7 +36,7 @@ if test (count $argv) -lt 2; or test "$argv[1]" != --
 end
 set -l command_line $argv[2..-1]
 
-source (status dirname)/cluster_state.fish; or exit 1
+source (status dirname)/../lib/cluster_state.fish; or exit 1
 
 # A handler, even an empty one, stops fish from dying of the signal: it goes on once the foreground
 # job has ended. The inner run defines it only just before the command, see above.
@@ -61,5 +61,5 @@ set -l result $status
 # INT and TERM must not abort the close and leave the cluster running. Ignoring them is not enough,
 # since docker installs handlers of its own, so the close leaves the signalled process group.
 setsid --wait fish --no-config -c 'source $argv[1]; and close_if_unused' $cluster_script >&2
-or echo "with_cluster.fish: closing failed; run fish scripts/cluster/close_cluster.fish" >&2
+or echo "with_cluster.fish: closing failed; run fish scripts/cluster/lifecycle/close_cluster.fish" >&2
 exit $result

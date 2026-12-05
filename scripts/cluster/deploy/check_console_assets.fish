@@ -14,7 +14,7 @@ if test (count $argv) -ne 0
     exit 2
 end
 
-set -l root (path resolve (status dirname)/../..)
+set -l root (path resolve (status dirname)/../../..)
 or begin
     echo "cannot resolve the repository root from "(status dirname) >&2
     exit 2

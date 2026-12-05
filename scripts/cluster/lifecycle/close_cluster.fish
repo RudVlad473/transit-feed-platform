@@ -7,7 +7,7 @@ if test (count $argv) -ne 0
     exit 2
 end
 
-source (status dirname)/cluster_state.fish; or exit 1
+source (status dirname)/../lib/cluster_state.fish; or exit 1
 
 remove_hold; or exit 1
 close_if_unused

@@ -2,7 +2,7 @@
 # Run one command with the test broker reachable at 127.0.0.1:18883, through a port-forward that
 # lives as long as the command. The cluster must be open and in test mode. From anywhere:
 #
-#   fish scripts/cluster/with_test_broker.fish -- <command> [args...]
+#   fish scripts/cluster/test_mode/with_test_broker.fish -- <command> [args...]
 #
 # The command is an external program (run through env). The exit status is the command's; 2 for bad
 # usage; 1 when the port is taken or the forward does not listen in 30 s, and then the command is not

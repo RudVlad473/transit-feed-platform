@@ -1,5 +1,7 @@
 # Idle Cluster By Default Implementation Plan
 
+> Paths below are as of 2026-12-03. `scripts/cluster/` was grouped on 2026-12-05: see `docs/engineering-practices/CONSTITUTION.md`, Section 6.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Keep the k3d cluster `hsl` paused unless somebody is using it.
