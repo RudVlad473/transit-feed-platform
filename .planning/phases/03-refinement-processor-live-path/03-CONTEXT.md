@@ -59,6 +59,19 @@ Thresholds are the values in `project.toml`.
   the two `Point` records to `TrailPointRecord` and `BacklogPointRecord`.
 - **D-18:** `RecentPositions` becomes `RecentPositionsBuffer`. "Projection" was rejected as unfamiliar.
 
+### Spark jar vulnerabilities (user, 2026-12-06, after research)
+- **D-19:** Delete the jars a Kafka-to-Kafka job never loads, swap in patched releases where they exist, and accept
+  what remains in `.trivyignore.yaml`, narrowed by `paths`, with an expiry. The constitution records the exception
+  to "A finding with a fix is fixed". SPIKE-06 runs the pruned image, since whether Spark starts on it is unverified.
+
+### Research recommendations (Claude's, stated to the user 2026-12-06 and not objected to)
+- **D-20:** The 10 s and 3 s windows use the capped Event time.
+- **D-21:** Reports without coordinates stay on the Clean event log.
+- **D-22:** On reconnect the backlog replaces what the browser holds.
+- **D-23:** D-12's "10 s" is p95 latency, not consumer lag.
+- **D-24:** Spark stays at 4.1.3.
+- **D-25:** A new ADR records PySpark for live cleaning, written with the spike result.
+
 ### Claude's Discretion
 - Names for `SendInFlight`, `Subscriber`, `OpeningEmitter` and the stream items.
 - Where `RecentPositionsBuffer` lives: `application` was the last view given, not a user decision.
