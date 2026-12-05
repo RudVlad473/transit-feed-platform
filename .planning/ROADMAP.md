@@ -213,6 +213,7 @@ Naming standard (user, 2026-12-05): a type is grouped by kind in a folder and ca
 Also (user, 2026-12-05): delete every `package-info.java` and `NullMarkedPackagesTest`, since `NullAway:AnnotatedPackages` already covers `dev.transitfeed`; prove it by planting a null error in a package without the file and seeing the build fail.
 Enforcement (user, 2026-12-05): the rules in the "Enforcement" sections of the `custom-ai-skills` presets `web-backend-java-spring-boot.md` and `web-backend-python.md` (`03a498ba`).
 The ban's reach (user, 2026-12-05): every nested type in main code, enforced as in the Java preset's "No nested types" (`d383e918`); test code and anonymous classes are exempt.
+Diagrams (user, 2026-12-05): the diagrams under `docs/diagrams/` also show the test stand-ins (the test broker and what publishes scenarios into it), marked as test-only in a low-key way (faded or similar); if the notation makes that awkward, mark them plainly.
 Open for discuss-phase: the closed list of kinds; whether the standard applies to the Python service too; whether `refinement-processor` follows the same layout.
 **Success Criteria** (what must be TRUE):
   1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
