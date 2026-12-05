@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
-waived_count: 0
+open_count: 0
+waived_count: 1
 fixed_count: 4
 total_count: 5
-last_updated: 2026-12-04T22:12:08.510Z
+last_updated: 2026-12-05T00:09:05.229Z
 ---
 
 # Broken Windows Ledger
@@ -18,7 +18,7 @@ last_updated: 2026-12-04T22:12:08.510Z
 | 1 | 01.1 | unrun-verify | tests/browser/debug-readout.spec.ts |  | the @live debug-readout spec is linted and listed, not run; plan 10 runs it against the cluster and shows it red | fixed |  | 2026-12-01T13:21:21.836Z | 2026-12-01T19:06:08.896Z |
 | 2 | 01.1 | unmet-truth | .planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md |  | 01.1-11: the second Prometheus memory reading at 3 h uptime is pending, due 2026-12-01T18:55:41Z (user chose not to wait) | fixed |  | 2026-12-01T17:16:02.686Z | 2026-12-01T19:06:02.717Z |
 | 3 | 02 | unmet-truth | services/console-server/src/test/java/dev/transitfeed/console/kafka/VehiclePositionDispatchTest.java |  | 02-13: dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog was not seen red; the plan's flip (swap remember and publish) leaves it green because publish also keeps the report, and no other flip was run | fixed |  | 2026-12-04T15:50:19.293Z | 2026-12-04T15:52:41.359Z |
-| 4 | 02 | unmet-truth | scripts/checks/gate.fish |  | 02-15: gate --remote-images exits 1: HIGH findings with a distro fix in fluent-bit 5.2.1 (libssl3t64) and the strimzi 1.3.1 images (json-glib); no newer release found, nothing accepted | open |  | 2026-12-04T18:35:42.119Z |  |
+| 4 | 02 | unmet-truth | scripts/checks/gate.fish |  | 02-15: gate --remote-images exits 1: HIGH findings with a distro fix in fluent-bit 5.2.1 (libssl3t64) and the strimzi 1.3.1 images (json-glib); no newer release found, nothing accepted | waived | user decision 2026-12-05: CVE-2026-107494, CVE-2026-124709 (fluent-bit 5.2.1) and CVE-2026-120194 (strimzi 1.3.1 kafka and operator) accepted in .trivyignore.yaml until 2027-05-27, no fixed release published; gate --remote-images exits 0 | 2026-12-04T18:35:42.119Z | 2026-12-05T00:09:05.229Z |
 | 5 | 02 | unmet-truth | tests/browser/cluster-smoke.spec.ts | 450 | 02-15: the live case 'a building tile already received is not requested again' fails (63 repeats); the page thread fetched no tile twice, so the spec counts worker requests too | fixed |  | 2026-12-04T18:35:42.244Z | 2026-12-04T22:12:08.510Z |
 
 ````json
@@ -69,10 +69,10 @@ last_updated: 2026-12-04T22:12:08.510Z
     "file": "scripts/checks/gate.fish",
     "line": null,
     "description": "02-15: gate --remote-images exits 1: HIGH findings with a distro fix in fluent-bit 5.2.1 (libssl3t64) and the strimzi 1.3.1 images (json-glib); no newer release found, nothing accepted",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "user decision 2026-12-05: CVE-2026-107494, CVE-2026-124709 (fluent-bit 5.2.1) and CVE-2026-120194 (strimzi 1.3.1 kafka and operator) accepted in .trivyignore.yaml until 2027-05-27, no fixed release published; gate --remote-images exits 0",
     "recorded_at": "2026-12-04T18:35:42.119Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-05T00:09:05.229Z",
     "milestone": "v1.0"
   },
   {

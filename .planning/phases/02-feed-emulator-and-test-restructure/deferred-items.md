@@ -69,7 +69,11 @@
   **Why left:** predates plan 02-10; changing the base image or the scanner is its own decision.
 
 - The remote image scan fails on three third-party images
-  status: open
+  status: resolved
+  **Resolved:** 2026-12-05, user decision: the three findings are accepted in `.trivyignore.yaml`
+  until 2027-05-27 and `gate.fish --remote-images` exits 0. The pinned tags still resolved to the
+  pinned digests. Strimzi's unreleased `latest` builds of 2026-12-04 had no CVE-2026-120194; no pin
+  was changed. The text below is the finding as it was.
   **What:** `gate.fish --remote-images` exit 1 on 2026-12-04 (plan 02-15). `fluent-bit:5.2.1`:
   `libssl3t64` CVE-2026-107494 and CVE-2026-124709 (HIGH, fixed in Debian `3.5.10-1~deb13u1`).
   `strimzi/kafka:1.3.1-kafka-4.3.2` and `strimzi/operator:1.3.1`: `json-glib` CVE-2026-120194 (HIGH,
