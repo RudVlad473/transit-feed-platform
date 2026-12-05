@@ -215,6 +215,7 @@ Enforcement (user, 2026-12-05): the rules in the "Enforcement" sections of the `
 The ban's reach (user, 2026-12-05): every nested type in main code, enforced as in the Java preset's "No nested types" (`d383e918`); test code and anonymous classes are exempt.
 Diagrams (user, 2026-12-05): the diagrams under `docs/diagrams/` also show the test stand-ins (the test broker and what publishes scenarios into it), marked as test-only in a low-key way (faded or similar); if the notation makes that awkward, mark them plainly.
 Open for discuss-phase: the closed list of kinds; whether the standard applies to the Python service too; whether `refinement-processor` follows the same layout.
+No SQL in strings (user, 2026-12-05): Python files never hold SQL as a string; use the DataFrame API (`orders_df.filter(F.col("status") == "paid").join(users_df, on="user_id").groupBy("city").agg(F.sum("amount"))`). Ban it at linter level if possible, so an agent cannot write it by accident; how to enforce it is decided when `refinement-processor` is planned.
 **Success Criteria** (what must be TRUE):
   1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
