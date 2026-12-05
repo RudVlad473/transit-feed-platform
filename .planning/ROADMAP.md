@@ -208,6 +208,8 @@ Plans:
 **Goal**: `refinement-processor` removes duplicates and impossible jumps from the live stream into the Clean event log, `console-server` serves from that log, and the browser no longer holds the event logic.
 **Depends on**: Phase 2 (its tests hold the behaviour while it moves)
 **Requirements**: SPIKE-06, CLEAN-01, CLEAN-02, CLEAN-03
+**Added scope, planned as its own wave** (user, 2026-12-05): refactor `console-server` and `hfp-feed-ingest` to hexagonal architecture with one naming standard for folders and files; ban nested classes and records in Java and refactor the existing ones.
+Open for discuss-phase: whether the ban covers test code (JUnit `@Nested` classes, test helper records) and nested interfaces and enums; which check enforces it; whether `refinement-processor` follows the same layout.
 **Success Criteria** (what must be TRUE):
   1. PySpark's memory and latency on the host are measured and recorded before `refinement-processor` is written.
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
