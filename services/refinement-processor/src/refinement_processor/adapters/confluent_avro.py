@@ -11,8 +11,8 @@ from pyspark.sql import Column, DataFrame
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 from pyspark.sql.avro.functions import from_avro, to_avro
 
-from refinement_processor.adapters.schema_registry import RegisteredSchema
 from refinement_processor.domain.cleaning_rules import RULE_VERSION
+from refinement_processor.domain.registered_schema import RegisteredSchema
 
 MAGIC_BYTE = b"\x00"
 HEADER_LENGTH = 5

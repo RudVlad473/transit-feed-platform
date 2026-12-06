@@ -188,6 +188,10 @@ function check_imports
     uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no-cache
 end
 
+function check_processor_imports
+    uv --directory services/refinement-processor run env PYTHONPATH=src lint-imports --no-cache
+end
+
 function check_secrets
     gitleaks git . --no-banner --redact; or return 1
     gitleaks dir . --no-banner --redact
@@ -352,6 +356,7 @@ if test $mode = fast -o $mode = full
     step mypy check_types
     step mypy-refinement-processor check_processor_types
     step import-linter check_imports
+    step import-linter-refinement-processor check_processor_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
     step eslint pnpm --dir services/console-client run lint
@@ -382,9 +387,12 @@ if test $mode = full
     step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
-    # The integration tests run the patched broker, and --full builds no other image.
+    # The ingest's integration tests run the patched broker.
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
+    # The processor's integration tests run its own built image against a real Kafka and registry.
+    step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
+    step pytest-refinement-processor-integration uv --directory services/refinement-processor run pytest -m integration
     step pytest-checks uv run pytest scripts/checks/tests
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm --dir services/console-client install --frozen-lockfile

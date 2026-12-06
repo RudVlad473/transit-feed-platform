@@ -1,16 +1,9 @@
 """The Schema Registry: the schema text and id the processor reads and writes with."""
 
-from dataclasses import dataclass
-
 from confluent_kafka.schema_registry import SchemaRegistryClient
 
+from refinement_processor.domain.registered_schema import RegisteredSchema
 from refinement_processor.settings import Settings
-
-
-@dataclass(frozen=True)
-class RegisteredSchema:
-    schema_id: int
-    schema_text: str
 
 
 def latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSchema:

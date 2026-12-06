@@ -47,6 +47,41 @@ testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name.
 pythonpath = ["src"]
 
+[tool.importlinter]
+# Run by the gate step `import-linter-refinement-processor`. It sees static imports only:
+# `importlib`, `__import__` or an object handed in at run time passes. A test under application/ or
+# domain/ is held by the contracts too.
+root_package = "refinement_processor"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "hexagonal layers"
+type = "layers"
+containers = ["refinement_processor"]
+layers = ["__main__", "adapters", "application", "domain"]
+exhaustive = true
+# Neither a layer nor part of the core: the settings and the tests. `log` and `health` join them
+# when the health and metrics plan adds those modules.
+exhaustive_ignores = ["settings", "tests"]
+
+[[tool.importlinter.contracts]]
+name = "adapters are independent"
+type = "independence"
+modules = [
+    "refinement_processor.adapters.confluent_avro",
+    "refinement_processor.adapters.kafka_stream",
+    "refinement_processor.adapters.schema_registry",
+    "refinement_processor.adapters.spark_session",
+]
+
+[[tool.importlinter.contracts]]
+name = "the core imports no transport library"
+type = "forbidden"
+source_modules = ["refinement_processor.application", "refinement_processor.domain"]
+# pyspark is allowed in the core (D-16): its stream input and output is held by the ast-grep rule
+# `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
+forbidden_modules = ["confluent_kafka", "prometheus_client"]
+
 [tool.mypy]
 mypy_path = "src"
 strict = true
