@@ -214,11 +214,16 @@ function wait_for_drain
     fail "the job was still writing progress lines after 600 s"
 end
 
-# Offsets behind latest at the last progress line written within $argv[1] seconds of the replay's
-# start; $argv[2] is the start (epoch seconds) and $argv[3] the progress file.
-function behind_at --argument-names mark started file
-    set -l value (awk -F'\t' -v s=$started -v m=$mark '($1 - s) <= m { v = $2 } END { print v }' $file)
-    string match -qr '^[0-9.]+$' -- $value; or fail "no offsets-behind reading at minute "(math $mark / 60)" (got '$value')"
+# Reports sent but not yet consumed at the last batch that finished within $argv[1] seconds of the
+# replay's start: the reports the replay has sent by that batch's end (rate x elapsed, capped at
+# the total) minus the rows every batch up to it has read. $argv[2] is the start (epoch seconds),
+# $argv[3] the progress file (end time of the batch, Spark's reading, rows, trigger ms), $argv[4]
+# the send rate and $argv[5] the total. Spark's own maxOffsetsBehindLatest is not used: with no
+# maxOffsetsPerTrigger a batch ends at the latest offset fetched when it is planned, so it reads
+# 0 in run 1 whatever the backlog (249 of 249 batches).
+function behind_at --argument-names mark started file rate total
+    set -l value (awk -F'\t' -v s=$started -v m=$mark -v r=$rate -v c=$total '{ cum += $3; t = $1 - s; if (t >= 0 && t <= m) { sent = r * t; if (sent > c) sent = c; v = sent - cum; ok = 1 } } END { if (ok) print v }' $file)
+    string match -qr '^-?[0-9.]+$' -- $value; or fail "no backlog reading at minute "(math $mark / 60)" (got '$value')"
     math -s0 "round($value)"
 end
 
@@ -263,12 +268,17 @@ function load
 
     wait_for_drain
     kc logs --timestamps $job_pod >$work/job.log
-    jq -R -r 'capture("^(?<t>[^ ]+) (?<j>[{].*)$") | (.t | sub("[.][0-9]+Z$"; "Z") | fromdateiso8601) as $e | (.j | try fromjson catch empty) | select(.event == "progress") | [$e, (.offsets_behind_latest | tostring), .input_rows, (.duration_ms.triggerExecution // 0)] | @tsv' \
+    jq -R -r 'capture("^(?<t>[^ ]+) (?<j>[{].*)$") | (.t as $t | ($t | sub("[.][0-9]+Z$"; "Z") | fromdateiso8601) + (($t | capture("(?<f>[.][0-9]+)Z$").f | tonumber)? // 0)) as $e | (.j | try fromjson catch empty) | select(.event == "progress") | [$e, (.offsets_behind_latest | tostring), .input_rows, (.duration_ms.triggerExecution // 0)] | @tsv' \
         $work/job.log >$work/progress.tsv
     test -s $work/progress.tsv; or fail "the job log holds no progress line ($work/job.log)"
-    set -l behind_1 (behind_at 60 $started $work/progress.tsv)
-    set -l behind_5 (behind_at 300 $started $work/progress.tsv)
-    set -l behind_10 (behind_at 600 $started $work/progress.tsv)
+    set -l spark_behind_max (cut -f2 $work/progress.tsv | sort -n | tail -n 1)
+    set -l backlog
+    for minute in (seq 1 10)
+        set -a backlog (behind_at (math "$minute * 60") $started $work/progress.tsv $rate $count)
+    end
+    set -l behind_1 $backlog[1]
+    set -l behind_5 $backlog[5]
+    set -l behind_10 $backlog[10]
     set -l median_trigger_ms (cut -f4 $work/progress.tsv | sort -n | awk '{ v[NR] = $1 } END { print v[int((NR + 1) / 2)] }')
 
     set -l peak (kc exec $job_pod -- cat /sys/fs/cgroup/memory.peak)
@@ -289,9 +299,11 @@ function load
 
     echo "replay start (epoch): $started"
     echo "achieved send rate (reports/s): $achieved"
-    echo "offsets behind latest at minute 1: $behind_1"
-    echo "offsets behind latest at minute 5: $behind_5"
-    echo "offsets behind latest at minute 10: $behind_10"
+    echo "backlog (reports sent, not yet consumed) per minute 1 to 10: $backlog"
+    echo "offsets behind at minute 1: $behind_1"
+    echo "offsets behind at minute 5: $behind_5"
+    echo "offsets behind at minute 10: $behind_10"
+    echo "Spark maxOffsetsBehindLatest, largest of all batches: $spark_behind_max"
     echo "median batch trigger execution (ms): $median_trigger_ms"
     echo "memory.peak (bytes): $peak"
     echo "max working set over the run (bytes): $working_set"
