@@ -46,8 +46,8 @@ it while the JVM starts:
 - `/healthz/ready` answers 200 once the query has reported its first progress or idle event, and
   503 before that and after the query stopped.
 - `/healthz/live` answers 200 while the query's last progress or idle event is at most 120 s old
-  (`LIVENESS_TIMEOUT`) and the query has not stopped. It never needs data: a quiet topic keeps
-  the processor live, because Spark reports idle events.
+  (`LIVENESS_TIMEOUT`) and the query has not stopped. It never needs data: an integration case
+  reads a processor that has been published nothing and finds it ready and live.
 - `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`duplicate`,
   `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported at 0 from
   the start. A report is counted under exactly one reason; no dropped report is kept anywhere

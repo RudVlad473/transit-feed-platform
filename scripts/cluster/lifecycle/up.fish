@@ -1,11 +1,13 @@
 # `cluster.fish up`. Source this file after state.fish; it is not run.
 #
 # Bring the local platform up from nothing with no manual step (ADR 0012, ADR 0013):
-# the k3d cluster hsl, the Strimzi 1.3.1 operator, one Kafka 4.3.2 node with its topic, the
+# the k3d cluster hsl, the Strimzi 1.3.1 operator, one Kafka 4.3.2 node with its two topics (the raw
+# and the Clean event log), the
 # Schema Registry with its subjects and their compatibility, Prometheus and Fluent Bit on volumes of
 # their own (the platform's readings and its container logs, outside Kafka, collected from the first
 # start), then the four first-party images and
-# the services that run them (hfp-feed-ingest, console-server and the console-client assets; the
+# the services that run them (hfp-feed-ingest, refinement-processor, console-server and the
+# console-client assets; the
 # mosquitto image is only imported, deploy/overlays/test runs it), all
 # from the manifests under deploy/ and contracts/event-log.json. It reads no secret, and a second run on a running cluster changes nothing
 # that did not change (the image builds come from Docker's layer cache).
@@ -45,7 +47,8 @@ end
 
 function cluster_up
     set -l namespace hsl-platform
-    set -l min_memory_mb 3500
+    # 3500 MB before the processor, plus its 2Gi limit (2048 MB, deploy/base/refinement-processor).
+    set -l min_memory_mb 5548
 
     source (status dirname)/../test_mode/overlay.fish; or exit 1
 
@@ -88,7 +91,7 @@ function cluster_up
     if test -z "$available"
         echo "      WARNING: could not read the available memory" >&2
     else if test $available -lt $min_memory_mb
-        echo "      WARNING: under $min_memory_mb MB available; the stack needs about 3 GB, free memory first" >&2
+        echo "      WARNING: under $min_memory_mb MB available; the stack needs about 5 GB, free memory first" >&2
     end
 
     # The images are built before the cluster exists: the npm and Gradle builds take the CPU and disk of
@@ -140,7 +143,7 @@ function cluster_up
 
     stage 6 "waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
     wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
-    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 --for=condition=Ready --timeout=300s
+    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 kafkatopic/hfp.vehicle-position.clean.v1 --for=condition=Ready --timeout=300s
     # After a stop and start the two waits above return at once on the Ready status Kafka had before the
     # stop, so this rollout, whose init container waits for Kafka, has to cover the whole Kafka restart:
     # it gets the same 900 s as the Kafka wait (a restart took over 5 minutes, which 300 s failed).
@@ -165,6 +168,8 @@ function cluster_up
         switch $image
             case hfp-feed-ingest:dev
                 set -a restart_deployments hfp-feed-ingest
+            case refinement-processor:dev
+                set -a restart_deployments refinement-processor
             case console-server:dev console-client:dev
                 # the console-client assets are copied in by an init container of the console-server pod
                 contains console-server $restart_deployments; or set -a restart_deployments console-server
@@ -185,7 +190,7 @@ function cluster_up
         echo "      restarting $deployment onto the rebuilt image"
         kubectl --context k3d-hsl -n $namespace rollout restart deploy/$deployment; or exit 1
     end
-    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/hfp-feed-ingest deploy/console-server --timeout=300s
+    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace rollout status deploy/hfp-feed-ingest deploy/refinement-processor deploy/console-server --timeout=300s
 
     stage 10 "state"
     kubectl --context k3d-hsl -n $namespace get pods; or exit 1

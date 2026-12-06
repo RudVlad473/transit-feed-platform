@@ -2,7 +2,7 @@
 # directory is the repository root.
 
 # Import only the images that changed since the last import: the import copies a tarball into the
-# node (about 55 s for the three), and an unchanged image needs neither that nor a pod restart. A
+# node (75 s for the four first-party images, measured 2026-12-06), and an unchanged image needs neither that nor a pod restart. A
 # `:dev` tag is the same name for a rebuilt image, so applying the manifests alone does not move a
 # running pod onto it; the caller restarts the deployments of the images named in $changed_images,
 # which this sets. The image id Docker reports (a manifest digest) is not the id the node reports (a
@@ -12,7 +12,7 @@
 function import_changed_images
     set -l node k3d-hsl-server-0
     set -l record build/imported-image-ids
-    set -l images hfp-feed-ingest:dev console-server:dev console-client:dev mosquitto:dev
+    set -l images hfp-feed-ingest:dev refinement-processor:dev console-server:dev console-client:dev mosquitto:dev
     set -g changed_images
     set -l current_ids
     for image in $images

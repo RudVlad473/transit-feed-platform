@@ -1,0 +1,77 @@
+# refinement-processor: the raw event log in, the Clean event log out (phase 3). The image is built
+# from this repository by scripts/cluster/deploy/build_images.fish and imported into k3d, so it is
+# referenced by name with imagePullPolicy Never; its base images are digest-pinned in its Dockerfile.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: refinement-processor
+  labels:
+    app.kubernetes.io/name: refinement-processor
+spec:
+  replicas: 1
+  # Two instances would share no state: each Vehicle's last kept report is in the checkpoint of the
+  # one that reads it, so a rolling overlap would clean the same reports twice with different state.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: refinement-processor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: refinement-processor
+    spec:
+      serviceAccountName: refinement-processor
+      enableServiceLinks: false
+      containers:
+        - name: refinement-processor
+          image: refinement-processor:dev
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: refinement-processor-config
+          ports:
+            - name: health
+              containerPort: 8080
+          volumeMounts:
+            # Spark's warehouse and local directories (SPARK_SCRATCH_DIR); the root filesystem is read-only.
+            - name: tmp
+              mountPath: /tmp
+            # CHECKPOINT_DIR: the query's offsets and per-Vehicle state. It survives a container
+            # restart, not a pod deletion (README, Limits).
+            - name: checkpoint
+              mountPath: /var/lib/refinement-processor/checkpoint
+          # What SPIKE-06 measured the job on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md): 640m
+          # driver heap in a pod of 2Gi, two cores.
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          # Spark's JVM and the first batch take minutes on a loaded host; liveness starts after this.
+          startupProbe:
+            httpGet:
+              path: /healthz/ready
+              port: health
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz/ready
+              port: health
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz/live
+              port: health
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: checkpoint
+          emptyDir:
+            sizeLimit: 512Mi

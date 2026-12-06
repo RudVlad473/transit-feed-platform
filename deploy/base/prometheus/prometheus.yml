@@ -24,6 +24,18 @@ scrape_configs:
         regex: stage_age_.*|ingest_to_console_.*|staleness_seconds
         action: keep
 
+  # The processor's drop counts by reason (phase 3 D-08), through the ClusterIP Service of its health
+  # port. Only the counter is kept: the client library's _created series and the process metrics are not
+  # read by anything.
+  - job_name: refinement-processor
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["refinement-processor-metrics:8080"]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: position_reports_dropped_total
+        action: keep
+
   # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no
   # sampler and no endpoint. The kubelet answers 401 without a token, so the job sends the pod's own
   # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.

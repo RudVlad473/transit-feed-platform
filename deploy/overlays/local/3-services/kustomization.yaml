@@ -6,6 +6,7 @@ kind: Kustomization
 namespace: hsl-platform
 resources:
   - ../../../base/hfp-feed-ingest
+  - ../../../base/refinement-processor
   - ../../../base/console-server
 components:
   - ../../../components/hardened-workload

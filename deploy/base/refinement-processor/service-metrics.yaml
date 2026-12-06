@@ -1,0 +1,17 @@
+# The health and metrics port of refinement-processor, for scraping inside the cluster. Not a public
+# surface: the type is ClusterIP, and check_exposed_services in the gate fails any other NodePort or
+# LoadBalancer Service, so console-server stays the only exposed one (ADR 0009).
+apiVersion: v1
+kind: Service
+metadata:
+  name: refinement-processor-metrics
+  labels:
+    app.kubernetes.io/name: refinement-processor
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: refinement-processor
+  ports:
+    - name: health
+      port: 8080
+      targetPort: health
