@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-10-PLAN.md
-last_updated: "2026-12-06T19:08:31.913Z"
+stopped_at: "Paused at 11/14: move the SSE stream to adapter/out/stream, then resume at 03-11"
+last_updated: "2026-12-06T19:10:09.304Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 5f64956ab92edc2d7508bfc03c89b122b2587bb7
+state_head: 972640ae3de8defcd90c7703c8d7f8519be8a6af
 progress:
   total_phases: 8
   completed_phases: 2
@@ -269,6 +269,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T19:08:30.931Z
-Stopped at: Completed 03-10-PLAN.md
+Last session: 2026-12-06T19:10:08.342Z
+Stopped at: Paused at 11/14: move the SSE stream to adapter/out/stream, then resume at 03-11
 Resume file: None
