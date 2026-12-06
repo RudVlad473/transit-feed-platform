@@ -1,28 +1,21 @@
 package dev.transitfeed.console.adapter.in.web;
 
-import dev.transitfeed.console.adapter.in.web.enums.StreamEventNameEnum;
 import dev.transitfeed.console.adapter.in.web.exceptions.CapacityExceededException;
-import dev.transitfeed.console.adapter.in.web.records.BacklogStreamItemRecord;
 import dev.transitfeed.console.adapter.in.web.records.HeartbeatStreamItemRecord;
 import dev.transitfeed.console.adapter.in.web.records.PositionStreamItemRecord;
 import dev.transitfeed.console.adapter.in.web.records.StreamItem;
-import dev.transitfeed.console.adapter.in.web.records.VehicleBacklogEventRecord;
 import dev.transitfeed.console.adapter.in.web.records.VehiclePositionEventRecord;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.port.out.PublishPositionPort;
 import dev.transitfeed.console.application.port.out.RememberPositionPort;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
-import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
-import java.io.IOException;
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.Semaphore;
@@ -30,12 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.http.MediaType;
-import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /** Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
@@ -45,8 +33,6 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
 public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPositionPort, RememberPositionPort {
-
-    private static final Logger LOG = LoggerFactory.getLogger(VehicleStreamBroadcaster.class);
 
     private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
@@ -60,7 +46,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
     private final ExecutorService sendExecutor;
     private final ScheduledExecutorService scheduler;
     private final Semaphore sendPermits;
-    private final Set<Subscriber> subscribers = ConcurrentHashMap.newKeySet();
+    private final Set<StreamSubscriber> subscribers = ConcurrentHashMap.newKeySet();
     private final AtomicInteger subscriberCount = new AtomicInteger();
     private final List<ScheduledFuture<?>> periodicTasks = new CopyOnWriteArrayList<>();
     private final AtomicBoolean running = new AtomicBoolean();
@@ -85,7 +71,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
             subscriberCount.decrementAndGet();
             throw new CapacityExceededException(settings.maxEmitters());
         }
-        Subscriber subscriber;
+        StreamSubscriber subscriber;
         synchronized (lock) {
             List<VehicleTrailRecord> snapshot = history.snapshot();
             long points = snapshot.stream().mapToLong(trail -> trail.points().size()).sum();
@@ -96,7 +82,16 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
                 throw new CapacityExceededException("the backlogs being sent already hold " + backlogPointsHeld.get() + " points");
             }
             backlogPointsHeld.addAndGet(points);
-            subscriber = new Subscriber(snapshot, points);
+            subscriber =
+                    new StreamSubscriber(
+                            settings,
+                            snapshot,
+                            points,
+                            subscribers,
+                            subscriberCount,
+                            backlogPointsHeld,
+                            sendExecutor,
+                            sendPermits);
             subscribers.add(subscriber);
         }
         // Sending something at once commits the response headers, so the browser's EventSource opens
@@ -111,7 +106,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         StreamItem item = new PositionStreamItemRecord(VehiclePositionEventRecord.from(report));
         synchronized (lock) {
             history.add(report);
-            for (Subscriber subscriber : subscribers) {
+            for (StreamSubscriber subscriber : subscribers) {
                 subscriber.enqueue(item);
             }
         }
@@ -154,7 +149,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
             task.cancel(false);
         }
         periodicTasks.clear();
-        for (Subscriber subscriber : subscribers) {
+        for (StreamSubscriber subscriber : subscribers) {
             subscriber.finish();
         }
         sendExecutor.shutdown();
@@ -173,245 +168,15 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
     }
 
     private void enqueueHeartbeats() {
-        for (Subscriber subscriber : subscribers) {
+        for (StreamSubscriber subscriber : subscribers) {
             subscriber.enqueue(HEARTBEAT);
         }
     }
 
     private void abandonStalledSends() {
         long now = System.nanoTime();
-        for (Subscriber subscriber : subscribers) {
+        for (StreamSubscriber subscriber : subscribers) {
             subscriber.abandonIfStalled(now);
-        }
-    }
-
-    /** One permit of the send pool, given back once by whoever gets there first: the send or the watchdog. */
-    private final class SendInFlight {
-
-        final long startedNanos = System.nanoTime();
-        private final AtomicBoolean permitReleased = new AtomicBoolean();
-
-        void releasePermit() {
-            if (permitReleased.compareAndSet(false, true)) {
-                sendPermits.release();
-            }
-        }
-    }
-
-    private final class Subscriber {
-
-        /**
-         * Spring buffers, without bound, whatever is sent before it has attached the response to the
-         * emitter. So nothing is sent until the container is about to attach it: this hook of the
-         * emitter runs just before. Until then the bounded queue holds the items.
-         */
-        private final class OpeningEmitter extends SseEmitter {
-
-            OpeningEmitter(long timeoutMillis) {
-                super(timeoutMillis);
-            }
-
-            @Override
-            protected void extendResponse(ServerHttpResponse response) {
-                super.extendResponse(response);
-                opened = true;
-                if (!isEmpty()) {
-                    startDrainIfIdle();
-                }
-            }
-        }
-
-        final SseEmitter emitter = new OpeningEmitter(settings.emitterTimeout().toMillis());
-
-        private final long createdNanos = System.nanoTime();
-        private final ArrayDeque<StreamItem> queue = new ArrayDeque<>();
-        /** Sent before the queue's items and kept out of it, so overflow cannot drop it; guarded by {@code queue}. */
-        private @Nullable BacklogStreamItemRecord pendingBacklog;
-        /** This subscriber's share of {@link #backlogPointsHeld}, given back once its backlog is sent or it ends. */
-        private final AtomicLong heldBacklogPoints = new AtomicLong();
-        private final AtomicBoolean draining = new AtomicBoolean();
-        private final AtomicBoolean released = new AtomicBoolean();
-        private final AtomicBoolean abandoned = new AtomicBoolean();
-        private volatile boolean opened;
-        private volatile @Nullable SendInFlight inFlight;
-
-        Subscriber(List<VehicleTrailRecord> snapshot, long snapshotPoints) {
-            pendingBacklog = new BacklogStreamItemRecord(snapshot);
-            heldBacklogPoints.set(snapshotPoints);
-            emitter.onCompletion(this::release);
-            emitter.onError(failure -> release());
-            emitter.onTimeout(
-                    () -> {
-                        release();
-                        emitter.complete();
-                    });
-        }
-
-        void enqueue(StreamItem item) {
-            if (released.get()) {
-                return;
-            }
-            synchronized (queue) {
-                if (queue.size() >= settings.queueCapacity()) {
-                    queue.pollFirst();
-                }
-                queue.addLast(item);
-            }
-            if (opened) {
-                startDrainIfIdle();
-            }
-        }
-
-        /** Gives back the subscriber's slot; called once the connection has really ended. */
-        void release() {
-            if (released.compareAndSet(false, true)) {
-                subscribers.remove(this);
-                subscriberCount.decrementAndGet();
-                freeBacklogPoints();
-            }
-        }
-
-        private void freeBacklogPoints() {
-            long held = heldBacklogPoints.getAndSet(0);
-            backlogPointsHeld.addAndGet(-held);
-        }
-
-        void finish() {
-            release();
-            try {
-                // complete() waits for the emitter's write lock, which a stuck send holds.
-                sendExecutor.execute(this::complete);
-            } catch (RejectedExecutionException alreadyStopped) {
-                LOG.debug("executor already stopped while ending a stream", alreadyStopped);
-            }
-        }
-
-        void abandonIfStalled(long now) {
-            if (!opened && now - createdNanos >= settings.sendTimeout().toNanos()) {
-                // The container never attached a response, so no callback will give the slot back.
-                LOG.warn("a stream was not opened within {}; releasing its slot", settings.sendTimeout());
-                finish();
-                return;
-            }
-            SendInFlight flight = inFlight;
-            if (flight == null
-                    || now - flight.startedNanos < settings.sendTimeout().toNanos()
-                    || !abandoned.compareAndSet(false, true)) {
-                return;
-            }
-            flight.releasePermit();
-            LOG.warn("a send exceeded {}; closing that client's stream", settings.sendTimeout());
-            try {
-                sendExecutor.execute(() -> completeWithError(new IOException("send exceeded the send timeout")));
-            } catch (RejectedExecutionException alreadyStopped) {
-                LOG.debug("executor already stopped while closing a stalled stream", alreadyStopped);
-            }
-        }
-
-        private void complete() {
-            try {
-                emitter.complete();
-            } catch (IllegalStateException alreadyCompleted) {
-                LOG.debug("the stream was already completed", alreadyCompleted);
-            }
-        }
-
-        /** The container refuses to complete a request it has already completed; that is not a failure here. */
-        private void completeWithError(Throwable failure) {
-            try {
-                emitter.completeWithError(failure);
-            } catch (IllegalStateException alreadyCompleted) {
-                LOG.debug("the stream was already completed", alreadyCompleted);
-            }
-        }
-
-        private void startDrainIfIdle() {
-            if (draining.compareAndSet(false, true)) {
-                try {
-                    sendExecutor.execute(this::drain);
-                } catch (RejectedExecutionException alreadyStopped) {
-                    release();
-                }
-            }
-        }
-
-        private void drain() {
-            while (true) {
-                StreamItem item = poll();
-                if (item == null) {
-                    draining.set(false);
-                    // An item may have arrived between the empty poll and clearing the flag.
-                    if (isEmpty() || !draining.compareAndSet(false, true)) {
-                        return;
-                    }
-                    continue;
-                }
-                if (!send(item)) {
-                    return;
-                }
-            }
-        }
-
-        private @Nullable StreamItem poll() {
-            synchronized (queue) {
-                BacklogStreamItemRecord backlog = pendingBacklog;
-                if (backlog != null) {
-                    pendingBacklog = null;
-                    return backlog;
-                }
-                return queue.pollFirst();
-            }
-        }
-
-        private boolean isEmpty() {
-            synchronized (queue) {
-                return pendingBacklog == null && queue.isEmpty();
-            }
-        }
-
-        /** Returns false when this subscriber is finished and its drain must end. */
-        private boolean send(StreamItem item) {
-            if (released.get() || abandoned.get()) {
-                return false;
-            }
-            try {
-                sendPermits.acquire();
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                release();
-                return false;
-            }
-            SendInFlight flight = new SendInFlight();
-            inFlight = flight;
-            try {
-                emitter.send(toFrame(item));
-                return !abandoned.get();
-            } catch (IOException | IllegalStateException failure) {
-                LOG.debug("send failed, dropping the subscriber", failure);
-                release();
-                completeWithError(failure);
-                return false;
-            } finally {
-                inFlight = null;
-                flight.releasePermit();
-                if (item instanceof BacklogStreamItemRecord) {
-                    freeBacklogPoints();
-                }
-            }
-        }
-
-        private SseEmitter.SseEventBuilder toFrame(StreamItem item) {
-            return switch (item) {
-                case PositionStreamItemRecord position ->
-                        SseEmitter.event()
-                                .name(StreamEventNameEnum.VEHICLE_POSITION.wireName())
-                                .data(position.event(), MediaType.APPLICATION_JSON);
-                case BacklogStreamItemRecord backlog ->
-                        SseEmitter.event()
-                                .name(StreamEventNameEnum.VEHICLE_BACKLOG.wireName())
-                                .data(VehicleBacklogEventRecord.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
-                case HeartbeatStreamItemRecord heartbeat -> SseEmitter.event().comment("heartbeat");
-            };
         }
     }
 }
