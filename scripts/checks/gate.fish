@@ -178,6 +178,10 @@ function check_types
     uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 end
 
+function check_processor_types
+    uv --directory services/refinement-processor run mypy src/refinement_processor
+end
+
 # The service is not installed, so src/ goes on the import path. The contracts are in its
 # pyproject.toml.
 function check_imports
@@ -346,6 +350,7 @@ if test $mode = fast -o $mode = full
     step ruff check_style
     step sql-strings check_sql_strings
     step mypy check_types
+    step mypy-refinement-processor check_processor_types
     step import-linter check_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
@@ -355,6 +360,7 @@ if test $mode = fast -o $mode = full
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
+    step uv-lock-refinement-processor uv lock --check --project services/refinement-processor
     step python-pins uv run python scripts/checks/check_python_pins.py
     step image-digests uv run python scripts/checks/check_image_digests.py
     step workload-operators check_overlay deploy/overlays/local/1-operators
@@ -375,6 +381,7 @@ if test $mode = full
     step gradle-check ./gradlew :console-server:check
     step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
+    step pytest-refinement-processor uv --directory services/refinement-processor run pytest
     # The integration tests run the patched broker, and --full builds no other image.
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration

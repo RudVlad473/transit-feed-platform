@@ -21,26 +21,40 @@ seconds = 180
 # sample (13,983 reports / 387 vehicles / 26 s is 1.39 reports per vehicle per second), so 180 s holds about
 # 250 points and a bound of 120 would cut it at 86 s.
 max_points = 300
+# The next three keys are read by the console client only. The refinement processor took their rules over
+# (phase 3 D-03, D-04, D-05) and reads the same values from [cleaning]. Plan 11 removes these three with
+# the client code that reads them; until then a change to one value is a change to both.
+max_event_ahead_seconds = 5
+max_speed_ms = 60
+max_repeat_seconds = 3
+# The longest time between two consecutive points that a trail still joins; a longer gap starts a new trail
+# at the later point. Read by both the console client (the gap break) and the refinement processor (the
+# window of the impossible-jump rule, [cleaning]). A guess from one sample: a 60 s window of the live stream
+# (388 vehicles, 32,318 reports, median gap 1.0 s) held a vehicle silent for 39 s that reappeared 452 m away
+# at about 12 m/s.
+max_gap_seconds = 10
+
+[cleaning]
+# What the refinement processor treats as an unclean report (phase 3 D-01 to D-04). It also reads
+# [trail] max_gap_seconds, the window in which a speed is checked.
+#
 # The most a report's Event time may be after its Ingest time before it is capped there, so one vehicle with
 # a fast clock cannot move the shared playhead and stop every other trail. In three 400-message windows the
 # largest lead was 434, 154 and 204 ms: a tunable chosen from three windows, not from the population.
 max_event_ahead_seconds = 5
-# The longest time between two consecutive points that a trail still joins; a longer gap starts a new trail
-# at the later point. A guess from one sample: a 60 s window of the live stream (388 vehicles, 32,318 reports,
-# median gap 1.0 s) held a vehicle silent for 39 s that reappeared 452 m away at about 12 m/s.
-max_gap_seconds = 10
-# The highest speed, in m/s, that the move between two consecutive points may imply for a trail to join them.
-# A guess from one sample: in the same window 11 reports moved over 100 m, one kind a GPS glitch of 150 to
-# 343 m in about 1 s with a reported 15 to 21 m/s; the fastest speed in a 3,000-report sample was 41.4 m/s.
+# The highest speed, in m/s, that the move between two consecutive kept positions may imply; a faster move is
+# dropped as an impossible jump. A guess from one sample: in a 60 s window of the live stream 11 reports moved
+# over 100 m, one kind a GPS glitch of 150 to 343 m in about 1 s with a reported 15 to 21 m/s; the fastest speed
+# in a 3,000-report sample was 41.4 m/s.
 max_speed_ms = 60
 # How long a repeated position is treated as a stale report and dropped, in seconds: a report with the same
-# position as the trail's last point, within this many seconds of it, adds no point, so the head keeps moving
+# position as the Vehicle's last kept one, within this many seconds of it, is dropped, so the head keeps moving
 # between the two distinct positions instead of waiting at the first. Past it the vehicle is taken to be
-# standing, and the repeats hold its last point in place. From one sample of the live stream, 2026-11-30 (45 s,
-# 64,817 reports, 1,217 vehicles): 79% of consecutive metro reports and 83% of tram reports repeat the previous
-# position (a metro moves about 50 m every 2 s and repeats it in between), against 23% for buses and 24% for
-# trains; simulated at 60 frames a second, a metro head sat in a pause of 0.1 to 2.5 s for 32% of its frames, and
-# 1% with repeats dropped. The 3 s is a guess from that sample, chosen to cover a two-second update interval.
+# standing, and the repeats are kept. From one sample of the live stream, 2026-11-30 (45 s, 64,817 reports,
+# 1,217 vehicles): 79% of consecutive metro reports and 83% of tram reports repeat the previous position (a
+# metro moves about 50 m every 2 s and repeats it in between), against 23% for buses and 24% for trains;
+# simulated at 60 frames a second, a metro head sat in a pause of 0.1 to 2.5 s for 32% of its frames, and 1%
+# with repeats dropped. The 3 s is a guess from that sample, chosen to cover a two-second update interval.
 max_repeat_seconds = 3
 
 [playhead]

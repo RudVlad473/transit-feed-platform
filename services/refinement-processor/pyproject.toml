@@ -46,3 +46,20 @@ required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name.
 pythonpath = ["src"]
+
+[tool.mypy]
+mypy_path = "src"
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.13"
+
+[[tool.mypy.overrides]]
+# The rules, their reasons and the settings model read boundary data (project.toml, environment
+# variables), so no expression in them may be Any (CONVENTIONS, Totality: Python, boundary data).
+# A module name here that matches nothing passes silently.
+module = [
+    "refinement_processor.domain.cleaning_rules",
+    "refinement_processor.domain.drop_reason",
+    "refinement_processor.settings",
+]
+disallow_any_expr = true
