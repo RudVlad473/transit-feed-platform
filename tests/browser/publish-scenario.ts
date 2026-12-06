@@ -18,6 +18,7 @@ export type ScenarioMessage =
   | {
       kind: "position_report";
       id: string;
+      wait_seconds?: number;
       vehicle: Vehicle;
       event_seconds_before_start: number;
       latitude: number;
@@ -57,10 +58,12 @@ export function createPositionReport(
   secondsBeforeStart: number,
   latitude: number,
   longitude: number,
+  waitSeconds = 0,
 ): ScenarioMessage {
   return {
     kind: "position_report",
     id,
+    wait_seconds: waitSeconds,
     vehicle,
     event_seconds_before_start: secondsBeforeStart,
     latitude,
@@ -68,11 +71,16 @@ export function createPositionReport(
   };
 }
 
+// The processor groups each micro-batch by Vehicle, so across Vehicles its output order is not the publish
+// order inside a batch. A sentinel published this long after the batch before it is in a later batch, and
+// once its trail is on the map everything published before it has been processed.
+export const SENTINEL_WAIT_SECONDS = 5;
+
 // Two reports that join into a trail. Published last: the topic has one partition and one consumer,
 // so once this vehicle's trail is on the map, every message published before it has been processed.
 export function createSentinelReports(vehicle: Vehicle): ScenarioMessage[] {
   return [
-    createPositionReport("sentinel-1", vehicle, 2, 60.17, 24.946),
+    createPositionReport("sentinel-1", vehicle, 2, 60.17, 24.946, SENTINEL_WAIT_SECONDS),
     createPositionReport("sentinel-2", vehicle, 0, 60.17045, 24.946),
   ];
 }

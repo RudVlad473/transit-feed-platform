@@ -1,13 +1,14 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import fc from "fast-check";
 
-import { readEndOffset, readKeys } from "./event-log";
+import { CLEAN_TOPIC, readEndOffset, readKeys } from "./event-log";
 import { openConsole, readMapTrails, type DrawnTrail } from "./map-trails";
 import {
   createFreshVehicles,
   createPositionReport,
   getVehicleKey,
   publishScenario,
+  SENTINEL_WAIT_SECONDS,
   type ScenarioMessage,
   type Vehicle,
 } from "./publish-scenario";
@@ -45,7 +46,7 @@ async function publishAndReadTrails(
   await publishScenario(testInfo, {
     messages: [
       ...messages,
-      createPositionReport("sentinel-1", sentinel, 2, 60.17, longitude),
+      createPositionReport("sentinel-1", sentinel, 2, 60.17, longitude, SENTINEL_WAIT_SECONDS),
       createPositionReport("sentinel-2", sentinel, 0, 60.17045, longitude),
     ],
   });
@@ -63,23 +64,32 @@ async function publishAndReadTrails(
 }
 
 // The assertions inside a property are hard ones: fast-check sees a failure only when it throws.
-test("@emulator generated scenarios keep every copy on the event log", async ({ page }, testInfo) => {
+test("@emulator generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
+  page,
+}, testInfo) => {
   test.setTimeout(PROPERTY_TIMEOUT_MS);
   await openConsole(page);
 
   await checkGeneratedScenarios(async ({ movements, sends }) => {
     const [sentinel, ...vehicles] = createFreshVehicles(movements + 1) as [Vehicle, ...Vehicle[]];
-    const start = await readEndOffset();
+    const rawStart = await readEndOffset();
+    const cleanStart = await readEndOffset(CLEAN_TOPIC);
 
     await publishAndReadTrails(page, testInfo, createMessages(sends, vehicles), sentinel);
 
-    const keys = await readKeys(start, await readEndOffset());
+    const rawKeys = await readKeys(rawStart, await readEndOffset());
+    const cleanKeys = await readKeys(cleanStart, await readEndOffset(CLEAN_TOPIC), CLEAN_TOPIC);
     for (const [movement, vehicle] of vehicles.entries()) {
       const key = getVehicleKey(vehicle);
+      const ownSends = sends.filter((send) => send.movement === movement);
       expect(
-        keys.filter((logged) => logged === key),
-        `log records of ${key}`,
-      ).toHaveLength(sends.filter((send) => send.movement === movement).length);
+        rawKeys.filter((logged) => logged === key),
+        `raw log records of ${key}`,
+      ).toHaveLength(ownSends.length);
+      expect(
+        cleanKeys.filter((logged) => logged === key),
+        `Clean log records of ${key}`,
+      ).toHaveLength(new Set(ownSends.map((send) => send.report)).size);
     }
   });
 });
