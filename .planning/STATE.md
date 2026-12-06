@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-05-PLAN.md
-last_updated: "2026-12-06T16:40:06.444Z"
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-12-06T17:12:22.409Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 7f1ecfbaa0909cc7e7c64d93dc3329313d2431df
+state_head: 708d60b576a598f16ab0d80603aa1642829b89d4
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 61
+  completed_plans: 62
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 6 of 14
+Plan: 7 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -104,6 +104,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P03 | 60 min | 3 tasks | 46 files |
 | Phase 03 P14 | 21 min | 2 tasks | 22 files |
 | Phase 03 P05 | ~1h | 3 tasks | 48 files |
+| Phase 03 P04 | 70 min | 3 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -194,6 +195,8 @@ Recent decisions affecting current work:
 - [Phase 03]: console-server's HistoryBacklogRead and StageAgeSeries are package-private top-level classes in adapter/in/kafka; HistoryBacklogRead has its own logger, so only the replay line's logger name changed
 - [Phase 03]: 03-05: fourth import-linter contract keeps health, log and settings off the adapters (they are exhaustive_ignores of the layers contract)
 - [Phase 03]: 03-05: the bare imported expr() call is left to ruff TID251; no-sql-entry-point matches attribute calls only
+- [Phase 03]: 03-04: StreamSubscriber, OpeningSseEmitter and SendPermitLease are package-private top-level classes in adapter/in/web; the broadcaster implements PublishPositionPort and RememberPositionPort
+- [Phase 03]: 03-04: the no-technology ArchUnit rule keeps config.. in its forbidden list because the onion rule exempts config only as a dependency source
 
 ### Pending Todos
 
@@ -251,6 +254,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T16:40:05.502Z
-Stopped at: Completed 03-05-PLAN.md
+Last session: 2026-12-06T17:12:21.532Z
+Stopped at: Completed 03-04-PLAN.md
 Resume file: None
