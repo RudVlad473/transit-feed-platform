@@ -69,6 +69,7 @@ type = "independence"
 modules = [
     "refinement_processor.adapters.confluent_avro",
     "refinement_processor.adapters.drop_metrics",
+    "refinement_processor.adapters.health_server",
     "refinement_processor.adapters.kafka_stream",
     "refinement_processor.adapters.schema_registry",
     "refinement_processor.adapters.spark_session",

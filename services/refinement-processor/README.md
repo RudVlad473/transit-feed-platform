@@ -34,10 +34,24 @@ Settings are read from the environment; the processor holds no secret.
 | `HEALTH_PORT`             | no       |
 | `PROJECT_SETTINGS_PATH`   | no       |
 
-The defaults are the fields of `Settings` in `src/refinement_processor/settings.py`; `HEALTH_PORT`
-is read but nothing listens on it yet. The Spark
+The defaults are the fields of `Settings` in `src/refinement_processor/settings.py`. The Spark
 settings SPIKE-06 passed on are constants there, except the driver's memory, which the Dockerfile
 sets in `PYSPARK_SUBMIT_ARGS` because the JVM is running before a session exists.
+
+## Health and metrics
+
+One HTTP port (`HEALTH_PORT`, 8080) answers three paths, started before Spark so a probe can reach
+it while the JVM starts:
+
+- `/healthz/ready` answers 200 once the query has reported its first progress or idle event, and
+  503 before that and after the query stopped.
+- `/healthz/live` answers 200 while the query's last progress or idle event is at most 120 s old
+  (`LIVENESS_TIMEOUT`) and the query has not stopped. It never needs data: a quiet topic keeps
+  the processor live, because Spark reports idle events.
+- `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`duplicate`,
+  `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported at 0 from
+  the start. A report is counted under exactly one reason; no dropped report is kept anywhere
+  else. Prometheus scrapes it as the job `refinement-processor`.
 
 ## Test
 
@@ -65,7 +79,10 @@ lint-imports --no-cache`; the rule that keeps stream input and output out of the
 
 - The checkpoint is an `emptyDir` in the cluster. A container restart keeps it; a pod deletion
   starts from the newest offsets with empty state.
-- A micro-batch replayed after a restart can write some records twice (at-least-once).
+- A micro-batch replayed after a restart can write some records twice (at-least-once), and can
+  count its dropped reports twice: the counters are added up from each batch's progress event.
+- The counters start at 0 with every process start, as a Prometheus counter does; `rate()` and
+  `increase()` read through the reset.
 - Only the latest version of the raw schema is decoded. A record written with another schema id is
   skipped, so a raw schema change needs the processor restarted to learn it.
 - `spark.sql.shuffle.partitions` is fixed in the checkpoint once a query has run: changing it needs a

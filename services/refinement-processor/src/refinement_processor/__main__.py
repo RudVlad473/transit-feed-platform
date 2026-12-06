@@ -4,28 +4,47 @@ tests/test_cleaning_integration.py runs the built image against a real Kafka and
 """
 
 import signal
+from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
-from threading import Event
+from threading import Event, Thread
 from types import FrameType
 
+from prometheus_client import CollectorRegistry
 from pyspark.sql import DataFrame
 
 from refinement_processor.adapters.confluent_avro import decode_positions, encode_clean_records
+from refinement_processor.adapters.drop_metrics import DropMetrics
+from refinement_processor.adapters.health_server import serve_health
 from refinement_processor.adapters.kafka_stream import read_raw_records, write_clean_records
 from refinement_processor.adapters.schema_registry import raw_and_clean_schemas
 from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.clean_live_positions import start_cleaning
+from refinement_processor.health import HealthState, health_response
+from refinement_processor.log import LogEvent, log_event
 from refinement_processor.settings import Settings, load_cleaning_thresholds
 
 # How often the wait for the query is interrupted to see whether the process was told to stop.
 STOP_POLL_SECONDS = 1
 
 
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 def main() -> None:
     settings = Settings()
     thresholds = load_cleaning_thresholds(Path(settings.project_settings_path))
+    health = HealthState(utc_now)
+    registry = CollectorRegistry()
+
+    # Before Spark: the JVM takes a while to start, and the probes have to reach a server meanwhile.
+    health_server = serve_health(partial(health_response, health), registry, settings.health_port)
+    Thread(target=health_server.serve_forever, daemon=True).start()
+
     raw, clean = raw_and_clean_schemas(settings)
     spark = create_session()
+    spark.streams.addListener(DropMetrics(registry, health))
 
     def read() -> DataFrame:
         return decode_positions(read_raw_records(spark, settings), raw)
@@ -34,6 +53,11 @@ def main() -> None:
         read,
         lambda kept: write_clean_records(encode_clean_records(kept, raw, clean), settings),
         thresholds,
+    )
+    log_event(
+        LogEvent.PROCESSOR_STARTED,
+        raw_topic=settings.vehicle_position_topic,
+        clean_topic=settings.clean_topic,
     )
 
     stop_requested = Event()
@@ -47,8 +71,10 @@ def main() -> None:
     if not stop_requested.is_set():
         # The query ended on its own: this raises the failure, so the process exits non-zero.
         query.awaitTermination()
+    log_event(LogEvent.PROCESSOR_STOPPING)
     query.stop()
     spark.stop()
+    health_server.shutdown()
 
 
 if __name__ == "__main__":
