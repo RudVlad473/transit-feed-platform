@@ -3,7 +3,7 @@
 
 # Constitution
 
-Engineering architecture of the HSL transit event platform: a Python and Java service monorepo on Kafka, run on a local Kubernetes cluster from manifests in the repository. Phase 1 wrote the first code, so Sections 2 to 6 record the mechanism that is wired; each Command was run on 2026-11-27, and those phase 2 added or changed on 2026-12-04 (Section 1's Command stays `none`: its checks are the Enforcement cells of its tables). The mechanism is the contract; the product is described in `CONTEXT.md` and `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md`.
+Engineering architecture of the HSL transit event platform: a Python and Java service monorepo on Kafka, run on a local Kubernetes cluster from manifests in the repository. Phase 1 wrote the first code, so Sections 2 to 6 record the mechanism that is wired; each Command was run on 2026-11-27, those phase 2 added or changed on 2026-12-04, and the processor's test, `mypy`, `lint-imports` and `ast-grep` commands on 2026-12-07, each as a step of `gate.fish --full` (Section 1's Command stays `none`: its checks are the Enforcement cells of its tables). The mechanism is the contract; the product is described in `CONTEXT.md` and `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md`.
 
 Constraints (versions, pins, test-rigor and totality rules) are listed with their enforcement in `docs/stack/CONVENTIONS.md`; this file records the mechanism that runs them and is not a second copy of the rules.
 

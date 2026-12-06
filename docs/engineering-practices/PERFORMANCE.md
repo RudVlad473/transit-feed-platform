@@ -399,7 +399,7 @@ function q
 end
 ```
 
-Each query below returned a series on 2026-12-01 against the running cluster.
+Each query below returned a series on 2026-12-01 against the running cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
 
 | Reading | Query | What it is |
 | --- | --- | --- |
@@ -473,6 +473,23 @@ second. Median 0.362 ms per report before the phase's workloads were deployed (1
 differed between the runs, and a gap of 0.033 ms is smaller than the spread inside one run (0.334 to 0.495 ms before).
 
 **Reading the processor against the target.** The target (phase 3, D-09) is 95% of reports reaching console-server within 5 s of Ingest time, the processor included. SPIKE-06's `Verdict:` line (`docs/spikes/SPIKE-06-pyspark-live-cleaning.md`) sets the bars: under `PASS`, 95% within 5 s (`le="5.0"`) and the processor's working set at most 1,500,000,000 bytes; under `FALLBACK` (D-12), 95% within 10 s (`le="10.0"`) and at most 2,000,000,000 bytes. The reading is taken after at least 10 minutes on the live feed, over 10 minutes: the share of `ingest_to_console_seconds` at or under each bound is `sum(increase(ingest_to_console_seconds_bucket{le="<bound>"}[10m])) / sum(increase(ingest_to_console_seconds_count[10m]))`, and the memory is the processor row above. The 5 s share is recorded whatever the verdict, because the recording rule `hsl:report_reached_console_within_5s:ratio_1h` keeps the 5 s bucket and the target stays 5 s. A share under 0.95 at the verdict's bound, or memory above its bar, is reported to the user and the target is not changed.
+
+Reading of 2026-12-06, 23:33:49 UTC (01:33 in Helsinki), verdict `PASS`, on the live feed with the built processor and console-server on the Clean log. The cluster had been unpaused at 23:22:49 UTC, so the whole 10-minute window is after the resume; it was taken once, by a one-off session script over the queries above that is not kept in the repository.
+
+| Measure | Reading | Bar |
+| --- | --- | --- |
+| Share of reports within 5 s (`le="5.0"`) | 1 (Prometheus printed `1`; the last `query_range` point, taken shortly after, read 0.9992) | 0.95 |
+| Share within 10 s (`le="10.0"`) | 1 | not the bar under `PASS`, recorded as asked |
+| Reports in the window | 65,281 | |
+| Dropped in the window | 46,914 (`duplicate` 22,761, `same_position` 24,104, `not_newer` 38, `impossible_jump` 12, `undecodable` 0) | |
+| Processor working set, `max_over_time` over the window | 1,437,065,216 bytes | 1,500,000,000 bytes |
+
+What the reading does not say:
+
+- The load was low. The window held about 187 raw reports/s (65,281 kept plus 46,914 dropped, over 600 s) at 01:33 local time, against the 1,200 reports/s of SPIKE-06's runs. The reading shows the target met at night load, and says nothing about the daytime peak.
+- The memory margin is 62.9 MB, 4.2% of the bar, and the working set includes page cache. SPIKE-06's job pod peaked at 1.32 to 1.34 GB at 1,200 reports/s, so the built processor at 187 reports/s is already higher than the representative job at the higher rate.
+- The one-hour SLI (`hsl:report_reached_console_within_5s:ratio_1h`) read 0.889 at the same moment. Its hour included the redeploy, the stack specs in test mode, the live specs and the resume from a pause. The 5 s share per 10 minutes over the two hours before, from `query_range`, read 0.806 and 0.577 (21:34 and 21:44 UTC), no data for three points (the cluster paused), then 0.265 (22:44), 0.998 (22:54), 0.820 (23:14), 0.994 (23:24) and 0.999 (23:34). The windows under 0.95 overlap a deploy, test mode or a resume; I did not isolate which of them delays reports (a restart of the processor replaying from its checkpoint is one candidate, not tested).
+- One reading, once; no repeat on another day or at another hour.
 
 **What is not read.**
 
