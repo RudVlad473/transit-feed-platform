@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: "Paused at 11/14: move the SSE stream to adapter/out/stream, then resume at 03-11"
-last_updated: "2026-12-06T19:10:09.304Z"
+stopped_at: Completed 03-11-PLAN.md
+last_updated: "2026-12-06T20:21:28.174Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 972640ae3de8defcd90c7703c8d7f8519be8a6af
+state_head: 3cb5e2922df54d8784e91b0720011fb9855d2cdf
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 67
+  completed_plans: 68
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 12 of 14
+Plan: 13 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -110,6 +110,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P08 | 21 min | 2 tasks | 20 files |
 | Phase 03 P09 | 44 min | 2 tasks | 24 files |
 | Phase 03 P10 | 33 min | 2 tasks | 17 files |
+| Phase 03 P11 | 38 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -212,6 +213,8 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-09: an idle event makes the refinement processor ready as well as a progress event, and the health server starts before Spark
 - [Phase 03]: 03-09: the counters case runs on its own processor (a second test module with Platform in conftest) so absolute counts hold
 - [Phase 03]: Plan 03-10: the backlog contract's time_ms description now states the processor's 5 s cap instead of 'never after Ingest time'; no class was renamed when console-server moved to CleanVehiclePosition.
+- [Phase 03]: 03-11: replaceWithBacklog keeps firstEventMs (the playhead never runs backwards); an empty backlog clears the map; an accepted backlog discards pending live messages
+- [Phase 03]: 03-11: no README list of moved rules in the processor (user decision, git history is the record)
 
 ### Pending Todos
 
@@ -269,6 +272,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T19:10:08.342Z
-Stopped at: Paused at 11/14: move the SSE stream to adapter/out/stream, then resume at 03-11
+Last session: 2026-12-06T20:21:27.088Z
+Stopped at: Completed 03-11-PLAN.md
 Resume file: None
