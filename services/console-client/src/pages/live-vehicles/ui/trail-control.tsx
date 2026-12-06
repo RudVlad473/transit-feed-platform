@@ -1,7 +1,5 @@
 import { useId } from "react";
 
-import { PANEL_STYLE } from "./panel-style";
-
 const MIN_TRAIL_SECONDS = 10;
 const STEP_SECONDS = 10;
 
@@ -17,7 +15,7 @@ export const TrailControl = ({
 }) => {
     const id = useId();
     return (
-        <div className={`absolute top-2 right-2 z-1 flex items-center gap-3 ${PANEL_STYLE}`}>
+        <div className="absolute top-2 right-2 z-1 flex items-center gap-3 rounded bg-panel/80 px-3 py-2 text-sm text-panel-ink ring-1 ring-panel-ink/15 backdrop-blur-sm">
             <label htmlFor={id}>Trail</label>
 
             <input
