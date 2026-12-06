@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-12-06T16:06:36.953Z"
+stopped_at: Completed 03-14-PLAN.md
+last_updated: "2026-12-06T16:29:45.037Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 72a9eb75bf43444c535aed36bca2fec8c2ec2f87
+state_head: cab0c924837d2c7295e8d6e426342ae106497d94
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 59
+  completed_plans: 60
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 4 of 14
+Plan: 5 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -102,6 +102,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P01 | 80 min | 3 tasks | 16 files |
 | Phase 03 P02 | 65min | 3 tasks | 11 files |
 | Phase 03 P03 | 60 min | 3 tasks | 46 files |
+| Phase 03 P14 | 21 min | 2 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -189,6 +190,7 @@ Recent decisions affecting current work:
 - [Phase 03]: lz4-java 1.8.1 -> 1.11.4 (CVE-2025-66566, CVE-2026-106451) adopted under the same-artifact bump rule, 2026-12-06
 - [Phase 03]: Backlog in load measurements is derived as sent minus consumed: Spark maxOffsetsBehindLatest reads 0 when maxOffsetsPerTrigger is unset
 - [Phase 03]: console-server outbound ports are one-method interfaces satisfied by broadcaster method references; the broadcaster implements them in plan 04
+- [Phase 03]: console-server's HistoryBacklogRead and StageAgeSeries are package-private top-level classes in adapter/in/kafka; HistoryBacklogRead has its own logger, so only the replay line's logger name changed
 
 ### Pending Todos
 
@@ -246,6 +248,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T16:06:35.967Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-12-06T16:29:44.052Z
+Stopped at: Completed 03-14-PLAN.md
 Resume file: None
