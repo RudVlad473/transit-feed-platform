@@ -258,6 +258,28 @@ def test_testcontainers_python_patched_broker_literal_passes(
     assert "checked 1 references" in result.stdout
 
 
+def test_testcontainers_python_built_processor_literal_passes(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    write_tree(tmp_path, {"t/conftest.py": 'x = DockerContainer("refinement-processor:dev")\n'})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 1 references" in result.stdout
+
+
+def test_testcontainers_python_other_tag_of_the_processor_fails(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    write_tree(tmp_path, {"t/conftest.py": 'x = DockerContainer("refinement-processor:latest")\n'})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 1, result.stdout
+    assert "t/conftest.py:1:" in result.stdout
+
+
 def test_testcontainers_python_digest_literal_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:

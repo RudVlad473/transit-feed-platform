@@ -10,7 +10,8 @@ with a variable) is a violation, not a pass: the gate cannot see through it.
 Only `hfp-feed-ingest`, `refinement-processor`, `console-server`, `console-client` and
 `mosquitto` are exempt, and only in a YAML container whose `imagePullPolicy` is `Never` (images
 this repository builds and imports into k3d; their base images are checked in the Dockerfile), or
-as the Testcontainers literal `mosquitto:dev`, which the ingest's integration tests run.
+as the Testcontainers literals `mosquitto:dev` and `refinement-processor:dev`, which the
+integration tests of the ingest and of the processor run.
 """
 
 import argparse
@@ -28,7 +29,7 @@ DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
 FIRST_PARTY_YAML = frozenset(
     {"hfp-feed-ingest", "console-server", "console-client", "mosquitto", "refinement-processor"}
 )
-FIRST_PARTY_TESTCONTAINERS = frozenset({"mosquitto:dev"})
+FIRST_PARTY_TESTCONTAINERS = frozenset({"mosquitto:dev", "refinement-processor:dev"})
 UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
 JAVA_PARSE = re.compile(
     r"DockerImageName\s*\.\s*parse\s*\(\s*(?:\"(?P<literal>[^\"\\]*)\"\s*[,)])?"
