@@ -34,3 +34,15 @@ dev = [
 [tool.uv]
 # The service is not installed: it runs with src/ on the import path (PYTHONPATH=/app in the image).
 package = false
+
+[tool.pytest.ini_options]
+# --disable-socket makes any test that touches the network fail (VER-06, no live network).
+# The integration tests need Docker, so a plain run leaves them out; `-m integration` selects them.
+addopts = "--import-mode=importlib --disable-socket -m 'not integration'"
+markers = ["integration: runs against real containers, needs Docker"]
+timeout = 180
+# Without the plugin pytest 9.2.0 only warns about `timeout` and runs with no limit.
+required_plugins = ["pytest-timeout"]
+testpaths = ["src"]
+# --import-mode=importlib leaves the package off sys.path; the tests import it by name.
+pythonpath = ["src"]
