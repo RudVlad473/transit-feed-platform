@@ -10,6 +10,7 @@ Found while executing a plan, outside what the plan's changes caused, and not fi
   Markdown, and both blocks are written as sketches that are not ruff-formatted. Neither file was touched by
   plan 01, and `ruff check .` passes. A fix is to reformat the two blocks (or to exclude `.planning` from
   `ruff format`); it was not made here because those documents are the planner's and the researcher's.
+  Resolved by the orchestrator in 03e2e5b (both blocks reformatted; `gate.fish --fast` passes).
 - `gate.fish` has an `uv-lock-hfp-feed-ingest` step but none for the new workspace member
   `refinement-processor`. The root `uv lock --check` covers the one lock file, so nothing is unguarded today;
   a per-service step and the mypy, import-linter and pytest steps for the processor are the "Wave 0 Gaps" of
