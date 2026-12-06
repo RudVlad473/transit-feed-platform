@@ -1,8 +1,11 @@
 package dev.transitfeed.console;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -17,65 +20,141 @@ import org.junit.jupiter.api.Test;
 
 class ArchitectureTest {
 
-    private static final JavaClasses CLASSES = new ClassFileImporter().importPackages("dev.transitfeed.console");
+    private static final String ROOT = "dev.transitfeed.console";
+    private static final String WEB_ADAPTER = ROOT + ".adapter.in.web..";
+    private static final String KAFKA_ADAPTER = ROOT + ".adapter.in.kafka..";
+
+    /** Only this service's classes: the generated Avro classes under dev.transitfeed.events have nested builders. */
+    private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
+
     private static final JavaClasses PRODUCTION_CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-            .importPackages("dev.transitfeed.console");
+            .importPackages(ROOT);
 
     @Test
     void genericRecord_usedOutsideVehiclePositionMapper_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .doNotHaveFullyQualifiedName("dev.transitfeed.console.adapter.in.kafka.VehiclePositionMapper")
+                        .doNotHaveFullyQualifiedName(ROOT + ".adapter.in.kafka.VehiclePositionMapper")
                         .should()
                         .dependOnClassesThat()
                         .haveFullyQualifiedName("org.apache.avro.generic.GenericRecord")
-                        .allowEmptyShould(true)
                         .because("foreign Avro data is converted to non-null types in the boundary mapper only");
         rule.check(CLASSES);
     }
 
-    // Neither of the next two rules allows an empty set: a moved or renamed package must not pass them.
+    // Direction, adapters kept apart, nothing outside the architecture; the wiring in config is exempted.
     @Test
-    void applicationClass_dependingOnAnAdapterOrFramework_failsTheBuild() {
+    void layerDirectionOrAdapterIndependence_violated_failsTheBuild() {
         ArchRule rule =
-                noClasses()
-                        .that()
-                        .resideInAPackage("dev.transitfeed.console.application..")
-                        .should()
-                        .dependOnClassesThat()
-                        .resideInAnyPackage(
-                                "dev.transitfeed.console.adapter..",
-                                "dev.transitfeed.console.adapters..",
-                                "dev.transitfeed.console.config..",
-                                "org.springframework..",
-                                "org.apache.kafka..",
-                                "io.confluent..",
-                                "org.apache.avro..",
-                                "io.micrometer..",
-                                "jakarta.servlet..",
-                                "com.fasterxml.jackson..",
-                                "tools.jackson..")
-                        .because("the application is given its outside effects as ports");
+                onionArchitecture()
+                        .domainModels(ROOT + ".domain..")
+                        .domainServices(ROOT + ".domain..")
+                        .applicationServices(ROOT + ".application..")
+                        .adapter("web", WEB_ADAPTER)
+                        .adapter("kafka", KAFKA_ADAPTER)
+                        .withOptionalLayers(true)
+                        .ignoreDependency(resideInAPackage(ROOT + ".config.."), alwaysTrue())
+                        .ensureAllClassesAreContainedInArchitectureIgnoring(ROOT, ROOT + ".config..");
         rule.check(PRODUCTION_CLASSES);
     }
 
     @Test
-    void domainClass_dependingOnAnOuterPackage_failsTheBuild() {
+    void domainOrApplicationClass_dependingOnATechnology_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .resideInAPackage("dev.transitfeed.console.domain..")
+                        .resideInAnyPackage(ROOT + ".domain..", ROOT + ".application..")
                         .should()
                         .dependOnClassesThat()
                         .resideInAnyPackage(
-                                "dev.transitfeed.console.application..",
-                                "dev.transitfeed.console.adapter..",
-                                "dev.transitfeed.console.adapters..",
-                                "dev.transitfeed.console.config..",
-                                "org.springframework..")
-                        .because("dependencies point inward, to the domain");
+                                ROOT + ".config..",
+                                "org.springframework..",
+                                "org.apache.kafka..",
+                                "io.confluent..",
+                                "org.apache.avro..",
+                                "dev.transitfeed.events..",
+                                "io.micrometer..",
+                                "jakarta.servlet..",
+                                "com.fasterxml.jackson..",
+                                "tools.jackson..")
+                        .because("the core is given its outside effects as ports");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void portClass_notAnInterfaceOrWithoutPortSuffix_failsTheBuild() {
+        ArchRule rule =
+                classes()
+                        .that()
+                        .resideInAPackage(ROOT + ".application.port..")
+                        .should()
+                        .beInterfaces()
+                        .andShould()
+                        .haveSimpleNameEndingWith("Port");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void enumOutsideEnumsFolderOrWithoutEnumSuffix_failsTheBuild() {
+        ArchRule rule =
+                classes()
+                        .that()
+                        .areEnums()
+                        .should()
+                        .resideInAPackage("..enums..")
+                        .andShould()
+                        .haveSimpleNameEndingWith("Enum");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void recordOutsideRecordsFolderOrWithoutRecordSuffix_failsTheBuild() {
+        ArchRule rule =
+                classes()
+                        .that()
+                        .areRecords()
+                        .should()
+                        .resideInAPackage("..records..")
+                        .andShould()
+                        .haveSimpleNameEndingWith("Record");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void throwableOutsideExceptionsFolderOrWithoutExceptionSuffix_failsTheBuild() {
+        ArchRule rule =
+                classes()
+                        .that()
+                        .areAssignableTo(Throwable.class)
+                        .should()
+                        .resideInAPackage("..exceptions..")
+                        .andShould()
+                        .haveSimpleNameEndingWith("Exception");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void configurationClass_withoutConfigSuffix_failsTheBuild() {
+        ArchRule rule =
+                classes()
+                        .that()
+                        .areAnnotatedWith("org.springframework.context.annotation.Configuration")
+                        .should()
+                        .haveSimpleNameEndingWith("Config");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void nestedType_inMainCode_failsTheBuild() {
+        ArchRule rule =
+                noClasses()
+                        .that()
+                        .areNotAnonymousClasses()
+                        .should()
+                        .beNestedClasses()
+                        .because("main code declares every type at the top level; tests and anonymous classes are exempt");
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -84,7 +163,6 @@ class ArchitectureTest {
         ArchRule rule =
                 methods()
                         .should(haveEveryRequestParamValidated())
-                        .allowEmptyShould(true)
                         .because("data crossing the boundary is parsed over its whole shape");
         rule.check(CLASSES);
     }
@@ -94,19 +172,19 @@ class ArchitectureTest {
         ArchRule controllers =
                 classes()
                         .that()
-                        .resideInAPackage("..web..")
-                        .and()
                         .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
                         .should()
-                        .haveSimpleNameEndingWith("Controller")
-                        .allowEmptyShould(true);
+                        .resideInAPackage(WEB_ADAPTER)
+                        .andShould()
+                        .haveSimpleNameEndingWith("Controller");
         ArchRule filters =
                 classes()
                         .that()
                         .areAssignableTo("org.springframework.web.filter.OncePerRequestFilter")
                         .should()
-                        .haveSimpleNameEndingWith("Filter")
-                        .allowEmptyShould(true);
+                        .resideInAPackage(WEB_ADAPTER)
+                        .andShould()
+                        .haveSimpleNameEndingWith("Filter");
         controllers.check(CLASSES);
         filters.check(CLASSES);
     }
