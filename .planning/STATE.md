@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
-status: executing
-stopped_at: Completed 03-12-PLAN.md
-last_updated: "2026-12-06T22:18:33.471Z"
+status: verifying
+stopped_at: Completed 03-13-PLAN.md
+last_updated: "2026-12-06T23:36:41.509Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 84c860109b6f7d2558f7fceb228f440f92956789
+state_head: e5739190f88a68c397a6e583e80066c792dec325
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 69
+  completed_plans: 70
   percent: 25
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
 Plan: 14 of 14
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-06 — Phase 03 execution started
 
 Progress: [███░░░░░░░] 25%
@@ -112,6 +112,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P10 | 33 min | 2 tasks | 17 files |
 | Phase 03 P11 | 38 min | 2 tasks | 13 files |
 | Phase 03 P12 | 115min | 2 tasks | 7 files |
+| Phase 03 P13 | 2h | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -217,6 +218,8 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-11: replaceWithBacklog keeps firstEventMs (the playhead never runs backwards); an empty backlog clears the map; an accepted backlog discards pending live messages
 - [Phase 03]: 03-11: no README list of moved rules in the processor (user decision, git history is the record)
 - [Phase 03]: 03-12: healthy means the console answers and its stream carries a vehicle-position event within one 10 s probe; a vehicle-backlog frame does not count
+- [Phase 03]: 03-13: StreamSubscriber, OpeningSseEmitter, SendPermitLease and the Python Producer suffix stay unapproved role words until the user decides
+- [Phase 03]: 03-13: the D-09 target stands; the 10-minute reading under the PASS verdict was 1 at 5 s with the processor at 1,437,065,216 bytes, taken at night load
 
 ### Pending Todos
 
@@ -275,6 +278,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T22:18:31.918Z
-Stopped at: Completed 03-12-PLAN.md
+Last session: 2026-12-06T23:36:40.554Z
+Stopped at: Completed 03-13-PLAN.md
 Resume file: None
