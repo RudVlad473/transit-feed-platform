@@ -15,3 +15,13 @@ Found while executing a plan, outside what the plan's changes caused, and not fi
   `refinement-processor`. The root `uv lock --check` covers the one lock file, so nothing is unguarded today;
   a per-service step and the mypy, import-linter and pytest steps for the processor are the "Wave 0 Gaps" of
   `03-RESEARCH.md` and belong to the plan that writes the processor's code.
+
+## From 03-11
+
+- `cluster-smoke.spec.ts` case `the map zooms in under the pointer` failed on both attempts in the full run
+  (`readMapView` returned null: "the map instance is reachable through the React fiber tree"), and passed
+  alone on the same deployed build (`--grep "the map zooms in under the pointer"`, 1 passed, 3.3 m). Plan 10
+  saw the same helper return null in a different case (`the map opens at the trips example's view`, flaky).
+  The helper reads the deck.gl instance from React's fiber tree and the plan's change touches only the
+  store and the stream, so this is a reading and not a finding: a run of the full spec on the commit before
+  the plan (7 minutes of deploy) would settle it, and was not made.
