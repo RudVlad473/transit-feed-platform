@@ -221,7 +221,45 @@ No SQL in strings (user, 2026-12-05): Python files never hold SQL as a string; u
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
   3. `console-server` consumes the Clean event log, not the raw topic.
   4. The event rules moved out of the browser are listed and absent from it; view rules (silent-vehicle removal, trail length limits) stay.
-**Plans**: TBD
+**Plans:** 13 plans in 11 waves
+
+Plans:
+
+**Wave 1**
+- [ ] 03-01-PLAN.md — approval of new packages and jars, then the tracer: one report through the pruned PySpark image in the cluster
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-02-PLAN.md — accept the remaining jar findings, measure under load (SPIKE-06), record it with ADR 0018
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-03-PLAN.md — refactor: package-info removal, `console-server` domain, application, Kafka adapter and settings
+- [ ] 03-05-PLAN.md — refactor: `hfp-feed-ingest` to hexagonal, and the SQL-string ban
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-04-PLAN.md — refactor: `console-server` web adapter, no nested types, ArchUnit rules
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-06-PLAN.md — Clean event log contract: schema, topic, record, registry and check scripts
+- [ ] 03-07-PLAN.md — cleaning rules, test first, and the processor project
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 03-08-PLAN.md — the streaming job from the raw topic to the Clean topic
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 03-09-PLAN.md — drop counters, health and the processor's deployment
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 03-10-PLAN.md — `console-server` consumes the Clean event log and stops capping time
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 03-11-PLAN.md — event rules out of the browser; a reconnect's backlog replaces its state
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 03-12-PLAN.md — health wait on the console stream, stack specs over the Clean log
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 03-13-PLAN.md — diagrams, records, everything once and the 5 s reading
+
 **UI hint**: no
 
 ### Phase 4: Live map hardening
