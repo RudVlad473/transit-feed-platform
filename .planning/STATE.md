@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Phase 3 context gathered
-last_updated: "2026-12-06T00:21:15.234Z"
-last_activity: 2026-12-05
-last_activity_desc: Phase 02 complete, transitioned to Phase 3
-state_head: 64bcdc282e4bac7fa4303ba3db735bb4dad535ff
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-12-06T13:36:36.798Z"
+last_activity: 2026-12-06
+last_activity_desc: Phase 03 execution started
+state_head: 0f73e13c874830f85bd38eceb06d81b63da12843
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 56
+  completed_plans: 57
   percent: 25
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 02 — Feed emulator and test restructure
+**Current focus:** Phase 03 — Refinement processor, live path
 
 ## Current Position
 
-Phase: 03 (Refinement processor, live path) — READY TO EXECUTE
-Plan: Not started
+Phase: 03 (Refinement processor, live path) — EXECUTING
+Plan: 2 of 14
 Status: Ready to execute
-Last activity: 2026-12-05 — Phase 02 complete, transitioned to Phase 3
+Last activity: 2026-12-06 — Phase 03 execution started
 
 Progress: [███░░░░░░░] 25%
 
@@ -99,6 +99,7 @@ Progress: [███░░░░░░░] 25%
 | Phase Phase 02 PP13 | 27 min | 2 tasks | 2 files |
 | Phase 02 P14 | 59 min | 2 tasks | 44 files |
 | Phase 02 P15 | 108 min | 2 tasks | 6 files |
+| Phase 03 P01 | 80 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -180,6 +181,8 @@ Recent decisions affecting current work:
 - [Phase 02]: The nested Shutdown test class has a property no other class sets, so it never inherits another class's subscribers from a cached context
 - [Phase 02]: Plan 15: open, for the user: gate --remote-images fails on HIGH findings in fluent-bit 5.2.1 and the strimzi 1.3.1 images; no newer release found, nothing accepted
 - [Phase 02]: Plan 15: open, for the user: the live building-tile case fails; the page thread fetched no tile twice, so the case appears to count the basemap worker's requests (inference); not changed
+- [Phase 03]: 03-01: pruned PySpark image jars are verified by fetch_jars.py (SHA-256 per jar, jars.txt), not ADD --checksum, because the host Docker has no buildx
+- [Phase 03]: 03-01: every D-19 jar deletion and swap ran clean on the one-report spike; no jar kept back (evidence is one report, plan 02 gives the load run)
 
 ### Pending Todos
 
@@ -237,6 +240,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T21:30:45.568Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-refinement-processor-live-path/03-CONTEXT.md
+Last session: 2026-12-06T13:36:35.495Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: None
