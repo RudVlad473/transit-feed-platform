@@ -1,12 +1,13 @@
+# Every image builds from the repo root. Patterns anchor at that root, so a kind of
+# file that can sit at any depth takes **/; only tool state that exists once stays bare.
 .git
 .planning
 .serena
-data
-docs
-deploy
-console-client
-services/hfp-feed-ingest/**/tests
-services/refinement-processor/**/tests
+
+**/data
+**/docs
+**/deploy
+**/tests
 **/node_modules
 **/build
 **/dist
