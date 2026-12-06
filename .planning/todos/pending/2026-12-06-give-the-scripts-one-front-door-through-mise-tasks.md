@@ -38,8 +38,9 @@ they were written for, and the spike scripts are already gone (D-25).
    the same spirit (for example `create`/`deploy` and `stop`) and confirm with the user. Repoint every
    caller and doc (`CLAUDE.md` "Local cluster", plans, tests/browser, the Constitution), then `rg` the old
    verbs until no hit remains.
-3. Separate entry points from internals: helpers move under a `lib/` (or stay nested under their entry
-   point) so the top of `scripts/` shows only what runs.
+3. Separate entry points from internals: helpers sit in the folder of their concern beside their entry
+   point (Constitution Section 6 forbids a `lib`, `utils`, `common` or `helpers` folder), so what runs
+   is told apart by being a mise task, not by its folder.
 4. Delete finished one-off scripts after checking that each one's question is closed and recorded:
    candidates `feed/measure_ingest_threads.py`, `feed/analyse_report_capture.py`,
    `feed/measure_broker_lag.py`, `feed/capture_hfp_at.fish`.
