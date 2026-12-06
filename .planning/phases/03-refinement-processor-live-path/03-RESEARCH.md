@@ -477,15 +477,24 @@ framed = F.concat(F.lit(bytearray(b"\x00" + schema_id.to_bytes(4, "big"))), to_a
 | A8 | Metric names in the progress object | Different gauge wiring |
 | A9 | Temurin jammy JRE runs on the bookworm Python base | Use another already approved source or ask |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+The answers are D-19 to D-25 of `03-CONTEXT.md`, in the order of the questions. D-19 is the user's decision; D-20 to D-25 are these recommendations, stated to the user on 2026-12-06 and not objected to.
 
 1. **Vulnerability policy for the Spark jars** (Pitfall 1). A user decision, before SPIKE-06 builds an image.
+   RESOLVED (D-19): delete the unused jars, swap in patched releases, accept the rest in `.trivyignore.yaml` narrowed by `paths` with an expiry, and record the exception in the Constitution.
 2. **Clock of the 10 s and 3 s windows, and the double-time rule** (A1, Pattern 1). Recommend capped Event time; confirm.
+   RESOLVED (D-20): the 10 s and 3 s windows use the capped Event time. D-20 does not name the double-time rule; plan 07 follows Pattern 1 (duplicate by raw Event time, order by capped time).
 3. **Coordinate-less reports on the Clean log** (A2). Recommend keep; phase 4's "Flagged" keeps them too.
+   RESOLVED (D-21): they stay on the Clean event log.
 4. **Browser reconnect** (Pitfall 15). Recommend replace-on-backlog; it adds no event rule back, but confirm since D-05 lists what the browser keeps.
+   RESOLVED (D-22): on reconnect the backlog replaces what the browser holds.
 5. **D-12's "10 s"**: read as p95 latency (D-09's 5 s relaxed) or as lag? Recommend latency; state it in the spike record.
+   RESOLVED (D-23): p95 latency, not consumer lag.
 6. **4.1.3 or 4.1.4**: keep 4.1.3 unless the user wants the pin moved (HIST-04 names it).
+   RESOLVED (D-24): Spark stays at 4.1.3.
 7. **A new ADR** for PySpark as the live cleaning stage: ADR-tech-0003 (Kafka Streams live processor) describes descoped work and ADR-tech-0004 covers the history writer. Recommend writing one with the spike result.
+   RESOLVED (D-25): a new ADR is written with the spike result (plan 02, ADR 0018).
 
 ## Environment Availability
 
