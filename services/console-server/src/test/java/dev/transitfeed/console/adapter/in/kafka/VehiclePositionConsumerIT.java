@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SseTestClient;
@@ -85,7 +85,7 @@ class VehiclePositionConsumerIT {
 
     @LocalServerPort private int port;
 
-    @Autowired private PlatformSettings settings;
+    @Autowired private PlatformSettingsRecord settings;
 
     @DynamicPropertySource
     static void eventLog(DynamicPropertyRegistry registry) {

@@ -6,7 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.BacklogSettingsRecord;
+import dev.transitfeed.console.config.records.CspSettingsRecord;
+import dev.transitfeed.console.config.records.KafkaSettingsRecord;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
+import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.events.VehiclePosition;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
@@ -146,14 +150,14 @@ class VehiclePositionConsumerTest {
     }
 
     private VehiclePositionConsumer consumer(StageAgeMetrics observer, String bootstrapServers) {
-        PlatformSettings settings =
-                new PlatformSettings(
-                        new PlatformSettings.Kafka(bootstrapServers,"http://localhost:8081", TOPIC, false),
-                        new PlatformSettings.Stream(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
-                        new PlatformSettings.Backlog(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
+        PlatformSettingsRecord settings =
+                new PlatformSettingsRecord(
+                        new KafkaSettingsRecord(bootstrapServers,"http://localhost:8081", TOPIC, false),
+                        new StreamSettingsRecord(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
+                        new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
                         "/srv/console-client",
-                        new PlatformSettings.Csp(""));
-        PlatformSettings.Backlog backlog = settings.backlog();
+                        new CspSettingsRecord(""));
+        BacklogSettingsRecord backlog = settings.backlog();
         VehicleStreamBroadcaster broadcaster =
                 new VehicleStreamBroadcaster(
                         settings.stream(),

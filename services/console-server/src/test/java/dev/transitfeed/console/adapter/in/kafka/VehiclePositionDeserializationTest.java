@@ -2,7 +2,8 @@ package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.KafkaSettingsRecord;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
@@ -45,7 +46,7 @@ class VehiclePositionDeserializationTest {
                         null);
         Map<String, Object> consumerProperties =
                 VehiclePositionConsumer.consumerProperties(
-                        new PlatformSettings.Kafka("localhost:9092", MOCK_REGISTRY, TOPIC, false));
+                        new KafkaSettingsRecord("localhost:9092", MOCK_REGISTRY, TOPIC, false));
 
         try (KafkaAvroSerializer serializer = new KafkaAvroSerializer();
                 KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {

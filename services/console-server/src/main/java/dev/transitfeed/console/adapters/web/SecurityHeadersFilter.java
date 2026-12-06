@@ -1,6 +1,6 @@
 package dev.transitfeed.console.adapters.web;
 
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,7 +21,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
 
     private final String contentSecurityPolicy;
 
-    public SecurityHeadersFilter(PlatformSettings settings) {
+    public SecurityHeadersFilter(PlatformSettingsRecord settings) {
         String extras = settings.csp().extraOrigins().isBlank() ? "" : " " + settings.csp().extraOrigins().trim();
         this.contentSecurityPolicy =
                 String.join(

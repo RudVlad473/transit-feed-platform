@@ -2,7 +2,8 @@ package dev.transitfeed.console.adapters.stream;
 
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
+import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -66,7 +67,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
     private static final StreamItem.HeartbeatItem HEARTBEAT = new StreamItem.HeartbeatItem();
 
-    private final PlatformSettings.Stream settings;
+    private final StreamSettingsRecord settings;
     private final RecentPositionsBuffer history;
     private final long backlogBudgetPoints;
     /** Points of snapshots that connections hold and have not finished sending; bounded by the budget. */
@@ -82,7 +83,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     private final AtomicBoolean running = new AtomicBoolean();
 
     public VehicleStreamBroadcaster(
-            PlatformSettings.Stream settings,
+            StreamSettingsRecord settings,
             RecentPositionsBuffer history,
             long backlogBudgetPoints,
             ExecutorService sendExecutor,

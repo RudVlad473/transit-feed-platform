@@ -5,6 +5,7 @@ import dev.transitfeed.console.adapter.in.kafka.VehiclePositionConsumer;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -18,7 +19,7 @@ public class PositionIntakeConfig {
 
     @Bean
     VehiclePositionConsumer vehiclePositionConsumer(
-            PlatformSettings settings, HandlePositionReportPort handlePositionReport, StageAgeMetrics observer) {
+            PlatformSettingsRecord settings, HandlePositionReportPort handlePositionReport, StageAgeMetrics observer) {
         return new VehiclePositionConsumer(settings, handlePositionReport, observer);
     }
 }

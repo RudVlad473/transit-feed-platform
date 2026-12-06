@@ -1,8 +1,8 @@
 package dev.transitfeed.console.adapter.in.kafka;
 
-import dev.transitfeed.console.adapter.in.kafka.VehiclePositionMapper;
 import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
-import dev.transitfeed.console.config.PlatformSettings;
+import dev.transitfeed.console.config.records.KafkaSettingsRecord;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
@@ -50,7 +50,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     private static final Duration LONGEST_BACKOFF = Duration.ofSeconds(10);
     private static final Duration STOP_WAIT = Duration.ofSeconds(10);
 
-    private final PlatformSettings.Kafka settings;
+    private final KafkaSettingsRecord settings;
     private final Duration backlogWindow;
     private final VehiclePositionMapper mapper = new VehiclePositionMapper();
     private final HandlePositionReportPort handlePositionReport;
@@ -61,7 +61,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     private volatile @Nullable KafkaConsumer<String, VehiclePosition> consumer;
 
     public VehiclePositionConsumer(
-            PlatformSettings settings,
+            PlatformSettingsRecord settings,
             HandlePositionReportPort handlePositionReport,
             StageAgeMetrics observer) {
         this.settings = settings.kafka();
@@ -70,7 +70,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
         this.observer = observer;
     }
 
-    static Map<String, Object> consumerProperties(PlatformSettings.Kafka settings) {
+    static Map<String, Object> consumerProperties(KafkaSettingsRecord settings) {
         return Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, settings.bootstrapServers(),
                 ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,

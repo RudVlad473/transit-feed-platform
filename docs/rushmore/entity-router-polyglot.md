@@ -99,7 +99,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 
 - Kafka topic name: `hfp.vehicle-position.v1` and `hfp.dlq.v1` are in the ingested documents. The older spec `docs/architecture/hsl-event-platform.md`, which is not ingested, also names `hfp.stop-event.v1`, `hfp.alert.v1` (alerts are out of scope) and `hfp.route-metrics.1m.v1`; the `.<window>` segment is there for the last. The `gtfs.*` names are open (`PROJECT.md` lists them as OPEN).
 - Schema subject: the name rule is the Confluent default; the compatibility mode per subject is recorded in `contracts/event-log.json`.
-- Metric name: in Python the Prometheus client counter takes the exported name `rejected_total`. In Java, Micrometer takes a dotted name and its Prometheus registry exports it with dots as underscores and `_total` added to a counter: the counter registered as `stage.age.clamped` is exported as `stage_age_clamped_total`, pinned by `StageAgeObserverTest`; a timer such as `stage.age` is exported as `stage_age_seconds`.
+- Metric name: in Python the Prometheus client counter takes the exported name `rejected_total`. In Java, Micrometer takes a dotted name and its Prometheus registry exports it with dots as underscores and `_total` added to a counter: the counter registered as `stage.age.clamped` is exported as `stage_age_clamped_total`, pinned by `StageAgeMetricsTest`; a timer such as `stage.age` is exported as `stage_age_seconds`.
 - dbt model: the double underscore in `stg_<source>__<entity>` is the dbt Labs convention as remembered, not fetched.
 - TypeScript message type: the type is generated and nothing validates a message against it in the browser; the page parses the pushed text and relies on the type, and console-server is the validating party.
 
