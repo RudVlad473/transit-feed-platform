@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-04-PLAN.md
-last_updated: "2026-12-06T17:12:22.409Z"
+stopped_at: Completed 03-06-PLAN.md
+last_updated: "2026-12-06T17:19:51.470Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 708d60b576a598f16ab0d80603aa1642829b89d4
+state_head: b7d7dc3dadd777e3f8a7c9200b082a214d8aa0df
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 62
+  completed_plans: 63
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 7 of 14
+Plan: 8 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -105,6 +105,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P14 | 21 min | 2 tasks | 22 files |
 | Phase 03 P05 | ~1h | 3 tasks | 48 files |
 | Phase 03 P04 | 70 min | 3 tasks | 30 files |
+| Phase 03 P06 | 40 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -197,6 +198,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-05: the bare imported expr() call is left to ruff TID251; no-sql-entry-point matches attribute calls only
 - [Phase 03]: 03-04: StreamSubscriber, OpeningSseEmitter and SendPermitLease are package-private top-level classes in adapter/in/web; the broadcaster implements PublishPositionPort and RememberPositionPort
 - [Phase 03]: 03-04: the no-technology ArchUnit rule keeps config.. in its forbidden list because the onion rule exempts config only as a dependency source
+- [Phase 03]: 03-06: rule_version is an Avro int with no default; the Clean topics retention is recorded as retention_ms (wins over retention_days); checked phases are the set {1, 3}
 
 ### Pending Todos
 
@@ -254,6 +256,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:12:21.532Z
-Stopped at: Completed 03-04-PLAN.md
+Last session: 2026-12-06T17:19:50.561Z
+Stopped at: Completed 03-06-PLAN.md
 Resume file: None
