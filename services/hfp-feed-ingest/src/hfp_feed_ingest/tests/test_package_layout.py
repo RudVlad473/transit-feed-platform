@@ -6,14 +6,14 @@ contracts then pass without having looked at the modules in it.
 
 from pathlib import Path
 
-PIPELINE = Path(__file__).parents[1] / "pipeline"
+PACKAGE = Path(__file__).parents[1]
 
 
-def test_every_module_folder_under_pipeline_is_a_package() -> None:
-    folders = {PIPELINE} | {module.parent for module in PIPELINE.rglob("*.py")}
+def test_every_module_folder_in_the_package_is_a_package() -> None:
+    folders = {PACKAGE} | {module.parent for module in PACKAGE.rglob("*.py")}
 
     not_packages = sorted(
-        str(folder.relative_to(PIPELINE))
+        str(folder.relative_to(PACKAGE))
         for folder in folders
         if not (folder / "__init__.py").is_file()
     )

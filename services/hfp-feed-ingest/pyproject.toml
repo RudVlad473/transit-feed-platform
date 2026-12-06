@@ -53,35 +53,52 @@ python_version = "3.13"
 
 [tool.importlinter]
 # Run by the gate step `import-linter`. It sees static imports only: `importlib`, `__import__` or an
-# object handed in at run time passes. A test under pipeline/ is held by the contracts too.
+# object handed in at run time passes. A test under application/ is held by the contracts too.
 root_package = "hfp_feed_ingest"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "the pipeline imports no adapter and no transport library"
-type = "forbidden"
-source_modules = ["hfp_feed_ingest.pipeline"]
-forbidden_modules = ["hfp_feed_ingest.adapters", "paho", "confluent_kafka"]
+name = "hexagonal layers"
+type = "layers"
+containers = ["hfp_feed_ingest"]
+layers = ["__main__", "adapters", "application", "domain"]
+exhaustive = true
+# Neither a layer nor part of the core: the settings, the log line, the health state, the generated
+# Avro models and the tests. The leaf modules are kept off the adapters by the last contract.
+exhaustive_ignores = ["settings", "log", "health", "generated", "tests"]
 
 [[tool.importlinter.contracts]]
-name = "only the entry point imports adapters"
+name = "adapters are independent"
+type = "independence"
+modules = [
+    "hfp_feed_ingest.adapters.event_log",
+    "hfp_feed_ingest.adapters.health_server",
+    "hfp_feed_ingest.adapters.mqtt_feed",
+]
+
+[[tool.importlinter.contracts]]
+name = "the core imports no transport library"
+type = "forbidden"
+source_modules = ["hfp_feed_ingest.application", "hfp_feed_ingest.domain"]
+forbidden_modules = ["paho", "confluent_kafka"]
+
+[[tool.importlinter.contracts]]
+name = "the leaf modules import no adapter"
 type = "forbidden"
 source_modules = [
-    "hfp_feed_ingest.pipeline",
     "hfp_feed_ingest.health",
     "hfp_feed_ingest.log",
-    "hfp_feed_ingest.models",
     "hfp_feed_ingest.settings",
 ]
 forbidden_modules = ["hfp_feed_ingest.adapters"]
 
 [[tool.mypy.overrides]]
-# Boundary data is parsed over its whole shape, so no expression in pipeline/parsing/, in the shared
-# types it returns or in the settings model (environment variables) may be Any (CONVENTIONS,
+# Boundary data is parsed over its whole shape, so no expression in application/parsing/, in the
+# domain types it returns or in the settings model (environment variables) may be Any (CONVENTIONS,
 # Totality: Python, boundary data). A module name here that matches nothing passes silently.
 module = [
-    "hfp_feed_ingest.pipeline.parsing.*",
-    "hfp_feed_ingest.models",
+    "hfp_feed_ingest.application.parsing.*",
+    "hfp_feed_ingest.domain.*",
     "hfp_feed_ingest.settings",
 ]
 disallow_any_expr = true
