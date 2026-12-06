@@ -35,11 +35,12 @@ public final class RecentPositionsBuffer {
 
     /**
      * Keeps the report's position when it is after the Vehicle's newest kept point by at least the
-     * spacing. A report's time is the lesser of its Event time and its Ingest time, so a Vehicle
-     * clock that runs fast cannot move the shared playhead of the browser.
+     * spacing. A report's time is its Event time. The refinement processor caps an Event time at the
+     * Ingest time plus 5 s (D-04), so a Vehicle clock that runs fast moves the shared playhead of the
+     * browser by at most 5 s ahead of ingest.
      */
     public void add(PositionReportRecord report) {
-        long time = Math.min(report.eventTime().toEpochMilli(), report.ingestTime().toEpochMilli());
+        long time = report.eventTime().toEpochMilli();
         if (!anySeen) {
             anySeen = true;
             nextSweepMillis = time + windowMillis;

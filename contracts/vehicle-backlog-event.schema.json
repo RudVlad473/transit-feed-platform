@@ -32,7 +32,7 @@
             "minLength": 1
           },
           "points": {
-            "description": "The Vehicle's recent positions, oldest first. Each point is an array of three numbers: time_ms, latitude, longitude. time_ms is the report's Event time in milliseconds since the Unix epoch and never after its Ingest time, so a Vehicle clock that runs fast cannot place a trail in the future. latitude and longitude are WGS 84 degrees. Times strictly increase within one Vehicle. The server may thin the points to a minimum spacing.",
+            "description": "The Vehicle's recent positions, oldest first. Each point is an array of three numbers: time_ms, latitude, longitude. time_ms is the report's Event time in milliseconds since the Unix epoch. The refinement processor caps an Event time at its Ingest time plus 5 s, so a Vehicle clock that runs fast cannot place a trail more than 5 s ahead of ingest. latitude and longitude are WGS 84 degrees. Times strictly increase within one Vehicle. The server may thin the points to a minimum spacing.",
             "type": "array",
             "minItems": 1,
             "items": {

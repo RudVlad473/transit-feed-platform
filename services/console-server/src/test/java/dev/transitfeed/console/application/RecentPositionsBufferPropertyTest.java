@@ -34,11 +34,8 @@ class RecentPositionsBufferPropertyTest {
             new VehicleIdRecord("0012", "00001"),
             new VehicleIdRecord("0012", "00002"));
 
-    /** Event time may be before or after Ingest time. */
+    /** Event time may be before or after Ingest time; the buffer keeps the Event time either way. */
     private static final Generator<List<PositionReportRecord>> REPORTS = reportLists(-3, 3);
-
-    /** Event time is not after Ingest time. */
-    private static final Generator<List<PositionReportRecord>> REPORTS_WITH_EVENT_FIRST = reportLists(0, 3);
 
     @Test
     void snapshot_ofAnyReports_holdsOneTrailPerDistinctIdentity() {
@@ -61,7 +58,7 @@ class RecentPositionsBufferPropertyTest {
 
     @Test
     void snapshot_ofEveryReportAddedTwice_equalsThatOfAddingItOnce() {
-        check(REPORTS_WITH_EVENT_FIRST, reports -> {
+        check(REPORTS, reports -> {
             List<PositionReportRecord> twice = new ArrayList<>(reports);
             twice.addAll(reports);
             return Set.copyOf(snapshotOfAdding(twice)).equals(Set.copyOf(snapshotOfAdding(reports)));

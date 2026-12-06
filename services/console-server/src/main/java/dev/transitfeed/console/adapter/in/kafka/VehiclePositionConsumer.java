@@ -32,9 +32,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
-/** Reads the Clean event log, hfp.vehicle-position.clean.v1, maps each record and hands it on with its
- * {@link OriginEnum}. There is no fallback to the raw topic: an empty or absent Clean log means an empty
- * stream, never uncleaned reports.
+/** Reads the Clean event log, never the raw topic, maps each record and hands it on with its {@link OriginEnum}.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are
