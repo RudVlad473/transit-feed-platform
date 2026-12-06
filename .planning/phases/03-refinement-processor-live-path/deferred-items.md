@@ -40,6 +40,9 @@ Found while executing a plan, outside what the plan's changes caused, and not fi
   the specs' expected values (raw A 7 and B 4, Clean A 4 and B 3, trails of 4 and 3 points) are the plan's
   and have not been compared with a real run. To close: run `fish scripts/cluster/cluster.fish run -- fish
   scripts/cluster/test_mode.fish run` on a host with free memory, and read the burst spec first.
+  **Closed 2026-12-06:** that command printed "5 passed (6.9m)" and the cluster was paused afterwards, so the
+  expected counts held against a real run. Host at the start: 122 MB free, 2.6 GB available, swap 1.2 of 2 GB.
+  Still open: the standing-vehicle human-check.
 - The health wait passed in 5 to 13 s in five runs while the cluster was well, and reported "console answered:
   yes, its stream: no event in the last probe" after 300 s in one run where the ingest could not start
   (Registry down). That is the wait doing its job; the 300 s limit is shorter than this host's recovery.
