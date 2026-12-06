@@ -61,12 +61,12 @@ class RecentPositionsBufferTest {
     }
 
     @Test
-    void add_eventTimeAfterIngestTime_keepsTheIngestTime() {
+    void add_eventTimeAfterIngestTime_keepsTheEventTime() {
         RecentPositionsBuffer positions = buffer(Duration.ZERO);
 
         positions.add(report("01216", "bus", TEN.plusSeconds(5), TEN.plusSeconds(1), 60.1, 24.9));
 
-        assertThat(trailOf(positions, "01216").points()).containsExactly(new TrailPointRecord(1795600801000L, 60.1, 24.9));
+        assertThat(trailOf(positions, "01216").points()).containsExactly(new TrailPointRecord(1795600805000L, 60.1, 24.9));
     }
 
     @Test
