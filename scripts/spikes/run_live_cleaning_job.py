@@ -168,10 +168,18 @@ def main() -> None:
     output_id, output_schema = latest_subject(registry, f"{output_topic}-value")
     frame_prefix = bytearray(b"\x00" + output_id.to_bytes(4, "big"))
 
-    spark = (
-        SparkSession.builder.master("local[2]")
+    # The tuning ladder of the load run (D-12) changes one of these per run; the defaults are the
+    # settings of the first run.
+    master = os.environ.get("SPIKE_MASTER", "local[2]")
+    shuffle_partitions = os.environ.get("SPIKE_SHUFFLE_PARTITIONS", "1")
+    extra_conf = [
+        pair.split("=", 1) for pair in os.environ.get("SPIKE_EXTRA_CONF", "").split(",") if pair
+    ]
+
+    builder = (
+        SparkSession.builder.master(master)
         .appName("live-cleaning-spike")
-        .config("spark.sql.shuffle.partitions", "1")
+        .config("spark.sql.shuffle.partitions", shuffle_partitions)
         .config(
             "spark.sql.streaming.stateStore.providerClass",
             "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider",
@@ -180,8 +188,10 @@ def main() -> None:
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.local.dir", "/tmp")  # noqa: S108  # the pod's writable emptyDir
         .config("spark.sql.warehouse.dir", "/tmp/spark-warehouse")  # noqa: S108  # same emptyDir
-        .getOrCreate()
     )
+    for key, value in extra_conf:
+        builder = builder.config(key, value)
+    spark = builder.getOrCreate()
     spark.streams.addListener(ProgressListener())
 
     raw = (
@@ -246,7 +256,18 @@ def main() -> None:
         .trigger(processingTime="1 second")
         .start()
     )
-    emit({"event": "started", "input_topic": input_topic, "output_topic": output_topic})
+    emit(
+        {
+            "event": "started",
+            "input_topic": input_topic,
+            "output_topic": output_topic,
+            "master": master,
+            "shuffle_partitions": shuffle_partitions,
+            "extra_conf": extra_conf,
+            "submit_args": os.environ.get("PYSPARK_SUBMIT_ARGS"),
+            "malloc_arena_max": os.environ.get("MALLOC_ARENA_MAX"),
+        }
+    )
     query.awaitTermination()
 
 

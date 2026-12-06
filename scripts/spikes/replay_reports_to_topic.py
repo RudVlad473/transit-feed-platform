@@ -10,8 +10,9 @@ and the subject `<topic>-value` must already be registered:
 
 Standard input holds JSON lines of the recording, `{"topic": ..., "event": ..., "payload": ...}`.
 Each goes through `ingest_message`, the same function the MQTT feed calls. Sending stops at
-`--count` reports or at the end of the input, and `--rate` reports per second is the pace. The last
-line printed is the number sent and the rate reached. Plan 02 of phase 3 deletes this file.
+`--count` reports or at the end of the input, and `--rate` reports per second is the pace. The first
+line printed is `started_at <epoch seconds>`; the last is the number sent and the rate reached.
+Plan 02 of phase 3 deletes this file.
 """
 
 import argparse
@@ -37,6 +38,7 @@ def main() -> None:
 
     producer = EventLogProducer.from_settings(Settings())
     started = time.monotonic()
+    print(f"started_at {time.time():.3f}", flush=True)
     sent = 0
     for line in sys.stdin:
         if sent >= arguments.count:

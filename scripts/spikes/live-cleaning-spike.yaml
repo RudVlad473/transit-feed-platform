@@ -29,8 +29,19 @@ spec:
           value: /tmp
         - name: TZ
           value: UTC
+        # The __NAME__ values come from the SPIKE_* variables of live_cleaning_spike.fish (its
+        # defaults are the first run's settings). The last entry is MALLOC_ARENA_MAX when the run
+        # tunes it, and an unused variable otherwise.
         - name: PYSPARK_SUBMIT_ARGS
-          value: "--driver-memory 640m pyspark-shell"
+          value: "__SUBMIT_ARGS__"
+        - name: SPIKE_MASTER
+          value: "__MASTER__"
+        - name: SPIKE_SHUFFLE_PARTITIONS
+          value: "__SHUFFLE_PARTITIONS__"
+        - name: SPIKE_EXTRA_CONF
+          value: "__EXTRA_CONF__"
+        - name: __ARENA_NAME__
+          value: "__ARENA_VALUE__"
         - name: KAFKA_BOOTSTRAP_SERVERS
           value: hsl-kafka-bootstrap:9092
         - name: SCHEMA_REGISTRY_URL
