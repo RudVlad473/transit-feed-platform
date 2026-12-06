@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-08-PLAN.md
-last_updated: "2026-12-06T17:50:10.531Z"
+stopped_at: Completed 03-09-PLAN.md
+last_updated: "2026-12-06T18:38:33.709Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: a4d435584d7b129954d6aa7b95f5003942414511
+state_head: cb3e26dbe43fc42155cba2419f45063bd5afc7c1
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 65
+  completed_plans: 66
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 10 of 14
+Plan: 11 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -108,6 +108,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P06 | 40 min | 2 tasks | 10 files |
 | Phase 03 P07 | 5 min (after reading) | 2 tasks | 13 files |
 | Phase 03 P08 | 21 min | 2 tasks | 20 files |
+| Phase 03 P09 | 44 min | 2 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -207,6 +208,8 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-08: a record is decodable with a key, the zero byte plus the latest registered raw schema id, and a non-null Event time from PERMISSIVE from_avro
 - [Phase 03]: Plan 03-08: RegisteredSchema lives in domain, not in the schema_registry adapter, so the adapters stay independent
 - [Phase 03]: Plan 03-08: driver memory 640m stays in the Dockerfile PYSPARK_SUBMIT_ARGS; the RocksDB provider class and scratch directory are constants in settings.py
+- [Phase 03]: 03-09: an idle event makes the refinement processor ready as well as a progress event, and the health server starts before Spark
+- [Phase 03]: 03-09: the counters case runs on its own processor (a second test module with Platform in conftest) so absolute counts hold
 
 ### Pending Todos
 
@@ -264,6 +267,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:50:09.621Z
-Stopped at: Completed 03-08-PLAN.md
+Last session: 2026-12-06T18:38:32.750Z
+Stopped at: Completed 03-09-PLAN.md
 Resume file: None
