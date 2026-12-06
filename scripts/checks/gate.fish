@@ -57,6 +57,16 @@ function dockerfiles
     git ls-files --cached --others --exclude-standard -- '*Dockerfile'
 end
 
+# A source file an ignore rule hides is never committed, and the build passes here while a clone
+# cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal `port/out` package).
+function check_no_ignored_source
+    set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(exclude,glob)**/__pycache__/**')
+    if test (count $hidden) -gt 0
+        printf 'ignored source file, never committed: %s\n' $hidden >&2
+        return 1
+    end
+end
+
 function lint_dockerfiles
     set -l files (dockerfiles)
     if test (count $files) -eq 0
@@ -351,6 +361,7 @@ end
 
 # Fast: the static checks, in the order the Constitution lists them.
 if test $mode = fast -o $mode = full
+    step no-ignored-source check_no_ignored_source
     step ruff check_style
     step sql-strings check_sql_strings
     step mypy check_types

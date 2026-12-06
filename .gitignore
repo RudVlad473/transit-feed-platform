@@ -19,6 +19,8 @@ Thumbs.db
 .gradle/
 build/
 out/
+# A source package may be named out (the hexagonal application/port/out); build output never sits under src/.
+!**/src/**/out/
 *.class
 *.log
 hs_err_pid*
