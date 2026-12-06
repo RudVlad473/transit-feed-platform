@@ -1,4 +1,4 @@
-package dev.transitfeed.console.model;
+package dev.transitfeed.console.domain.records;
 
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
@@ -7,8 +7,8 @@ import org.jspecify.annotations.Nullable;
  * One Position report that has coordinates. {@code mode} stays a string because the Avro field is
  * one by design. A delay of null means unknown and is never 0.
  */
-public record PositionReport(
-        VehicleId vehicleId,
+public record PositionReportRecord(
+        VehicleIdRecord vehicleId,
         String mode,
         @Nullable String routeId,
         @Nullable String designation,

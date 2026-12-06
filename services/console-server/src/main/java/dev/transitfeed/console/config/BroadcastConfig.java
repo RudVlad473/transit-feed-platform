@@ -1,7 +1,7 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.adapters.stream.RecentPositions;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.application.RecentPositionsBuffer;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,7 +21,7 @@ public class BroadcastConfig {
         PlatformSettings.Backlog backlog = settings.backlog();
         return new VehicleStreamBroadcaster(
                 settings.stream(),
-                new RecentPositions(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
                 backlog.maxHeldPoints(),
                 Executors.newVirtualThreadPerTaskExecutor(),
                 scheduler);

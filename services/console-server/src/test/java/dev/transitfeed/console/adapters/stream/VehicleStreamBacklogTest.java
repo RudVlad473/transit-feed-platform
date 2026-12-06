@@ -29,7 +29,7 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
         properties = {
             // Large enough that the race case never drops a live item of a client that reads a few dozen.
             "platform.stream.queue-capacity=20000",
-            // Every published report is kept, whatever the default spacing; RecentPositionsTest holds the thinning.
+            // Every published report is kept, whatever the default spacing; RecentPositionsBufferTest holds the thinning.
             "platform.backlog.min-point-spacing=0s",
         })
 class VehicleStreamBacklogTest {

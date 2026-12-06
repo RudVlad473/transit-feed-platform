@@ -1,7 +1,9 @@
 package dev.transitfeed.console.adapters.stream;
 
+import dev.transitfeed.console.application.RecentPositionsBuffer;
+import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -43,7 +45,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
         record PositionItem(VehiclePositionEvent event) implements StreamItem {}
 
-        record BacklogItem(List<RecentPositions.VehicleTrail> snapshot) implements StreamItem {}
+        record BacklogItem(List<VehicleTrailRecord> snapshot) implements StreamItem {}
 
         record HeartbeatItem() implements StreamItem {}
     }
@@ -65,7 +67,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     private static final StreamItem.HeartbeatItem HEARTBEAT = new StreamItem.HeartbeatItem();
 
     private final PlatformSettings.Stream settings;
-    private final RecentPositions history;
+    private final RecentPositionsBuffer history;
     private final long backlogBudgetPoints;
     /** Points of snapshots that connections hold and have not finished sending; bounded by the budget. */
     private final AtomicLong backlogPointsHeld = new AtomicLong();
@@ -81,7 +83,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
     public VehicleStreamBroadcaster(
             PlatformSettings.Stream settings,
-            RecentPositions history,
+            RecentPositionsBuffer history,
             long backlogBudgetPoints,
             ExecutorService sendExecutor,
             ScheduledExecutorService scheduler) {
@@ -101,7 +103,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         }
         Subscriber subscriber;
         synchronized (lock) {
-            List<RecentPositions.VehicleTrail> snapshot = history.snapshot();
+            List<VehicleTrailRecord> snapshot = history.snapshot();
             long points = snapshot.stream().mapToLong(trail -> trail.points().size()).sum();
             if (backlogPointsHeld.get() + points > backlogBudgetPoints) {
                 // Every connection holds its own copy of the snapshot until its backlog is sent, so the
@@ -120,7 +122,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     }
 
     /** Sends a live report to every subscriber and keeps it for the backlog of the next one. */
-    public void publish(PositionReport report) {
+    public void publish(PositionReportRecord report) {
         StreamItem item = new StreamItem.PositionItem(VehiclePositionEvent.from(report));
         synchronized (lock) {
             history.add(report);
@@ -131,7 +133,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     }
 
     /** Keeps a replayed history report for the backlog; it is not a live event, so no subscriber gets it. */
-    public void remember(PositionReport report) {
+    public void remember(PositionReportRecord report) {
         synchronized (lock) {
             history.add(report);
         }
@@ -247,7 +249,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private volatile boolean opened;
         private volatile @Nullable SendInFlight inFlight;
 
-        Subscriber(List<RecentPositions.VehicleTrail> snapshot, long snapshotPoints) {
+        Subscriber(List<VehicleTrailRecord> snapshot, long snapshotPoints) {
             pendingBacklog = new StreamItem.BacklogItem(snapshot);
             heldBacklogPoints.set(snapshotPoints);
             emitter.onCompletion(this::release);

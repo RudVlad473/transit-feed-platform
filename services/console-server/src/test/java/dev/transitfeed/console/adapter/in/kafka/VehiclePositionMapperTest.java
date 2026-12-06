@@ -1,9 +1,9 @@
-package dev.transitfeed.console.pipeline.parsing;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.model.PositionReport;
-import dev.transitfeed.console.model.VehicleId;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.events.VehiclePosition;
 import java.time.Instant;
 import java.util.Optional;
@@ -19,12 +19,12 @@ class VehiclePositionMapperTest {
 
     @Test
     void toDomain_fullRecord_carriesEveryPushedValue() {
-        Optional<PositionReport> report = mapper.toDomain(record(60.1699, 24.9384, 57));
+        Optional<PositionReportRecord> report = mapper.toDomain(record(60.1699, 24.9384, 57));
 
         assertThat(report)
                 .contains(
-                        new PositionReport(
-                                new VehicleId("0055", "01216"),
+                        new PositionReportRecord(
+                                new VehicleIdRecord("0055", "01216"),
                                 "bus",
                                 "2550",
                                 "55",
@@ -50,7 +50,7 @@ class VehiclePositionMapperTest {
 
     @Test
     void toDomain_nullDelay_staysNullAndIsNotZero() {
-        Optional<PositionReport> report = mapper.toDomain(record(60.1699, 24.9384, null));
+        Optional<PositionReportRecord> report = mapper.toDomain(record(60.1699, 24.9384, null));
 
         assertThat(report).isPresent();
         assertThat(report.get().delaySeconds()).isNull();
@@ -58,7 +58,7 @@ class VehiclePositionMapperTest {
 
     @Test
     void toDomain_zeroDelay_staysZero() {
-        Optional<PositionReport> report = mapper.toDomain(record(60.1699, 24.9384, 0));
+        Optional<PositionReportRecord> report = mapper.toDomain(record(60.1699, 24.9384, 0));
 
         assertThat(report.get().delaySeconds()).isEqualTo(0);
     }

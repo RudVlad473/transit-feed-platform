@@ -3,6 +3,7 @@ package dev.transitfeed.console.adapters.stream;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
+import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import java.util.List;
 
 /**
@@ -27,7 +28,7 @@ public record VehicleBacklogEvent(@JsonProperty("vehicles") List<Vehicle> vehicl
         }
     }
 
-    public static VehicleBacklogEvent from(List<RecentPositions.VehicleTrail> trails) {
+    public static VehicleBacklogEvent from(List<VehicleTrailRecord> trails) {
         return new VehicleBacklogEvent(
                 trails.stream()
                         .map(

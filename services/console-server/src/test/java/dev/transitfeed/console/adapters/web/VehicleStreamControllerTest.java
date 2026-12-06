@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
-import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;
 import dev.transitfeed.console.testsupport.SseTestClient;
@@ -55,7 +55,7 @@ class VehicleStreamControllerTest {
 
     @Test
     void stream_reportWithoutDelay_pushesNullDelayNotZero() throws Exception {
-        PositionReport withoutDelay = SamplePositions.report();
+        PositionReportRecord withoutDelay = SamplePositions.report();
         withoutDelay = withNullDelay(withoutDelay);
         try (SseTestClient client = SseTestClient.open(port)) {
             broadcaster.publish(withoutDelay);
@@ -96,8 +96,8 @@ class VehicleStreamControllerTest {
         assertThat(PushContract.violations(bad)).hasSizeGreaterThanOrEqualTo(2);
     }
 
-    private static PositionReport withNullDelay(PositionReport report) {
-        return new PositionReport(
+    private static PositionReportRecord withNullDelay(PositionReportRecord report) {
+        return new PositionReportRecord(
                 report.vehicleId(),
                 report.mode(),
                 report.routeId(),

@@ -1,7 +1,9 @@
 package dev.transitfeed.console.adapters.kafka;
 
+import dev.transitfeed.console.adapter.in.kafka.VehiclePositionMapper;
+import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.model.Origin;
+import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
@@ -15,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BiConsumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -33,7 +34,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
-/** Reads hfp.vehicle-position.v1 and hands each record on with its {@link Origin}.
+/** Reads hfp.vehicle-position.v1, maps each record and hands it on with its {@link OriginEnum}.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are
@@ -53,7 +54,8 @@ public class VehiclePositionConsumer implements SmartLifecycle {
 
     private final PlatformSettings.Kafka settings;
     private final Duration backlogWindow;
-    private final BiConsumer<VehiclePosition, Origin> handOff;
+    private final VehiclePositionMapper mapper = new VehiclePositionMapper();
+    private final HandlePositionReportPort handlePositionReport;
     private final StageAgeObserver observer;
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private volatile boolean running;
@@ -62,11 +64,11 @@ public class VehiclePositionConsumer implements SmartLifecycle {
 
     public VehiclePositionConsumer(
             PlatformSettings settings,
-            BiConsumer<VehiclePosition, Origin> handOff,
+            HandlePositionReportPort handlePositionReport,
             StageAgeObserver observer) {
         this.settings = settings.kafka();
         this.backlogWindow = settings.backlog().window();
-        this.handOff = handOff;
+        this.handlePositionReport = handlePositionReport;
         this.observer = observer;
     }
 
@@ -265,9 +267,10 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     }
 
     /**
-     * Hands each record on; a live one is observed first, so one with no coordinates still counts as
-     * an ingested report. A value of another type is skipped: the deserializer returns whatever the
-     * writer's schema names, whatever this consumer declares.
+     * Maps each record and hands it on; a live one is observed first, so one with no coordinates
+     * still counts as an ingested report, and a record with no coordinates is skipped, history or
+     * live. A value of another type is skipped: the deserializer returns whatever the writer's
+     * schema names, whatever this consumer declares.
      */
     void dispatch(Iterable<ConsumerRecord<String, VehiclePosition>> records, HistoryReplay replay) {
         for (ConsumerRecord<String, VehiclePosition> record : records) {
@@ -283,10 +286,10 @@ public class VehiclePositionConsumer implements SmartLifecycle {
             }
             if (replay.isHistory(record)) {
                 replay.counted();
-                handOff.accept(value, Origin.HISTORY);
+                mapper.toDomain(value).ifPresent(report -> handlePositionReport.handle(report, OriginEnum.HISTORY));
             } else {
                 observe(record);
-                handOff.accept(value, Origin.LIVE);
+                mapper.toDomain(value).ifPresent(report -> handlePositionReport.handle(report, OriginEnum.LIVE));
             }
         }
     }

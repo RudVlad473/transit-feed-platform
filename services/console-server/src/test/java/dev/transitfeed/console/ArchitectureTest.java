@@ -27,7 +27,7 @@ class ArchitectureTest {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .doNotHaveFullyQualifiedName("dev.transitfeed.console.pipeline.parsing.VehiclePositionMapper")
+                        .doNotHaveFullyQualifiedName("dev.transitfeed.console.adapter.in.kafka.VehiclePositionMapper")
                         .should()
                         .dependOnClassesThat()
                         .haveFullyQualifiedName("org.apache.avro.generic.GenericRecord")
@@ -38,14 +38,15 @@ class ArchitectureTest {
 
     // Neither of the next two rules allows an empty set: a moved or renamed package must not pass them.
     @Test
-    void pipelineClass_dependingOnAnAdapterOrFramework_failsTheBuild() {
+    void applicationClass_dependingOnAnAdapterOrFramework_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .resideInAPackage("dev.transitfeed.console.pipeline..")
+                        .resideInAPackage("dev.transitfeed.console.application..")
                         .should()
                         .dependOnClassesThat()
                         .resideInAnyPackage(
+                                "dev.transitfeed.console.adapter..",
                                 "dev.transitfeed.console.adapters..",
                                 "dev.transitfeed.console.config..",
                                 "org.springframework..",
@@ -56,24 +57,25 @@ class ArchitectureTest {
                                 "jakarta.servlet..",
                                 "com.fasterxml.jackson..",
                                 "tools.jackson..")
-                        .because("the pipeline is given its outside effects as ports");
+                        .because("the application is given its outside effects as ports");
         rule.check(PRODUCTION_CLASSES);
     }
 
     @Test
-    void modelClass_dependingOnAnOuterPackage_failsTheBuild() {
+    void domainClass_dependingOnAnOuterPackage_failsTheBuild() {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .resideInAPackage("dev.transitfeed.console.model..")
+                        .resideInAPackage("dev.transitfeed.console.domain..")
                         .should()
                         .dependOnClassesThat()
                         .resideInAnyPackage(
-                                "dev.transitfeed.console.pipeline..",
+                                "dev.transitfeed.console.application..",
+                                "dev.transitfeed.console.adapter..",
                                 "dev.transitfeed.console.adapters..",
                                 "dev.transitfeed.console.config..",
                                 "org.springframework..")
-                        .because("dependencies point inward, to the model");
+                        .because("dependencies point inward, to the domain");
         rule.check(PRODUCTION_CLASSES);
     }
 

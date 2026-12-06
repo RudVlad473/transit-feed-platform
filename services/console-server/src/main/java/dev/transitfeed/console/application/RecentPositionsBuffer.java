@@ -1,9 +1,10 @@
-package dev.transitfeed.console.adapters.stream;
+package dev.transitfeed.console.application;
 
-import dev.transitfeed.console.model.PositionReport;
-import dev.transitfeed.console.model.VehicleId;
+import dev.transitfeed.console.application.records.TrailPointRecord;
+import dev.transitfeed.console.application.records.VehicleTrailRecord;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Duration;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -16,33 +17,17 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Not thread-safe: the caller serialises {@link #add} and {@link #snapshot}.
  */
-public final class RecentPositions {
-
-    /** One kept position; {@code timeMillis} is epoch milliseconds. */
-    public record Point(long timeMillis, double latitude, double longitude) {}
-
-    /** One Vehicle's kept points, oldest first, with the Mode of its newest kept report. */
-    public record VehicleTrail(VehicleId vehicleId, String mode, List<Point> points) {}
-
-    private static final class Trail {
-
-        String mode;
-        final ArrayDeque<Point> points = new ArrayDeque<>();
-
-        Trail(String mode) {
-            this.mode = mode;
-        }
-    }
+public final class RecentPositionsBuffer {
 
     private final long windowMillis;
     private final int maxPointsPerVehicle;
     private final long minSpacingMillis;
-    private final Map<VehicleId, Trail> trails = new HashMap<>();
+    private final Map<VehicleIdRecord, VehicleTrailBuffer> trails = new HashMap<>();
     private long newestSeenMillis = Long.MIN_VALUE;
     private long nextSweepMillis = Long.MAX_VALUE;
     private boolean anySeen;
 
-    public RecentPositions(Duration window, int maxPointsPerVehicle, Duration minPointSpacing) {
+    public RecentPositionsBuffer(Duration window, int maxPointsPerVehicle, Duration minPointSpacing) {
         this.windowMillis = window.toMillis();
         this.maxPointsPerVehicle = maxPointsPerVehicle;
         this.minSpacingMillis = minPointSpacing.toMillis();
@@ -53,17 +38,17 @@ public final class RecentPositions {
      * spacing. A report's time is the lesser of its Event time and its Ingest time, so a Vehicle
      * clock that runs fast cannot move the shared playhead of the browser.
      */
-    public void add(PositionReport report) {
+    public void add(PositionReportRecord report) {
         long time = Math.min(report.eventTime().toEpochMilli(), report.ingestTime().toEpochMilli());
         if (!anySeen) {
             anySeen = true;
             nextSweepMillis = time + windowMillis;
         }
         newestSeenMillis = Math.max(newestSeenMillis, time);
-        Trail trail = trails.computeIfAbsent(report.vehicleId(), id -> new Trail(report.mode()));
-        @Nullable Point newest = trail.points.peekLast();
+        VehicleTrailBuffer trail = trails.computeIfAbsent(report.vehicleId(), id -> new VehicleTrailBuffer(report.mode()));
+        @Nullable TrailPointRecord newest = trail.points.peekLast();
         if (newest == null || (time > newest.timeMillis() && time - newest.timeMillis() >= minSpacingMillis)) {
-            trail.points.addLast(new Point(time, report.latitude(), report.longitude()));
+            trail.points.addLast(new TrailPointRecord(time, report.latitude(), report.longitude()));
             trail.mode = report.mode();
             while (trail.points.getFirst().timeMillis() < time - windowMillis) {
                 trail.points.removeFirst();
@@ -78,10 +63,10 @@ public final class RecentPositions {
     }
 
     /** Every Vehicle with at least one point, each with its own copy of the points; no order. */
-    public List<VehicleTrail> snapshot() {
-        List<VehicleTrail> snapshot = new ArrayList<>(trails.size());
-        for (Map.Entry<VehicleId, Trail> entry : trails.entrySet()) {
-            snapshot.add(new VehicleTrail(entry.getKey(), entry.getValue().mode, List.copyOf(entry.getValue().points)));
+    public List<VehicleTrailRecord> snapshot() {
+        List<VehicleTrailRecord> snapshot = new ArrayList<>(trails.size());
+        for (Map.Entry<VehicleIdRecord, VehicleTrailBuffer> entry : trails.entrySet()) {
+            snapshot.add(new VehicleTrailRecord(entry.getKey(), entry.getValue().mode, List.copyOf(entry.getValue().points)));
         }
         return snapshot;
     }

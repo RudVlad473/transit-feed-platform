@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -73,6 +74,34 @@ class VehiclePositionDispatchTest {
         }
     }
 
+    @Test
+    void dispatch_liveRecordWithoutCoordinates_isSkippedAndTheNextIsPushed() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port)) {
+            HistoryReplay replay = replay();
+            List<ConsumerRecord<String, VehiclePosition>> records =
+                    List.of(record(10L, "70006", null, 24.9384), record(11L, "70007"));
+
+            consumer.dispatch(records, replay);
+
+            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            assertThat(first.data()).contains("\"vehicle_number\":\"70007\"");
+        }
+    }
+
+    @Test
+    void dispatch_historyRecordWithoutCoordinates_isSkippedAndLeavesNothingInTheBacklog() throws Exception {
+        HistoryReplay replay = replay();
+        List<ConsumerRecord<String, VehiclePosition>> records =
+                List.of(record(8L, "70008", 60.1699, null), record(9L, "70009"));
+
+        consumer.dispatch(records, replay);
+
+        try (SseTestClient client = SseTestClient.open(port)) {
+            Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+            assertThat(backlog.data()).contains("\"vehicle_number\":\"70009\"").doesNotContain("70008");
+        }
+    }
+
     private static HistoryReplay replay() {
         return new HistoryReplay(Map.of(new TopicPartition(TOPIC, 0), END_OFFSET_AT_START_UP));
     }
@@ -82,10 +111,15 @@ class VehiclePositionDispatchTest {
     }
 
     private static ConsumerRecord<String, VehiclePosition> record(long offset, String vehicleNumber) {
+        return record(offset, vehicleNumber, 60.1699, 24.9384);
+    }
+
+    private static ConsumerRecord<String, VehiclePosition> record(
+            long offset, String vehicleNumber, @Nullable Double latitude, @Nullable Double longitude) {
         VehiclePosition value = new VehiclePosition(
                 "0055", vehicleNumber, null, "bus", "2550", "55", 1, null, null, null, null,
                 Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
-                60.1699, 24.9384, 90, 5.5, 57);
+                latitude, longitude, 90, 5.5, 57);
         return new ConsumerRecord<>(TOPIC, 0, offset, "0055/" + vehicleNumber, value);
     }
 }

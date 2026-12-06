@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.model.Origin;
+import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
@@ -207,11 +207,11 @@ class VehiclePositionConsumerIT {
     @Test
     void consumer_startingOverARecordAlreadyOnTheTopic_handsItOnAsHistory() throws Exception {
         produce(report("0055", "01008").build());
-        BlockingQueue<Origin> handedOn = new LinkedBlockingQueue<>();
+        BlockingQueue<OriginEnum> handedOn = new LinkedBlockingQueue<>();
         VehiclePositionConsumer starting = new VehiclePositionConsumer(
                 settings,
-                (value, origin) -> {
-                    if (value.getVehicleNumber().toString().equals("01008")) {
+                (report, origin) -> {
+                    if (report.vehicleId().vehicleNumber().equals("01008")) {
                         handedOn.add(origin);
                     }
                 },
@@ -220,7 +220,7 @@ class VehiclePositionConsumerIT {
         starting.start();
 
         try {
-            assertThat(handedOn.poll(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(Origin.HISTORY);
+            assertThat(handedOn.poll(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(OriginEnum.HISTORY);
         } finally {
             starting.stop();
         }

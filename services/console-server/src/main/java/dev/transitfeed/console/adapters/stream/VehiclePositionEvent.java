@@ -2,7 +2,7 @@ package dev.transitfeed.console.adapters.stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.transitfeed.console.model.PositionReport;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +26,7 @@ public record VehiclePositionEvent(
         @JsonProperty("event_time") Instant eventTime,
         @JsonProperty("ingest_time") Instant ingestTime) {
 
-    public static VehiclePositionEvent from(PositionReport report) {
+    public static VehiclePositionEvent from(PositionReportRecord report) {
         return new VehiclePositionEvent(
                 report.vehicleId().operatorId(),
                 report.vehicleId().vehicleNumber(),

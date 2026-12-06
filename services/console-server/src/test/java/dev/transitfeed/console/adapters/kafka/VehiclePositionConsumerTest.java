@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer.HistoryReplay;
-import dev.transitfeed.console.adapters.stream.RecentPositions;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.application.RecentPositionsBuffer;
+import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.config.PlatformSettings;
-import dev.transitfeed.console.pipeline.Pipeline;
 import dev.transitfeed.events.VehiclePosition;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
@@ -158,12 +158,12 @@ class VehiclePositionConsumerTest {
         VehicleStreamBroadcaster broadcaster =
                 new VehicleStreamBroadcaster(
                         settings.stream(),
-                        new RecentPositions(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                        new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
                         backlog.maxHeldPoints(),
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);
-        Pipeline pipeline = new Pipeline(broadcaster::remember, broadcaster::publish);
-        return new VehiclePositionConsumer(settings, pipeline::run, observer);
+        HandlePositionReportService service = new HandlePositionReportService(broadcaster::remember, broadcaster::publish);
+        return new VehiclePositionConsumer(settings, service, observer);
     }
 
     private static ConsumerRecord<String, VehiclePosition> record(long offset, @Nullable Double latitude) {

@@ -1,7 +1,7 @@
 package dev.transitfeed.console.testsupport;
 
-import dev.transitfeed.console.model.PositionReport;
-import dev.transitfeed.console.model.VehicleId;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
@@ -13,14 +13,14 @@ public final class SamplePositions {
 
     private SamplePositions() {}
 
-    public static PositionReport report() {
+    public static PositionReportRecord report() {
         return report(VEHICLE_NUMBER, null);
     }
 
     /** A report whose Ingest time equals its Event time, at the given position. */
-    public static PositionReport report(String vehicleNumber, Instant eventTime, double latitude, double longitude) {
-        return new PositionReport(
-                new VehicleId(OPERATOR_ID, vehicleNumber),
+    public static PositionReportRecord report(String vehicleNumber, Instant eventTime, double latitude, double longitude) {
+        return new PositionReportRecord(
+                new VehicleIdRecord(OPERATOR_ID, vehicleNumber),
                 "bus",
                 "2550",
                 null,
@@ -35,9 +35,9 @@ public final class SamplePositions {
     }
 
     /** A report for the given vehicle whose designation, when given, is as long as the caller needs. */
-    public static PositionReport report(String vehicleNumber, @Nullable String designation) {
-        return new PositionReport(
-                new VehicleId(OPERATOR_ID, vehicleNumber),
+    public static PositionReportRecord report(String vehicleNumber, @Nullable String designation) {
+        return new PositionReportRecord(
+                new VehicleIdRecord(OPERATOR_ID, vehicleNumber),
                 "bus",
                 "2550",
                 designation,
