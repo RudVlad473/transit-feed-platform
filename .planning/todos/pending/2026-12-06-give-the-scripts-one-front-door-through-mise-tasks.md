@@ -44,7 +44,20 @@ they were written for, and the spike scripts are already gone (D-25).
 4. Delete finished one-off scripts after checking that each one's question is closed and recorded:
    candidates `feed/measure_ingest_threads.py`, `feed/analyse_report_capture.py`,
    `feed/measure_broker_lag.py`, `feed/capture_hfp_at.fish`.
-5. `rushmore update`: entry points are mise tasks, and a new runnable script gets a task.
+5. Delete every test of a check script. The user (2026-12-06): "we also need to delete all the tests,
+   testing checks is stupid". A check is itself the test of the repository; it is proven by running it
+   once over a violating and a clean input when it is written or changed, not by a suite kept green
+   forever. Delete `scripts/checks/tests/` whole (`test_check_*.py`, `test_clean_schema_fields.py`,
+   `conftest.py`, `check_harness.py`; about 1,870 lines on 2026-12-06), the gate step `pytest-checks`
+   in `gate.fish`, `scripts/checks/tests` from `testpaths` and `pythonpath` in the root
+   `pyproject.toml`, the `pytest scripts/checks/tests` line in Constitution Section 2, and the "tested in
+   `scripts/checks/tests/test_check_<what>.py`" clause of the Check script row in Section 1. Open
+   question for the user when this starts: `test_clean_schema_fields.py` guards that the Clean schema
+   keeps the raw schema's fields, a schema contract rather than a check script, so confirm it goes too.
+   `scripts/feed/tests/test_feed_scenario.py` stays: the feed emulator's scenario parser is product
+   logic, not a check.
+6. `rushmore update`: entry points are mise tasks, a new runnable script gets a task, and a check script
+   gets no test file (Section 1 row and Section 2 Command).
 
 ## Scripts an existing tool may replace
 
