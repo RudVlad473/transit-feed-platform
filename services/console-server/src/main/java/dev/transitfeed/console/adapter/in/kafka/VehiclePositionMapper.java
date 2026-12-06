@@ -2,7 +2,7 @@ package dev.transitfeed.console.adapter.in.kafka;
 
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import java.util.Optional;
 
 /**
@@ -12,7 +12,7 @@ import java.util.Optional;
 public class VehiclePositionMapper {
 
     /** Empty when the record carries no latitude or no longitude: such a report cannot be drawn. */
-    public Optional<PositionReportRecord> toDomain(VehiclePosition avro) {
+    public Optional<PositionReportRecord> toDomain(CleanVehiclePosition avro) {
         Double latitude = avro.getLatitude();
         Double longitude = avro.getLongitude();
         if (latitude == null || longitude == null) {

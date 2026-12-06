@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -26,7 +26,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 class VehiclePositionDispatchTest {
 
     private static final Duration WAIT = Duration.ofSeconds(5);
-    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final long END_OFFSET_AT_START_UP = 10L;
 
     @LocalServerPort private int port;
@@ -37,7 +37,7 @@ class VehiclePositionDispatchTest {
     void dispatch_historyThenLiveRecordWithAClientConnected_pushesTheLiveVehicleFirst() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
             HistoryBacklogRead replay = replay();
-            List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70001"), record(10L, "70002"));
+            List<ConsumerRecord<String, CleanVehiclePosition>> records = List.of(record(9L, "70001"), record(10L, "70002"));
 
             consumer.dispatch(records, replay);
 
@@ -49,7 +49,7 @@ class VehiclePositionDispatchTest {
     @Test
     void dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog() throws Exception {
         HistoryBacklogRead replay = replay();
-        List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70003"));
+        List<ConsumerRecord<String, CleanVehiclePosition>> records = List.of(record(9L, "70003"));
 
         consumer.dispatch(records, replay);
 
@@ -63,8 +63,8 @@ class VehiclePositionDispatchTest {
     void dispatch_recordWithNoValue_skipsItAndPushesTheNext() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
             HistoryBacklogRead replay = replay();
-            ConsumerRecord<String, VehiclePosition> noValue = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/70004", null);
-            List<ConsumerRecord<String, VehiclePosition>> records = List.of(noValue, record(11L, "70005"));
+            ConsumerRecord<String, CleanVehiclePosition> noValue = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/70004", null);
+            List<ConsumerRecord<String, CleanVehiclePosition>> records = List.of(noValue, record(11L, "70005"));
 
             consumer.dispatch(records, replay);
 
@@ -77,7 +77,7 @@ class VehiclePositionDispatchTest {
     void dispatch_liveRecordWithoutCoordinates_isSkippedAndTheNextIsPushed() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
             HistoryBacklogRead replay = replay();
-            List<ConsumerRecord<String, VehiclePosition>> records =
+            List<ConsumerRecord<String, CleanVehiclePosition>> records =
                     List.of(record(10L, "70006", null, 24.9384), record(11L, "70007"));
 
             consumer.dispatch(records, replay);
@@ -90,7 +90,7 @@ class VehiclePositionDispatchTest {
     @Test
     void dispatch_historyRecordWithoutCoordinates_isSkippedAndLeavesNothingInTheBacklog() throws Exception {
         HistoryBacklogRead replay = replay();
-        List<ConsumerRecord<String, VehiclePosition>> records =
+        List<ConsumerRecord<String, CleanVehiclePosition>> records =
                 List.of(record(8L, "70008", 60.1699, null), record(9L, "70009"));
 
         consumer.dispatch(records, replay);
@@ -109,16 +109,16 @@ class VehiclePositionDispatchTest {
         return frame.event().equals("vehicle-position");
     }
 
-    private static ConsumerRecord<String, VehiclePosition> record(long offset, String vehicleNumber) {
+    private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, String vehicleNumber) {
         return record(offset, vehicleNumber, 60.1699, 24.9384);
     }
 
-    private static ConsumerRecord<String, VehiclePosition> record(
+    private static ConsumerRecord<String, CleanVehiclePosition> record(
             long offset, String vehicleNumber, @Nullable Double latitude, @Nullable Double longitude) {
-        VehiclePosition value = new VehiclePosition(
+        CleanVehiclePosition value = new CleanVehiclePosition(
                 "0055", vehicleNumber, null, "bus", "2550", "55", 1, null, null, null, null,
                 Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
-                latitude, longitude, 90, 5.5, 57);
+                latitude, longitude, 90, 5.5, 57, 1);
         return new ConsumerRecord<>(TOPIC, 0, offset, "0055/" + vehicleNumber, value);
     }
 }

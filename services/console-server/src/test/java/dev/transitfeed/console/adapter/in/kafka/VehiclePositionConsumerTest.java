@@ -11,6 +11,7 @@ import dev.transitfeed.console.config.records.CspSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
+import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.VehiclePosition;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
@@ -33,7 +34,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class VehiclePositionConsumerTest {
 
-    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final TopicPartition PARTITION = new TopicPartition(TOPIC, 0);
 
     private final PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
@@ -48,7 +49,7 @@ class VehiclePositionConsumerTest {
     @Test
     void dispatch_recordBelowTheEndOffsetAtStartUp_isHistoryAndNotObserved() {
         HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
-        ConsumerRecord<String, VehiclePosition> history = record(9L, 60.1699);
+        ConsumerRecord<String, CleanVehiclePosition> history = record(9L, 60.1699);
 
         consumer.dispatch(List.of(history), replay);
 
@@ -58,7 +59,7 @@ class VehiclePositionConsumerTest {
     @Test
     void dispatch_recordAtTheEndOffsetAtStartUp_isLiveAndObserved() {
         HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
-        ConsumerRecord<String, VehiclePosition> live = record(10L, 60.1699);
+        ConsumerRecord<String, CleanVehiclePosition> live = record(10L, 60.1699);
 
         consumer.dispatch(List.of(live), replay);
 
@@ -68,7 +69,7 @@ class VehiclePositionConsumerTest {
     @Test
     void dispatch_liveRecordWithNoLatitude_isStillObserved() {
         HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
-        ConsumerRecord<String, VehiclePosition> noCoordinates = record(10L, null);
+        ConsumerRecord<String, CleanVehiclePosition> noCoordinates = record(10L, null);
 
         consumer.dispatch(List.of(noCoordinates), replay);
 
@@ -94,9 +95,25 @@ class VehiclePositionConsumerTest {
         HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
         ConsumerRecord foreign = new ConsumerRecord<>(TOPIC, 0, 9L, "0055/01216", "not a vehicle position");
 
-        consumer.dispatch(List.of((ConsumerRecord<String, VehiclePosition>) foreign, record(10L, 60.1699)), replay);
+        consumer.dispatch(List.of((ConsumerRecord<String, CleanVehiclePosition>) foreign, record(10L, 60.1699)), replay);
 
         assertThat(ingestReceiptCount()).isEqualTo(1.0);
+    }
+
+    // Raw as above: the record is of the raw schema, which the deserializer also returns by its writer's schema.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Test
+    void dispatch_liveRecordOfTheRawSchema_isNeitherObservedNorHandedOn() {
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
+        VehiclePosition uncleaned = new VehiclePosition(
+                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
+                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
+                60.1699, 24.9384, 90, 5.5, 57);
+        ConsumerRecord foreign = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/01216", uncleaned);
+
+        consumer.dispatch(List.of((ConsumerRecord<String, CleanVehiclePosition>) foreign), replay);
+
+        assertThat(ingestReceiptCount()).isEqualTo(0.0);
     }
 
     // A name under .invalid never resolves (RFC 2606), so building the Kafka client fails each time.
@@ -135,7 +152,7 @@ class VehiclePositionConsumerTest {
         }
 
         @Override
-        public void observeLive(ConsumerRecord<String, VehiclePosition> record) {
+        public void observeLive(ConsumerRecord<String, CleanVehiclePosition> record) {
             attempts++;
             throw new IllegalStateException("the observer failed");
         }
@@ -169,11 +186,11 @@ class VehiclePositionConsumerTest {
         return new VehiclePositionConsumer(settings, service, observer);
     }
 
-    private static ConsumerRecord<String, VehiclePosition> record(long offset, @Nullable Double latitude) {
-        VehiclePosition value = new VehiclePosition(
+    private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, @Nullable Double latitude) {
+        CleanVehiclePosition value = new CleanVehiclePosition(
                 "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
                 Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
-                latitude, 24.9384, 90, 5.5, 57);
+                latitude, 24.9384, 90, 5.5, 57, 1);
         return new ConsumerRecord<>(TOPIC, 0, offset, "0055/01216", value);
     }
 

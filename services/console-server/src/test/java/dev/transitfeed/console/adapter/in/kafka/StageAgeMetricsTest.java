@@ -2,7 +2,7 @@ package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import java.time.Clock;
@@ -30,7 +30,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_liveRecord_addsOneSampleOfTheIngestReceiptAge() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -43,7 +43,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_ageOnABucketBound_isCountedFromThatBoundUp() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -57,8 +57,8 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_recordWithNoValue_addsNoSample() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> tombstone =
-                new ConsumerRecord<>("hfp.vehicle-position.v1", 0, 0L, "0055/01216", null);
+        ConsumerRecord<String, CleanVehiclePosition> tombstone =
+                new ConsumerRecord<>("hfp.vehicle-position.clean.v1", 0, 0L, "0055/01216", null);
 
         observer.observeLive(tombstone);
 
@@ -68,7 +68,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_logAppendTimeRecord_recordsTheFourAges() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -83,7 +83,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_createTimeRecord_leavesAfterProduceEmptyAndRecordsTheOtherStages() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.CREATE_TIME);
 
         observer.observeLive(record);
@@ -98,8 +98,8 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_recordWithNoTimestamp_leavesAfterProduceEmpty() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record = new ConsumerRecord<>(
-                "hfp.vehicle-position.v1",
+        ConsumerRecord<String, CleanVehiclePosition> record = new ConsumerRecord<>(
+                "hfp.vehicle-position.clean.v1",
                 0,
                 0L,
                 -1L,
@@ -121,7 +121,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_logAppendTimeAtEpochZero_isAStampAndNotAbsent() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "1970-01-01T00:00:00Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -132,7 +132,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_ingestTimeBeforeEventTime_recordsZeroAndCountsTheClamp() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-24T23:59:59.940Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -147,8 +147,8 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_eventTimeThreeCenturiesAgo_recordsTenYearsInThePlusInfBucketAndDoesNotThrow() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record = new ConsumerRecord<>(
-                "hfp.vehicle-position.v1",
+        ConsumerRecord<String, CleanVehiclePosition> record = new ConsumerRecord<>(
+                "hfp.vehicle-position.clean.v1",
                 0,
                 0L,
                 Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(),
@@ -174,7 +174,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_sixSecondsFromIngestToConsole_countsInTheTenSecondBucketOnly() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:06.250Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -187,7 +187,7 @@ class StageAgeMetricsTest {
     @Test
     void observeLive_threeQuartersOfASecondFromIngestToConsole_countsInBothBuckets() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -209,7 +209,7 @@ class StageAgeMetricsTest {
     @Test
     void staleness_afterALiveRecord_isTheSecondsSinceItsIngestTime() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:21.250Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -221,7 +221,7 @@ class StageAgeMetricsTest {
     void staleness_afterARecordWithAnOlderIngestTime_staysAtTheNewest() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:21.250Z");
         observer.observeLive(record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME));
-        ConsumerRecord<String, VehiclePosition> older =
+        ConsumerRecord<String, CleanVehiclePosition> older =
                 record("2026-11-25T10:00:00.100Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(older);
@@ -232,7 +232,7 @@ class StageAgeMetricsTest {
     @Test
     void scrape_afterALiveRecord_namesTheSeriesTheRulesRead() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -248,7 +248,7 @@ class StageAgeMetricsTest {
     @Test
     void scrape_afterALiveRecord_labelsASeriesByStageAndBucketBoundOnly() {
         StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
-        ConsumerRecord<String, VehiclePosition> record =
+        ConsumerRecord<String, CleanVehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
         observer.observeLive(record);
@@ -269,10 +269,10 @@ class StageAgeMetricsTest {
         return new StageAgeMetrics(registry, Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
     }
 
-    private static ConsumerRecord<String, VehiclePosition> record(
+    private static ConsumerRecord<String, CleanVehiclePosition> record(
             String ingestTime, String recordTimestamp, TimestampType timestampType) {
         return new ConsumerRecord<>(
-                "hfp.vehicle-position.v1",
+                "hfp.vehicle-position.clean.v1",
                 0,
                 0L,
                 Instant.parse(recordTimestamp).toEpochMilli(),
@@ -285,14 +285,14 @@ class StageAgeMetricsTest {
                 Optional.empty());
     }
 
-    private static VehiclePosition value(String ingestTime) {
+    private static CleanVehiclePosition value(String ingestTime) {
         return value(EVENT_TIME, ingestTime);
     }
 
-    private static VehiclePosition value(Instant eventTime, String ingestTime) {
-        return new VehiclePosition(
+    private static CleanVehiclePosition value(Instant eventTime, String ingestTime) {
+        return new CleanVehiclePosition(
                 "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null, eventTime, Instant.parse(ingestTime),
-                60.1699, 24.9384, 90, 5.5, 57);
+                60.1699, 24.9384, 90, 5.5, 57, 1);
     }
 
     /**

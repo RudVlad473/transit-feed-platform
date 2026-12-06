@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import java.time.Instant;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -63,9 +63,9 @@ class VehiclePositionMapperTest {
         assertThat(report.get().delaySeconds()).isEqualTo(0);
     }
 
-    private static VehiclePosition record(
+    private static CleanVehiclePosition record(
             @Nullable Double latitude, @Nullable Double longitude, @Nullable Integer delaySeconds) {
-        return new VehiclePosition(
+        return new CleanVehiclePosition(
                 "0055",
                 "01216",
                 null,
@@ -83,6 +83,7 @@ class VehiclePositionMapperTest {
                 longitude,
                 90,
                 5.5,
-                delaySeconds);
+                delaySeconds,
+                1);
     }
 }

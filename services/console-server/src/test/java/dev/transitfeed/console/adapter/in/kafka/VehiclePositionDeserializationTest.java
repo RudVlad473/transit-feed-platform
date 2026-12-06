@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
@@ -19,13 +19,13 @@ import org.junit.jupiter.api.Test;
  */
 class VehiclePositionDeserializationTest {
 
-    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final String MOCK_REGISTRY = "mock://console-server-deserialization-test";
 
     @Test
     void consumerProperties_avroBytes_deserializeToTheGeneratedVehiclePosition() {
-        VehiclePosition record =
-                new VehiclePosition(
+        CleanVehiclePosition record =
+                new CleanVehiclePosition(
                         "0055",
                         "01216",
                         null,
@@ -43,7 +43,8 @@ class VehiclePositionDeserializationTest {
                         24.9384,
                         90,
                         5.5,
-                        null);
+                        null,
+                        1);
         Map<String, Object> consumerProperties =
                 VehiclePositionConsumer.consumerProperties(
                         new KafkaSettingsRecord("localhost:9092", MOCK_REGISTRY, TOPIC, false));
@@ -56,7 +57,7 @@ class VehiclePositionDeserializationTest {
 
             Object decoded = deserializer.deserialize(TOPIC, serializer.serialize(TOPIC, record));
 
-            assertThat(decoded).isInstanceOf(VehiclePosition.class).isEqualTo(record);
+            assertThat(decoded).isInstanceOf(CleanVehiclePosition.class).isEqualTo(record);
         }
     }
 }

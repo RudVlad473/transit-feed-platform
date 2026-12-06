@@ -4,7 +4,7 @@ import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
@@ -32,7 +32,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
-/** Reads hfp.vehicle-position.v1, maps each record and hands it on with its {@link OriginEnum}.
+/** Reads the Clean event log, hfp.vehicle-position.clean.v1, maps each record and hands it on with its
+ * {@link OriginEnum}. There is no fallback to the raw topic: an empty or absent Clean log means an empty
+ * stream, never uncleaned reports.
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on the topic at start are
@@ -58,7 +60,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private volatile boolean running;
     private volatile @Nullable Thread thread;
-    private volatile @Nullable KafkaConsumer<String, VehiclePosition> consumer;
+    private volatile @Nullable KafkaConsumer<String, CleanVehiclePosition> consumer;
 
     public VehiclePositionConsumer(
             PlatformSettingsRecord settings,
@@ -106,7 +108,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     public void stop() {
         running = false;
         stopRequested.countDown();
-        KafkaConsumer<String, VehiclePosition> active = consumer;
+        KafkaConsumer<String, CleanVehiclePosition> active = consumer;
         if (active != null) {
             active.wakeup();
         }
@@ -161,7 +163,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     }
 
     private void consume() {
-        try (KafkaConsumer<String, VehiclePosition> kafka =
+        try (KafkaConsumer<String, CleanVehiclePosition> kafka =
                 new KafkaConsumer<>(consumerProperties(settings))) {
             consumer = kafka;
             List<TopicPartition> partitions = awaitPartitions(kafka);
@@ -188,7 +190,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
      * end where no record is that new. When Kafka cannot answer in time the consumer seeks past
      * all existing records and the backlog stays empty: missing history must not stop the live stream.
      */
-    private HistoryBacklogRead seekToBacklogStart(KafkaConsumer<String, VehiclePosition> kafka, List<TopicPartition> partitions) {
+    private HistoryBacklogRead seekToBacklogStart(KafkaConsumer<String, CleanVehiclePosition> kafka, List<TopicPartition> partitions) {
         Instant startsAt = Instant.now().minus(backlogWindow);
         LOG.info(
                 "consuming {} partition(s) of {} from {} (the backlog window of {} before now)",
@@ -219,7 +221,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     }
 
     /** Waits, with a growing delay, until the topic exists; empty when stopped meanwhile. */
-    private List<TopicPartition> awaitPartitions(KafkaConsumer<String, VehiclePosition> kafka) {
+    private List<TopicPartition> awaitPartitions(KafkaConsumer<String, CleanVehiclePosition> kafka) {
         Duration backoff = FIRST_BACKOFF;
         while (running) {
             try {
@@ -250,8 +252,8 @@ public class VehiclePositionConsumer implements SmartLifecycle {
         }
     }
 
-    private void pollOnce(KafkaConsumer<String, VehiclePosition> kafka, HistoryBacklogRead replay) {
-        ConsumerRecords<String, VehiclePosition> records;
+    private void pollOnce(KafkaConsumer<String, CleanVehiclePosition> kafka, HistoryBacklogRead replay) {
+        ConsumerRecords<String, CleanVehiclePosition> records;
         try {
             records = kafka.poll(POLL_TIMEOUT);
         } catch (RecordDeserializationException poison) {
@@ -270,14 +272,14 @@ public class VehiclePositionConsumer implements SmartLifecycle {
      * live. A value of another type is skipped: the deserializer returns whatever the writer's
      * schema names, whatever this consumer declares.
      */
-    void dispatch(Iterable<ConsumerRecord<String, VehiclePosition>> records, HistoryBacklogRead replay) {
-        for (ConsumerRecord<String, VehiclePosition> record : records) {
+    void dispatch(Iterable<ConsumerRecord<String, CleanVehiclePosition>> records, HistoryBacklogRead replay) {
+        for (ConsumerRecord<String, CleanVehiclePosition> record : records) {
             // Read as Object: reading it as the declared type is itself the cast that fails.
             Object read = ((ConsumerRecord<?, ?>) record).value();
             if (read == null) {
                 continue;
             }
-            if (!(read instanceof VehiclePosition value)) {
+            if (!(read instanceof CleanVehiclePosition value)) {
                 LOG.warn("skipping a record of another type: topic {} partition {} offset {} type {}",
                         record.topic(), record.partition(), record.offset(), read.getClass().getName());
                 continue;
@@ -293,7 +295,7 @@ public class VehiclePositionConsumer implements SmartLifecycle {
     }
 
     /** A failure of the metrics must not end the consumer thread, which would stop the live stream. */
-    private void observe(ConsumerRecord<String, VehiclePosition> record) {
+    private void observe(ConsumerRecord<String, CleanVehiclePosition> record) {
         try {
             observer.observeLive(record);
         } catch (RuntimeException failure) {

@@ -1,6 +1,6 @@
 package dev.transitfeed.console.adapter.in.kafka;
 
-import dev.transitfeed.events.VehiclePosition;
+import dev.transitfeed.events.CleanVehiclePosition;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -57,8 +57,8 @@ public class StageAgeMetrics {
     }
 
     /** Records the ages of one live record; a record with no value is not a report and adds nothing. */
-    public void observeLive(ConsumerRecord<String, VehiclePosition> record) {
-        VehiclePosition value = record.value();
+    public void observeLive(ConsumerRecord<String, CleanVehiclePosition> record) {
+        CleanVehiclePosition value = record.value();
         if (value == null) {
             return;
         }
