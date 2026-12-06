@@ -11,6 +11,11 @@ flowchart TB
 
   serve("Serve console")
 
+  subgraph testonly["Test only"]
+    scenario("Publish scenarios<br/>test only")
+    testfeed["Test feed<br/>test only"]
+  end
+
   subgraph bronze["Bronze: checked, not cleaned"]
     ingest("Check and write events")
     bad[("Rejected")]
@@ -37,6 +42,15 @@ flowchart TB
 
   serve -- "map" --> user
   user -- "time cursor" --> serve
+
+  scenario -. "scripted positions, test only" .-> testfeed
+  testfeed -. "positions, test only" .-> ingest
+
+  classDef testMark stroke-dasharray: 5 5,opacity: 0.6
+  class scenario,testfeed testMark
+  linkStyle 11,12 stroke-dasharray: 5 5,opacity: 0.6
 ```
+
+The dashed boxes and arrows exist only while the platform runs in test mode, where the check-and-write step reads the test feed instead of the HSL live feed. A scenario is a scripted set of reports that stands in for the live feed, so a test can say exactly what arrives and what must come out.
 
 One stage cleans the positions (duplicates, impossible jumps), so the live map and the history cursor see the same data. The console never reads the history itself; it asks the cleaning stage for a range. What belongs only to the live view, such as when a silent vehicle leaves the map, is not cleaning and is not drawn here.
