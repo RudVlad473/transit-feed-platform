@@ -77,37 +77,41 @@ The path from the feed to the map, through the built images, is covered by the b
 
 Everything below is under `src/hfp_feed_ingest/`.
 
-| Path                    | Holds                                                             |
-| ----------------------- | ----------------------------------------------------------------- |
-| `__main__.py`           | wiring only: settings, adapters, the callbacks and SIGTERM        |
-| `pipeline/`             | the core: the stages, their order and the parsing                 |
-| `pipeline/pipeline.py`  | one feed message through `accept`, `normalize` and `record`       |
-| `pipeline/accept.py`    | the `accept` stage                                                |
-| `pipeline/normalize.py` | the `normalize` stage                                             |
-| `pipeline/record.py`    | the `record` stage: the record key and the Avro dict              |
-| `pipeline/parsing/`     | the topic and the payload, parsed into pydantic models            |
-| `health.py`             | the health state and what each health path answers                |
-| `models.py`             | the types more than one module shares                             |
-| `settings.py`           | the environment settings and the fixed tunables                   |
-| `log.py`                | one JSON line per event                                           |
-| `adapters/`             | the outside systems: `mqtt_feed`, `event_log` and `health_server` |
-| `generated/`            | the Avro models generated from `schemas/`                         |
+| Path                              | Holds                                                             |
+| --------------------------------- | ----------------------------------------------------------------- |
+| `__main__.py`                     | wiring only: settings, adapters, the callbacks and SIGTERM        |
+| `domain/`                         | the types more than one module shares, one module per concept     |
+| `application/ingest_message.py`   | the use case: one feed message through accept, normalize, record  |
+| `application/accept.py`           | the `accept` stage                                                |
+| `application/normalize.py`        | the `normalize` stage                                             |
+| `application/record.py`           | the `record` stage: the record key and the Avro dict              |
+| `application/ports.py`            | `Clock` and `Send`, what the use case receives from outside       |
+| `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
+| `adapters/`                       | the outside systems: `mqtt_feed`, `event_log` and `health_server` |
+| `health.py`                       | the health state and what each health path answers                |
+| `settings.py`                     | the environment settings and the fixed tunables                   |
+| `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
+| `generated/`                      | the Avro models generated from `schemas/`                         |
 
-The shape is pipes and filters (`docs/reference/architecture-presets/pipeline-python.md` in
-`custom-ai-skills`): `__main__` imports the pipeline and the adapters, and the pipeline receives what
-it needs from outside as arguments (`Clock`, `Send`).
+The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.md` in
+`custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
+what it needs from outside as arguments (`Clock`, `Send`). `MqttFeedConsumer` takes the Consumer role
+word; its module is named for the system it talks to, as are the other adapters.
 
-Dependency direction. The first two lines are `lint-imports` contracts in `pyproject.toml`:
+Dependency direction, held by four `lint-imports` contracts in `pyproject.toml`:
 
-- `pipeline/` imports no adapter and neither `paho` nor `confluent_kafka`.
-- `health`, `log`, `models` and `settings` import no adapter either; `__main__` does.
-- `models` and `settings` import nothing from the project; `log` imports only `models`.
-- An adapter imports only `models`, `settings` and `log` from the project.
+- `layers`: `__main__`, then `adapters`, then `application`, then `domain`; each imports only what is
+  below it, and a module in the package that is no layer fails (`exhaustive`). `settings`, `log`,
+  `health`, `generated` and `tests` are listed in `exhaustive_ignores`.
+- `independence`: no adapter module imports another.
+- `forbidden`: `application` and `domain` import neither `paho` nor `confluent_kafka`.
+- `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
 
-No check holds the last two. The contracts see static imports only: `importlib`, `__import__` or an
-object handed in at run time passes. The tests under `pipeline/` are held by them too, so a test
-that needs an adapter or `confluent_kafka` lives in the package's `tests/`. A `tests/` folder there
-needs its `__init__.py`: without one `lint-imports` does not see its modules and still passes.
+The contracts see static imports only: `importlib`, `__import__` or an object handed in at run time
+passes. The tests under `application/` are held by them too, so a test that needs an adapter or
+`confluent_kafka` lives in the package's `tests/`. A folder with a module in it needs its
+`__init__.py`: without one `lint-imports` does not see its modules and still passes, and
+`tests/test_package_layout.py` fails on such a folder.
 
 `generated/events.py` is committed although it is generated: the service imports it at run time and
 the image build runs no generator. Regenerate it with
@@ -116,24 +120,25 @@ regenerates it and fails on a difference. Do not edit it.
 
 ## Differences from the Python layout reference
 
-The reference is `docs/reference/architecture-presets/general-python.md` in `custom-ai-skills`.
+The reference is `docs/reference/architecture-presets/web-backend-python.md` in `custom-ai-skills`,
+and `general-python.md` for everything it does not state.
 
-- **Dependency direction, relaxed:** the reference has adapters and pure logic import nothing else
-  from the project. Here every module, adapters included, may import the leaves `models`, `settings`
-  and `log`.
-- **`log.py` stays at the package root:** standard output is none of the outside systems the
-  `adapters/` rule names, and an adapter calls it.
+- **`log.py`, `health.py` and `settings.py` stay at the package root, outside the layers:** standard
+  output and the health state are none of the outside systems the `adapters/` rule names, and the
+  settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
+  `log.py` holds the `LogEvent` names it takes, so it imports nothing from the project.
+- **The service answers no requests beyond the two health paths:** the preset is for an HTTP
+  service; this one is a consumer, so `adapters/mqtt_feed.py` is the way in and the use case is
+  `ingest_message`.
 - **No project `CONTEXT.md`:** the root `CONTEXT.md` is the glossary of all services, and a second
   one would fork the terms.
-- **A `pipeline/` folder instead of feature folders:** the service has one capability. The pipeline
-  preset keeps its stages and `parsing/` there, and the pipeline imports no adapter, where the
-  reference has feature code import the adapter.
-- **No per-feature `models.py`:** the pydantic models stay in `pipeline/parsing/`, and the other
-  shared types are in the package-root `models.py`.
-- **Some types stay out of `models.py`:** the pydantic boundary models are validation and stay in
-  `pipeline/parsing/`; `Accepted` pairs two of them, so moving it would make `models.py` import
-  parsing and form a cycle; the topic's `Level` positions are a private wire detail; the producer
-  protocol and its callback aliases are the vendor client's shape and stay in the adapter.
+- **`application/parsing/` holds the pydantic boundary models:** they are validation, so they stay
+  with the use case, and `Accepted` pairs two of them. The topic's `Level` positions are a private
+  wire detail, and the producer protocol and its callback aliases are the vendor client's shape and
+  stay in the adapter, as does `DropReason`, which only that adapter logs.
+- **Tests sit in a `tests/` folder beside their module:** the preset leaves test placement to
+  `general-python.md`, whose rule this follows, so the tests of the use case are in
+  `application/tests/`.
 - **Kafka producer options stay in the adapter, not in `settings.py`:** they are the client's own
   configuration, and the event-log registry check reads the partitioner literal from there.
 - **No `.env.example`:** the service has no secret and reads no `.env` file, so an example nothing

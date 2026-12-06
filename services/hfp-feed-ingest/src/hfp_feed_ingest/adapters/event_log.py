@@ -1,6 +1,7 @@
 """The event log: keyed Avro records to Kafka, serialized against the Schema Registry."""
 
 from collections.abc import Callable
+from enum import StrEnum
 from pathlib import Path
 from typing import Protocol, Self
 
@@ -15,9 +16,14 @@ from confluent_kafka.serialization import (
     StringSerializer,
 )
 
-from hfp_feed_ingest.log import log_event
-from hfp_feed_ingest.models import DropReason, LogEvent
+from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import FLUSH_SECONDS, POLL_ON_FULL_QUEUE_SECONDS, Settings
+
+
+class DropReason(StrEnum):
+    QUEUE_FULL = "queue_full"
+    SERIALIZATION_FAILED = "serialization_failed"
+
 
 DeliveryCallback = Callable[[KafkaError | None, Message], None]
 ValueSerializer = Callable[[object, SerializationContext | None], bytes | None]

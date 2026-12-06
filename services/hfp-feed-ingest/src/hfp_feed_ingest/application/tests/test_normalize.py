@@ -8,9 +8,9 @@ from typing import Literal
 
 import pytest
 
+from hfp_feed_ingest.application.accept import Accepted, accept
+from hfp_feed_ingest.application.normalize import normalize, normalize_delay, normalize_direction
 from hfp_feed_ingest.generated.events import VehiclePosition
-from hfp_feed_ingest.pipeline.accept import Accepted, accept
-from hfp_feed_ingest.pipeline.normalize import normalize, normalize_delay, normalize_direction
 from hfp_feed_ingest.tests.hsl_example import (
     FIXED_NOW,
     example_payload,

@@ -20,7 +20,7 @@ from pydantic import (
     ValidationError,
 )
 
-from hfp_feed_ingest.models import FailureReason, ParseFailure
+from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 
 WRAPPER_KEY = "VP"

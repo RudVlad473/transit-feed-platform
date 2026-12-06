@@ -13,12 +13,12 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
-from hfp_feed_ingest.log import log_event
-from hfp_feed_ingest.models import FailureReason, LogEvent
+from hfp_feed_ingest.domain.parse_failure import FailureReason
+from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
 
 
-class MqttFeed:
+class MqttFeedConsumer:
     def __init__(
         self,
         settings: Settings,

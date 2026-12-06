@@ -9,7 +9,9 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from hfp_feed_ingest.models import EventType, FailureReason, Mode, ParseFailure
+from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.mode import Mode
+from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 
 
 class Level(IntEnum):

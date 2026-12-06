@@ -1,10 +1,11 @@
 """One feed message through the stages: accept, normalize, record."""
 
-from hfp_feed_ingest.log import log_event
-from hfp_feed_ingest.models import LogEvent, ParseFailure
-from hfp_feed_ingest.pipeline.accept import accept
-from hfp_feed_ingest.pipeline.normalize import Clock, normalize
-from hfp_feed_ingest.pipeline.record import Send, record
+from hfp_feed_ingest.application.accept import accept
+from hfp_feed_ingest.application.normalize import normalize
+from hfp_feed_ingest.application.ports import Clock, Send
+from hfp_feed_ingest.application.record import record
+from hfp_feed_ingest.domain.parse_failure import ParseFailure
+from hfp_feed_ingest.log import LogEvent, log_event
 
 
 def ingest_message(topic: str, payload: bytes, *, clock: Clock, send: Send) -> None:

@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from typing import assert_never
 
-from hfp_feed_ingest.models import EventType, FailureReason, ParseFailure
-from hfp_feed_ingest.pipeline.parsing.feed_payload import FeedPayload, parse_feed_payload
-from hfp_feed_ingest.pipeline.parsing.topic import TopicDescriptors, parse_topic
+from hfp_feed_ingest.application.parsing.feed_payload import FeedPayload, parse_feed_payload
+from hfp_feed_ingest.application.parsing.topic import TopicDescriptors, parse_topic
+from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 
 
 @dataclass(frozen=True)

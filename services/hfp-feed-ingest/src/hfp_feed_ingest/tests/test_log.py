@@ -4,8 +4,7 @@ import json
 
 import pytest
 
-from hfp_feed_ingest.log import log_event
-from hfp_feed_ingest.models import LogEvent
+from hfp_feed_ingest.log import LogEvent, log_event
 
 
 def test_log_event_writes_one_json_line_with_the_event_and_fields(

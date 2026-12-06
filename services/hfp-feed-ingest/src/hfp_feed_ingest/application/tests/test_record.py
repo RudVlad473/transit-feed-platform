@@ -3,10 +3,10 @@
 import json
 from datetime import UTC, date, datetime
 
+from hfp_feed_ingest.application.accept import Accepted, accept
+from hfp_feed_ingest.application.normalize import normalize
+from hfp_feed_ingest.application.record import record, record_key, to_avro
 from hfp_feed_ingest.generated.events import VehiclePosition
-from hfp_feed_ingest.pipeline.accept import Accepted, accept
-from hfp_feed_ingest.pipeline.normalize import normalize
-from hfp_feed_ingest.pipeline.record import record, record_key, to_avro
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,
     example_payload,

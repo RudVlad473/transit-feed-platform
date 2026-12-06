@@ -1,7 +1,8 @@
 import pytest
 
-from hfp_feed_ingest.models import EventType, FailureReason, ParseFailure
-from hfp_feed_ingest.pipeline.accept import Accepted, accept
+from hfp_feed_ingest.application.accept import Accepted, accept
+from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
 
 

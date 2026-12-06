@@ -1,8 +1,16 @@
 """Structured logging: one JSON object per line on standard output (DEFAULTS C-033)."""
 
 import json
+from enum import StrEnum
 
-from hfp_feed_ingest.models import LogEvent
+
+class LogEvent(StrEnum):
+    BROKER_SELECTED = "broker_selected"
+    MQTT_CONNECTED = "mqtt_connected"
+    MQTT_DISCONNECTED = "mqtt_disconnected"
+    PARSE_FAILURE = "parse_failure"
+    RECORD_DROPPED = "record_dropped"
+    DELIVERY_FAILED = "delivery_failed"
 
 
 def log_event(event: LogEvent, **fields: str) -> None:

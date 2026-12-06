@@ -10,9 +10,9 @@ from datetime import UTC, date, datetime
 
 import fastavro
 
-from hfp_feed_ingest.pipeline.accept import Accepted, accept
-from hfp_feed_ingest.pipeline.normalize import normalize
-from hfp_feed_ingest.pipeline.record import record_key, to_avro
+from hfp_feed_ingest.application.accept import Accepted, accept
+from hfp_feed_ingest.application.normalize import normalize
+from hfp_feed_ingest.application.record import record_key, to_avro
 from hfp_feed_ingest.tests.hsl_example import (
     FIXED_NOW,
     VEHICLE_POSITION_SCHEMA,

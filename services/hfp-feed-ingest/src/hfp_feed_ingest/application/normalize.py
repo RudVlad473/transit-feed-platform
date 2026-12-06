@@ -3,14 +3,12 @@
 Delay is positive-is-late, Direction is 0 or 1, instants are UTC. No later stage converts again.
 """
 
-from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC
 from typing import Literal, assert_never
 
+from hfp_feed_ingest.application.accept import Accepted
+from hfp_feed_ingest.application.ports import Clock
 from hfp_feed_ingest.generated.events import VehiclePosition
-from hfp_feed_ingest.pipeline.accept import Accepted
-
-Clock = Callable[[], datetime]
 
 
 def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
