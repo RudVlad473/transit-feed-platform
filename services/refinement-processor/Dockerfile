@@ -64,8 +64,11 @@ COPY --from=build /app/.venv /app/.venv
 # Deleted: the Hive metastore stack (derby, libthrift, zookeeper, jline: no Hive session is built)
 # and every jar of netty 4.2.7 (the HTTP/3, QUIC and DNS ones are not replaced; the rest, and
 # snappy and jackson 2.21.2, come back below as patch releases). netty-tcnative stays as shipped.
+# connect-repl/ holds the Spark Connect shell client (ammonite and a shaded netty 4.2.7): a
+# subdirectory is not on the classpath of the driver, so the job never loads it.
 WORKDIR /app/.venv/lib/python3.13/site-packages/pyspark/jars
-RUN rm -f derby-*.jar derbyshared-*.jar derbytools-*.jar libthrift-*.jar \
+RUN rm -rf connect-repl \
+    && rm -f derby-*.jar derbyshared-*.jar derbytools-*.jar libthrift-*.jar \
         zookeeper-*.jar zookeeper-jute-*.jar jline-*.jar \
         netty-*-4.2.7.Final*.jar snappy-java-1.1.10.8.jar jackson-*-2.21.2.jar
 COPY --from=jars /jars/ ./
