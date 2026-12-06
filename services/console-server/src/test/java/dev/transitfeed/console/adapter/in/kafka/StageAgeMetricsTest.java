@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.kafka;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,7 +18,7 @@ import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.record.TimestampType;
 import org.junit.jupiter.api.Test;
 
-class StageAgeObserverTest {
+class StageAgeMetricsTest {
 
     private static final Instant EVENT_TIME = Instant.parse("2026-11-25T10:00:00Z");
     private static final String INGEST_RECEIPT = "stage=\"ingest_receipt\"";
@@ -29,7 +29,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_liveRecord_addsOneSampleOfTheIngestReceiptAge() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -42,7 +42,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_ageOnABucketBound_isCountedFromThatBoundUp() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -56,7 +56,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_recordWithNoValue_addsNoSample() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> tombstone =
                 new ConsumerRecord<>("hfp.vehicle-position.v1", 0, 0L, "0055/01216", null);
 
@@ -67,7 +67,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_logAppendTimeRecord_recordsTheFourAges() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -82,7 +82,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_createTimeRecord_leavesAfterProduceEmptyAndRecordsTheOtherStages() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.CREATE_TIME);
 
@@ -97,7 +97,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_recordWithNoTimestamp_leavesAfterProduceEmpty() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record = new ConsumerRecord<>(
                 "hfp.vehicle-position.v1",
                 0,
@@ -120,7 +120,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_logAppendTimeAtEpochZero_isAStampAndNotAbsent() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "1970-01-01T00:00:00Z", TimestampType.LOG_APPEND_TIME);
 
@@ -131,7 +131,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_ingestTimeBeforeEventTime_recordsZeroAndCountsTheClamp() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-24T23:59:59.940Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -146,7 +146,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_eventTimeThreeCenturiesAgo_recordsTenYearsInThePlusInfBucketAndDoesNotThrow() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record = new ConsumerRecord<>(
                 "hfp.vehicle-position.v1",
                 0,
@@ -173,7 +173,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_sixSecondsFromIngestToConsole_countsInTheTenSecondBucketOnly() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:06.250Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:06.250Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -186,7 +186,7 @@ class StageAgeObserverTest {
 
     @Test
     void observeLive_threeQuartersOfASecondFromIngestToConsole_countsInBothBuckets() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -208,7 +208,7 @@ class StageAgeObserverTest {
 
     @Test
     void staleness_afterALiveRecord_isTheSecondsSinceItsIngestTime() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:21.250Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:21.250Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -219,7 +219,7 @@ class StageAgeObserverTest {
 
     @Test
     void staleness_afterARecordWithAnOlderIngestTime_staysAtTheNewest() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:21.250Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:21.250Z");
         observer.observeLive(record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME));
         ConsumerRecord<String, VehiclePosition> older =
                 record("2026-11-25T10:00:00.100Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
@@ -231,7 +231,7 @@ class StageAgeObserverTest {
 
     @Test
     void scrape_afterALiveRecord_namesTheSeriesTheRulesRead() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -247,7 +247,7 @@ class StageAgeObserverTest {
 
     @Test
     void scrape_afterALiveRecord_labelsASeriesByStageAndBucketBoundOnly() {
-        StageAgeObserver observer = observerAt("2026-11-25T10:00:01Z");
+        StageAgeMetrics observer = observerAt("2026-11-25T10:00:01Z");
         ConsumerRecord<String, VehiclePosition> record =
                 record("2026-11-25T10:00:00.250Z", "2026-11-25T10:00:00.400Z", TimestampType.LOG_APPEND_TIME);
 
@@ -265,8 +265,8 @@ class StageAgeObserverTest {
         assertThat(labelNames).containsExactlyInAnyOrder("stage", "le");
     }
 
-    private StageAgeObserver observerAt(String now) {
-        return new StageAgeObserver(registry, Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
+    private StageAgeMetrics observerAt(String now) {
+        return new StageAgeMetrics(registry, Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
     }
 
     private static ConsumerRecord<String, VehiclePosition> record(

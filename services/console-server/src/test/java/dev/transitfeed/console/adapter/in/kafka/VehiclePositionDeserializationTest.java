@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.kafka;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,8 +1,7 @@
-package dev.transitfeed.console.adapters.kafka;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer.HistoryReplay;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.VehiclePosition;
@@ -37,7 +36,7 @@ class VehiclePositionDispatchTest {
     @Test
     void dispatch_historyThenLiveRecordWithAClientConnected_pushesTheLiveVehicleFirst() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
-            HistoryReplay replay = replay();
+            HistoryBacklogRead replay = replay();
             List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70001"), record(10L, "70002"));
 
             consumer.dispatch(records, replay);
@@ -49,7 +48,7 @@ class VehiclePositionDispatchTest {
 
     @Test
     void dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog() throws Exception {
-        HistoryReplay replay = replay();
+        HistoryBacklogRead replay = replay();
         List<ConsumerRecord<String, VehiclePosition>> records = List.of(record(9L, "70003"));
 
         consumer.dispatch(records, replay);
@@ -63,7 +62,7 @@ class VehiclePositionDispatchTest {
     @Test
     void dispatch_recordWithNoValue_skipsItAndPushesTheNext() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
-            HistoryReplay replay = replay();
+            HistoryBacklogRead replay = replay();
             ConsumerRecord<String, VehiclePosition> noValue = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/70004", null);
             List<ConsumerRecord<String, VehiclePosition>> records = List.of(noValue, record(11L, "70005"));
 
@@ -77,7 +76,7 @@ class VehiclePositionDispatchTest {
     @Test
     void dispatch_liveRecordWithoutCoordinates_isSkippedAndTheNextIsPushed() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
-            HistoryReplay replay = replay();
+            HistoryBacklogRead replay = replay();
             List<ConsumerRecord<String, VehiclePosition>> records =
                     List.of(record(10L, "70006", null, 24.9384), record(11L, "70007"));
 
@@ -90,7 +89,7 @@ class VehiclePositionDispatchTest {
 
     @Test
     void dispatch_historyRecordWithoutCoordinates_isSkippedAndLeavesNothingInTheBacklog() throws Exception {
-        HistoryReplay replay = replay();
+        HistoryBacklogRead replay = replay();
         List<ConsumerRecord<String, VehiclePosition>> records =
                 List.of(record(8L, "70008", 60.1699, null), record(9L, "70009"));
 
@@ -102,8 +101,8 @@ class VehiclePositionDispatchTest {
         }
     }
 
-    private static HistoryReplay replay() {
-        return new HistoryReplay(Map.of(new TopicPartition(TOPIC, 0), END_OFFSET_AT_START_UP));
+    private static HistoryBacklogRead replay() {
+        return new HistoryBacklogRead(Map.of(new TopicPartition(TOPIC, 0), END_OFFSET_AT_START_UP));
     }
 
     private static boolean isPosition(Frame frame) {

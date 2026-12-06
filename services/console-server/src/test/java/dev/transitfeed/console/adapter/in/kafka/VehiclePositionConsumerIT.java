@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.kafka;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -215,7 +215,7 @@ class VehiclePositionConsumerIT {
                         handedOn.add(origin);
                     }
                 },
-                new StageAgeObserver(new SimpleMeterRegistry()));
+                new StageAgeMetrics(new SimpleMeterRegistry()));
 
         starting.start();
 

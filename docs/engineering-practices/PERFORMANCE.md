@@ -417,7 +417,7 @@ the plan 10 reading, and 57.9 % in the minute after the ingest restarted. With t
 edge of the lowest bucket and not a measured age; only the tail (the p95) shows the unclamped reports.
 `ingest_to_console_seconds` uses one clock and is not clamped, which is why the SLI reads it.
 
-**What the meters record** (`StageAgeObserver`). The ages come from the timestamps every record already carries, so
+**What the meters record** (`StageAgeMetrics`). The ages come from the timestamps every record already carries, so
 no schema changes and the ingest does no timing of its own. The age at a stage is a Timer `stage.age`, exported as
 `stage_age_seconds`, with the fixed tag `stage`, never a vehicle, route or operator, whose values are unbounded. The
 three stages are the ingest receipt, after the Kafka produce and the console-server receipt, each counted from the

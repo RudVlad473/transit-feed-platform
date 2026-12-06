@@ -1,7 +1,7 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.adapters.kafka.StageAgeObserver;
-import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer;
+import dev.transitfeed.console.adapter.in.kafka.StageAgeMetrics;
+import dev.transitfeed.console.adapter.in.kafka.VehiclePositionConsumer;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
@@ -18,7 +18,7 @@ public class PositionIntakeConfig {
 
     @Bean
     VehiclePositionConsumer vehiclePositionConsumer(
-            PlatformSettings settings, HandlePositionReportPort handlePositionReport, StageAgeObserver observer) {
+            PlatformSettings settings, HandlePositionReportPort handlePositionReport, StageAgeMetrics observer) {
         return new VehiclePositionConsumer(settings, handlePositionReport, observer);
     }
 }

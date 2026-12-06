@@ -2,7 +2,7 @@
 #
 # Uses ingest_to_console_seconds (both ends stamped by cluster clocks), not the Event-time ages, most
 # of which are clamped to 0 on this host. The SSE hop and the client's batching are not measured.
-# The 5 s bucket's le label is "5.0", as StageAgeObserverTest pins.
+# The 5 s bucket's le label is "5.0", as StageAgeMetricsTest pins.
 groups:
   - name: sli
     rules:

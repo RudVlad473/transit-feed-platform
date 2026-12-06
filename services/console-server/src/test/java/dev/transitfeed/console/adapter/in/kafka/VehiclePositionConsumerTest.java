@@ -1,9 +1,8 @@
-package dev.transitfeed.console.adapters.kafka;
+package dev.transitfeed.console.adapter.in.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-import dev.transitfeed.console.adapters.kafka.VehiclePositionConsumer.HistoryReplay;
 import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
@@ -44,7 +43,7 @@ class VehiclePositionConsumerTest {
 
     @Test
     void dispatch_recordBelowTheEndOffsetAtStartUp_isHistoryAndNotObserved() {
-        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
         ConsumerRecord<String, VehiclePosition> history = record(9L, 60.1699);
 
         consumer.dispatch(List.of(history), replay);
@@ -54,7 +53,7 @@ class VehiclePositionConsumerTest {
 
     @Test
     void dispatch_recordAtTheEndOffsetAtStartUp_isLiveAndObserved() {
-        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
         ConsumerRecord<String, VehiclePosition> live = record(10L, 60.1699);
 
         consumer.dispatch(List.of(live), replay);
@@ -64,7 +63,7 @@ class VehiclePositionConsumerTest {
 
     @Test
     void dispatch_liveRecordWithNoLatitude_isStillObserved() {
-        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
         ConsumerRecord<String, VehiclePosition> noCoordinates = record(10L, null);
 
         consumer.dispatch(List.of(noCoordinates), replay);
@@ -76,7 +75,7 @@ class VehiclePositionConsumerTest {
     void dispatch_observerThrowsOnALiveRecord_doesNotThrowAndStillObservesTheNext() {
         FailingObserver observer = new FailingObserver(registry);
         VehiclePositionConsumer failing = consumer(observer);
-        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
 
         assertThatCode(() -> failing.dispatch(List.of(record(10L, 60.1699), record(11L, 60.1699)), replay))
                 .doesNotThrowAnyException();
@@ -88,7 +87,7 @@ class VehiclePositionConsumerTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Test
     void dispatch_historyRecordOfAnotherType_isSkippedAndTheNextIsHandled() {
-        HistoryReplay replay = new HistoryReplay(Map.of(PARTITION, 10L));
+        HistoryBacklogRead replay = new HistoryBacklogRead(Map.of(PARTITION, 10L));
         ConsumerRecord foreign = new ConsumerRecord<>(TOPIC, 0, 9L, "0055/01216", "not a vehicle position");
 
         consumer.dispatch(List.of((ConsumerRecord<String, VehiclePosition>) foreign, record(10L, 60.1699)), replay);
@@ -101,7 +100,7 @@ class VehiclePositionConsumerTest {
     @Test
     void start_brokerNameDoesNotResolve_keepsRunningAndTriesAgain(CapturedOutput output)
             throws InterruptedException {
-        VehiclePositionConsumer unresolved = consumer(new StageAgeObserver(registry), "kafka.invalid:9092");
+        VehiclePositionConsumer unresolved = consumer(new StageAgeMetrics(registry), "kafka.invalid:9092");
 
         unresolved.start();
 
@@ -123,7 +122,7 @@ class VehiclePositionConsumerTest {
     }
 
     /** An observer whose every call fails, as one with a later defect would. */
-    private static final class FailingObserver extends StageAgeObserver {
+    private static final class FailingObserver extends StageAgeMetrics {
 
         private int attempts;
 
@@ -139,14 +138,14 @@ class VehiclePositionConsumerTest {
     }
 
     private VehiclePositionConsumer consumer() {
-        return consumer(new StageAgeObserver(registry));
+        return consumer(new StageAgeMetrics(registry));
     }
 
-    private VehiclePositionConsumer consumer(StageAgeObserver observer) {
+    private VehiclePositionConsumer consumer(StageAgeMetrics observer) {
         return consumer(observer, "localhost:9092");
     }
 
-    private VehiclePositionConsumer consumer(StageAgeObserver observer, String bootstrapServers) {
+    private VehiclePositionConsumer consumer(StageAgeMetrics observer, String bootstrapServers) {
         PlatformSettings settings =
                 new PlatformSettings(
                         new PlatformSettings.Kafka(bootstrapServers,"http://localhost:8081", TOPIC, false),
