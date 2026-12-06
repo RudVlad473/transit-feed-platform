@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-07-PLAN.md
-last_updated: "2026-12-06T17:28:02.944Z"
+stopped_at: Completed 03-08-PLAN.md
+last_updated: "2026-12-06T17:50:10.531Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 5294ab5d41bdd2a25bd4b43c81af5dccd64551e5
+state_head: a4d435584d7b129954d6aa7b95f5003942414511
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 64
+  completed_plans: 65
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 9 of 14
+Plan: 10 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -107,6 +107,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P04 | 70 min | 3 tasks | 30 files |
 | Phase 03 P06 | 40 min | 2 tasks | 10 files |
 | Phase 03 P07 | 5 min (after reading) | 2 tasks | 13 files |
+| Phase 03 P08 | 21 min | 2 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -202,6 +203,10 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-06: rule_version is an Avro int with no default; the Clean topics retention is recorded as retention_ms (wins over retention_days); checked phases are the set {1, 3}
 - [Phase 03]: 03-07: jump and repeat are measured from the last kept report that had a position; half-present or non-finite coordinates count as no coordinates
 - [Phase 03]: 03-07: [trail] keeps the console's three duplicate keys until plan 11; [cleaning] is the processor's copy
+- [Phase 03]: Plan 03-08: the key travels as the original binary so the Clean key is the input's key byte for byte
+- [Phase 03]: Plan 03-08: a record is decodable with a key, the zero byte plus the latest registered raw schema id, and a non-null Event time from PERMISSIVE from_avro
+- [Phase 03]: Plan 03-08: RegisteredSchema lives in domain, not in the schema_registry adapter, so the adapters stay independent
+- [Phase 03]: Plan 03-08: driver memory 640m stays in the Dockerfile PYSPARK_SUBMIT_ARGS; the RocksDB provider class and scratch directory are constants in settings.py
 
 ### Pending Todos
 
@@ -259,6 +264,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:28:01.998Z
-Stopped at: Completed 03-07-PLAN.md
+Last session: 2026-12-06T17:50:09.621Z
+Stopped at: Completed 03-08-PLAN.md
 Resume file: None
