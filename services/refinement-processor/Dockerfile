@@ -52,14 +52,10 @@ ADD --checksum=sha256:4e21d8a2e3429d9de967a716d58119f57585786bd2f7213bf5b2777042
 ADD --checksum=sha256:c6dafc0fd8514b816b9ba724a031c21de6b0fe3215773feb38b6b0bff15a9f34 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-classes-io_uring/4.2.17.Final/netty-transport-classes-io_uring-4.2.17.Final.jar /jars/
 ADD --checksum=sha256:f0b2dd4757a22345b0b28e2856dc7ee44e5dea256cc520ddc27e4dce4ea9efb3 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-classes-kqueue/4.2.17.Final/netty-transport-classes-kqueue-4.2.17.Final.jar /jars/
 ADD --checksum=sha256:e01aa467b9104de54a57c08c290f70b22e53ec97cf5583c87c112170ef5832cc --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-unix-common/4.2.17.Final/netty-transport-native-unix-common-4.2.17.Final.jar /jars/
-ADD --checksum=sha256:def0629c9e99f0d896e810d94252e5eb0227e3dd660a5ec8b7b4bbf3a8b25d41 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-epoll/4.2.17.Final/netty-transport-native-epoll-4.2.17.Final-linux-aarch_64.jar /jars/
-ADD --checksum=sha256:4864d7aa6a0491363e9e73714da73c129713c9c160900a06b3e32db2502ffe6f --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-io_uring/4.2.17.Final/netty-transport-native-io_uring-4.2.17.Final-linux-aarch_64.jar /jars/
-ADD --checksum=sha256:d896153ba0a751aeab292baad489afcb3eaf8efbe249b43873728b253fb9e9e3 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-epoll/4.2.17.Final/netty-transport-native-epoll-4.2.17.Final-linux-riscv64.jar /jars/
-ADD --checksum=sha256:b15521a35ad20a743158c5896c56f987ec4cc016a4cc375d28e52946474a4db4 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-io_uring/4.2.17.Final/netty-transport-native-io_uring-4.2.17.Final-linux-riscv64.jar /jars/
+# The image is x86_64 only (user decision 2026-12-06): netty's native jars for aarch64, riscv64
+# and macOS are not added, since this host and the cluster never load them.
 ADD --checksum=sha256:c295b1d7f46e3c7375c93fa4c8abcc3944398c5e4eb53e31587cbbf0bf559d4f --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-epoll/4.2.17.Final/netty-transport-native-epoll-4.2.17.Final-linux-x86_64.jar /jars/
 ADD --checksum=sha256:94ea8dc7e00949949a1432f18cbf020388f35c8e1e2b6be77490ca557672f2f3 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-io_uring/4.2.17.Final/netty-transport-native-io_uring-4.2.17.Final-linux-x86_64.jar /jars/
-ADD --checksum=sha256:b76ed41a8cb2d074a1a5596d0d8fe0fcdf96389b198b42e0d361ba9dc2466a24 --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-kqueue/4.2.17.Final/netty-transport-native-kqueue-4.2.17.Final-osx-aarch_64.jar /jars/
-ADD --checksum=sha256:de98c8c8aecb90160921abc52ee64acaac64947e359daa7121b895fc3d3b15ab --chmod=644 https://repo1.maven.org/maven2/io/netty/netty-transport-native-kqueue/4.2.17.Final/netty-transport-native-kqueue-4.2.17.Final-osx-x86_64.jar /jars/
 ADD --checksum=sha256:8c5623b98f32d5f7e1287ff61ed50e08ab7b11381e991fff89327faabba42261 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.21.7/jackson-core-2.21.7.jar /jars/
 ADD --checksum=sha256:1290c2795e93e8a6861a6c4d9ff0d844d32f5ea178362cb2721edf5561e828b1 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.21.7/jackson-databind-2.21.7.jar /jars/
 ADD --checksum=sha256:df2b3e6a194181dc067b7211d750926b4ae9e4f3c892a0005b8219a9b59be681 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.21.7/jackson-dataformat-yaml-2.21.7.jar /jars/
@@ -76,7 +72,9 @@ COPY pyproject.toml uv.lock ./
 # uv reads every workspace member's pyproject.toml, so the other member's is copied too.
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
-RUN uv sync --frozen --no-dev --package refinement-processor
+# uv's cache stays in the builder between builds, so a changed lock rebuilds only what changed
+# (pyspark's sdist build alone took minutes); uv.lock still decides every version and hash.
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package refinement-processor
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 
