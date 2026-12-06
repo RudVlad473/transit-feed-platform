@@ -60,13 +60,16 @@ Path prefixes: `ING` = `services/hfp-feed-ingest/src/hfp_feed_ingest`, `CS` = `s
 **Analog:** `ING/__main__.py`. Module docstring names the test that runs it as a process. One `main()`: build `Settings()`, health state, adapters, start the HTTP server on a daemon thread, run the blocking loop, shut down.
 
 ```python
-    health_server = serve_health(partial(health_response, health), settings.health_port)
-    Thread(target=health_server.serve_forever, daemon=True).start()
-    ...
-    def on_sigterm(signal_number: int, frame: FrameType | None) -> None:
-        feed.stop()
+health_server = serve_health(partial(health_response, health), settings.health_port)
+Thread(target=health_server.serve_forever, daemon=True).start()
+...
 
-    signal.signal(signal.SIGTERM, on_sigterm)
+
+def on_sigterm(signal_number: int, frame: FrameType | None) -> None:
+    feed.stop()
+
+
+signal.signal(signal.SIGTERM, on_sigterm)
 ```
 For the processor the blocking call is `query.awaitTermination()` and SIGTERM stops the query.
 
@@ -76,6 +79,7 @@ For the processor the blocking call is `query.awaitTermination()` and SIGTERM st
 ```python
 Port = Annotated[int, Field(ge=1, le=65535)]
 NonEmpty = Annotated[str, Field(min_length=1)]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(frozen=True)
@@ -94,6 +98,7 @@ class Settings(BaseSettings):
 class DropReason(StrEnum):
     QUEUE_FULL = "queue_full"
     SERIALIZATION_FAILED = "serialization_failed"
+
 
 @dataclass(frozen=True)
 class ParseFailure:

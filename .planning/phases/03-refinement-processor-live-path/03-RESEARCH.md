@@ -434,16 +434,27 @@ class CleanVehicleProcessor(StatefulProcessor):
         last = LastKept.from_state(self._last.get() if self._last.exists() else None)
         for row in sorted(rows, key=lambda r: (r["partition"], r["offset"])):
             reason, last = decide(last, report_of(row), THRESHOLDS)
-            yield Row(key=row["key"], value=row["value"], time_ms=row["time_ms"], drop_reason=reason)
+            yield Row(
+                key=row["key"], value=row["value"], time_ms=row["time_ms"], drop_reason=reason
+            )
         self._last.update(last.to_state())
 ```
 ```python
 # adapter: frame and write
-framed = F.concat(F.lit(bytearray(b"\x00" + schema_id.to_bytes(4, "big"))), to_avro(F.col("clean"), clean_schema_json))
-(kept.select(F.col("key"), framed.alias("value"))
-     .writeStream.format("kafka").outputMode("append")
-     .option("kafka.bootstrap.servers", servers).option("topic", CLEAN_TOPIC)
-     .option("checkpointLocation", checkpoint).trigger(processingTime="1 second").start())
+framed = F.concat(
+    F.lit(bytearray(b"\x00" + schema_id.to_bytes(4, "big"))),
+    to_avro(F.col("clean"), clean_schema_json),
+)
+(
+    kept.select(F.col("key"), framed.alias("value"))
+    .writeStream.format("kafka")
+    .outputMode("append")
+    .option("kafka.bootstrap.servers", servers)
+    .option("topic", CLEAN_TOPIC)
+    .option("checkpointLocation", checkpoint)
+    .trigger(processingTime="1 second")
+    .start()
+)
 ```
 
 ## Spike design (SPIKE-06)
