@@ -1,9 +1,16 @@
 ---
 created: 2026-12-06T00:00:00.000Z
-title: Introduce a stratification strategy for tests/browser
+title: Stratify tests/browser, and give the project's TypeScript one shared Prettier and ESLint base
 area: tests
 severity: maintainability
 files:
+  - services/console-client/eslint.config.mjs
+  - services/console-client/.prettierrc.json
+  - services/console-client/.prettierignore
+  - services/console-client/package.json
+  - tests/browser/eslint.config.mjs
+  - tests/browser/package.json
+  - scripts/checks/gate.fish
   - tests/browser/playwright.config.ts
   - tests/browser/cluster-smoke.spec.ts
   - tests/browser/debug-readout.spec.ts
@@ -48,3 +55,35 @@ Not decided; this todo is the decision to make one. Questions for the design:
 
 Evidence before design: time every case over a few runs (the list reporter already prints it), then
 group by cause of slowness.
+
+## Second part: one Prettier and ESLint base for the whole project
+
+The user (2026-12-06): "figure out a way to make prettier and eslint shared / add base versions so
+rules across the whole project are homogenous". Same todo, same timing: after phase 3.
+
+Found 2026-12-06 (read off the files, not run):
+
+- Two TypeScript packages, each its own pnpm workspace with its own `package.json`:
+  `services/console-client` and `tests/browser`. No config is shared between them.
+- ESLint: console-client's `eslint.config.mjs` is 213 lines on `strictTypeChecked` and
+  `stylisticTypeChecked` plus about a dozen plugins; `tests/browser/eslint.config.mjs` is 21 lines on
+  `tseslint.configs.recommended` plus the Playwright plugin. Both pin eslint 10.16.0 and
+  typescript-eslint 8.74.0 separately.
+- Prettier: only console-client has it (`.prettierrc.json`: 4 spaces, width 120, double quotes,
+  trailing commas, Tailwind plugin) and a `format:check` step in `gate.fish`. `tests/browser` has no
+  Prettier config and no format step, so its files follow whatever the author typed.
+
+Questions for the design:
+
+1. What is shared, and what stays per package: the base (strict type-checked TypeScript rules, the
+   Prettier options without the Tailwind plugin) versus the React, Tailwind, FSD and Vitest rules that
+   only the client needs, and the Playwright rules that only the browser tests need.
+2. Where the base lives and how a package takes it: a workspace package or a plain file each config
+   imports (ESLint flat config composes by spreading arrays; Prettier takes `"prettier": "<package>"` or
+   a shared config module). Check against the tools' docs, not from memory.
+3. Whether `tests/browser` gets Prettier and a `format:check` gate step, and what changes in its files
+   when it takes the strict base (expect findings: it runs on `recommended` today).
+4. One place for the pins (eslint, typescript-eslint, prettier, typescript), so the two packages cannot
+   drift; the Constitution's Section 4 (same-artifact bumps) already governs the bumps.
+5. A rule one of the tools enforces is not restated in the Constitution (project rule); record only the
+   layout and the "extend the base" rule. Run `rushmore update`.
