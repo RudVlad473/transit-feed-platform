@@ -6,6 +6,7 @@ docs
 deploy
 console-client
 services/hfp-feed-ingest/**/tests
+services/refinement-processor/**/tests
 **/node_modules
 **/build
 **/dist

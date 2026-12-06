@@ -24,7 +24,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/hfp-feed-ingest"]
+members = ["services/hfp-feed-ingest", "services/refinement-processor"]
 
 [tool.ruff]
 # The one statement of the Python floor. Every other mention mirrors it (the inline
@@ -66,7 +66,7 @@ select = [
 
 [tool.ruff.lint.isort]
 # The service package sits under services/, outside ruff's default source roots.
-known-first-party = ["hfp_feed_ingest"]
+known-first-party = ["hfp_feed_ingest", "refinement_processor"]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 100

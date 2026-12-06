@@ -1,0 +1,76 @@
+# SPIKE-06 throwaway (phase 3): the live-cleaning job as a hardened pod beside the live stack.
+# Applied and removed by scripts/spikes/live_cleaning_spike.fish; plan 02 deletes this file. The
+# security values are those of deploy/components/hardened-workload/baseline/baseline.yaml. The
+# job script comes from the ConfigMap live-cleaning-spike-job, which the script creates.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: live-cleaning-spike
+  namespace: hsl-platform
+  labels:
+    app.kubernetes.io/name: live-cleaning-spike
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: job
+      image: refinement-processor:dev
+      imagePullPolicy: Never
+      command: ["python", "/job/run_live_cleaning_job.py"]
+      env:
+        - name: HOME
+          value: /tmp
+        - name: TZ
+          value: UTC
+        - name: PYSPARK_SUBMIT_ARGS
+          value: "--driver-memory 640m pyspark-shell"
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: hsl-kafka-bootstrap:9092
+        - name: SCHEMA_REGISTRY_URL
+          value: http://schema-registry:8081
+        - name: INPUT_TOPIC
+          value: spike.hfp.vehicle-position.v1
+        - name: OUTPUT_TOPIC
+          value: spike.hfp.vehicle-position.clean.v1
+        - name: CHECKPOINT_DIR
+          value: /checkpoint
+      resources:
+        requests:
+          cpu: 500m
+          memory: 2Gi
+        limits:
+          cpu: "2"
+          memory: 2Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+        seccompProfile:
+          type: RuntimeDefault
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: checkpoint
+          mountPath: /checkpoint
+        - name: job
+          mountPath: /job
+          readOnly: true
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 512Mi
+    - name: checkpoint
+      emptyDir:
+        sizeLimit: 512Mi
+    - name: job
+      configMap:
+        name: live-cleaning-spike-job

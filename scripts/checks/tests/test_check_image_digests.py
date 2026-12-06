@@ -107,7 +107,8 @@ def test_yaml_image_without_digest_fails(
 
 
 @pytest.mark.parametrize(
-    "name", ["hfp-feed-ingest", "console-server", "console-client", "mosquitto"]
+    "name",
+    ["hfp-feed-ingest", "console-server", "console-client", "mosquitto", "refinement-processor"],
 )
 def test_first_party_image_with_pull_policy_never_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree, name: str

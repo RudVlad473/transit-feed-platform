@@ -3,7 +3,7 @@
 #
 #   fish scripts/cluster/deploy/build_images.fish [SERVICE...]
 #
-# With no argument it builds all four, which the cluster (scripts/cluster/cluster.fish up) runs. With
+# With no argument it builds all five, which the cluster (scripts/cluster/cluster.fish up) runs. With
 # service names it builds only those; the ingest's integration tests need mosquitto. Every build context is the repository root, because the
 # services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer
 # cache.
@@ -16,7 +16,7 @@ mkdir -p build; or exit 1
 
 set -l services $argv
 if test (count $services) -eq 0
-    set services hfp-feed-ingest console-server console-client mosquitto
+    set services hfp-feed-ingest refinement-processor console-server console-client mosquitto
 end
 
 for service in $services

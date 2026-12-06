@@ -1,0 +1,36 @@
+# refinement-processor: a member of the uv workspace in the root pyproject.toml, which holds the
+# one uv.lock and the ruff configuration. Every dependency is name==version (CONVENTIONS, Versions
+# and pins). pyspark is pinned to 4.1.3 (phase 3 D-24); pandas, pyarrow and protobuf are not in any
+# pyspark extra but transformWithState needs them even through the Row API (SPIKE-06 research).
+
+[project]
+name = "refinement-processor"
+version = "0.0.0"
+description = "Reads the raw event log, removes duplicates and impossible jumps, and writes the Clean event log."
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; scripts/checks/check_python_pins.py holds the mirror.
+requires-python = ">=3.13"
+dependencies = [
+    "confluent-kafka[avro]==2.16.2",
+    "pandas==2.3.3",
+    "prometheus-client==0.26.0",
+    "protobuf==6.33.5",
+    "pyarrow==23.0.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "pyspark==4.1.3",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter==2.17",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-randomly==5.1.0",
+    "pytest-socket==0.8.1",
+    "pytest-timeout==2.4.0",
+    "testcontainers==4.15.0",
+]
+
+[tool.uv]
+# The service is not installed: it runs with src/ on the import path (PYTHONPATH=/app in the image).
+package = false

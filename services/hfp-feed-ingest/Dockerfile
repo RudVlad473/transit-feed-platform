@@ -11,6 +11,8 @@ ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
+# uv reads every workspace member's pyproject.toml, so the other member's is copied too.
+COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
 RUN uv sync --frozen --no-dev --package hfp-feed-ingest
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
