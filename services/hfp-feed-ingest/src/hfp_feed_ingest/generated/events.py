@@ -7,6 +7,36 @@ import typing
 
 
 @dataclasses.dataclass
+class CleanVehiclePosition(AvroModel):
+    """
+    One Position report of one Vehicle that the refinement processor kept: every VehiclePosition field, unchanged in meaning except where a field's doc says otherwise, plus the version of the cleaning rules that produced the record. The record key is operator_id and vehicle_number, as on the raw topic.
+    """
+    operator_id: str = dataclasses.field(metadata={'doc': 'The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key.'})
+    vehicle_number: str = dataclasses.field(metadata={'doc': "The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key."})
+    mode: str = dataclasses.field(metadata={'doc': 'The Mode of the Vehicle, from the topic level transport_mode, lowercase: bus, tram, train, metro or ferry. A string and not an Avro enum so that a new mode is not a breaking change.'})
+    event_time: datetime.datetime = dataclasses.field(metadata={'doc': "The Event time in UTC: when the Vehicle's own clock says the report happened, from the payload field tst. The processor caps it at ingest_time plus 5 s."})
+    ingest_time: datetime.datetime = dataclasses.field(metadata={'doc': "The Ingest time in UTC: when the platform received the message, by the platform's own clock."})
+    rule_version: types.Int32 = dataclasses.field(metadata={'doc': 'Version of the cleaning rules that produced the record; starts at 1 and rises on any rule or threshold change.'})
+    operating_contractor_id: typing.Optional[types.Int32] = dataclasses.field(metadata={'doc': 'The Operator running the Journey, from the payload field oper. It can differ from operator_id and is never part of the key.'}, default=None)
+    route_id: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Route's id in the Timetable, from the topic level route_id."}, default=None)
+    designation: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Route's Designation, the public label such as 7, from the payload field desi."}, default=None)
+    direction: typing.Optional[types.Int32] = dataclasses.field(metadata={'doc': 'The Direction, normalized to 0 or 1 (domain ADR 0003). The wire value dir is 1 or 2.'}, default=None)
+    headsign: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Trip's headsign, from the topic level headsign."}, default=None)
+    operating_day: typing.Optional[datetime.date] = dataclasses.field(metadata={'doc': 'The Operating day: the Helsinki-local calendar date the Journey belongs to, from the payload field oday.'}, default=None)
+    start_time: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Trip's scheduled start, HH:mm in Helsinki-local time, from the payload field start."}, default=None)
+    stop_id: typing.Optional[str] = dataclasses.field(metadata={'doc': 'The id of the Stop the Vehicle is at or next to, from the payload field stop.'}, default=None)
+    latitude: typing.Optional[float] = dataclasses.field(metadata={'doc': 'Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none.'}, default=None)
+    longitude: typing.Optional[float] = dataclasses.field(metadata={'doc': 'Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none.'}, default=None)
+    heading_degrees: typing.Optional[types.Int32] = dataclasses.field(metadata={'doc': 'Heading in degrees clockwise from north, from the payload field hdg.'}, default=None)
+    speed_ms: typing.Optional[float] = dataclasses.field(metadata={'doc': 'Speed in metres per second, from the payload field spd.'}, default=None)
+    delay_seconds: typing.Optional[types.Int32] = dataclasses.field(metadata={'doc': 'The Delay in seconds, positive is late and negative is early (domain ADR 0003: the wire field dl has the opposite sign). Null when unknown, always for metro; unknown is never 0.'}, default=None)
+
+
+    class Meta:
+        namespace = "dev.transitfeed.events"
+        field_order = ['operator_id', 'vehicle_number', 'operating_contractor_id', 'mode', 'route_id', 'designation', 'direction', 'headsign', 'operating_day', 'start_time', 'stop_id', 'event_time', 'ingest_time', 'latitude', 'longitude', 'heading_degrees', 'speed_ms', 'delay_seconds', 'rule_version']
+
+@dataclasses.dataclass
 class StopEvent(AvroModel):
     """
     One Arrival or Departure report of one Vehicle at one Stop, normalized at the bridge (domain ADR 0003). The record key is operator_id and vehicle_number from the topic, never the payload oper field (domain ADR 0001).
