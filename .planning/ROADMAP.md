@@ -221,7 +221,7 @@ No SQL in strings (user, 2026-12-05): Python files never hold SQL as a string; u
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
   3. `console-server` consumes the Clean event log, not the raw topic.
   4. The event rules moved out of the browser are listed and absent from it; view rules (silent-vehicle removal, trail length limits) stay.
-**Plans:** 7/14 plans executed in 12 waves
+**Plans:** 8/14 plans executed in 12 waves
 
 Plans:
 **Wave 1**
@@ -242,7 +242,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [x] 03-06-PLAN.md — Clean event log contract: schema, topic, record, registry and check scripts
-- [ ] 03-07-PLAN.md — cleaning rules, test first, and the processor project
+- [x] 03-07-PLAN.md — cleaning rules, test first, and the processor project
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 03-08-PLAN.md — the streaming job from the raw topic to the Clean topic
@@ -324,7 +324,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
-| 3. Refinement processor, live path | v1.0 | 7/14 | In Progress | - |
+| 3. Refinement processor, live path | v1.0 | 8/14 | In Progress | - |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
