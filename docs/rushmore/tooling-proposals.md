@@ -8,7 +8,7 @@ Installed and used on 2026-11-27: `ruff` 0.16.8, `mypy` 2.4.1 (a dev dependency 
 | --------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------- |
 | Java types, services, controllers, filters    | Checkstyle               | wired for `IllegalCatch` and a ban on `default` labels; `TypeName` and suffix patterns not | `TypeName` and suffix patterns    |
 | Java layering, mapper and publisher placement | ArchUnit                 | wired: `ArchitectureTest` holds the mapper, layering and suffix rules                      | package and class-name rules      |
-| Java absence                                  | NullAway with ErrorProne | wired: errors in `compileJava` for `@NullMarked` packages                                  | `@NullMarked` packages            |
+| Java absence                                  | NullAway with ErrorProne | wired: errors in `compileJava` for every package under `dev.transitfeed`                   | `NullAway:AnnotatedPackages`      |
 | Python naming                                 | ruff `N` rules           | wired: family `N` is selected in the root `pyproject.toml`                                 | `N801`, `N802`, `N999`            |
 | Python types                                  | mypy                     | wired: `--strict` in the gate step `mypy`                                                  | `--strict`, `--disallow-any-expr` |
 | Frontend naming and style                     | ESLint with typed rules  | proposal, not installed; `tsc --noEmit` is the only frontend check                         | component, hook and file names    |
