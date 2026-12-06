@@ -18,7 +18,8 @@ test stand-ins, no SQL in strings).
 Thresholds are the values in `project.toml`.
 
 - **D-01:** An impossible jump is a report implying over 60 m/s from the Vehicle's last **kept** report; it is
-  dropped. After 10 s with nothing kept, the next report is accepted.
+  dropped. After 10 s with nothing kept, the next report is accepted. The 10 s counts from the last kept report that
+  had a position; kept reports without coordinates (D-21) do not restart it (user, 2026-12-06).
 - **D-02:** A report not newer than the last kept one is dropped (first copy wins). This replaces the browser's
   "same time replaces".
 - **D-03:** Stale-repeat suppression (same position within 3 s) moves to the processor; the Clean event log loses
