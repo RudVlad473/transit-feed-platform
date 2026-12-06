@@ -9,6 +9,7 @@ import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
@@ -29,6 +30,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -63,7 +65,8 @@ import org.testcontainers.utility.DockerImageName;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class VehiclePositionConsumerIT {
 
-    private static final String TOPIC = "hfp.vehicle-position.v1";
+    private static final String TOPIC = "hfp.vehicle-position.clean.v1";
+    private static final int RULE_VERSION = 1;
     private static final String PROBE_OPERATOR = "0099";
     private static final String PROBE_VEHICLE = "09999";
     private static final Duration PATIENCE = Duration.ofSeconds(60);
@@ -76,7 +79,7 @@ class VehiclePositionConsumerIT {
     private static final EventLog EVENT_LOG = EventLog.start();
 
     @AutoClose
-    private final Producer<String, VehiclePosition> producer =
+    private final Producer<String, CleanVehiclePosition> producer =
             new KafkaProducer<>(Map.of(
                     ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
                     ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
@@ -185,23 +188,42 @@ class VehiclePositionConsumerIT {
                 .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
                 .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
                 .build();
-        try (SseTestClient stream = SseTestClient.open(port);
-                // The record-name subject: under the topic's own subject the registry refuses a second record.
-                Producer<String, StopEvent> stops = new KafkaProducer<>(Map.of(
-                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
-                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
-                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
-                        AbstractKafkaSchemaSerDeConfig.VALUE_SUBJECT_NAME_STRATEGY, RecordNameStrategy.class,
-                        AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()))) {
-            Future<RecordMetadata> sent = stops.send(new ProducerRecord<>(TOPIC, "0055/01006", arrival));
-            stops.flush();
-            sent.resultNow();
+        try (SseTestClient stream = SseTestClient.open(port)) {
+            produceOfAnotherSchema("0055/01006", arrival);
             produce(report("0055", "01007").build());
 
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
         }
+    }
+
+    /** T-03-24: a report that never went through the processor must not reach the browser. */
+    @Test
+    void record_ofTheRawSchemaOnTheCleanTopic_isNotPushedWhileTheFollowingCleanOneIs() throws Exception {
+        VehiclePosition uncleaned = VehiclePosition.newBuilder()
+                .setOperatorId("0055")
+                .setVehicleNumber("01009")
+                .setMode("bus")
+                .setLatitude(60.1699)
+                .setLongitude(24.9384)
+                .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
+                .build();
+        List<Frame> received = new ArrayList<>();
+        try (SseTestClient stream = SseTestClient.open(port)) {
+            produceOfAnotherSchema("0055/01009", uncleaned);
+            produce(report("0055", "01010").build());
+
+            stream.awaitFrame(
+                    candidate -> {
+                        received.add(candidate);
+                        return isPositionOf(candidate, "01010");
+                    },
+                    WAIT);
+        }
+
+        assertThat(received).noneMatch(frame -> frame.data().contains("\"01009\""));
     }
 
     @Test
@@ -226,22 +248,40 @@ class VehiclePositionConsumerIT {
         }
     }
 
-    private static VehiclePosition.Builder report(String operatorId, String vehicleNumber) {
-        return VehiclePosition.newBuilder()
+    private static CleanVehiclePosition.Builder report(String operatorId, String vehicleNumber) {
+        return CleanVehiclePosition.newBuilder()
                 .setOperatorId(operatorId)
                 .setVehicleNumber(vehicleNumber)
                 .setMode("bus")
                 .setLatitude(60.1699)
                 .setLongitude(24.9384)
                 .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
-                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"));
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
+                .setRuleVersion(RULE_VERSION);
     }
 
-    private void produce(VehiclePosition value) {
+    private void produce(CleanVehiclePosition value) {
         String key = value.getOperatorId() + "/" + value.getVehicleNumber();
         Future<RecordMetadata> sent = producer.send(new ProducerRecord<>(TOPIC, key, value));
         producer.flush();
         sent.resultNow();
+    }
+
+    /**
+     * Sends a record whose schema is not the topic's. The record-name subject is used because under
+     * the topic's own subject the registry refuses a second record.
+     */
+    private static void produceOfAnotherSchema(String key, SpecificRecord value) {
+        try (Producer<String, SpecificRecord> other = new KafkaProducer<>(Map.of(
+                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
+                AbstractKafkaSchemaSerDeConfig.VALUE_SUBJECT_NAME_STRATEGY, RecordNameStrategy.class,
+                AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()))) {
+            Future<RecordMetadata> sent = other.send(new ProducerRecord<>(TOPIC, key, value));
+            other.flush();
+            sent.resultNow();
+        }
     }
 
     private static boolean isPositionOf(Frame frame, String vehicleNumber) {
