@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-12-06T13:36:36.798Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-12-06T15:21:26.046Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 0f73e13c874830f85bd38eceb06d81b63da12843
+state_head: 758605f40efb599a8598744ddc5d579715a07c24
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 57
+  completed_plans: 58
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 2 of 14
+Plan: 3 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -100,6 +100,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 02 P14 | 59 min | 2 tasks | 44 files |
 | Phase 02 P15 | 108 min | 2 tasks | 6 files |
 | Phase 03 P01 | 80 min | 3 tasks | 16 files |
+| Phase 03 P02 | 65min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -183,6 +184,9 @@ Recent decisions affecting current work:
 - [Phase 02]: Plan 15: open, for the user: the live building-tile case fails; the page thread fetched no tile twice, so the case appears to count the basemap worker's requests (inference); not changed
 - [Phase 03]: 03-01: pruned PySpark image jars are verified by fetch_jars.py (SHA-256 per jar, jars.txt), not ADD --checksum, because the host Docker has no buildx
 - [Phase 03]: 03-01: every D-19 jar deletion and swap ran clean on the one-report spike; no jar kept back (evidence is one report, plan 02 gives the load run)
+- [Phase 03]: SPIKE-06 PASS: processor starts from local[2], driver memory 640m, 1 shuffle partition, RocksDB state store, 2Gi pod (memory.peak 1.32 to 1.34 GB of the 1.5 GB bar, p95 latency 4.0 to 4.4 s)
+- [Phase 03]: lz4-java 1.8.1 -> 1.11.4 (CVE-2025-66566, CVE-2026-106451) adopted under the same-artifact bump rule, 2026-12-06
+- [Phase 03]: Backlog in load measurements is derived as sent minus consumed: Spark maxOffsetsBehindLatest reads 0 when maxOffsetsPerTrigger is unset
 
 ### Pending Todos
 
@@ -240,6 +244,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T13:36:35.495Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-12-06T15:21:25.026Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

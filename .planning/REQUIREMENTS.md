@@ -71,7 +71,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: user decision 2026-12-03.*
 - [x] **VER-13**: The thin-path suite (`tests/e2e`), its gate mode and CI workflow are removed once its cases have new homes. This retires ACC-01's test.
   *Src: user decision 2026-12-03.*
-- [ ] **SPIKE-06**: PySpark's memory and latency on the host are measured before `refinement-processor` is written.
+- [x] **SPIKE-06**: PySpark's memory and latency on the host are measured before `refinement-processor` is written.
   *Src: user decision 2026-12-03 (approved re-plan).*
 - [ ] **CLEAN-01**: `refinement-processor` reads the event log, removes Duplicates and impossible jumps, and writes the Clean event log with `rule_version`.
   *Src: docs/diagrams/system/position-flow.dfd.md.*
@@ -419,7 +419,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SPIKE-02 | Phase 1 | Complete |
 | SPIKE-03 | Phase 5 | Pending |
 | SPIKE-04 | Phase 7 | Pending |
-| SPIKE-06 | Phase 3 | Pending |
+| SPIKE-06 | Phase 3 | Complete |
 | TUNE-01 | Phase 7 | Pending |
 | ACC-01 | Phase 1 | Complete |
 | ACC-02 | Phase 7 | Pending |
