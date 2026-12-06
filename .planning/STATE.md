@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 03
 current_phase_name: Refinement processor, live path
 status: executing
-stopped_at: Completed 03-11-PLAN.md
-last_updated: "2026-12-06T20:21:28.174Z"
+stopped_at: Completed 03-12-PLAN.md
+last_updated: "2026-12-06T22:18:33.471Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 03 execution started
-state_head: 3cb5e2922df54d8784e91b0720011fb9855d2cdf
+state_head: 84c860109b6f7d2558f7fceb228f440f92956789
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 70
-  completed_plans: 68
+  completed_plans: 69
   percent: 25
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 03 (Refinement processor, live path) — EXECUTING
-Plan: 13 of 14
+Plan: 14 of 14
 Status: Ready to execute
 Last activity: 2026-12-06 — Phase 03 execution started
 
@@ -111,6 +111,7 @@ Progress: [███░░░░░░░] 25%
 | Phase 03 P09 | 44 min | 2 tasks | 24 files |
 | Phase 03 P10 | 33 min | 2 tasks | 17 files |
 | Phase 03 P11 | 38 min | 2 tasks | 13 files |
+| Phase 03 P12 | 115min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -215,6 +216,7 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-10: the backlog contract's time_ms description now states the processor's 5 s cap instead of 'never after Ingest time'; no class was renamed when console-server moved to CleanVehiclePosition.
 - [Phase 03]: 03-11: replaceWithBacklog keeps firstEventMs (the playhead never runs backwards); an empty backlog clears the map; an accepted backlog discards pending live messages
 - [Phase 03]: 03-11: no README list of moved rules in the processor (user decision, git history is the record)
+- [Phase 03]: 03-12: healthy means the console answers and its stream carries a vehicle-position event within one 10 s probe; a vehicle-backlog frame does not count
 
 ### Pending Todos
 
@@ -236,6 +238,7 @@ Recent decisions affecting current work:
 - [All]: Memory (about 7.2 GB of 8 GB), disk (256 GB), the 810 reports/s rate and every threshold (30 s, 10 s, 60 s, 7,200 s, 5 min) are assumptions or single samples.
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
+- 03-12: stack specs (feed-burst, feed-properties) never ran to a result; host out of memory, cluster would not stay healthy. Run cluster.fish run -- test_mode.fish run on a healthy host before closing phase 3
 
 ### Quick Tasks Completed
 
@@ -272,6 +275,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-06T20:21:27.088Z
-Stopped at: Completed 03-11-PLAN.md
+Last session: 2026-12-06T22:18:31.918Z
+Stopped at: Completed 03-12-PLAN.md
 Resume file: None

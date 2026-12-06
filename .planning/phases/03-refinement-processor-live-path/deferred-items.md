@@ -25,3 +25,22 @@ Found while executing a plan, outside what the plan's changes caused, and not fi
   The helper reads the deck.gl instance from React's fiber tree and the plan's change touches only the
   store and the stream, so this is a reading and not a finding: a run of the full spec on the commit before
   the plan (7 minutes of deploy) would settle it, and was not made.
+
+## From 03-12
+
+- The stack specs (`feed-burst.spec.ts`, `feed-properties.spec.ts`) were never run to a result. Five attempts
+  at `cluster.fish run -- test_mode.fish run` or `test_mode.fish enter` failed before or at the first spec,
+  for one reason: the host was out of memory (`free`: swap 2048 of 2048 MB used, 90 to 150 MB free, memory
+  PSI `full avg60` 12.7 %, load 9 to 30) and the cluster's own pods were killed by their probes. Seen: the
+  Schema Registry in CrashLoopBackOff (27 restarts; its liveness probe has `timeout=1s`, its pod gets exit
+  143), `console-server` in CrashLoopBackOff (16 to 17 restarts) with the Registry down, and `hfp-feed-ingest`
+  needing more than 180 s to roll out (`apply_test_overlay` and `restore_real_overlay` give it 180 s). Run
+  3 got as far as 5 specs started, all failing at `page.goto` with `ERR_EMPTY_RESPONSE` because
+  `console-server` was being restarted. The cause is the host, not the specs or the wait, but it is a reading:
+  the specs' expected values (raw A 7 and B 4, Clean A 4 and B 3, trails of 4 and 3 points) are the plan's
+  and have not been compared with a real run. To close: run `fish scripts/cluster/cluster.fish run -- fish
+  scripts/cluster/test_mode.fish run` on a host with free memory, and read the burst spec first.
+- The health wait passed in 5 to 13 s in five runs while the cluster was well, and reported "console answered:
+  yes, its stream: no event in the last probe" after 300 s in one run where the ingest could not start
+  (Registry down). That is the wait doing its job; the 300 s limit is shorter than this host's recovery.
+- The Task 2 human-check (a standing tram or metro at a stop for a minute on the live feed) was not done.
