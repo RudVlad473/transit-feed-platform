@@ -19,7 +19,9 @@ FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS jars
 # Approved by the user on 2026-12-06: Spark connectors 4.1.3, kafka-clients 3.9.2, commons-pool2
 # 2.12.1, scala-parallel-collections 1.2.0, xz 1.10, snappy-java 1.1.10.9, jackson 2.21.7 and
-# netty 4.2.17.Final.
+# netty 4.2.17.Final. Approved by the user on 2026-12-06 as well: guava 33.7.2-jre in place of
+# 33.4.8-jre and lz4-java 1.8.1 (group at.yawk.lz4, the maintained fork) in place of
+# org.lz4:lz4-java 1.8.0.
 ADD --checksum=sha256:cb31ffd9c8f5527dba061db8af671d295562092e4f3f5ff42fc249fab8a8fde6 --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.3/spark-sql-kafka-0-10_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:83f848dae53cfe511d61d81026c1b08321390b778684552f3ddaa44c02a77b9c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-avro_2.13/4.1.3/spark-avro_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:0535a111d7d11b2859c0a0548d5c8d172c6925f9b8d041d0f0dd38ddc5a3497c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.13/4.1.3/spark-token-provider-kafka-0-10_2.13-4.1.3.jar /jars/
@@ -60,6 +62,8 @@ ADD --checksum=sha256:1290c2795e93e8a6861a6c4d9ff0d844d32f5ea178362cb2721edf5561
 ADD --checksum=sha256:df2b3e6a194181dc067b7211d750926b4ae9e4f3c892a0005b8219a9b59be681 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.21.7/jackson-dataformat-yaml-2.21.7.jar /jars/
 ADD --checksum=sha256:5989b937f0aa5b6407e7a061077c9bfcac0590dc0a32e54b2fac6a3e2d49e812 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.21.7/jackson-datatype-jsr310-2.21.7.jar /jars/
 ADD --checksum=sha256:f2963e4f184b581957f15086997800a6cd8eb865234d28274c3b814c911b9629 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/module/jackson-module-scala_2.13/2.21.7/jackson-module-scala_2.13-2.21.7.jar /jars/
+ADD --checksum=sha256:b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c --chmod=644 https://repo1.maven.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar /jars/
+ADD --checksum=sha256:1de8ff91b90fba9d4896b8617ed3594c2e4390d321d5a92c34f80e62e406c1b0 --chmod=644 https://repo1.maven.org/maven2/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar /jars/
 
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca AS build
 
@@ -103,13 +107,15 @@ COPY --from=build /app/.venv /app/.venv
 # Deleted: the Hive metastore stack (derby, libthrift, zookeeper, jline: no Hive session is built)
 # and every jar of netty 4.2.7 (the HTTP/3, QUIC and DNS ones are not replaced; the rest, and
 # snappy and jackson 2.21.2, come back below as patch releases). netty-tcnative stays as shipped.
+# guava 33.4.8-jre and lz4-java 1.8.0 are replaced by the two newer jars of the jars stage.
 # connect-repl/ holds the Spark Connect shell client (ammonite and a shaded netty 4.2.7): a
 # subdirectory is not on the classpath of the driver, so the job never loads it.
 WORKDIR /app/.venv/lib/python3.13/site-packages/pyspark/jars
 RUN rm -rf connect-repl \
     && rm -f derby-*.jar derbyshared-*.jar derbytools-*.jar libthrift-*.jar \
         zookeeper-*.jar zookeeper-jute-*.jar jline-*.jar \
-        netty-*-4.2.7.Final*.jar snappy-java-1.1.10.8.jar jackson-*-2.21.2.jar
+        netty-*-4.2.7.Final*.jar snappy-java-1.1.10.8.jar jackson-*-2.21.2.jar \
+        guava-33.4.8-jre.jar lz4-java-1.8.0.jar
 COPY --from=jars /jars/ ./
 WORKDIR /app
 COPY project.toml /app/project.toml
