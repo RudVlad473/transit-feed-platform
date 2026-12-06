@@ -262,6 +262,62 @@ describe("useVehicleStream", () => {
         expect(result.current.trails).toEqual([]);
     });
 
+    it("replaces the trail with the points of a second backlog of older points", () => {
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() =>
+            FakeEventSource.instances[0]?.emit(
+                "vehicle-backlog",
+                '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","points":' +
+                    "[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}]}",
+            ),
+        );
+
+        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[1, 2]]);
+    });
+
+    it("clears the map when the second backlog has no vehicles", () => {
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", '{"vehicles":[]}'));
+
+        expect(result.current.vehicles).toEqual([]);
+        expect(result.current.trails).toEqual([]);
+    });
+
+    it("discards a live message that was received before a backlog and not yet ticked", () => {
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("01216", "09999")));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+    });
+
+    it("changes nothing and keeps the waiting messages when a backlog does not parse", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() =>
+            FakeEventSource.instances[0]?.emit(
+                "vehicle-position",
+                VALID.replace("10:00:00Z", "10:00:03Z").replace("10:00:01Z", "10:00:04Z").replace("60.1699", "60.1702"),
+            ),
+        );
+
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
+
+        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2]]);
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
+    });
+
     it("closes the stream when the component unmounts", () => {
         const { unmount } = renderHook(() => useVehicleStream());
         expect(FakeEventSource.instances[0]?.closed).toBe(false);

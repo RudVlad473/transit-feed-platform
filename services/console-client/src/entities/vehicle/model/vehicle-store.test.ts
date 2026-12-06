@@ -580,3 +580,75 @@ describe("VehicleStore trails", () => {
         expect(selectNewestEventSeconds(store.getState())).toBeNull();
     });
 });
+
+describe("VehicleStore replaceWithBacklog", () => {
+    const atSecond = (second: number, longitude: number): VehiclePositionEvent =>
+        position({ event_time: eventTimeAtSecond(second), longitude });
+
+    it("holds exactly the points of a second backlog of older points after a backlog and live reports", () => {
+        const store = createVehicleStore();
+        store.getState().replaceWithBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385), atSecond(2, 24.9386)], 1000);
+        store.getState().applyBatch([atSecond(3, 24.9387)], 2000);
+
+        store.getState().replaceWithBacklog([atSecond(1, 24.9385), atSecond(2, 24.9386)], 3000);
+
+        expect(selectTrails(store.getState())).toEqual([
+            {
+                key: "0055/01216",
+                mode: "tram",
+                path: [
+                    [24.9385, 60.1699],
+                    [24.9386, 60.1699],
+                ],
+                eventSeconds: [1, 2],
+            },
+        ]);
+    });
+
+    it("keeps the timeline origin, so a second backlog five minutes later is at 300 seconds, not 0", () => {
+        const store = createVehicleStore();
+        store.getState().replaceWithBacklog([atSecond(0, 24.9384)], 1000);
+
+        store.getState().replaceWithBacklog([atSecond(300, 24.9385)], 2000);
+
+        expect(selectNewestEventSeconds(store.getState())).toBe(300);
+        expect(store.getState().live.newestEventSeconds).toBe(300);
+    });
+
+    it("leaves no vehicle and no trail when the second backlog has no vehicles", () => {
+        const store = createVehicleStore();
+        store.getState().replaceWithBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385)], 1000);
+
+        store.getState().replaceWithBacklog([], 2000);
+
+        expect(selectSnapshot(store.getState())).toEqual([]);
+        expect(selectTrails(store.getState())).toEqual([]);
+        expect(store.getState().live.vehicles).toEqual([]);
+        expect(store.getState().live.trails).toEqual([]);
+        expect(store.getState().live.takenAtMs).toBe(2000);
+    });
+
+    it("publishes the backlog's snapshot with no arrival times and evicts the silent vehicles", () => {
+        const store = createVehicleStore({ trailSeconds: 120 });
+        store.getState().applyBatch([position()], 0, [1000]);
+
+        store.getState().replaceWithBacklog(
+            [
+                position({
+                    vehicle_number: "00001",
+                    event_time: "2026-11-25T10:00:00Z",
+                    ingest_time: "2026-11-25T10:00:00Z",
+                }),
+                position({
+                    vehicle_number: "00002",
+                    event_time: "2026-11-25T10:02:01Z",
+                    ingest_time: "2026-11-25T10:02:01Z",
+                }),
+            ],
+            5000,
+        );
+
+        expect(store.getState().live.vehicles.map((v) => v.vehicle_number)).toEqual(["00002"]);
+        expect(store.getState().live.arrivalsMs).toEqual([]);
+    });
+});

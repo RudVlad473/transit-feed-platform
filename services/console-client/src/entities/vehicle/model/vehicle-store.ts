@@ -47,9 +47,36 @@ export type VehicleStore = VehicleState & {
         nowMs: number,
         arrivalsMs?: readonly number[],
     ) => void;
+    /**
+     * Replaces the vehicles and trails held with the backlog's reports, which a reconnect opens with, and
+     * publishes `live` with no arrival times, also for an empty list, which says the server holds nothing.
+     * The timeline origin is kept: the playhead never runs backwards, so a restarted timeline would leave
+     * every trail behind it.
+     */
+    readonly replaceWithBacklog: (reports: readonly VehiclePositionEvent[], nowMs: number) => void;
 };
 
 const EMPTY_LIVE: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0, arrivalsMs: [] };
+
+/** The state with its silent vehicles evicted, and the snapshot of it as it stands at `nowMs`. */
+const publish = (
+    state: VehicleState,
+    trailSeconds: number,
+    nowMs: number,
+    arrivalsMs: readonly number[],
+): Partial<VehicleStore> => {
+    const kept = removeSilentVehicles(state, trailSeconds);
+    return {
+        ...kept,
+        live: {
+            vehicles: selectSnapshot(kept),
+            trails: selectTrails(kept),
+            newestEventSeconds: selectNewestEventSeconds(kept),
+            takenAtMs: nowMs,
+            arrivalsMs,
+        },
+    };
+};
 
 /** The latest message of each vehicle, keyed by operator_id/vehicle_number, and its recent trail. */
 export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<VehicleStore> => {
@@ -57,24 +84,25 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
         trailSeconds: options.trailSeconds ?? PROJECT_SETTINGS.trail.seconds,
         maxPoints: options.maxPoints ?? PROJECT_SETTINGS.trail.max_points,
     };
-    return createStore<VehicleStore>()((set, get) => ({
+    return createStore<VehicleStore>()((set) => ({
         ...EMPTY_STATE,
         live: EMPTY_LIVE,
         applyBatch: (reports, nowMs, arrivalsMs = []) => {
-            if (reports.length === 0) {
-                return;
-            }
-            const state = removeSilentVehicles(applyReports(get(), reports, limits), limits.trailSeconds);
-            set({
-                ...state,
-                live: {
-                    vehicles: selectSnapshot(state),
-                    trails: selectTrails(state),
-                    newestEventSeconds: selectNewestEventSeconds(state),
-                    takenAtMs: nowMs,
-                    arrivalsMs,
-                },
-            });
+            set((state) =>
+                reports.length === 0
+                    ? state
+                    : publish(applyReports(state, reports, limits), limits.trailSeconds, nowMs, arrivalsMs),
+            );
+        },
+        replaceWithBacklog: (reports, nowMs) => {
+            set((state) =>
+                publish(
+                    applyReports({ ...EMPTY_STATE, firstEventMs: state.firstEventMs }, reports, limits),
+                    limits.trailSeconds,
+                    nowMs,
+                    [],
+                ),
+            );
         },
     }));
 };
