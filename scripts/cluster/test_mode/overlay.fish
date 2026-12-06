@@ -29,24 +29,18 @@ function ingest_names_test_broker
     end
 end
 
-# Readiness does not prove the subscription exists, so publish until a report reaches the event log.
+# Readiness does not prove the subscription exists, so publish until a report reaches the console
+# stream (the same probe as wait_healthy, which publishes the warm-up while the stream is open).
 function wait_for_test_ingest
     set -l deadline (math (date +%s) + $test_mode_warmup_limit)
-    set -l first
     while test (date +%s) -lt $deadline
-        set -l offset (_cluster_end_offset)
-        if test -n "$offset"
-            if test -z "$first"
-                set first $offset
-            else if test $offset -gt $first
-                echo "the test ingest records (end offset $first -> $offset)" >&2
-                return 0
-            end
-            publish_test_warmup >&2
+        if cluster_stream_carries_position
+            echo "a test report reached the console stream" >&2
+            return 0
         end
         sleep 2
     end
-    echo "no warm-up report reached $cluster_topic in $test_mode_warmup_limit s" >&2
+    echo "no warm-up report reached the console stream in $test_mode_warmup_limit s" >&2
     return 1
 end
 

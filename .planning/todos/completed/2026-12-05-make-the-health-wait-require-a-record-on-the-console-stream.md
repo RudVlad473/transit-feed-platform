@@ -15,5 +15,7 @@ A failure that is not a `KafkaException` still ends the consumer thread for good
 
 ## Solution
 
-TBD. Candidates: require a vehicle on the stream before reporting healthy (in test mode the stream
-is quiet until something is published), or report a dead consumer thread in liveness.
+Done in phase 3 plan 12: `wait_healthy` opens the console stream for one probe and requires a
+`vehicle-position` event on it (a `vehicle-backlog` frame does not count); in test mode the probe
+publishes a warm-up while the stream is open. Shown failing with the refinement processor at zero
+replicas. Not done: reporting a dead consumer thread in liveness.

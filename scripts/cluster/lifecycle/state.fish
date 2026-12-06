@@ -19,16 +19,21 @@
 #
 # Tested by hand against the real cluster, with pauses of minutes; the stopped state through
 # cluster.fish down and by stopping the load balancer container alone. Health in test mode, after a
-# pause, too. Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health timeout, an
-# offset that stalls while the console answers, an open and a close run concurrently.
+# pause, too. Health with the refinement processor scaled to zero: refused (a stream that carries only the
+# backlog). Not tested: pauses of hours, Windows sleep, a reboot, a real 300 s health timeout, a processor that stalls while running, an
+# open and a close run concurrently.
 
 set -g cluster_script (status filename)
 set -g cluster_nodes k3d-hsl-server-0 k3d-hsl-serverlb
 set -g cluster_console_url http://127.0.0.1:18473
-set -g cluster_topic hfp.vehicle-position.v1
+set -g cluster_stream_url $cluster_console_url/api/v1/vehicle-positions/stream
+set -g cluster_stream_probe_seconds 10
 set -g cluster_health_limit 300
-# Operator 9000 and vehicle 00000 on a Warmup headsign: a report no HSL vehicle sends.
+# Operator 9000 and vehicle 00000 on a Warmup headsign: a report no HSL vehicle sends. In test mode its
+# Vehicle is drawn on the map, at the warm-up's coordinates.
 set -g cluster_warmup_topic /hfp/v2/journey/ongoing/vp/bus/9000/00000/1069/1/Warmup/00:00/0
+# Which of the two warm-up latitudes the next probe publishes.
+set -g cluster_warmup_turn 0
 
 set -l git_dir (git -C (status dirname) rev-parse --path-format=absolute --git-common-dir)
 or begin
@@ -112,22 +117,14 @@ function open_nodes
     flock $cluster_transition_lock fish --no-config -c 'source $argv[1]; and _open_nodes_locked' $cluster_script
 end
 
-# Print the topic's end offset, the last field of kafka-get-offsets.sh, summed over partitions.
-function _cluster_end_offset
-    set -l lines (timeout 30 docker exec k3d-hsl-server-0 kubectl -n hsl-platform exec hsl-dual-0 -c kafka -- \
-        bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic $cluster_topic 2>/dev/null)
-    or return 1
-    set -l offsets (string match -rg ':([0-9]+)$' -- $lines)
-    test (count $offsets) -gt 0; or return 1
-    math (string join + -- $offsets)
-end
-
-# Publish one report to the test broker, which only test mode has. It carries no coordinates, so
-# console-server never draws it.
+# Publish one report at the given latitude to the test broker, which only test mode has. The tst has
+# milliseconds like HSL's. The refinement processor drops a position equal to the Vehicle's last kept one
+# within 3 s, so the caller alternates the latitude between turns.
 function publish_test_warmup
-    set -l now (date -u +%Y-%m-%dT%H:%M:%SZ)
+    set -l now (date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
     timeout 30 docker exec k3d-hsl-server-0 kubectl -n hsl-platform exec deploy/mosquitto -- \
-        mosquitto_pub -h localhost -q 1 -t $cluster_warmup_topic -m '{"VP":{"tst":"'$now'"}}'
+        mosquitto_pub -h localhost -q 1 -t $cluster_warmup_topic \
+        -m '{"VP":{"tst":"'$now'","lat":'$argv[1]',"long":24.9400}}'
 end
 
 # Whether the ingest Deployment's ConfigMap says TEST_ENVIRONMENT is true. Status 1 also when it
@@ -143,32 +140,55 @@ function ingest_in_test_mode
     string match -qi true -- $value
 end
 
-# Healthy means the console answers and the topic's end offset advances between two readings. In test
-# mode nothing publishes by itself, so a warm-up report is sent before each reading: healthy still
-# means broker to ingest to Kafka works. Pod status is not used: right after an unpause it is the
-# status from before the pause.
+# Open the console's stream for one probe and succeed when a vehicle-position event arrives on it. A
+# vehicle-backlog frame does not count: it is what the console already holds, minutes old, and arrives
+# with no processor running. In test mode nothing publishes by itself, so a warm-up report is published
+# once the stream is open (a second after, in a job of its own): the report goes broker, ingest, Kafka,
+# processor, Kafka, console. The mode is asked on every probe, because a deploy may change it.
+function cluster_stream_carries_position
+    set -g cluster_warmup_turn (math 1 - $cluster_warmup_turn)
+    set -l latitude 60.1700
+    test $cluster_warmup_turn -eq 1; and set latitude 60.1701
+    set -l publisher
+    if ingest_in_test_mode
+        begin
+            sleep 1
+            publish_test_warmup $latitude >/dev/null 2>&1
+        end &
+        set publisher $last_pid
+    end
+    # string -q ends at the first match and curl dies of the broken pipe on its next write
+    curl -sN --max-time $cluster_stream_probe_seconds $cluster_stream_url 2>/dev/null \
+        | string match -rq '^event: ?vehicle-position$'
+    set -l found $pipestatus[-1]
+    test -z "$publisher"; or wait $publisher
+    return $found
+end
+
+# Healthy means the console answers and, within one probe, its stream carries a vehicle-position event.
+# That needs the whole path to run, ingest and processor included: a topic that merely grows (what this
+# checked before) stayed green with the processor stopped. Pod status is not used: right after an
+# unpause it is the status from before the pause.
 function wait_healthy
     set -l started (date +%s)
     set -l deadline (math $started + $cluster_health_limit)
-    set -l previous
     set -l console no
-    echo "waiting for the console and for $cluster_topic to advance (limit $cluster_health_limit s)"
+    set -l stream "not probed"
+    echo "waiting for the console and for a vehicle-position event on its stream (limit $cluster_health_limit s)"
     while test (date +%s) -lt $deadline
         set console no
+        set stream "not probed"
         curl -fsS -o /dev/null --max-time 5 $cluster_console_url 2>/dev/null; and set console yes
-        # asked on every turn: the API may not answer on the first, and a deploy may change the mode
-        if ingest_in_test_mode
-            publish_test_warmup >/dev/null 2>&1
+        if test $console = yes
+            if cluster_stream_carries_position
+                echo "healthy after "(math (date +%s) - $started)" s (a vehicle-position event reached the console stream)"
+                return 0
+            end
+            set stream "no event in the last probe"
         end
-        set -l offset (_cluster_end_offset)
-        if test $console = yes; and test -n "$previous"; and test -n "$offset"; and test $offset -gt $previous
-            echo "healthy after "(math (date +%s) - $started)" s (end offset $previous -> $offset)"
-            return 0
-        end
-        set previous $offset
         sleep 2
     end
-    echo "cluster hsl is not healthy after $cluster_health_limit s (console answered: $console, last end offset: $previous)" >&2
+    echo "cluster hsl is not healthy after $cluster_health_limit s (console answered: $console, its stream: $stream)" >&2
     timeout 30 docker exec k3d-hsl-server-0 kubectl get pods -A -o wide >&2
     timeout 30 docker exec k3d-hsl-server-0 kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp >&2
     return 1
