@@ -44,3 +44,31 @@ they were written for, and the spike scripts are already gone (D-25).
    candidates `feed/measure_ingest_threads.py`, `feed/analyse_report_capture.py`,
    `feed/measure_broker_lag.py`, `feed/capture_hfp_at.fish`.
 5. `rushmore update`: entry points are mise tasks, and a new runnable script gets a task.
+
+## Scripts an existing tool may replace
+
+The user (2026-12-06): "is there a way to simplify it to not have the script at all?" Candidates judged
+from each script's header only; each needs a trial (the tool run over one bad and one good input) before
+the script goes, and a new tool needs the user's approval:
+
+- `checks/repo_tree.py` (16 lines): `git ls-files` lists the files outside ignored paths.
+- `checks/check_workload_spec.py` (166): resources, probes and credentials in manifests are built-in
+  checks of kube-linter (or Polaris, or conftest with a policy).
+- `checks/check_test_mode.py` (80): one `yq` expression over the rendered overlay in `gate.fish`
+  (yq is already pinned).
+- `checks/check_event_log_registry.py` (242): possibly `yq` plus `jq`, or a conftest policy; read it
+  first, it may carry rules a query cannot.
+- `checks/check_image_digests.py` (217): an ast-grep rule (pinned since plan 05) for Dockerfiles and
+  YAML; the Testcontainers literals in Java may still need code.
+- `checks/check_python_pins.py` (210): ask first whether the `name==version` policy is still wanted,
+  since `uv.lock` with `uv lock --check` already pins every version.
+- `cluster/deploy/manage_schema_registry.py` (302), `registry_subjects.fish`,
+  `checks/check_schema_compat.fish`: a Schema Registry Gradle or Maven plugin registers subjects and
+  tests compatibility, and Gradle is already in the repo.
+- `generate/generate_python_models.py` (87): check whether dataclasses-avroschema's own CLI does it.
+- `checks/gate.fish` (398): its steps as mise tasks, with `gate:fast` and `gate:full` depending on
+  them, which mise runs in parallel; the hook then calls `mise run gate:fast`.
+- `cluster/deploy/stages.fish` (53) and `check_console_assets.fish` (62): drop if no longer needed.
+- Kept, nothing replaces them: the pause and hold machinery (`lifecycle/state.fish`, `hold.fish`;
+  k3d has stop and start but no pause), the feed emulator (`feed_scenario.py`, `publish_scenario.py`),
+  `load_recorded_hfp.py`.
