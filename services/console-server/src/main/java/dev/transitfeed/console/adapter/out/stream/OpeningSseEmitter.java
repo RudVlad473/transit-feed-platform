@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.out.stream;
 
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;

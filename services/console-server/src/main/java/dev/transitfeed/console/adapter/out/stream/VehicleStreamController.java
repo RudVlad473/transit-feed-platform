@@ -1,6 +1,6 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.out.stream;
 
-import dev.transitfeed.console.adapter.in.web.exceptions.CapacityExceededException;
+import dev.transitfeed.console.adapter.out.stream.exceptions.CapacityExceededException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

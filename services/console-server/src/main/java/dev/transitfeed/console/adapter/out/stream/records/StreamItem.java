@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web.records;
+package dev.transitfeed.console.adapter.out.stream.records;
 
 /**
  * What a subscriber sends. The set is closed: the switch that turns an item into an SSE event

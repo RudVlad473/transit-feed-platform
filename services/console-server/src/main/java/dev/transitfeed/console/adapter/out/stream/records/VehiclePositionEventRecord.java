@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web.records;
+package dev.transitfeed.console.adapter.out.stream.records;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;

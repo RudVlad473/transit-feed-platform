@@ -3,7 +3,7 @@ package dev.transitfeed.console.adapter.in.kafka;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-import dev.transitfeed.console.adapter.in.web.VehicleStreamBroadcaster;
+import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;

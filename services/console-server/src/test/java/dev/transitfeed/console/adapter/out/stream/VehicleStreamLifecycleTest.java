@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.out.stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

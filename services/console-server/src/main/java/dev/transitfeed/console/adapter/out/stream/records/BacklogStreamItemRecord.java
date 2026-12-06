@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web.records;
+package dev.transitfeed.console.adapter.out.stream.records;
 
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import java.util.List;

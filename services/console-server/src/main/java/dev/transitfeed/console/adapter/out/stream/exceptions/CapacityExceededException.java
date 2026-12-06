@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web.exceptions;
+package dev.transitfeed.console.adapter.out.stream.exceptions;
 
 /** Thrown when a connection would exceed {@code max-emitters} or the budget of points held for backlogs. */
 public final class CapacityExceededException extends RuntimeException {

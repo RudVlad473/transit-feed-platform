@@ -2,7 +2,7 @@ package dev.transitfeed.console.config;
 
 import dev.transitfeed.console.adapter.in.kafka.StageAgeMetrics;
 import dev.transitfeed.console.adapter.in.kafka.VehiclePositionConsumer;
-import dev.transitfeed.console.adapter.in.web.VehicleStreamBroadcaster;
+import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;

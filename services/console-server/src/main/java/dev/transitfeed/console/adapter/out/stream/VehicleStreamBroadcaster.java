@@ -1,10 +1,10 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.out.stream;
 
-import dev.transitfeed.console.adapter.in.web.exceptions.CapacityExceededException;
-import dev.transitfeed.console.adapter.in.web.records.HeartbeatStreamItemRecord;
-import dev.transitfeed.console.adapter.in.web.records.PositionStreamItemRecord;
-import dev.transitfeed.console.adapter.in.web.records.StreamItem;
-import dev.transitfeed.console.adapter.in.web.records.VehiclePositionEventRecord;
+import dev.transitfeed.console.adapter.out.stream.exceptions.CapacityExceededException;
+import dev.transitfeed.console.adapter.out.stream.records.HeartbeatStreamItemRecord;
+import dev.transitfeed.console.adapter.out.stream.records.PositionStreamItemRecord;
+import dev.transitfeed.console.adapter.out.stream.records.StreamItem;
+import dev.transitfeed.console.adapter.out.stream.records.VehiclePositionEventRecord;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.port.out.PublishPositionPort;
 import dev.transitfeed.console.application.port.out.RememberPositionPort;

@@ -23,6 +23,7 @@ class ArchitectureTest {
     private static final String ROOT = "dev.transitfeed.console";
     private static final String WEB_ADAPTER = ROOT + ".adapter.in.web..";
     private static final String KAFKA_ADAPTER = ROOT + ".adapter.in.kafka..";
+    private static final String STREAM_ADAPTER = ROOT + ".adapter.out.stream..";
 
     /** Only this service's classes: the generated Avro classes under dev.transitfeed.events have nested builders. */
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
@@ -54,6 +55,7 @@ class ArchitectureTest {
                         .applicationServices(ROOT + ".application..")
                         .adapter("web", WEB_ADAPTER)
                         .adapter("kafka", KAFKA_ADAPTER)
+                        .adapter("stream", STREAM_ADAPTER)
                         .withOptionalLayers(true)
                         .ignoreDependency(resideInAPackage(ROOT + ".config.."), alwaysTrue())
                         .ensureAllClassesAreContainedInArchitectureIgnoring(ROOT, ROOT + ".config..");
@@ -174,7 +176,7 @@ class ArchitectureTest {
                         .that()
                         .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
                         .should()
-                        .resideInAPackage(WEB_ADAPTER)
+                        .resideInAnyPackage(WEB_ADAPTER, STREAM_ADAPTER)
                         .andShould()
                         .haveSimpleNameEndingWith("Controller");
         ArchRule filters =

@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.out.stream;
 
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;

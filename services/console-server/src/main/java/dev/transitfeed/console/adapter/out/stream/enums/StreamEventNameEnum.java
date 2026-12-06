@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.in.web.enums;
+package dev.transitfeed.console.adapter.out.stream.enums;
 
 /**
  * The SSE event names, whose strings the console's {@code stream-event-name.ts} repeats with no check comparing them.
