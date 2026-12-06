@@ -60,15 +60,15 @@ type = "layers"
 containers = ["refinement_processor"]
 layers = ["__main__", "adapters", "application", "domain"]
 exhaustive = true
-# Neither a layer nor part of the core: the settings and the tests. `log` and `health` join them
-# when the health and metrics plan adds those modules.
-exhaustive_ignores = ["settings", "tests"]
+# Neither a layer nor part of the core: the settings, the process-wide health state and log, and the tests.
+exhaustive_ignores = ["settings", "health", "log", "tests"]
 
 [[tool.importlinter.contracts]]
 name = "adapters are independent"
 type = "independence"
 modules = [
     "refinement_processor.adapters.confluent_avro",
+    "refinement_processor.adapters.drop_metrics",
     "refinement_processor.adapters.kafka_stream",
     "refinement_processor.adapters.schema_registry",
     "refinement_processor.adapters.spark_session",

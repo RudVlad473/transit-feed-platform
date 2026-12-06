@@ -6,6 +6,7 @@ thresholds are read from project.toml.
 """
 
 import tomllib
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
 
@@ -27,6 +28,9 @@ SPARK_SCRATCH_DIR = "/tmp"  # noqa: S108  # the pod mounts a volume there
 # Bounds a batch while the processor catches up (EP-10); the spike read without a bound.
 MAX_OFFSETS_PER_TRIGGER = 10_000
 TRIGGER_INTERVAL = "1 second"
+
+# The longest the query may go without a progress or idle event before the pod is restarted.
+LIVENESS_TIMEOUT = timedelta(seconds=120)
 
 Port = Annotated[int, Field(ge=1, le=65535)]
 NonEmpty = Annotated[str, Field(min_length=1)]
