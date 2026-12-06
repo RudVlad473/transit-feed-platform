@@ -1,11 +1,9 @@
 import type { VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
-import { calculateDistanceMetres } from "@/shared/lib";
 
 /**
  * One unbroken run of a vehicle's recent positions, for deck.gl's TripsLayer. `mode` is the first report's.
- * `eventSeconds` counts from the first report the store saw (32-bit floats would lose epoch precision),
- * capped at Ingest time plus project.toml's trail.max_event_ahead_seconds.
+ * `eventSeconds` counts from the first report the store saw (32-bit floats would lose epoch precision).
  */
 export type VehicleTrail = {
     readonly key: string;
@@ -52,28 +50,18 @@ const compareByKey = ([a]: readonly [string, unknown], [b]: readonly [string, un
     return a > b ? 1 : 0;
 };
 
-const isJoinedToPrevious = (
-    earlier: readonly [number, number] | undefined,
-    earlierSeconds: number | undefined,
-    point: readonly [number, number],
-    seconds: number,
-): boolean => {
-    if (earlier === undefined || earlierSeconds === undefined) {
+/** A point joins the previous one when it is later than it by at most project.toml's trail.max_gap_seconds. */
+const isJoinedToPrevious = (earlierSeconds: number | undefined, seconds: number): boolean => {
+    if (earlierSeconds === undefined) {
         return false;
     }
     const elapsed = seconds - earlierSeconds;
-    // By multiplication, so an elapsed time of zero cannot divide.
-    return (
-        elapsed > 0 &&
-        elapsed <= PROJECT_SETTINGS.trail.max_gap_seconds &&
-        calculateDistanceMetres(earlier, point) <= PROJECT_SETTINGS.trail.max_speed_ms * elapsed
-    );
+    return elapsed > 0 && elapsed <= PROJECT_SETTINGS.trail.max_gap_seconds;
 };
 
 /**
- * The vehicle's points with the report added. A report with the same event time as the last point
- * replaces that point, which is then joined or broken against the point before it like any other
- * report. Otherwise the point is appended and the oldest points beyond the limits are dropped.
+ * The vehicle's points with the report appended and the oldest points beyond the limits dropped. The
+ * refinement processor has already left out the reports that must not become points.
  */
 const applyPoint = (
     held: Points | undefined,
@@ -83,28 +71,7 @@ const applyPoint = (
 ): Points => {
     const trail: Points = held ?? { mode: message.mode, path: [], eventSeconds: [], joinedToPrevious: [] };
     const point: [number, number] = [message.longitude, message.latitude];
-    if (trail.eventSeconds.at(-1) === seconds) {
-        const replacementJoined = isJoinedToPrevious(trail.path.at(-2), trail.eventSeconds.at(-2), point, seconds);
-        return {
-            ...trail,
-            path: [...trail.path.slice(0, -1), point],
-            joinedToPrevious: [...trail.joinedToPrevious.slice(0, -1), replacementJoined],
-        };
-    }
-    const last = trail.path.at(-1);
-    if (last?.[0] === point[0] && last[1] === point[1]) {
-        const previous = trail.path.at(-2);
-        const holding = previous?.[0] === point[0] && previous[1] === point[1];
-        if (holding) {
-            // The vehicle has stood here since before the last point: the hold's end moves to this report.
-            return { ...trail, eventSeconds: [...trail.eventSeconds.slice(0, -1), seconds] };
-        }
-        if (seconds - (trail.eventSeconds.at(-1) ?? seconds) <= PROJECT_SETTINGS.trail.max_repeat_seconds) {
-            // A stale repeat: no point, so the head keeps moving towards the next distinct position.
-            return trail;
-        }
-    }
-    const joined = isJoinedToPrevious(trail.path.at(-1), trail.eventSeconds.at(-1), point, seconds);
+    const joined = isJoinedToPrevious(trail.eventSeconds.at(-1), seconds);
     const path = [...trail.path, point];
     const eventSeconds = [...trail.eventSeconds, seconds];
     const joinedToPrevious = [...trail.joinedToPrevious, joined];
@@ -123,8 +90,8 @@ const applyPoint = (
 };
 
 /**
- * A message older by event time than the one held is ignored; an equal one replaces it, and its
- * point is joined to the trail or breaks it like any other report's.
+ * Takes the reports in order: each replaces the vehicle's held message and adds a point at its Event
+ * time. What a report may be, in order and in time, is the refinement processor's rule, not this one's.
  */
 export const applyReports = (
     state: VehicleState,
@@ -143,30 +110,20 @@ export const applyReports = (
     let changed = false;
     for (const message of messages) {
         const key = getVehicleKey(message);
-        const held = latest.get(key);
-        if (held !== undefined && Date.parse(message.event_time) < Date.parse(held.event_time)) {
-            continue;
-        }
         latest.set(key, message);
         changed = true;
 
         const eventMs = Date.parse(message.event_time);
-        const ingestMs = Date.parse(message.ingest_time);
         /*
-         * The platform's clock is the one to trust, so an Event time more than the allowed lead past
-         * its Ingest time is placed at that limit instead.
+         * A time that does not parse is NaN; as the origin it would keep every later value of event
+         * seconds and the playhead at NaN for the rest of the session, so such a report keeps its
+         * latest message and adds no point.
          */
-        const placedMs = Math.min(eventMs, ingestMs + PROJECT_SETTINGS.trail.max_event_ahead_seconds * 1000);
-        /*
-         * A time that does not parse is NaN, and the smaller of a number and NaN is NaN; as the origin
-         * it would keep every later value of event seconds and the playhead at NaN for the rest of the
-         * session, so such a report keeps its latest message and adds no point.
-         */
-        if (!Number.isFinite(placedMs)) {
+        if (!Number.isFinite(eventMs)) {
             continue;
         }
-        firstEventMs ??= placedMs;
-        const seconds = (placedMs - firstEventMs) / 1000;
+        firstEventMs ??= eventMs;
+        const seconds = (eventMs - firstEventMs) / 1000;
         newestSeconds = Math.max(newestSeconds ?? seconds, seconds);
         points.set(key, applyPoint(points.get(key), message, seconds, limits));
     }

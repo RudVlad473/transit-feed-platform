@@ -13,7 +13,7 @@ from refinement_processor.domain.drop_reason import DropReason
 RULE_VERSION = 1
 
 MILLISECONDS_PER_SECOND = 1000
-# The console's equirectangular formula (services/console-client/src/shared/lib/equirectangular.ts):
+# The equirectangular approximation, which the console client used before this rule moved here:
 # the mean Earth radius of 6,371,008.8 m times pi over 180.
 METRES_PER_DEGREE = 111195
 

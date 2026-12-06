@@ -21,12 +21,6 @@ seconds = 180
 # sample (13,983 reports / 387 vehicles / 26 s is 1.39 reports per vehicle per second), so 180 s holds about
 # 250 points and a bound of 120 would cut it at 86 s.
 max_points = 300
-# The next three keys are read by the console client only. The refinement processor took their rules over
-# (phase 3 D-03, D-04, D-05) and reads the same values from [cleaning]. Plan 11 removes these three with
-# the client code that reads them; until then a change to one value is a change to both.
-max_event_ahead_seconds = 5
-max_speed_ms = 60
-max_repeat_seconds = 3
 # The longest time between two consecutive points that a trail still joins; a longer gap starts a new trail
 # at the later point. Read by both the console client (the gap break) and the refinement processor (the
 # window of the impossible-jump rule, [cleaning]). A guess from one sample: a 60 s window of the live stream

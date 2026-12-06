@@ -91,8 +91,8 @@ const compareByTimeThenKey = (a: Timed, b: Timed): number => {
 
 /**
  * Turns the text of a vehicle-backlog event into reports, oldest first, so that the store's first
- * report is the oldest point and every vehicle's points arrive in order (the store ignores a
- * report older than the one it holds). console-server is the validating party: only what the
+ * report is the oldest point and every vehicle's points arrive in order (the store appends points
+ * in the order it is given them). console-server is the validating party: only what the
  * conversion needs is checked, and a malformed point is skipped.
  */
 export const parseBacklog = (data: string): BacklogResult => {

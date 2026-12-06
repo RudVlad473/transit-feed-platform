@@ -4,10 +4,7 @@ type ProjectSettings = {
     readonly trail: {
         readonly seconds: number;
         readonly max_points: number;
-        readonly max_event_ahead_seconds: number;
         readonly max_gap_seconds: number;
-        readonly max_speed_ms: number;
-        readonly max_repeat_seconds: number;
     };
     readonly playhead: { readonly delay_seconds: number; readonly ease: number };
 };

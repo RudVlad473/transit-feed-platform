@@ -8,7 +8,7 @@ import { createVehicleStore } from "./vehicle-store";
 const FIRST_EVENT_MS = Date.parse("2026-11-25T10:00:00Z");
 
 /**
- * A report whose position moves with its event time; pass `longitude` for a repeated or exact position.
+ * A report whose position moves with its event time; pass `longitude` or `latitude` for an exact position.
  */
 const position = (overrides: Partial<VehiclePositionEvent> = {}): VehiclePositionEvent => {
     const eventTime = overrides.event_time ?? "2026-11-25T10:00:00Z";
@@ -59,17 +59,6 @@ describe("VehicleStore", () => {
         store.getState().applyBatch([position({ latitude: 60.2 })], 0);
 
         expect(selectSnapshot(store.getState())).toEqual([position({ latitude: 60.2 })]);
-    });
-
-    it("keeps the newer entry when an older message arrives afterwards", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" })], 0);
-
-        store.getState().applyBatch([position({ latitude: 60.1, event_time: "2026-11-25T10:00:00Z" })], 0);
-
-        expect(selectSnapshot(store.getState())).toEqual([
-            position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" }),
-        ]);
     });
 
     it("gives two vehicles two entries ordered by key, whatever the arrival order", () => {
@@ -247,70 +236,6 @@ describe("VehicleStore trails", () => {
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([20, 30]);
     });
 
-    it("leaves an older report out of the trail", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9386, event_time: "2026-11-25T10:00:10Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9385, event_time: "2026-11-25T10:00:05Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 10]);
-    });
-
-    it("replaces the last point when a report has the same event time", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9385, event_time: "2026-11-25T10:00:05Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9386, event_time: "2026-11-25T10:00:05Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.path).toEqual([
-            [24.9384, 60.1699],
-            [24.9386, 60.1699],
-        ]);
-    });
-
-    it("adds no point for a repeat of the last position within the repeat limit, so the head keeps moving", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:01Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9385, event_time: "2026-11-25T10:00:02Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 2]);
-    });
-
-    it("keeps a repeat exactly the repeat limit after the last point out of the trail", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:03Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9385, event_time: "2026-11-25T10:00:04Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 4]);
-    });
-
-    it("keeps a repeat past the repeat limit as the start of a hold", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:04Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 4]);
-    });
-
-    it("moves the end of a hold to each later repeat, so the vehicle leaves when it moves", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:04Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:05Z" })], 0);
-        store.getState().applyBatch([position({ longitude: 24.9384, event_time: "2026-11-25T10:00:06Z" })], 0);
-
-        store.getState().applyBatch([position({ longitude: 24.9385, event_time: "2026-11-25T10:00:07Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 6, 7]);
-    });
-
     it("drops points older than the trail window behind the newest report", () => {
         // Reports are at most PROJECT_SETTINGS.trail.max_gap_seconds apart, so no break hides the window's effect.
         const store = createVehicleStore({ trailSeconds: 15, maxPoints: 100 });
@@ -434,44 +359,6 @@ describe("VehicleStore trails", () => {
         expect(selectNewestEventSeconds(store.getState())).toBe(7);
     });
 
-    it("caps the Event time of a report at its Ingest time plus the allowed lead, so one fast clock does not move the playhead", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:05Z" })], 0);
-
-        store.getState().applyBatch(
-            [
-                position({
-                    vehicle_number: "00003",
-                    event_time: "2026-11-25T10:10:00Z",
-                    ingest_time: "2026-11-25T10:00:07Z",
-                }),
-            ],
-            0,
-        );
-
-        expect(selectNewestEventSeconds(store.getState())).toBe(12);
-    });
-
-    it("caps the Event time of a first report that is ahead of its Ingest time, so it does not fix the timeline origin ahead of the others", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch(
-            [
-                position({
-                    vehicle_number: "00001",
-                    event_time: "2026-11-25T10:10:00Z",
-                    ingest_time: "2026-11-25T10:00:01Z",
-                }),
-            ],
-            0,
-        );
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:02Z" })], 0);
-
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" })], 0);
-
-        expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([-4, 1]);
-    });
-
     it("does not let a report with an unparseable event time fix the timeline origin", () => {
         const store = createVehicleStore();
         store.getState().applyBatch([position({ vehicle_number: "00009", event_time: "not a time" })], 0);
@@ -516,6 +403,61 @@ describe("VehicleStore trails", () => {
         ]);
     });
 
+    it("joins two reports one second and 0.01 degree of latitude apart into one trail", () => {
+        const store = createVehicleStore();
+        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
+
+        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 })], 0);
+
+        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
+    });
+
+    it("keeps both points of two reports at the same position one second apart", () => {
+        const store = createVehicleStore();
+        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
+
+        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9384 })], 0);
+
+        expect(selectTrails(store.getState())).toEqual([
+            {
+                key: "0055/01216",
+                mode: "tram",
+                path: [
+                    [24.9384, 60.1699],
+                    [24.9384, 60.1699],
+                ],
+                eventSeconds: [0, 1],
+            },
+        ]);
+    });
+
+    it("places a report whose Event time is a minute after its Ingest time at its Event time", () => {
+        const store = createVehicleStore();
+        store.getState().applyBatch(
+            [
+                position({
+                    vehicle_number: "00001",
+                    event_time: "2026-11-25T10:00:00Z",
+                    ingest_time: "2026-11-25T10:00:00Z",
+                }),
+            ],
+            0,
+        );
+
+        store.getState().applyBatch(
+            [
+                position({
+                    vehicle_number: "00002",
+                    event_time: "2026-11-25T10:01:00Z",
+                    ingest_time: "2026-11-25T10:00:00Z",
+                }),
+            ],
+            0,
+        );
+
+        expect(selectNewestEventSeconds(store.getState())).toBe(60);
+    });
+
     it("joins reports exactly the allowed gap apart", () => {
         const store = createVehicleStore();
         store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
@@ -523,69 +465,6 @@ describe("VehicleStore trails", () => {
         store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 10]]);
-    });
-
-    it("starts a new trail at a report whose move implies more than the allowed speed", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1699 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:02Z", latitude: 60.1799 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:03Z", latitude: 60.1799 })], 0);
-
-        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([
-            [0, 1],
-            [2, 3],
-        ]);
-    });
-
-    it("starts a new trail at a same-time replacement whose move implies more than the allowed speed", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1699 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 })], 0);
-
-        expect(selectTrails(store.getState())).toEqual([]);
-    });
-
-    it("joins a trail again when a same-time replacement comes back within the allowed speed", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17 })], 0);
-
-        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
-    });
-
-    it("joins a move that implies 58.9 m/s", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17043 })], 0);
-
-        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
-    });
-
-    it("joins a move that implies exactly 60 m/s", () => {
-        const store = createVehicleStore();
-        /*
-         * 0.0016187778227438284 degrees times 111195 m per degree is exactly 180 m in double
-         * arithmetic: 60 m/s over 3 s (checked with node on 2026-11-29).
-         */
-        store
-            .getState()
-            .applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 0, longitude: 24.9384 })], 0);
-
-        store
-            .getState()
-            .applyBatch(
-                [position({ event_time: "2026-11-25T10:00:03Z", latitude: 0.0016187778227438284, longitude: 24.9384 })],
-                0,
-            );
-
-        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 3]]);
     });
 
     it("keeps only the path points inside the trail window", () => {
@@ -622,21 +501,6 @@ describe("VehicleStore trails", () => {
         ]);
     });
 
-    it("replaces the last point of a three-point trail when a report repeats its event time", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:05Z", longitude: 24.9385 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9386 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9387 })], 0);
-
-        expect(selectTrails(store.getState())[0]?.path).toEqual([
-            [24.9384, 60.1699],
-            [24.9385, 60.1699],
-            [24.9387, 60.1699],
-        ]);
-    });
-
     it("orders the trails of three vehicles by key whatever their arrival order", () => {
         const store = createVehicleStore();
         store.getState().applyBatch([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
@@ -654,15 +518,6 @@ describe("VehicleStore trails", () => {
         ]);
     });
 
-    it("breaks at a move that implies 60.05 m/s", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
-
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.17044 })], 0);
-
-        expect(selectTrails(store.getState())).toEqual([]);
-    });
-
     it("drops the join flags with the points that maxPoints trims", () => {
         const store = createVehicleStore({ trailSeconds: 3600, maxPoints: 3 });
         store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
@@ -678,8 +533,8 @@ describe("VehicleStore trails", () => {
         const reports = [
             position({ vehicle_number: "00001", event_time: eventTimeAtSecond(0), latitude: 60.1 }),
             position({ vehicle_number: "00002", event_time: eventTimeAtSecond(0), latitude: 60.2 }),
-            position({ vehicle_number: "00001", event_time: eventTimeAtSecond(2), latitude: 60.1001 }),
             position({ vehicle_number: "00001", event_time: eventTimeAtSecond(1), latitude: 60.1 }),
+            position({ vehicle_number: "00001", event_time: eventTimeAtSecond(2), latitude: 60.1001 }),
             position({ vehicle_number: "00002", event_time: eventTimeAtSecond(2), latitude: 60.2001 }),
             position({ vehicle_number: "00003", event_time: "not a time" }),
         ];
@@ -697,24 +552,12 @@ describe("VehicleStore trails", () => {
             ["00003", 60.1699],
         ]);
         expect(selectTrails(batched.getState()).map((trail) => [trail.key, trail.eventSeconds])).toEqual([
-            ["0055/00001", [0, 2]],
+            ["0055/00001", [0, 1, 2]],
             ["0055/00002", [0, 2]],
         ]);
         expect(selectNewestEventSeconds(batched.getState())).toBe(2);
         expect(selectSnapshot(batched.getState())).toEqual(selectSnapshot(oneByOne.getState()));
         expect(selectTrails(batched.getState())).toEqual(selectTrails(oneByOne.getState()));
-    });
-
-    it("replaces the snapshot but not the vehicles or trails when every report of a batch is older than the one held", () => {
-        const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: eventTimeAtSecond(5) })], 0);
-        const before = store.getState();
-
-        store.getState().applyBatch([position({ event_time: eventTimeAtSecond(1) })], 1000);
-
-        expect(store.getState().latest).toBe(before.latest);
-        expect(store.getState().points).toBe(before.points);
-        expect(store.getState().live.takenAtMs).toBe(1000);
     });
 
     it("changes nothing when the batch is empty", () => {
