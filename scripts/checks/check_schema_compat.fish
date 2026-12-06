@@ -1,7 +1,8 @@
 #!/usr/bin/env fish
-# EVT-05 gate: register every phase 1 subject twice in a throwaway registry and check its
-# compatibility with scripts/cluster/deploy/manage_schema_registry.py. Exit 0 clean, 1 on a violation, 2
-# when nothing could be checked (no docker or uv, or the containers did not become healthy).
+# EVT-05 gate: register every recorded subject (phase 1 or 3) twice in a throwaway registry and
+# check its compatibility with scripts/cluster/deploy/manage_schema_registry.py. Exit 0 clean, 1 on
+# a violation, 2 when nothing could be checked (no docker or uv, or the containers did not become
+# healthy).
 #
 # The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the management script reads
 # itself. A working-tree schema that breaks it is refused by the registry in register-all;

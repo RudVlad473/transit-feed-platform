@@ -241,8 +241,11 @@ def test_topic_that_is_not_recorded_fails(run_check: RunCheck, fixture: Fixture)
     assert "KafkaTopic/hfp.extra-topic.v1: not recorded in the event log" in result.stdout
 
 
-def test_topic_recorded_for_a_later_phase_fails(run_check: RunCheck, fixture: Fixture) -> None:
-    later = recorded_topic("hfp.dlq.v1", created_in_phase=2)
+@pytest.mark.parametrize("phase", [2, 4])
+def test_topic_recorded_for_an_unchecked_phase_fails(
+    run_check: RunCheck, fixture: Fixture, phase: int
+) -> None:
+    later = recorded_topic("hfp.dlq.v1", created_in_phase=phase)
 
     result = run_check(
         SCRIPT,
@@ -253,7 +256,111 @@ def test_topic_recorded_for_a_later_phase_fails(run_check: RunCheck, fixture: Fi
     )
 
     assert result.returncode == 1, result.stdout
-    assert "KafkaTopic/hfp.dlq.v1: recorded for phase 2, not phase 1" in result.stdout
+    expected = f"KafkaTopic/hfp.dlq.v1: recorded for phase {phase}, not one of phases 1, 3"
+    assert expected in result.stdout
+
+
+CLEAN_TOPIC = "hfp.vehicle-position.clean.v1"
+CLEAN_RETENTION_MS = 3_600_000
+
+
+def recorded_clean_topic(**fields: Any) -> dict[str, Any]:
+    """The Clean topic as recorded: an hour in milliseconds, with no day count."""
+    topic = {
+        "retention_days": None,
+        "retention_ms": CLEAN_RETENTION_MS,
+        "retention_bytes": 2_000_000_000,
+        "created_in_phase": 3,
+    }
+    topic.update(fields)
+    return recorded_topic(CLEAN_TOPIC, **topic)
+
+
+def clean_manifest(**config: str | int) -> dict[str, Any]:
+    manifest = kafka_topic(
+        CLEAN_TOPIC,
+        **{"retention.ms": str(CLEAN_RETENTION_MS), "retention.bytes": "2000000000"},
+    )
+    manifest["spec"]["config"].update(config)
+    return manifest
+
+
+def test_phase_three_topic_with_the_recorded_retention_ms_passes(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), clean_manifest()),
+            log=event_log([recorded_topic(), recorded_clean_topic()]),
+        ),
+    )
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 2 topics" in result.stdout
+
+
+def test_phase_three_topic_with_a_retention_ms_one_above_the_record_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), clean_manifest(**{"retention.ms": "3600001"})),
+            log=event_log([recorded_topic(), recorded_clean_topic()]),
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"KafkaTopic/{CLEAN_TOPIC}: retention.ms is 3600001, the record says 3600000" in (
+        result.stdout
+    )
+
+
+def test_recorded_retention_ms_is_used_over_retention_days(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    both = recorded_clean_topic(retention_days=2)
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), clean_manifest()), log=event_log([recorded_topic(), both])
+        ),
+    )
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_phase_three_topic_with_neither_retention_days_nor_retention_ms_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    undecided = recorded_clean_topic(retention_ms=None)
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), clean_manifest()), log=event_log([recorded_topic(), undecided])
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        f"recorded topic {CLEAN_TOPIC}: neither retention_days nor retention_ms is set "
+        "in the record" in result.stdout
+    )
+
+
+def test_phase_three_topic_with_no_manifest_fails(run_check: RunCheck, fixture: Fixture) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic()), log=event_log([recorded_topic(), recorded_clean_topic()])
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"{CLEAN_TOPIC}: recorded for phase 3 but no KafkaTopic creates it" in result.stdout
 
 
 def test_phase_one_topic_with_no_manifest_fails(run_check: RunCheck, fixture: Fixture) -> None:
@@ -267,7 +374,7 @@ def test_phase_one_topic_with_no_manifest_fails(run_check: RunCheck, fixture: Fi
     assert "hfp.second.v1: recorded for phase 1 but no KafkaTopic creates it" in result.stdout
 
 
-@pytest.mark.parametrize("field", ["partitions", "retention_days", "retention_bytes"])
+@pytest.mark.parametrize("field", ["partitions", "retention_bytes"])
 def test_phase_one_topic_with_an_undecided_number_fails(
     run_check: RunCheck, fixture: Fixture, field: str
 ) -> None:
@@ -278,6 +385,22 @@ def test_phase_one_topic_with_an_undecided_number_fails(
 
     assert result.returncode == 1, result.stdout
     assert f"{LIVE_TOPIC}: {field} is null in the record" in result.stdout
+
+
+def test_phase_one_topic_with_no_retention_days_and_no_retention_ms_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic()), log=event_log([recorded_topic(retention_days=None)])
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"recorded topic {LIVE_TOPIC}: neither retention_days nor retention_ms is set" in (
+        result.stdout
+    )
 
 
 def test_later_phase_topic_may_keep_undecided_numbers(
@@ -418,6 +541,26 @@ def test_phase_one_subject_with_its_schema_file_passes(
     )
 
     assert result.returncode == 0, result.stdout
+
+
+def test_phase_three_subject_with_no_schema_file_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    subject = {
+        "name": "hfp.vehicle-position.clean.v1-value",
+        "schema": "schemas/CleanVehiclePosition.avsc",
+        "register_in_phase": 3,
+    }
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log(subjects=[subject]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        "subject hfp.vehicle-position.clean.v1-value: schema file "
+        "schemas/CleanVehiclePosition.avsc does not exist" in result.stdout
+    )
 
 
 def test_later_phase_subject_may_have_no_schema_file_yet(

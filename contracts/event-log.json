@@ -32,6 +32,26 @@
       }
     },
     {
+      "name": "hfp.vehicle-position.clean.v1",
+      "lane": "live",
+      "key": "<operator_id>/<vehicle_number>",
+      "value_subject": "hfp.vehicle-position.clean.v1-value",
+      "partitions": 1,
+      "retention_ms": 3600000,
+      "retention_bytes": 2000000000,
+      "timestamp_type": "LogAppendTime",
+      "created_in_phase": 3,
+      "source": "derived",
+      "decision": {
+        "option": "custom",
+        "date": "2026-12-05",
+        "source": ".planning/phases/03-refinement-processor-live-path/03-CONTEXT.md (D-06, D-07)",
+        "partitions_basis": "one partition, as the raw topic: the processor writes in the raw topic's order and the one console-server consumer reads it in that order",
+        "retention_basis": "one hour (retention.ms 3600000) is the window console-server's backlog and live path read; the raw topic keeps the longer history. retention_bytes 2000000000 is about 5 times the arithmetic one-hour volume of 370 MB (1,200 reports/s, 85 bytes each as Avro, which is not measured) and sits inside the 5 GB of the Kafka volume reserved for topics other than the raw one. The topic's segment.bytes is 256 MiB so the byte cap deletes whole segments",
+        "timestamp_basis": "LogAppendTime, as the raw topic: without it console-server records no after-produce stage age for the Clean topic"
+      }
+    },
+    {
       "name": "hfp.dlq.v1",
       "lane": "live",
       "key": "<operator_id>/<vehicle_number>",
@@ -125,6 +145,14 @@
       "compatibility": "BACKWARD_TRANSITIVE",
       "register_in_phase": 1,
       "source": "convention"
+    },
+    {
+      "name": "hfp.vehicle-position.clean.v1-value",
+      "topic": "hfp.vehicle-position.clean.v1",
+      "schema": "schemas/CleanVehiclePosition.avsc",
+      "compatibility": "BACKWARD_TRANSITIVE",
+      "register_in_phase": 3,
+      "source": "derived"
     },
     {
       "name": "hfp.stop-event.v1-value",

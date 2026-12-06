@@ -6,15 +6,16 @@ Reads multi-document YAML (the rendered overlay) from stdin, or from --file, and
 partitioner are recorded once. Exit 0 when clean, 1 on any violation, 2 when the input holds no
 KafkaTopic (a scan that found nothing proves nothing). One output line per violation.
 
-Rules: a KafkaTopic is recorded with `created_in_phase` 1, and its `spec.partitions`,
-`retention.ms` (the recorded days times 86,400,000), `retention.bytes` and
-`message.timestamp.type` (the recorded `timestamp_type`) equal the record, so a topic cannot be
-added or changed without a recorded decision. A topic recorded for phase 1 has non-null
-`partitions`, `retention_days`, `retention_bytes` and `timestamp_type` and a KafkaTopic that
-creates it.
+Rules: a KafkaTopic is recorded with `created_in_phase` 1 or 3, and its `spec.partitions`,
+`retention.ms` (the recorded `retention_ms`, else the recorded days times 86,400,000),
+`retention.bytes` and `message.timestamp.type` (the recorded `timestamp_type`) equal the record, so
+a topic cannot be added or changed without a recorded decision. A topic recorded for phase 1 or 3
+has non-null `partitions`, `retention_bytes` and `timestamp_type`, one of `retention_days` and
+`retention_ms`, and a KafkaTopic that creates it. Topics recorded for other phases keep their
+decided values null until their own phase.
 Every topic name, manifest or recorded, follows the Constitution rule
 `[drill.]<namespace>.<noun>[.<window>].v<N>` in lowercase. The ingest's producer `partitioner`
-literal equals `producer_partitioner`. A subject registered in phase 1 has its schema file. A
+literal equals `producer_partitioner`. A subject registered in phase 1 or 3 has its schema file. A
 `Kafka` document keeps `auto.create.topics.enable` false, so no topic exists outside a manifest.
 """
 
@@ -31,8 +32,9 @@ from check_workload_spec import flatten
 
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
-PHASE_OF_THIS_CHECK = 1
-DECIDED_FIELDS = ("partitions", "retention_days", "retention_bytes", "timestamp_type")
+# A set, so the phase 2 records, whose values are not decided yet, stay out of the check.
+CHECKED_PHASES = frozenset({1, 3})
+DECIDED_FIELDS = ("partitions", "retention_bytes", "timestamp_type")
 TIMESTAMP_TYPE_SETTING = "message.timestamp.type"
 
 
@@ -43,6 +45,19 @@ def name_of(document: dict[str, Any]) -> str:
 
 def dict_of(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
+
+
+def phases_text() -> str:
+    return ", ".join(str(phase) for phase in sorted(CHECKED_PHASES))
+
+
+def recorded_retention_ms(entry: dict[str, Any]) -> int | None:
+    """The recorded retention in milliseconds: `retention_ms` when given, else days converted."""
+    if entry.get("retention_ms") is not None:
+        return int(entry["retention_ms"])
+    if entry.get("retention_days") is not None:
+        return int(entry["retention_days"]) * MILLISECONDS_PER_DAY
+    return None
 
 
 def check_topic_name(label: str, name: str, violations: list[str]) -> None:
@@ -71,10 +86,10 @@ def check_manifest_topic(
     if entry is None:
         violations.append(f"{label}: not recorded in the event log")
         return
-    if entry.get("created_in_phase") != PHASE_OF_THIS_CHECK:
+    if entry.get("created_in_phase") not in CHECKED_PHASES:
         violations.append(
             f"{label}: recorded for phase {entry.get('created_in_phase')}, "
-            f"not phase {PHASE_OF_THIS_CHECK}"
+            f"not one of phases {phases_text()}"
         )
         return
     spec = dict_of(document.get("spec"))
@@ -83,13 +98,10 @@ def check_manifest_topic(
         check_manifest_setting(
             label, "spec.partitions", spec.get("partitions"), entry["partitions"], violations
         )
-    if entry.get("retention_days") is not None:
+    retention_ms = recorded_retention_ms(entry)
+    if retention_ms is not None:
         check_manifest_setting(
-            label,
-            "retention.ms",
-            config.get("retention.ms"),
-            entry["retention_days"] * MILLISECONDS_PER_DAY,
-            violations,
+            label, "retention.ms", config.get("retention.ms"), retention_ms, violations
         )
     if entry.get("retention_bytes") is not None:
         check_manifest_setting(
@@ -115,16 +127,21 @@ def check_recorded_topics(
     for name, entry in recorded.items():
         label = f"recorded topic {name}"
         check_topic_name(label, name, violations)
-        if entry.get("created_in_phase") != PHASE_OF_THIS_CHECK:
+        phase = entry.get("created_in_phase")
+        if phase not in CHECKED_PHASES:
             continue
         violations.extend(
             f"{label}: {field} is null in the record"
             for field in DECIDED_FIELDS
             if entry.get(field) is None
         )
+        if recorded_retention_ms(entry) is None:
+            violations.append(
+                f"{label}: neither retention_days nor retention_ms is set in the record"
+            )
         # With no KafkaTopic at all the input is the wrong one (exit 2), so nothing is "missing".
         if manifest_names and name not in manifest_names:
-            violations.append(f"{label}: recorded for phase 1 but no KafkaTopic creates it")
+            violations.append(f"{label}: recorded for phase {phase} but no KafkaTopic creates it")
 
 
 def check_kafka(document: dict[str, Any], violations: list[str]) -> None:
@@ -169,7 +186,7 @@ def check_partitioner(record_path: Path, expected: object, violations: list[str]
 
 def check_subjects(event_log: dict[str, Any], repo_root: Path, violations: list[str]) -> None:
     for subject in event_log.get("subjects") or []:
-        if subject.get("register_in_phase") != PHASE_OF_THIS_CHECK:
+        if subject.get("register_in_phase") not in CHECKED_PHASES:
             continue
         schema = subject.get("schema")
         if not isinstance(schema, str) or not (repo_root / schema).is_file():

@@ -1,4 +1,4 @@
-"""CleanVehiclePosition carries every VehiclePosition field in order, then the required rule_version."""
+"""CleanVehiclePosition is every VehiclePosition field in order, then the required rule_version."""
 
 import json
 from pathlib import Path

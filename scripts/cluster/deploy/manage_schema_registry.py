@@ -11,12 +11,12 @@
 
 `register` sets a subject's compatibility (when given) and registers a schema file, then prints the
 schema id. `register-all` does that for every subject `contracts/event-log.json` records with
-`register_in_phase` 1, each with its own `compatibility` or the record's `compatibility_default`,
-and prints `<subject> <id>` per subject. Registering the same schema twice answers the same id, so
-both can run on every cluster start. `check-compat` exits 1 unless each of those subjects has its
-own compatibility mode equal to the recorded one (a subject on the registry's global default fails)
-and the working-tree schema is compatible with the latest registered version, as the registry's
-compatibility endpoint answers it.
+`register_in_phase` 1 or 3, each with its own `compatibility` or the record's
+`compatibility_default`, and prints `<subject> <id>` per subject. Registering the same schema
+twice answers the same id, so both can run on every cluster start. `check-compat` exits 1 unless
+each of those subjects has its own compatibility mode equal to the recorded one (a subject on the
+registry's global default fails) and the working-tree schema is compatible with the latest
+registered version, as the registry's compatibility endpoint answers it.
 
 A registry with no version of a subject is first given the schema as it is at a git ref (the
 baseline), so a fresh registry still compares a change against something. The ref is
@@ -41,7 +41,8 @@ from typing import Any
 
 CONTENT_TYPE = "application/vnd.schemaregistry.v1+json"
 TIMEOUT_SECONDS = 30
-PHASE_OF_THIS_COMMAND = 1
+# Phase 2 subjects are recorded without a decided schema, so they are not registered yet.
+REGISTERED_PHASES = frozenset({1, 3})
 DEFAULT_BASELINE_REF = "HEAD"
 BASELINE_REF_VARIABLE = "SCHEMA_BASELINE_REF"
 
@@ -103,22 +104,26 @@ def register(registry_url: str, subject: str, schema_file: Path, compatibility: 
     return post_schema(registry_url, subject, schema_file.read_text(encoding="utf-8"))
 
 
-def phase_one_subjects(event_log: Path, repo_root: Path) -> list[Subject]:
+def subjects_to_register(event_log: Path, repo_root: Path) -> list[Subject]:
     record = json.loads(event_log.read_text(encoding="utf-8"))
+    phases = ", ".join(str(phase) for phase in sorted(REGISTERED_PHASES))
     subjects = []
     for entry in record.get("subjects") or []:
-        if entry.get("register_in_phase") != PHASE_OF_THIS_COMMAND:
+        if entry.get("register_in_phase") not in REGISTERED_PHASES:
             continue
         compatibility = entry.get("compatibility") or record.get("compatibility_default")
         if not compatibility:
             raise RegistryError(f"{event_log}: subject {entry.get('name')} has no compatibility")
         if not (entry.get("name") and entry.get("schema")):
-            raise RegistryError(f"{event_log}: a phase 1 subject lacks its name or schema: {entry}")
+            raise RegistryError(
+                f"{event_log}: a subject registered in phase {phases} lacks its name or schema: "
+                f"{entry}"
+            )
         subjects.append(
             Subject(entry["name"], compatibility, entry["schema"], repo_root / entry["schema"])
         )
     if not subjects:
-        raise RegistryError(f"{event_log} records no subject for phase {PHASE_OF_THIS_COMMAND}")
+        raise RegistryError(f"{event_log} records no subject for phase {phases}")
     return subjects
 
 
@@ -259,12 +264,12 @@ def build_parser() -> argparse.ArgumentParser:
     register_parser.add_argument("--schema-file", required=True, type=Path)
     register_parser.add_argument("--compatibility")
     add_registry_options(
-        commands.add_parser("register-all", help="register every subject recorded for phase 1")
+        commands.add_parser("register-all", help="register every subject recorded for phase 1 or 3")
     )
     add_registry_options(
         commands.add_parser(
             "check-compat",
-            help="fail unless each phase 1 subject has its own mode and is compatible",
+            help="fail unless each phase 1 or 3 subject has its own mode and is compatible",
         )
     )
     return parser
@@ -283,7 +288,7 @@ def main(argv: list[str]) -> int:
                 )
             )
             return 0
-        subjects = phase_one_subjects(arguments.event_log, arguments.repo_root)
+        subjects = subjects_to_register(arguments.event_log, arguments.repo_root)
         ref = (
             arguments.baseline_ref or os.environ.get(BASELINE_REF_VARIABLE) or DEFAULT_BASELINE_REF
         )
