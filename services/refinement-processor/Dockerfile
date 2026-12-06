@@ -20,8 +20,11 @@ FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f72
 # Approved by the user on 2026-12-06: Spark connectors 4.1.3, kafka-clients 3.9.2, commons-pool2
 # 2.12.1, scala-parallel-collections 1.2.0, xz 1.10, snappy-java 1.1.10.9, jackson 2.21.7 and
 # netty 4.2.17.Final. Approved by the user on 2026-12-06 as well: guava 33.7.2-jre in place of
-# 33.4.8-jre and lz4-java 1.8.1 (group at.yawk.lz4, the maintained fork) in place of
-# org.lz4:lz4-java 1.8.0.
+# 33.4.8-jre and lz4-java (group at.yawk.lz4, the maintained fork) in place of org.lz4:lz4-java
+# 1.8.0. lz4-java first went in at 1.8.1 and moved to 1.11.4 on 2026-12-06 (1.8.1 carries
+# CVE-2025-66566 and CVE-2026-106451), adopted under the same-artifact bump rule: same group and
+# name, same registry, a release over 7 days old (Central's Last-Modified 2026-09-25), hash-pinned
+# and scanned clean.
 ADD --checksum=sha256:cb31ffd9c8f5527dba061db8af671d295562092e4f3f5ff42fc249fab8a8fde6 --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.3/spark-sql-kafka-0-10_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:83f848dae53cfe511d61d81026c1b08321390b778684552f3ddaa44c02a77b9c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-avro_2.13/4.1.3/spark-avro_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:0535a111d7d11b2859c0a0548d5c8d172c6925f9b8d041d0f0dd38ddc5a3497c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.13/4.1.3/spark-token-provider-kafka-0-10_2.13-4.1.3.jar /jars/
@@ -63,7 +66,7 @@ ADD --checksum=sha256:df2b3e6a194181dc067b7211d750926b4ae9e4f3c892a0005b8219a9b5
 ADD --checksum=sha256:5989b937f0aa5b6407e7a061077c9bfcac0590dc0a32e54b2fac6a3e2d49e812 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/datatype/jackson-datatype-jsr310/2.21.7/jackson-datatype-jsr310-2.21.7.jar /jars/
 ADD --checksum=sha256:f2963e4f184b581957f15086997800a6cd8eb865234d28274c3b814c911b9629 --chmod=644 https://repo1.maven.org/maven2/com/fasterxml/jackson/module/jackson-module-scala_2.13/2.21.7/jackson-module-scala_2.13-2.21.7.jar /jars/
 ADD --checksum=sha256:b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c --chmod=644 https://repo1.maven.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar /jars/
-ADD --checksum=sha256:1de8ff91b90fba9d4896b8617ed3594c2e4390d321d5a92c34f80e62e406c1b0 --chmod=644 https://repo1.maven.org/maven2/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar /jars/
+ADD --checksum=sha256:58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707e17325 --chmod=644 https://repo1.maven.org/maven2/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar /jars/
 
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca AS build
 
