@@ -224,7 +224,6 @@ No SQL in strings (user, 2026-12-05): Python files never hold SQL as a string; u
 **Plans:** 14 plans in 12 waves
 
 Plans:
-
 **Wave 1**
 - [ ] 03-01-PLAN.md — approval of new packages and jars, then the tracer: one report through the pruned PySpark image in the cluster
 
