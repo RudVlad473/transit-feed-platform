@@ -407,6 +407,8 @@ Each query below returned a series on 2026-12-01 against the running cluster.
 | p95 Stage age per stage | `histogram_quantile(0.95, sum by (le, stage) (rate(stage_age_seconds_bucket[5m])))` | the stages are `ingest_receipt`, `after_produce` and `console_receipt`, each from the report's Event time |
 | Clamped share per stage | `sum by (stage) (stage_age_clamped_total) / sum by (stage) (stage_age_seconds_count)` | the share of samples set to 0 because the age came out negative |
 | SLI | `hsl:report_reached_console_within_5s:ratio_1h` | the share of reports that reached console-server within 5 s of Ingest time over one hour; computed from `ingest_to_console_seconds`, so it ends at console-server and not at the browser |
+| Reports dropped by the processor, by reason | `sum by (reason) (increase(position_reports_dropped_total[10m]))` | the reports `refinement-processor` left out of the Clean event log in 10 minutes, one series per reason (`duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`); the counter is the only series Prometheus keeps from the processor |
+| Processor memory | `max_over_time(container_memory_working_set_bytes{namespace="hsl-platform",container="refinement-processor"}[10m])` | the processor pod's working set, which includes page cache charged to its cgroup; the bars are in "Reading the processor against the target" below |
 | Ingest CPU against its limit | `rate(container_cpu_usage_seconds_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / on (namespace, pod, container) (container_spec_cpu_quota{namespace="hsl-platform",container="hfp-feed-ingest"} / on (namespace, pod, container) container_spec_cpu_period{namespace="hsl-platform",container="hfp-feed-ingest"})` | 1 is the whole 1-core limit; the plain division returns nothing because the usage series carries `cpu="total"` and the quota series has no `cpu` label |
 | Ingest CFS throttled share | `rate(container_cpu_cfs_throttled_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / rate(container_cpu_cfs_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m])` | the share of scheduling periods in which the pod was throttled |
 
@@ -416,6 +418,8 @@ vehicles' are ahead was not isolated), so most of those ages are negative and se
 the plan 10 reading, and 57.9 % in the minute after the ingest restarted. With that share, the median is the lower
 edge of the lowest bucket and not a measured age; only the tail (the p95) shows the unclamped reports.
 `ingest_to_console_seconds` uses one clock and is not clamped, which is why the SLI reads it.
+
+From phase 3, console-server reads the Clean event log, not the raw one. The `after_produce` and `console_receipt` ages and `ingest_to_console_seconds` therefore include the refinement processor's batch wait and its write, and a reading taken before the cut-over is not comparable with one taken after it. Readings in this document dated before 2026-12-06 were taken with console-server on the raw log. The processor drops duplicate and impossible reports, so the count of reports reaching console-server is also lower than the count the ingest produced; the drop counter above says by how much and why.
 
 **What the meters record** (`StageAgeMetrics`). The ages come from the timestamps every record already carries, so
 no schema changes and the ingest does no timing of its own. The age at a stage is a Timer `stage.age`, exported as
@@ -467,6 +471,8 @@ cgroup's CPU cores by the reports per second counted on the stream, over 10 s wi
 second. Median 0.362 ms per report before the phase's workloads were deployed (12:31 to 12:36Z) and 0.329 ms after
 (14:22 to 14:27Z), each from 29 windows. The two medians are indicative, one run each (D-07): the feed's rate and the host's load
 differed between the runs, and a gap of 0.033 ms is smaller than the spread inside one run (0.334 to 0.495 ms before).
+
+**Reading the processor against the target.** The target (phase 3, D-09) is 95% of reports reaching console-server within 5 s of Ingest time, the processor included. SPIKE-06's `Verdict:` line (`docs/spikes/SPIKE-06-pyspark-live-cleaning.md`) sets the bars: under `PASS`, 95% within 5 s (`le="5.0"`) and the processor's working set at most 1,500,000,000 bytes; under `FALLBACK` (D-12), 95% within 10 s (`le="10.0"`) and at most 2,000,000,000 bytes. The reading is taken after at least 10 minutes on the live feed, over 10 minutes: the share of `ingest_to_console_seconds` at or under each bound is `sum(increase(ingest_to_console_seconds_bucket{le="<bound>"}[10m])) / sum(increase(ingest_to_console_seconds_count[10m]))`, and the memory is the processor row above. The 5 s share is recorded whatever the verdict, because the recording rule `hsl:report_reached_console_within_5s:ratio_1h` keeps the 5 s bucket and the target stays 5 s. A share under 0.95 at the verdict's bound, or memory above its bar, is reported to the user and the target is not changed.
 
 **What is not read.**
 

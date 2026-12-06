@@ -36,11 +36,12 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 
 The data-flow diagram, with no protocols, languages or tool names and grouped by medallion layer, is [`docs/diagrams/domain/position-flow.dfd.md`](docs/diagrams/domain/position-flow.dfd.md).
 
-The history is the raw positions, so it sits in **Bronze**. The **Silver** stage cleans positions once (duplicates, impossible jumps): the live map reads its output, and the history cursor asks it to clean a range of the raw history, so the two cannot disagree. The console never reads the history directly. There is no Gold layer: computed analytics are out of scope. Today the live map reads the event log directly, and the Silver stage and the history are not built.
+The history is the raw positions, so it sits in **Bronze**. The **Silver** stage cleans positions once (duplicates, impossible jumps): the live map reads its output, and the history cursor asks it to clean a range of the raw history, so the two cannot disagree. The console never reads the history directly. There is no Gold layer: computed analytics are out of scope. Today the live map reads the Clean event log, `hfp.vehicle-position.clean.v1`, which the live cleaning query of `refinement-processor` writes from the raw topic; the archive query, the history and the range request are not built.
 
 - **[Apache Kafka](https://kafka.apache.org/)** (KRaft, one node, deployed by [Strimzi](https://strimzi.io/)): the event log; replication factor 1.
 - **[Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/)**: Avro subjects with compatibility set per subject.
-- **[Spring Boot](https://spring.io/projects/spring-boot)** (`console-server`): reads Kafka and pushes to browsers over server-sent events.
+- **[PySpark](https://spark.apache.org/docs/latest/streaming/index.html)** (`refinement-processor`): one Structured Streaming query in local mode that leaves out repeated and impossible reports and writes the rest to the Clean event log; its README is [`services/refinement-processor/README.md`](services/refinement-processor/README.md).
+- **[Spring Boot](https://spring.io/projects/spring-boot)** (`console-server`): reads the Clean event log and pushes to browsers over server-sent events.
 - **[MapLibre GL JS](https://maplibre.org/) and [deck.gl](https://deck.gl/)** (`console-client`): a tilted map over 3D buildings that deck.gl draws from [OpenFreeMap](https://openfreemap.org/) tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, in the manner of deck.gl's trips example; the map runs 3 s behind the newest report.
 - **[k3d](https://k3d.io/)**: Kubernetes in Docker, started from manifests in `deploy/`.
 
@@ -55,7 +56,7 @@ The history is the raw positions, so it sits in **Bronze**. The **Silver** stage
 | Console | React, MapLibre GL JS, deck.gl | A tilted map over 3D buildings that deck.gl draws from OpenFreeMap's vector tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, drawn with deck.gl and running 3 s behind the newest report; the browser talks only to the gateway |
 | Runtime | k3d | The whole platform starts from manifests in the repository |
 | Tooling | mise, uv, Gradle, pnpm, ruff, mypy, gitleaks | Pinned, and enforced by one gate |
-| Processing | PySpark Structured Streaming, `refinement-processor` | One cleaning rule for the live map and the history cursor (Kappa architecture); two streaming queries, clean and archive; not built yet, latency and memory unmeasured |
+| Processing | PySpark Structured Streaming, `refinement-processor` | One cleaning rule for the live map and the history cursor (Kappa architecture); the live cleaning query is built (spike SPIKE-06: PASS), the archive query and range requests are not |
 | History | Iceberg on SeaweedFS | Every position kept raw (Bronze); the cursor reads it through the cleaning stage; not built yet. How the stage hands a cleaned range to the console is still open |
 
 ## Quick start
@@ -97,6 +98,9 @@ uv run pytest -q scripts/feed/tests                                 # scenario m
 uv --directory services/hfp-feed-ingest run pytest -q               # ingest, unit and property tests
 fish scripts/cluster/deploy/build_images.fish mosquitto                    # the test broker's image, then:
 uv --directory services/hfp-feed-ingest run pytest -m integration   # ingest, against real containers
+uv --directory services/refinement-processor run pytest             # refinement-processor, unit tests
+fish scripts/cluster/deploy/build_images.fish refinement-processor  # its image, then:
+uv --directory services/refinement-processor run pytest -m integration   # refinement-processor, against real containers
 ./gradlew :console-server:check                                     # gateway, unit, property and integration tests
 pnpm --dir services/console-client run test                         # console
 ```
@@ -133,7 +137,7 @@ A scenario is one JSON file of messages ([schema](contracts/scenario.schema.json
 
 ```text
 transit-feed-platform/
-├── services/         hfp-feed-ingest (Python), console-server (Java), console-client (React), mosquitto (test broker image)
+├── services/         hfp-feed-ingest (Python), refinement-processor (PySpark), console-server (Java), console-client (React), mosquitto (test broker image)
 ├── schemas/          Avro schemas
 ├── contracts/        push-stream, scenario and event-log contracts
 ├── deploy/           Kustomize manifests: Strimzi Kafka, schema registry, local and test overlays
@@ -147,8 +151,9 @@ transit-feed-platform/
 
 - [x] Phase 1: schemas and generators, ingest service, gateway, console, one-command cluster, gate and CI, capacity spike
 - [x] Phase 01.1: per-stage Staleness, ingest saturation, evidence that survives a restart, browser frame readout
-- [ ] Phase 2, in verification: feed emulator and test mode, tests moved into the services and the browser specs, pipes and filters layout
-- [ ] Next: the refinement processor, live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time cursor in the browser to scrub through the history, then measured acceptance
+- [ ] Phase 2, in verification: feed emulator and test mode, tests moved into the services and the browser specs
+- [ ] Phase 3, in verification: the refinement processor on the live path (the Clean event log, console-server reading it), hexagonal layouts for the three services, a ban on SQL text in Python
+- [ ] Next: live map behaviour (last-data label, staleness banner, vehicles leaving the map, dead-letter topic), then history capture on Iceberg, then a time cursor in the browser to scrub through the history, then measured acceptance
 - Left out on purpose: the live processor, Delay computation, Trip matching, summary marts, the heatmap and other planner screens, Drills, Replay and the health panel. They can return if the project grows
 
 Not done, deliberately: no authentication on the event stream and no write timeout for a stalled client, still undecided (ADR 0009 marks ASVS V8 as partial); the Iceberg storage per day is unmeasured, so the history window is not yet known; HSL's terms of use for redistributing its data have not been reviewed, and the map shows its basemap attribution.
