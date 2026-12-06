@@ -1,0 +1,14 @@
+id: no-sql-entry-point
+language: python
+severity: error
+message: >-
+  `sql`, `selectExpr` and `expr` take a SQL string. Write it with the DataFrame API: `select`,
+  `withColumn` and the functions of `pyspark.sql.functions` on `Column` values.
+rule:
+  kind: call
+  has:
+    field: function
+    kind: attribute
+    has:
+      field: attribute
+      regex: ^(sql|selectExpr|expr)$

@@ -1,0 +1,10 @@
+id: no-stream-io-in-core
+valid:
+  - df.select("a")
+  - df.withColumn("b", F.col("a"))
+  - reader = spark.reader_settings
+invalid:
+  - spark.readStream.format("kafka")
+  - df.writeStream.start()
+  - spark.read.parquet("p")
+  - df.write.mode("append")

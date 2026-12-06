@@ -1,0 +1,24 @@
+id: no-sql-condition-string
+language: python
+severity: error
+message: >-
+  `filter` and `where` given a string read it as SQL. Pass a `Column` condition instead:
+  `df.filter(F.col("speed") > 0)`.
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        kind: attribute
+        has:
+          field: attribute
+          regex: ^(filter|where)$
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: string
+            - kind: keyword_argument
+              has:
+                field: value
+                kind: string

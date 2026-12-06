@@ -1,0 +1,17 @@
+id: no-sql-text
+valid:
+  - X = "Selecting the best route from the list is the job of the caller."
+  - X = "A docstring about how a table is updated, with the word set in it."
+  - X = "with the settings as given"
+  - X = "mode"
+invalid:
+  - X = "SELECT a FROM t"
+  - X = "select a, b from t where a > 1"
+  - X = 'insert into t values (1)'
+  - X = "UPDATE t SET a = 1"
+  - X = "delete from t"
+  - X = "create table t (a int)"
+  - X = "CREATE OR REPLACE TEMP VIEW v AS SELECT 1"
+  - X = "merge into t using s on t.a = s.a"
+  - X = "with c as (select 1) select * from c"
+  - X = f"select a from {table}"

@@ -1,0 +1,9 @@
+id: no-sql-text
+language: python
+severity: error
+message: >-
+  This string reads like a SQL query. Build the query with the DataFrame API; for a table or a
+  stream use the adapter that owns it.
+rule:
+  kind: string
+  regex: '(?is)^[rbfuRBFU]*["'']+\s*(select\s.+\sfrom\s|insert\s+into\s|update\s+\S+\s+set\s|delete\s+from\s|create\s+(or\s+replace\s+)?(temp\s+|temporary\s+)?(table|view)\s|merge\s+into\s|with\s+\S+\s+as\s*\()'

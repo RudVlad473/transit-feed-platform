@@ -1,0 +1,14 @@
+id: no-stream-io-in-core
+language: python
+severity: error
+message: >-
+  The processor's domain and application read and write no stream or table. Kafka and storage input
+  and output belong to `adapters`, which hands the core a DataFrame and takes one back.
+files:
+  - services/refinement-processor/src/refinement_processor/domain/**
+  - services/refinement-processor/src/refinement_processor/application/**
+rule:
+  kind: attribute
+  has:
+    field: attribute
+    regex: ^(readStream|writeStream|read|write)$

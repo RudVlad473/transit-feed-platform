@@ -62,7 +62,13 @@ select = [
     "RUF006",
     # Constitution Section 3 comment policy: docstrings and comments wrap at max-doc-length.
     "W505",
+    # Bans the SQL-string entry points that scripts/checks/ast-grep cannot see once imported by name.
+    "TID251",
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pyspark.sql.functions.expr".msg = "Takes a SQL string: write the expression with Column operators and functions."
+"pyspark.sql.functions.call_function".msg = "Calls a function by name from a string: use the function in pyspark.sql.functions."
 
 [tool.ruff.lint.isort]
 # The service package sits under services/, outside ruff's default source roots.

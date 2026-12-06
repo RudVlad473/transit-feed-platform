@@ -1,0 +1,11 @@
+id: no-sql-entry-point
+valid:
+  - df.select(F.col("a"))
+  - df.withColumn("b", F.col("a") + 1)
+  - sql = "a name that is not a call"
+  - expression(df)
+invalid:
+  - spark.sql("select 1")
+  - df.selectExpr("a + 1 as b")
+  - F.expr("a + 1")
+  - df.withColumn("b", functions.expr("a + 1"))

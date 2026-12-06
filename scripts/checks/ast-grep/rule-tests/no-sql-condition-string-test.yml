@@ -1,0 +1,12 @@
+id: no-sql-condition-string
+valid:
+  - df.filter(F.col("speed") > 0)
+  - df.where(F.col("mode") == "bus")
+  - df.join(other, on="id")
+  - filter(None, items)
+  - df.filter(condition)
+invalid:
+  - df.filter("speed > 0")
+  - df.where("mode = 'bus'")
+  - df.where(condition="speed > 0")
+  - df.filter(condition="speed > 0")

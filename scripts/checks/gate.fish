@@ -324,6 +324,19 @@ function check_style
     ruff format --check .
 end
 
+# The ast-grep rules (sgconfig.yml) over every Python file: no SQL in a string, no stream input or
+# output in the refinement-processor core. A run that found no Python file is a failure, not a pass;
+# the rules are tested first, so a rule that stopped matching fails the step too.
+function check_sql_strings
+    set -l files (git ls-files --cached --others --exclude-standard -- '*.py')
+    if test (count $files) -eq 0
+        echo "check_sql_strings: no Python file found, so nothing was checked" >&2
+        return 2
+    end
+    ast-grep test --skip-snapshot-tests; or return 1
+    ast-grep scan
+end
+
 function build_client
     pnpm --dir services/console-client run build
 end
@@ -331,6 +344,7 @@ end
 # Fast: the static checks, in the order the Constitution lists them.
 if test $mode = fast -o $mode = full
     step ruff check_style
+    step sql-strings check_sql_strings
     step mypy check_types
     step import-linter check_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
