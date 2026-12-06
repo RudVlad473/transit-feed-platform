@@ -120,5 +120,13 @@ RUN rm -rf connect-repl \
 COPY --from=jars /jars/ ./
 WORKDIR /app
 COPY project.toml /app/project.toml
+COPY services/refinement-processor/src/refinement_processor /app/refinement_processor
+# The checkpoint directory. The pod mounts a volume over it; a container started without one (the
+# integration tests) writes into the image, so the directory has to belong to the pod's uid.
+RUN mkdir -p /var/lib/refinement-processor \
+    && chown 10001:10001 /var/lib/refinement-processor
+# The driver's memory SPIKE-06 passed on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md); the JVM is
+# started from this variable before any session setting is read, and the spike set no JVM flag.
+ENV PYSPARK_SUBMIT_ARGS="--driver-memory 640m pyspark-shell"
 USER 10001:10001
 CMD ["python", "-m", "refinement_processor"]

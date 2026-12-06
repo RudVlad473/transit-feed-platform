@@ -97,12 +97,20 @@ class Platform:
         return framed
 
     def send(self, key: bytes | None, value: bytes) -> None:
-        """Publish bytes as they are, so a test can send a copy or something that is no frame."""
-        self._producer.produce(RAW_TOPIC, key=key, value=value)
-        self._producer.flush(TIMEOUT_SECONDS)
+        """Publish bytes as they are, so a test can send a copy or something that is no frame.
+
+        The processor is known to be reading first: what is published before it plans its first
+        batch is never read.
+        """
+        self._ensure_running()
+        self._produce(key, value)
 
     def publish(self, vehicle: str, report: Record) -> None:
         self.send(key_of(vehicle), self.frame(report))
+
+    def _produce(self, key: bytes | None, value: bytes) -> None:
+        self._producer.produce(RAW_TOPIC, key=key, value=value)
+        self._producer.flush(TIMEOUT_SECONDS)
 
     def recorded(self, vehicle: str, until: datetime) -> list[Record]:
         """Every Clean record of the Vehicle, once one with Event time `until` has come out."""
@@ -135,7 +143,8 @@ class Platform:
                 self._fail("no report of the marker Vehicle came out")
             sent += 1
             # Moving on every turn, so no marker is a repeat of the one before it.
-            self.publish(vehicle, raw_report(vehicle, 10 * sent, latitude=60.0 + sent / 10_000))
+            marker_report = raw_report(vehicle, 10 * sent, latitude=60.0 + sent / 10_000)
+            self._produce(key, self.frame(marker_report))
             self._read_for(2.0)
         self._running = True
 
@@ -177,8 +186,10 @@ class Platform:
         wrapped = self._container.get_wrapped_container()
         wrapped.reload()
         output = wrapped.logs(tail=60).decode("utf-8", errors="replace")
+        seen = [(key.decode(), value["event_time"]) for key, value in self._records]
         pytest.fail(
-            f"{what} (processor container status {wrapped.status}); its last output:\n{output}",
+            f"{what} (processor container status {wrapped.status}); records read from the Clean "
+            f"topic: {seen}; the processor's last output:\n{output}",
             pytrace=False,
         )
 
