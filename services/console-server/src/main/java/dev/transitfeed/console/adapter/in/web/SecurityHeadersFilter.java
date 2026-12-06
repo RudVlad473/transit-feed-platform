@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.web;
+package dev.transitfeed.console.adapter.in.web;
 
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import jakarta.servlet.FilterChain;

@@ -1,6 +1,16 @@
-package dev.transitfeed.console.adapters.stream;
+package dev.transitfeed.console.adapter.in.web;
 
+import dev.transitfeed.console.adapter.in.web.enums.StreamEventNameEnum;
+import dev.transitfeed.console.adapter.in.web.exceptions.CapacityExceededException;
+import dev.transitfeed.console.adapter.in.web.records.BacklogStreamItemRecord;
+import dev.transitfeed.console.adapter.in.web.records.HeartbeatStreamItemRecord;
+import dev.transitfeed.console.adapter.in.web.records.PositionStreamItemRecord;
+import dev.transitfeed.console.adapter.in.web.records.StreamItem;
+import dev.transitfeed.console.adapter.in.web.records.VehicleBacklogEventRecord;
+import dev.transitfeed.console.adapter.in.web.records.VehiclePositionEventRecord;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
+import dev.transitfeed.console.application.port.out.PublishPositionPort;
+import dev.transitfeed.console.application.port.out.RememberPositionPort;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
@@ -34,38 +44,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * queue. {@link #publish}, {@link #remember} and {@link #subscribe} take one lock, so no report is
  * lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
-public class VehicleStreamBroadcaster implements SmartLifecycle {
+public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPositionPort, RememberPositionPort {
 
     private static final Logger LOG = LoggerFactory.getLogger(VehicleStreamBroadcaster.class);
 
-    /**
-     * What a subscriber sends. The set is closed: the switch that turns an item into an SSE event
-     * has no default label, so a further kind of item breaks the build.
-     */
-    public sealed interface StreamItem {
-
-        record PositionItem(VehiclePositionEvent event) implements StreamItem {}
-
-        record BacklogItem(List<VehicleTrailRecord> snapshot) implements StreamItem {}
-
-        record HeartbeatItem() implements StreamItem {}
-    }
-
-    /** Thrown by {@link #subscribe()} when {@code max-emitters} connections are already open. */
-    public static final class CapacityExceededException extends RuntimeException {
-
-        private static final long serialVersionUID = 1L;
-
-        CapacityExceededException(int maxEmitters) {
-            this("the stream already has " + maxEmitters + " subscribers");
-        }
-
-        CapacityExceededException(String message) {
-            super(message);
-        }
-    }
-
-    private static final StreamItem.HeartbeatItem HEARTBEAT = new StreamItem.HeartbeatItem();
+    private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
     private final StreamSettingsRecord settings;
     private final RecentPositionsBuffer history;
@@ -123,8 +106,9 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     }
 
     /** Sends a live report to every subscriber and keeps it for the backlog of the next one. */
+    @Override
     public void publish(PositionReportRecord report) {
-        StreamItem item = new StreamItem.PositionItem(VehiclePositionEvent.from(report));
+        StreamItem item = new PositionStreamItemRecord(VehiclePositionEventRecord.from(report));
         synchronized (lock) {
             history.add(report);
             for (Subscriber subscriber : subscribers) {
@@ -134,6 +118,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
     }
 
     /** Keeps a replayed history report for the backlog; it is not a live event, so no subscriber gets it. */
+    @Override
     public void remember(PositionReportRecord report) {
         synchronized (lock) {
             history.add(report);
@@ -241,7 +226,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private final long createdNanos = System.nanoTime();
         private final ArrayDeque<StreamItem> queue = new ArrayDeque<>();
         /** Sent before the queue's items and kept out of it, so overflow cannot drop it; guarded by {@code queue}. */
-        private StreamItem.@Nullable BacklogItem pendingBacklog;
+        private @Nullable BacklogStreamItemRecord pendingBacklog;
         /** This subscriber's share of {@link #backlogPointsHeld}, given back once its backlog is sent or it ends. */
         private final AtomicLong heldBacklogPoints = new AtomicLong();
         private final AtomicBoolean draining = new AtomicBoolean();
@@ -251,7 +236,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
         private volatile @Nullable SendInFlight inFlight;
 
         Subscriber(List<VehicleTrailRecord> snapshot, long snapshotPoints) {
-            pendingBacklog = new StreamItem.BacklogItem(snapshot);
+            pendingBacklog = new BacklogStreamItemRecord(snapshot);
             heldBacklogPoints.set(snapshotPoints);
             emitter.onCompletion(this::release);
             emitter.onError(failure -> release());
@@ -369,7 +354,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
         private @Nullable StreamItem poll() {
             synchronized (queue) {
-                StreamItem.BacklogItem backlog = pendingBacklog;
+                BacklogStreamItemRecord backlog = pendingBacklog;
                 if (backlog != null) {
                     pendingBacklog = null;
                     return backlog;
@@ -409,7 +394,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
             } finally {
                 inFlight = null;
                 flight.releasePermit();
-                if (item instanceof StreamItem.BacklogItem) {
+                if (item instanceof BacklogStreamItemRecord) {
                     freeBacklogPoints();
                 }
             }
@@ -417,15 +402,15 @@ public class VehicleStreamBroadcaster implements SmartLifecycle {
 
         private SseEmitter.SseEventBuilder toFrame(StreamItem item) {
             return switch (item) {
-                case StreamItem.PositionItem position ->
+                case PositionStreamItemRecord position ->
                         SseEmitter.event()
-                                .name(StreamEventName.VEHICLE_POSITION.wireName())
+                                .name(StreamEventNameEnum.VEHICLE_POSITION.wireName())
                                 .data(position.event(), MediaType.APPLICATION_JSON);
-                case StreamItem.BacklogItem backlog ->
+                case BacklogStreamItemRecord backlog ->
                         SseEmitter.event()
-                                .name(StreamEventName.VEHICLE_BACKLOG.wireName())
-                                .data(VehicleBacklogEvent.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
-                case StreamItem.HeartbeatItem heartbeat -> SseEmitter.event().comment("heartbeat");
+                                .name(StreamEventNameEnum.VEHICLE_BACKLOG.wireName())
+                                .data(VehicleBacklogEventRecord.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
+                case HeartbeatStreamItemRecord heartbeat -> SseEmitter.event().comment("heartbeat");
             };
         }
     }

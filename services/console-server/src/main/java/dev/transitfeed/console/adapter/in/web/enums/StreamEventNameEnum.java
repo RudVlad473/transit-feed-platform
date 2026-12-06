@@ -1,19 +1,19 @@
-package dev.transitfeed.console.adapters.stream;
+package dev.transitfeed.console.adapter.in.web.enums;
 
 /**
  * The SSE event names, whose strings the console's {@code stream-event-name.ts} repeats with no check comparing them.
  */
-enum StreamEventName {
+public enum StreamEventNameEnum {
     VEHICLE_POSITION("vehicle-position"),
     VEHICLE_BACKLOG("vehicle-backlog");
 
     private final String wireName;
 
-    StreamEventName(String wireName) {
+    StreamEventNameEnum(String wireName) {
         this.wireName = wireName;
     }
 
-    String wireName() {
+    public String wireName() {
         return wireName;
     }
 }

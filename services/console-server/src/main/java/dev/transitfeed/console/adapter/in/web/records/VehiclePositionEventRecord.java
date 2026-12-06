@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.stream;
+package dev.transitfeed.console.adapter.in.web.records;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
  * values are written as explicit nulls, so a delay of null reaches the browser as null.
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
-public record VehiclePositionEvent(
+public record VehiclePositionEventRecord(
         @JsonProperty("operator_id") String operatorId,
         @JsonProperty("vehicle_number") String vehicleNumber,
         @JsonProperty("mode") String mode,
@@ -26,8 +26,8 @@ public record VehiclePositionEvent(
         @JsonProperty("event_time") Instant eventTime,
         @JsonProperty("ingest_time") Instant ingestTime) {
 
-    public static VehiclePositionEvent from(PositionReportRecord report) {
-        return new VehiclePositionEvent(
+    public static VehiclePositionEventRecord from(PositionReportRecord report) {
+        return new VehiclePositionEventRecord(
                 report.vehicleId().operatorId(),
                 report.vehicleId().vehicleNumber(),
                 report.mode(),

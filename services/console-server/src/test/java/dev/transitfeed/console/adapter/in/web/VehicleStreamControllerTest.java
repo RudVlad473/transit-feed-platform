@@ -1,10 +1,9 @@
-package dev.transitfeed.console.adapters.web;
+package dev.transitfeed.console.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.transitfeed.console.adapters.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;

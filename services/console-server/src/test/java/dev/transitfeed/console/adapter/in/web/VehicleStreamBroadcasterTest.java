@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapters.stream;
+package dev.transitfeed.console.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
