@@ -73,11 +73,11 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: user decision 2026-12-03.*
 - [x] **SPIKE-06**: PySpark's memory and latency on the host are measured before `refinement-processor` is written.
   *Src: user decision 2026-12-03 (approved re-plan).*
-- [ ] **CLEAN-01**: `refinement-processor` reads the event log, removes Duplicates and impossible jumps, and writes the Clean event log with `rule_version`.
+- [x] **CLEAN-01**: `refinement-processor` reads the event log, removes Duplicates and impossible jumps, and writes the Clean event log with `rule_version`.
   *Src: docs/diagrams/system/position-flow.dfd.md.*
-- [ ] **CLEAN-02**: `console-server` consumes the Clean event log.
+- [x] **CLEAN-02**: `console-server` consumes the Clean event log.
   *Src: docs/diagrams/system/position-flow.dfd.md.*
-- [ ] **CLEAN-03**: The business logic for events moves from the browser into `refinement-processor`. Proposed to move: ignoring older reports, same-time replacement, stale-repeat suppression, jump breaking, the cap on future event times. View rules stay. OPEN: the final list is settled when Phase 3 is discussed.
+- [x] **CLEAN-03**: The business logic for events moves from the browser into `refinement-processor`. Proposed to move: ignoring older reports, same-time replacement, stale-repeat suppression, jump breaking, the cap on future event times. View rules stay. OPEN: the final list is settled when Phase 3 is discussed.
   *Src: user decision 2026-12-03.*
 
 ## Requirements (v1.0)
@@ -372,9 +372,9 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | ING-04 | Phase 4 | Pending |
 | EMU-01 | Phase 2 | Complete |
 | EMU-02 | Phase 2 | Complete |
-| CLEAN-01 | Phase 3 | Pending |
-| CLEAN-02 | Phase 3 | Pending |
-| CLEAN-03 | Phase 3 | Pending |
+| CLEAN-01 | Phase 3 | Complete |
+| CLEAN-02 | Phase 3 | Complete |
+| CLEAN-03 | Phase 3 | Complete |
 | REF-01 | Descoped | Descoped |
 | REF-02 | Descoped | Descoped |
 | REF-03 | Descoped | Descoped |

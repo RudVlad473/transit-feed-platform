@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Thin path** - A one-command cluster shows live vehicles on the map from the raw topic, and the one-way doors are fixed (completed 2026-12-03)
 - [x] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart (completed 2026-12-01)
 - [x] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced (completed 2026-12-05)
-- [ ] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser
+- [x] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser (completed 2026-12-07)
 - [ ] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
@@ -221,7 +221,7 @@ No SQL in strings (user, 2026-12-05): Python files never hold SQL as a string; u
   2. A burst with duplicates and an impossible jump gives one copy and no jump on the Clean event log, each cleaned record carrying its `rule_version`.
   3. `console-server` consumes the Clean event log, not the raw topic.
   4. The event rules moved out of the browser are listed and absent from it; view rules (silent-vehicle removal, trail length limits) stay.
-**Plans:** 14/14 plans executed in 12 waves
+**Plans:** 14/14 plans complete in 12 waves
 
 Plans:
 **Wave 1**
@@ -326,7 +326,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 |-------|-----------|----------------|--------|-----------|
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
-| 3. Refinement processor, live path | v1.0 | 14/14 | In Progress | - |
+| 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
