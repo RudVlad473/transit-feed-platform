@@ -275,6 +275,7 @@ Plans:
   4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the local cluster, the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with the CI job naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged.
+  7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
 **Plans**: TBD
 **UI hint**: yes
 
