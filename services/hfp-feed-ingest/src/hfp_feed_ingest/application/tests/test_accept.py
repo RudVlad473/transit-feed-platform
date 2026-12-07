@@ -1,11 +1,19 @@
 import pytest
 
-from hfp_feed_ingest.application.accept import Accepted, Ignored, Rejected, accept
+from hfp_feed_ingest.application.accept import (
+    Accepted,
+    AcceptedStop,
+    Ignored,
+    Rejected,
+    accept,
+)
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.tests.hsl_example import (
     example_payload,
     example_payload_without,
+    example_stop_payload,
+    example_stop_topic,
     example_topic,
 )
 
@@ -24,11 +32,47 @@ def test_accept_returns_the_descriptors_and_the_payload_of_a_vp_message() -> Non
     assert result.payload.desi == "551"
 
 
-@pytest.mark.parametrize(("level", "event_type"), [("arr", EventType.ARR), ("dep", EventType.DEP)])
-def test_accept_ignores_arrival_and_departure_reports(level: str, event_type: EventType) -> None:
-    topic = example_topic().replace("/vp/", f"/{level}/")
+@pytest.mark.parametrize(
+    ("level", "wrapper", "event_type"),
+    [("arr", "ARR", EventType.ARR), ("ars", "ARS", EventType.ARS), ("dep", "DEP", EventType.DEP)],
+)
+def test_accept_returns_a_stop_report_read_under_its_own_wrapper(
+    level: str, wrapper: str, event_type: EventType
+) -> None:
+    result = accept(example_stop_topic(level), example_stop_payload(wrapper))
 
-    assert accept(topic, example_payload()) == Ignored(event_type)
+    assert isinstance(result, AcceptedStop)
+    assert result.descriptors.event_type is event_type
+    assert result.payload.stop == 1040129
+
+
+def test_accept_rejects_a_stop_report_under_the_vp_wrapper() -> None:
+    assert accept(example_stop_topic("arr"), example_stop_payload("VP")) == Rejected(
+        FailureReason.MISSING_WRAPPER, "0055/01216"
+    )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        example_stop_payload("DEP", stop=None),
+        example_stop_payload("DEP", without=("stop",)),
+        example_stop_payload("DEP", stop=""),
+    ],
+    ids=["null", "missing", "empty"],
+)
+def test_accept_rejects_a_stop_report_that_names_no_stop(payload: bytes) -> None:
+    assert accept(example_stop_topic("dep"), payload) == Rejected(
+        FailureReason.INVALID_PAYLOAD, "0055/01216"
+    )
+
+
+def test_accept_rejects_a_stop_report_with_a_delay_beyond_the_bound() -> None:
+    payload = example_stop_payload("ARS", dl=7201)
+
+    assert accept(example_stop_topic("ars"), payload) == Rejected(
+        FailureReason.DELAY_OUT_OF_BOUNDS, "0055/01216"
+    )
 
 
 def test_accept_ignores_an_unwanted_event_type_before_reading_the_payload() -> None:

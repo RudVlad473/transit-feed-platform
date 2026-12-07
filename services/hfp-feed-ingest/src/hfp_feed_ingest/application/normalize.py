@@ -6,9 +6,10 @@ Delay is positive-is-late, Direction is 0 or 1, instants are UTC. No later stage
 from datetime import UTC
 from typing import Literal, assert_never
 
-from hfp_feed_ingest.application.accept import Accepted
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStop
 from hfp_feed_ingest.application.ports.inbound import Clock
-from hfp_feed_ingest.generated.events import VehiclePosition
+from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 
 
 def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
@@ -38,6 +39,34 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
         heading_degrees=payload.hdg,
         speed_ms=payload.spd,
         delay_seconds=normalize_delay(payload.raw_delay_seconds),
+    )
+
+
+def normalize_stop(accepted: AcceptedStop, clock: Clock) -> StopEvent:
+    """As `normalize`, for a stop report; a `DEP` is scheduled by `ttdep`, the others by `ttarr`."""
+    descriptors = accepted.descriptors
+    payload = accepted.payload
+    raw_direction = payload.raw_direction
+    scheduled = payload.ttdep if descriptors.event_type is EventType.DEP else payload.ttarr
+    return StopEvent(
+        event_type=descriptors.event_type.value,
+        operator_id=descriptors.operator_id,
+        vehicle_number=descriptors.vehicle_number,
+        mode=descriptors.mode.value,
+        stop_id=str(payload.stop),
+        event_time=payload.tst.astimezone(UTC),
+        ingest_time=clock().astimezone(UTC),
+        operating_contractor_id=payload.operating_contractor_id,
+        route_id=descriptors.route_id,
+        designation=payload.desi,
+        direction=None if raw_direction is None else normalize_direction(raw_direction),
+        headsign=descriptors.headsign,
+        operating_day=payload.oday,
+        start_time=payload.start,
+        scheduled_time=None if scheduled is None else scheduled.astimezone(UTC),
+        delay_seconds=normalize_delay(payload.raw_delay_seconds),
+        latitude=payload.lat,
+        longitude=payload.long,
     )
 
 

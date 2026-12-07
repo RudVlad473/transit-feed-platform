@@ -1,14 +1,15 @@
 # hfp-feed-ingest
 
-Subscribes to HSL's public HFP feed over MQTT, parses and normalizes each Position report, and writes
-it to Kafka as a `VehiclePosition` Avro record keyed `<operator_id>/<vehicle_number>`. It logs one
-JSON object per line to standard output and answers `/healthz/live`, `/healthz/ready` and
-`/metrics` over HTTP, on one port.
+Subscribes to HSL's public HFP feed over MQTT, parses and normalizes each report, and writes it to
+Kafka as an Avro record keyed `<operator_id>/<vehicle_number>`: a Position report (`vp`) as a
+`VehiclePosition`, and a stop report (`arr`, `ars` or `dep`) as a `StopEvent` on
+`hfp.stop-event.v1`. It logs one JSON object per line to standard output and answers
+`/healthz/live`, `/healthz/ready` and `/metrics` over HTTP, on one port.
 
-Each message gets one outcome. Accepted is recorded as above. Ignored (an event type the platform
-does not take) is logged and dropped. Rejected goes to `hfp.dlq.v1`: the value is the payload as
-received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`, `ingest_time` and
-`payload_bytes`. Arrival and departure reports are Ignored for now.
+Each message gets one outcome. Accepted is recorded as above. Ignored (an event type or a mode the
+platform does not take) is logged and dropped. Rejected goes to `hfp.dlq.v1`: the value is the
+payload as received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`, `ingest_time` and
+`payload_bytes`.
 
 `/metrics` counts `rejected_total` by `reason`, `ignored_total` by `event_type` and `ignored_mode_total` by `mode`.
 
@@ -97,7 +98,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/record.py`           | the `record` stage: the Avro dict and its send                    |
 | `application/dead_letter.py`      | the dead-letter record of a Rejected message                      |
 | `application/ports/inbound.py`    | `Clock`, what brings data into the use case                       |
-| `application/ports/outbound.py`   | `Send`, `Reject` and `Ignore`, what the use case sends out        |
+| `application/ports/outbound.py`   | `Send`, `SendStopEvent`, `Reject`, `Ignore`: what goes out        |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | where data comes in from: `mqtt_feed`                             |
 | `adapters/outbound/`              | out: `event_log`, `health_server` and `ingest_metrics`            |
@@ -108,7 +109,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 
 The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.md` in
 `custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
-what it needs from outside as arguments (`Clock`, `Send`, `Reject`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
+what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
 word; its module is named for the system it talks to, as are the other adapters.
 
 Inbound and outbound mean the data's direction, not who calls whom, as in the "Shape" section of

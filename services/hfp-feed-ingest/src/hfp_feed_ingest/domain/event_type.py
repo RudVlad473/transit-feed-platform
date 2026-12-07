@@ -6,6 +6,7 @@ from enum import StrEnum
 class EventType(StrEnum):
     VP = "VP"
     ARR = "ARR"
+    ARS = "ARS"
     DEP = "DEP"
 
 

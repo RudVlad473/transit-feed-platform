@@ -137,6 +137,7 @@ def sent_keys(messages: list[tuple[str, bytes]]) -> list[str]:
             payload,
             clock=fixed_clock,
             send=lambda key, _: keys.append(key),
+            send_stop_event=lambda key, _: keys.append(key),
             reject=lambda letter: set_aside.append(letter),
             ignore=lambda event_type: set_aside.append(event_type),
         )
@@ -181,6 +182,7 @@ def test_ingest_message_sends_or_logs_exactly_once_under_any_topic_and_payload(
             payload,
             clock=fixed_clock,
             send=lambda key, _: keys.append(key),
+            send_stop_event=lambda key, _: keys.append(key),
             reject=lambda letter: set_aside.append(letter),
             ignore=lambda event_type: set_aside.append(event_type),
         )
@@ -255,6 +257,7 @@ def test_the_event_log_takes_or_refuses_every_vp_message_without_raising(
             payload,
             clock=fixed_clock,
             send=event_log.send,
+            send_stop_event=event_log.send_stop_event,
             reject=lambda letter: set_aside.append(letter),
             ignore=lambda event_type: set_aside.append(event_type),
         )

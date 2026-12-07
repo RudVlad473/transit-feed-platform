@@ -7,22 +7,37 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from hfp_feed_ingest.application.parsing.feed_payload import FeedPayload, parse_feed_payload
+from hfp_feed_ingest.application.parsing.feed_payload import (
+    FeedPayload,
+    StopPayload,
+    parse_feed_payload,
+)
+from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
-from hfp_feed_ingest.tests.hsl_example import example_payload, example_payload_without
+from hfp_feed_ingest.tests.hsl_example import (
+    example_payload,
+    example_payload_without,
+    example_stop_payload,
+)
 
 
 def parsed(raw: bytes) -> FeedPayload:
-    result = parse_feed_payload(raw)
+    result = parse_feed_payload(raw, EventType.VP)
     assert isinstance(result, FeedPayload)
     return result
 
 
 def failure_reason(raw: bytes) -> FailureReason:
-    result = parse_feed_payload(raw)
+    result = parse_feed_payload(raw, EventType.VP)
     assert isinstance(result, ParseFailure)
     return result.reason
+
+
+def parsed_stop(raw: bytes) -> StopPayload:
+    result = parse_feed_payload(raw, EventType.ARS)
+    assert isinstance(result, StopPayload)
+    return result
 
 
 def padded_to(raw: bytes, size: int) -> bytes:
@@ -250,3 +265,38 @@ def test_tst_at_the_last_second_utc_holds_is_accepted() -> None:
     payload = parsed(raw)
 
     assert payload.tst == datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
+
+
+def test_a_stop_payload_reads_its_scheduled_times_and_day_from_json_strings() -> None:
+    payload = parsed_stop(example_stop_payload("ARS"))
+
+    assert payload.ttarr == datetime(2026, 12, 7, 18, 0, tzinfo=UTC)
+    assert payload.ttdep == datetime(2026, 12, 7, 18, 1, 30, tzinfo=UTC)
+    assert payload.oday == date(2019, 5, 23)
+
+
+def test_a_stop_payload_may_carry_no_scheduled_time() -> None:
+    payload = parsed_stop(example_stop_payload("ARS", ttarr=None, without=("ttdep",)))
+
+    assert payload.ttarr is None
+    assert payload.ttdep is None
+
+
+def test_a_stop_payload_takes_its_stop_as_text() -> None:
+    """Both shapes are the contract (domain ADR 0003)."""
+    assert parsed_stop(example_stop_payload("ARS", stop="1040129")).stop == "1040129"
+
+
+@pytest.mark.parametrize("field", ["ttarr", "ttdep"])
+@pytest.mark.parametrize(
+    "value", ["18:00", "2026-12-07T18:00:00", 1416308975, "9999-12-31T23:59:59-01:00"]
+)
+def test_a_scheduled_time_that_is_not_an_instant_utc_holds_is_invalid(
+    field: str, value: object
+) -> None:
+    overrides = {field: value}
+    raw = example_stop_payload("ARS", without=(), **overrides)
+
+    result = parse_feed_payload(raw, EventType.ARS)
+
+    assert result == ParseFailure(FailureReason.INVALID_PAYLOAD)

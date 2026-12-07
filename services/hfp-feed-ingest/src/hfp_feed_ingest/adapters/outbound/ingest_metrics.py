@@ -1,7 +1,7 @@
 """The counts of the messages that were not Accepted, exported to Prometheus.
 
 Every label of a closed set is exported at 0 from the start, so a rate query sees the series
-before the first message. An event type that is Ignored only for now gets its series on arrival.
+before the first message.
 """
 
 from prometheus_client import CollectorRegistry, Counter

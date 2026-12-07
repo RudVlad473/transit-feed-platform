@@ -8,13 +8,20 @@ from typing import Literal
 
 import pytest
 
-from hfp_feed_ingest.application.accept import Accepted, accept
-from hfp_feed_ingest.application.normalize import normalize, normalize_delay, normalize_direction
-from hfp_feed_ingest.generated.events import VehiclePosition
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, accept
+from hfp_feed_ingest.application.normalize import (
+    normalize,
+    normalize_delay,
+    normalize_direction,
+    normalize_stop,
+)
+from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.tests.hsl_example import (
     FIXED_NOW,
     example_payload,
     example_payload_without,
+    example_stop_payload,
+    example_stop_topic,
     example_topic,
     fixed_clock,
 )
@@ -119,3 +126,60 @@ def test_normalize_takes_the_vehicle_identity_and_topic_levels_from_the_topic() 
     assert position.mode == "bus"
     assert position.route_id == "1069"
     assert position.headsign == "Malmi"
+
+
+def normalized_stop(level: str, payload: bytes) -> StopEvent:
+    accepted = accept(example_stop_topic(level), payload)
+    assert isinstance(accepted, AcceptedStop)
+    return normalize_stop(accepted, fixed_clock)
+
+
+def test_normalize_stop_builds_the_stop_event_of_an_ars_report() -> None:
+    stop_event = normalized_stop("ars", example_stop_payload("ARS"))
+
+    assert stop_event == StopEvent(
+        event_type="ARS",
+        operator_id="0055",
+        vehicle_number="01216",
+        operating_contractor_id=12,
+        mode="bus",
+        route_id="1069",
+        designation="551",
+        direction=0,
+        headsign="Malmi",
+        operating_day=date(2019, 5, 23),
+        start_time="13:40",
+        stop_id="1040129",
+        event_time=datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC),
+        ingest_time=datetime(2026, 11, 25, 12, 0, tzinfo=UTC),
+        scheduled_time=datetime(2026, 12, 7, 18, 0, tzinfo=UTC),
+        delay_seconds=-600,
+        latitude=24.9435,
+        longitude=60.1967,
+    )
+
+
+@pytest.mark.parametrize(
+    ("level", "wrapper", "scheduled_time"),
+    [
+        ("arr", "ARR", datetime(2026, 12, 7, 18, 0, tzinfo=UTC)),
+        ("ars", "ARS", datetime(2026, 12, 7, 18, 0, tzinfo=UTC)),
+        ("dep", "DEP", datetime(2026, 12, 7, 18, 1, 30, tzinfo=UTC)),
+    ],
+)
+def test_normalize_stop_takes_the_arrival_or_departure_schedule_by_event_type(
+    level: str, wrapper: str, scheduled_time: datetime
+) -> None:
+    stop_event = normalized_stop(level, example_stop_payload(wrapper))
+
+    assert stop_event.scheduled_time == scheduled_time
+
+
+def test_normalize_stop_keeps_unknown_values_as_none() -> None:
+    payload = example_stop_payload("DEP", without=("ttdep", "dl", "dir"))
+
+    stop_event = normalized_stop("dep", payload)
+
+    assert stop_event.scheduled_time is None
+    assert stop_event.delay_seconds is None
+    assert stop_event.direction is None

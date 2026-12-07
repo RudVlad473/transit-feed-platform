@@ -2,12 +2,12 @@
 
 from typing import assert_never
 
-from hfp_feed_ingest.application.accept import Accepted, Ignored, Rejected, accept
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, Ignored, Rejected, accept
 from hfp_feed_ingest.application.dead_letter import dead_letter
-from hfp_feed_ingest.application.normalize import normalize
+from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.application.ports.inbound import Clock
-from hfp_feed_ingest.application.ports.outbound import Ignore, Reject, Send
-from hfp_feed_ingest.application.record import record
+from hfp_feed_ingest.application.ports.outbound import Ignore, Reject, Send, SendStopEvent
+from hfp_feed_ingest.application.record import record, record_stop
 from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.log import LogEvent, log_event
@@ -20,6 +20,7 @@ def ingest_message(
     topic_is_utf8: bool = True,
     clock: Clock,
     send: Send,
+    send_stop_event: SendStopEvent,
     reject: Reject,
     ignore: Ignore,
 ) -> None:
@@ -34,6 +35,8 @@ def ingest_message(
     match outcome:
         case Accepted():
             record(normalize(outcome, clock), send)
+        case AcceptedStop():
+            record_stop(normalize_stop(outcome, clock), send_stop_event)
         case Rejected(reason=reason):
             log_event(LogEvent.PARSE_FAILURE, reason=reason.value, topic=topic)
             reject(dead_letter(outcome, topic, payload, clock()))

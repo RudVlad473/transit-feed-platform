@@ -1,4 +1,4 @@
-"""Process wiring: HSL's MQTT feed in, VehiclePosition and dead-letter records out.
+"""Process wiring: HSL's MQTT feed in; VehiclePosition, StopEvent and dead-letter records out.
 
 tests/test_service_integration.py runs it as a process against a real broker and event log.
 """
@@ -59,6 +59,7 @@ def main() -> None:
             topic_is_utf8=topic_is_utf8,
             clock=utc_now,
             send=producer.send,
+            send_stop_event=producer.send_stop_event,
             reject=reject,
             ignore=metrics.count_ignored,
         )
