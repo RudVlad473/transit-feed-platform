@@ -267,13 +267,14 @@ Plans:
 ### Phase 4: Live map hardening
 **Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
 **Depends on**: Phase 3
-**Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, VER-09, VER-10
+**Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, SERVE-11, VER-09, VER-10
 **Success Criteria** (what must be TRUE):
   1. Publishing one message of each of the Feed's 14 event types leaves only `VP`, `ARR` and `DEP` in the event log, with the other eleven Ignored and none in `hfp.dlq.v1`; a payload with a decode error, a missing `VP` wrapper or a delay out of bounds lands in `hfp.dlq.v1` with its reason. (Whether `ARR` and `DEP` stay is open, see REQUIREMENTS.md ING-02.)
   2. Stopping the Feed raises the Staleness banner after the Ingest-time threshold (10 s, an assumption), and the page shows a "last data N s ago" label.
   3. A Vehicle that keeps repeating a frozen report leaves the map after the Vehicle age limit (30 s, an assumption) instead of showing as live.
   4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the local cluster, the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with the CI job naming them and failing if one is skipped.
+  6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged.
 **Plans**: TBD
 **UI hint**: yes
 

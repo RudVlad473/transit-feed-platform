@@ -176,6 +176,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 - [x] **SERVE-10**: The map is tilted (pitch 45) over 3D buildings drawn by deck.gl from OpenFreeMap's own vector tiles from zoom 14 (the opening view is zoom 13, so none show there; user decision 2026-11-30, fb110cf, a performance change; keeping them at every zoom is the pending todo 2026-11-30-keep-the-3d-buildings-visible-at-every-zoom); each vehicle leaves a fading trail of its last 180 s of reported positions, drawn by deck.gl's `TripsLayer` as in https://deck.gl/examples/trips-layer, coloured by mode; no marker is drawn at the head of a trail; the map runs 3 s behind the newest report, so a vehicle moves between two reported positions and no position is guessed. The trails are built in the browser, from the backlog frame the stream sends first on connect (the last 180 s, so a trail is visible at load) and then from the pushed messages.
   *Src: user decisions 2026-11-28 and 2026-11-29 (the copy of the deck.gl trips example); ADR-tech-0010 as amended 2026-11-29 (DeckGL root, non-interleaved base map, deck.gl-drawn buildings); ADR-tech-0011 as amended 2026-11-29 (the dark style and the buildings drawn from OpenFreeMap's tiles).*
 
+- [ ] **SERVE-11**: The page shows an average latency meter. Latency is when an event was displayed on the frontend minus when it occurred in reality (Event time). OPEN for phase discussion: whether "displayed" counts the map's playback delay, and over what window the average runs. OBS-07's browser readout already measures arrival-to-draw.
+  *Src: user decision 2026-12-07.*
+
 ### Contracts (CONTRACT)
 
 - [x] **CONTRACT-01**: JSON Schema files for the push-stream messages exist in the repository before the browser and `console-server` are built independently of each other.
@@ -388,6 +391,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-08 | Phase 4 | Pending |
 | SERVE-09 | Phase 4 | Pending |
 | SERVE-10 | Phase 1 | Complete |
+| SERVE-11 | Phase 4 | Pending |
 | CONTRACT-01 | Phase 1 | Complete |
 | CONTRACT-02 | Descoped | Descoped |
 | OBS-01 | Descoped | Descoped |
