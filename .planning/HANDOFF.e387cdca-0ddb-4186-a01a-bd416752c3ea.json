@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-07T00:20:59.987Z",
+  "session_id": "e387cdca-0ddb-4186-a01a-bd416752c3ea",
+  "role": null,
+  "role_id": null,
+  "phase": "03",
+  "phase_name": "refinement-processor-live-path",
+  "phase_dir": ".planning/phases/03-refinement-processor-live-path",
+  "plan": 13,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "03-11", "name": "browser event-rule removal and backlog replace", "status": "done", "commit": "3cb5e29"},
+    {"id": "03-12", "name": "health wait requires a record on the console stream; stack specs", "status": "done", "commit": "386830c"},
+    {"id": "03-13", "name": "diagrams, records, README, full run, D-09 reading", "status": "done", "commit": "d56b453"},
+    {"id": "SSE-refactor", "name": "SSE stream moved from adapter/in/web to adapter/out/stream (ArchUnit updated)", "status": "done", "commit": "see git log before 03-11"}
+  ],
+  "remaining_tasks": [
+    {"id": "V1", "name": "/review-tests --depth full over the 33 test files the phase added (agent was killed, nothing returned; its disposable worktree .worktrees/rt-copy was removed)", "status": "not_started"},
+    {"id": "V2", "name": "apply review findings: rushmore E1 role words, E2 timeout reasons, E3 apt in final image (user decision), review-comments 51 non-keep verdicts", "status": "not_started"},
+    {"id": "V3", "name": "verifier (verify_phase_goal), post-merge gate, update_roadmap; mark CLEAN-01/02/03 only when all declaring plans verified", "status": "not_started"},
+    {"id": "V4", "name": "remove .planning/phases/03-refinement-processor-live-path/.dispatch/ at the end of the phase", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Host memory is tight (8.9 GB, swap near full); two Playwright MCP servers and editor processes hold it. A cluster run needs free memory first", "type": "external", "workaround": "kill node playwright-mcp processes, check free -m before any cluster run, one heavy job at a time"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "03-11 Task 2 human-check: hold the cluster open, rollout restart console-server, watch the page reconnect, close", "context": "visual check that trails do not jump back across a reconnect", "blocking": true},
+    {"action": "03-12 standing-vehicle human-check", "context": "not done by the executor", "blocking": true},
+    {"action": "Decide the role words: StreamSubscriber, OpeningSseEmitter, SendPermitLease, Python Producer suffix, plus VehicleCleaningProcessor, HealthState, Handler (rushmore E1)", "context": "Constitution Role words table; unapproved until the user promotes", "blocking": false},
+    {"action": "Decide E3: refinement-processor Dockerfile final stage keeps apt and an /etc/passwd entry, against the Constitution's hard constraint; hfp-feed-ingest has the same apt layer", "context": "either record an exception in Section 4 or remove apt in the final stage", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Rules moved out of the browser are not listed anywhere; git history is the record", "rationale": "user: not in the README, and a separate doc is not wanted", "phase": "03"},
+    {"decision": "vehicle-store uses updater-form set and one shared publish path; panel-style.ts deleted, classes inlined", "rationale": "user: zustand-native, no hand-rolled batch; the shared file was unwanted", "phase": "03"},
+    {"decision": "Browser-test stratification and a shared Prettier/ESLint base are one todo after phase 3", "rationale": "user request 2026-12-06; .planning/todos/pending/2026-12-06-stratify-the-browser-tests.md", "phase": "03"}
+  ],
+  "uncommitted_files": [
+    " M .planning/WINDOWS.md",
+    " M .planning/state.json",
+    "?? .planning/phases/03-refinement-processor-live-path/.dispatch/"
+  ],
+  "next_action": "Re-run /review-tests --depth full (one agent, with free memory) over the phase's test files; then apply the rushmore and review-comments findings in one pass; then verifier and phase close",
+  "context_notes": "All 14 plans are executed and committed (HEAD d56b453 at pause). Evidence: gate --full and --images exit 0; stack specs 5/5; live specs 13/13; D-09 reading PASS (100% within 5 s at night load about 187 reports/s; memory 1.437 GB of 1.5 GB). Reviews done: rushmore 0 BLOCKER, 3 ERROR, 17 WARNING (read about 100 of 216 files); review-comments 51 of 219 non-keep (planning ids in comments, copied values in the Dockerfile, scripts, topics.yaml, up.fish). review-tests was killed at the user's request. WINDOWS.md entries 6 to 8 (unrun-verify) are still open though 7 and 8 passed on 2026-12-06. The 'zooms in under the pointer' smoke case failed twice in 03-11's run and passed alone and in 03-13's full run; no baseline."
+}
