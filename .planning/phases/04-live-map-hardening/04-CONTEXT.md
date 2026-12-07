@@ -42,6 +42,12 @@ holds and the plan updates that text.
 - **D-11:** Both include the 3 s playback delay, and the page states the 3 s next to them.
 - **D-12:** Both average the last 60 s.
 
+### Rule diagram
+- **D-13:** A Mermaid flowchart in a doc under `docs/` shows ingest and cleaning together: where a message is Ignored,
+  Rejected to `hfp.dlq.v1`, or Dropped by cleaning. The cleaning part is an ordered first-match decision list against
+  the Vehicle's last kept report, not a funnel: it shows the early "keep" exits and that a Dropped report leaves the
+  state unchanged.
+
 ### Claude's Discretion
 - Look and place of the Staleness warning and the "last data N s ago" label (text, not colour alone).
 - How the browser estimates its clock offset from the server to correct the latency values.
