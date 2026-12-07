@@ -4,7 +4,7 @@ Which component, technology and protocol carries each step of the position flow 
 
 This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. Each box says whether it is built. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
-The History lake holds only raw positions, so it is Bronze. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It is meant to do three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly. Only the live cleaning query is built: it reads `hfp.vehicle-position.v1`, drops a repeated or impossible report and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic. The archive query, the lake and the range request stay not built.
+The History lake holds only raw positions; it is drawn in Silver, beside the one service that writes and reads it. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It is meant to do three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly. Only the live cleaning query is built: it reads `hfp.vehicle-position.v1`, drops a repeated or impossible report and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic. The archive query, the lake and the range request stay not built.
 
 Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go from the ingest to `hfp.stop-event.v1` and from there straight to `console-server`, with no cleaning. What can happen to each message on the way, Ignored, Rejected or Dropped included, is in [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
 
@@ -27,12 +27,12 @@ flowchart TB
     bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>hfp.dlq.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     stoplog[["Stop&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.stop-event.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
-    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>raw&nbsp;positions&nbsp;with&nbsp;their&nbsp;Kafka&nbsp;offset,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
 
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>live&nbsp;cleaning&nbsp;query:&nbsp;BUILT<br/>archive&nbsp;query&nbsp;and&nbsp;range&nbsp;requests:&nbsp;NOT&nbsp;BUILT<br/>PROCESSOR&nbsp;·&nbsp;BUILT&nbsp;(live&nbsp;cleaning&nbsp;only)")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
+    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>raw&nbsp;positions&nbsp;with&nbsp;their&nbsp;Kafka&nbsp;offset,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
@@ -43,7 +43,7 @@ flowchart TB
 
   log -- "positions<br/>[Kafka protocol]" --> clean
   clean -- "write: not built<br/>[S3]" --> lake
-  lake -- "read: not built<br/>[S3]" ---> clean
+  lake -- "read: not built<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
