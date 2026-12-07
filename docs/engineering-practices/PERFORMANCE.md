@@ -495,6 +495,19 @@ What the reading does not say:
 - The one-hour SLI (`hsl:report_reached_console_within_5s:ratio_1h`) read 0.889 at the same moment. Its hour included the redeploy, the stack specs in test mode, the live specs and the resume from a pause. The 5 s share per 10 minutes over the two hours before, from `query_range`, read 0.806 and 0.577 (21:34 and 21:44 UTC), no data for three points (the cluster paused), then 0.265 (22:44), 0.998 (22:54), 0.820 (23:14), 0.994 (23:24) and 0.999 (23:34). The windows under 0.95 overlap a deploy, test mode or a resume; I did not isolate which of them delays reports (a restart of the processor replaying from its checkpoint is one candidate, not tested).
 - One reading, once; no repeat on another day or at another hour.
 
+**Two shuffle partitions and a higher memory bar (2026-12-07).** With one partition a batch took longer than its 1 s trigger,
+so reports reached the page in clumps and the map stuttered. Same host and live feed, one run each, read from the checkpoint:
+
+| Shuffle partitions | Batch start to start, p50 and p90 | Memory peak | CPU periods throttled |
+| --- | --- | --- | --- |
+| 1 | 1.63 s, 1.89 s | 1.30 GB | 12% |
+| 2 | 1.02 s, 1.18 s | 1.62 GB | 46% |
+
+The user accepted the memory and raised the bar (2026-12-07). The processor's bar is now 1,800,000,000 bytes, a figure chosen
+by Claude between the reading and the 2 GiB limit. With every service up for 20 minutes: processor working set 1,556,156,416
+bytes (`max_over_time`, 15 min), the cluster's node 4.27 GiB, 1.9 GB of the host's 8.9 GB still available with swap full, and
+0.956 of reports at console-server within 5 s over 10 minutes. The CPU limit of 2 is now the tighter constraint.
+
 **What is not read.**
 
 - The MQTT socket backlog (the `rx_queue` of the ingest's connection) is not read (D-09); the ingest-receipt Stage

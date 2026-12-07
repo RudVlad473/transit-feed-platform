@@ -15,10 +15,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 
-# The settings SPIKE-06 passed on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md): one query in
-# one JVM, and a single state store instance.
+# One query in one JVM (docs/spikes/SPIKE-06-pyspark-live-cleaning.md). Two shuffle partitions, one
+# per core, so a batch fits its trigger (docs/engineering-practices/PERFORMANCE.md). A checkpoint keeps
+# the partition count it started with.
 SPARK_MASTER = "local[2]"
-SPARK_SHUFFLE_PARTITIONS = 1
+SPARK_SHUFFLE_PARTITIONS = 2
 STATE_STORE_PROVIDER = "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider"
 # Spark's warehouse and local directories; the pod's root filesystem is read-only and /tmp is not.
 SPARK_SCRATCH_DIR = "/tmp"  # noqa: S108  # the pod mounts a volume there
