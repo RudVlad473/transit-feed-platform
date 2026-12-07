@@ -6,6 +6,8 @@ This is that diagram with a component, a technology and a protocol put on every 
 
 The History lake holds only raw positions, so it is Bronze. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It is meant to do three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly. Only the live cleaning query is built: it reads `hfp.vehicle-position.v1`, drops a repeated or impossible report and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic. The archive query, the lake and the range request stay not built.
 
+Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go from the ingest to `hfp.stop-event.v1` and from there straight to `console-server`, with no cleaning. What can happen to each message on the way, Ignored, Rejected or Dropped included, is in [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
+
 The dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed.
 
 ```mermaid
@@ -21,9 +23,10 @@ flowchart TB
   end
 
   subgraph bronze["Bronze: validated, not cleaned"]
-    ingest("hfp‑feed‑ingest<br/>Python,&nbsp;paho‑mqtt,&nbsp;confluent‑kafka<br/>validates&nbsp;messages&nbsp;(quarantine:&nbsp;not&nbsp;built)<br/>INGEST&nbsp;·&nbsp;BUILT")
-    bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>BROKER&nbsp;·&nbsp;NOT&nbsp;BUILT"]]
+    ingest("hfp‑feed‑ingest<br/>Python,&nbsp;paho‑mqtt,&nbsp;confluent‑kafka<br/>validates&nbsp;messages<br/>INGEST&nbsp;·&nbsp;BUILT")
+    bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>hfp.dlq.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
+    stoplog[["Stop&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.stop-event.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>raw&nbsp;positions&nbsp;with&nbsp;their&nbsp;Kafka&nbsp;offset,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE&nbsp;·&nbsp;NOT&nbsp;BUILT")]
   end
 
@@ -32,9 +35,11 @@ flowchart TB
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
   end
 
-  feed -- "positions<br/>[MQTT / TLS]" --> ingest
+  feed -- "positions and stop reports<br/>[MQTT]" --> ingest
   ingest -- "invalid: dead-letter<br/>[Kafka protocol]" --> bad
-  ingest -- "valid: Avro<br/>[Kafka protocol]" --> log
+  ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
+  ingest -- "valid stop reports: Avro<br/>[Kafka protocol]" --> stoplog
+  stoplog -- "stop events<br/>[Kafka protocol]" --> serve
 
   log -- "positions<br/>[Kafka protocol]" --> clean
   lake <-- "writes raw positions, reads one range on request: not built<br/>[S3 API / HTTP]" --> clean
@@ -52,7 +57,7 @@ flowchart TB
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 11,12 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 13,14 stroke-dasharray: 5 5,opacity: 0.6
 ```
 
 The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
