@@ -1,6 +1,5 @@
 package dev.transitfeed.console.adapter.in.kafka;
 
-import dev.transitfeed.events.CleanVehiclePosition;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,7 +36,7 @@ final class HistoryBacklogRead {
     }
 
     /** Looks at where each partition now starts and ends; those with records in between have history. */
-    static HistoryBacklogRead begin(KafkaConsumer<String, CleanVehiclePosition> kafka, List<TopicPartition> partitions, Duration timeout) {
+    static HistoryBacklogRead begin(KafkaConsumer<?, ?> kafka, List<TopicPartition> partitions, Duration timeout) {
         Map<TopicPartition, Long> ends = kafka.endOffsets(partitions, timeout);
         Map<TopicPartition, Long> withHistory = new HashMap<>();
         for (TopicPartition partition : partitions) {
@@ -52,7 +51,7 @@ final class HistoryBacklogRead {
         return new HistoryBacklogRead(withHistory);
     }
 
-    boolean isHistory(ConsumerRecord<String, CleanVehiclePosition> record) {
+    boolean isHistory(ConsumerRecord<?, ?> record) {
         Long end = endOffsets.get(new TopicPartition(record.topic(), record.partition()));
         return end != null && record.offset() < end;
     }
@@ -61,7 +60,7 @@ final class HistoryBacklogRead {
         replayed++;
     }
 
-    void reportWhenCaughtUp(KafkaConsumer<String, CleanVehiclePosition> kafka) {
+    void reportWhenCaughtUp(KafkaConsumer<?, ?> kafka) {
         if (unread.isEmpty()) {
             return;
         }

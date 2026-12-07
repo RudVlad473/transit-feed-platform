@@ -7,6 +7,7 @@ import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
+import dev.transitfeed.console.application.service.HandleStopEventService;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
 import dev.transitfeed.console.config.records.CspSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
@@ -170,7 +171,7 @@ class VehiclePositionConsumerTest {
     private VehiclePositionConsumer consumer(StageAgeMetrics observer, String bootstrapServers) {
         PlatformSettingsRecord settings =
                 new PlatformSettingsRecord(
-                        new KafkaSettingsRecord(bootstrapServers,"http://localhost:8081", TOPIC, false),
+                        new KafkaSettingsRecord(bootstrapServers,"http://localhost:8081", TOPIC, "hfp.stop-event.v1", false),
                         new StreamSettingsRecord(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
                         new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
                         "/srv/console-client",
@@ -185,7 +186,8 @@ class VehiclePositionConsumerTest {
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);
         HandlePositionReportService service = new HandlePositionReportService(broadcaster, broadcaster);
-        return new VehiclePositionConsumer(settings, service, observer);
+        return new VehiclePositionConsumer(
+                settings, service, new HandleStopEventService(broadcaster, broadcaster), observer);
     }
 
     private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, @Nullable Double latitude) {

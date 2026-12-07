@@ -141,7 +141,7 @@ function cluster_up
 
     stage 6 "waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
     wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
-    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 kafkatopic/hfp.vehicle-position.clean.v1 --for=condition=Ready --timeout=300s
+    wait_or_dump $namespace kubectl --context k3d-hsl -n $namespace wait kafkatopic/hfp.vehicle-position.v1 kafkatopic/hfp.vehicle-position.clean.v1 kafkatopic/hfp.stop-event.v1 --for=condition=Ready --timeout=300s
     # After a stop and start the two waits above return at once on the Ready status Kafka had before the
     # stop, so this rollout, whose init container waits for Kafka, has to cover the whole Kafka restart:
     # it gets the same 900 s as the Kafka wait (a restart took over 5 minutes, which 300 s failed).

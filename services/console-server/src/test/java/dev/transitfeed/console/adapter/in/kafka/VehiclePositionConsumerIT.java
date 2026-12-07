@@ -66,6 +66,7 @@ import org.testcontainers.utility.DockerImageName;
 class VehiclePositionConsumerIT {
 
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
+    private static final String STOP_TOPIC = "hfp.stop-event.v1";
     private static final int RULE_VERSION = 1;
     private static final String PROBE_OPERATOR = "0099";
     private static final String PROBE_VEHICLE = "09999";
@@ -237,6 +238,7 @@ class VehiclePositionConsumerIT {
                         handedOn.add(origin);
                     }
                 },
+                (event, origin) -> {},
                 new StageAgeMetrics(new SimpleMeterRegistry()));
 
         starting.start();
@@ -245,6 +247,41 @@ class VehiclePositionConsumerIT {
             assertThat(handedOn.poll(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(OriginEnum.HISTORY);
         } finally {
             starting.stop();
+        }
+    }
+
+    @Test
+    void arrivalAtAPassengerStop_onTheStopEventTopic_arrivesAsSchemaValidVehicleHaltEvent() throws Exception {
+        StopEvent arrival = StopEvent.newBuilder()
+                .setEventType("ARS")
+                .setOperatorId("0055")
+                .setVehicleNumber("01011")
+                .setMode("tram")
+                .setStopId("1020453")
+                .setLatitude(60.17)
+                .setLongitude(24.94)
+                .setEventTime(Instant.parse("2026-12-03T10:00:00Z"))
+                .setIngestTime(Instant.parse("2026-12-03T10:00:01Z"))
+                .build();
+        try (SseTestClient stream = SseTestClient.open(port);
+                Producer<String, StopEvent> stopEvents = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class,
+                        AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()))) {
+            Future<RecordMetadata> sent = stopEvents.send(new ProducerRecord<>(STOP_TOPIC, "0055/01011", arrival));
+            stopEvents.flush();
+            sent.resultNow();
+
+            Frame frame = stream.awaitFrame(candidate -> candidate.event().equals("vehicle-halt"), WAIT);
+
+            assertThat(PushContract.haltViolations(frame.data())).isEmpty();
+            JsonNode data = JSON.readTree(frame.data());
+            assertThat(data.get("operator_id").asText()).isEqualTo("0055");
+            assertThat(data.get("vehicle_number").asText()).isEqualTo("01011");
+            assertThat(data.get("halted").asBoolean()).isTrue();
+            assertThat(data.get("latitude").asDouble()).isEqualTo(60.17);
+            assertThat(data.get("longitude").asDouble()).isEqualTo(24.94);
         }
     }
 
@@ -321,7 +358,7 @@ class VehiclePositionConsumerIT {
             // The consumer waits for partitions and never creates a topic.
             try (Admin admin = Admin.create(Map.<String, Object>of(
                     AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-                admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1)))
+                admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1), new NewTopic(STOP_TOPIC, 1, (short) 1)))
                         .all()
                         .toCompletionStage()
                         .toCompletableFuture()

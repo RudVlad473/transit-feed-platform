@@ -47,7 +47,7 @@ class VehiclePositionDeserializationTest {
                         1);
         Map<String, Object> consumerProperties =
                 VehiclePositionConsumer.consumerProperties(
-                        new KafkaSettingsRecord("localhost:9092", MOCK_REGISTRY, TOPIC, false));
+                        new KafkaSettingsRecord("localhost:9092", MOCK_REGISTRY, TOPIC, "hfp.stop-event.v1", false));
 
         try (KafkaAvroSerializer serializer = new KafkaAvroSerializer();
                 KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {
