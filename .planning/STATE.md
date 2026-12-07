@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 4
 current_phase_name: Live map hardening
 status: planning
-stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-12-07T17:29:28.871Z"
+stopped_at: Phase 4 context gathered
+last_updated: "2026-12-07T17:54:57.379Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: d210900594759fae7be17a22dc747efc7a8fb5ad
+state_head: 11f030c4efb07b8b379147e776dc2bfb1b84dea6
 progress:
   total_phases: 8
   completed_phases: 3
@@ -288,6 +288,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T12:40:56.332Z
-Stopped at: Phase 3 complete, ready to plan Phase 4
-Resume file: None
+Last session: 2026-12-07T17:54:56.670Z
+Stopped at: Phase 4 context gathered
+Resume file: .planning/phases/04-live-map-hardening/04-CONTEXT.md
