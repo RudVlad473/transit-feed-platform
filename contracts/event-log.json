@@ -76,11 +76,20 @@
       "lane": "live",
       "key": "<operator_id>/<vehicle_number>",
       "value_subject": "hfp.stop-event.v1-value",
-      "partitions": null,
-      "retention_days": null,
-      "retention_bytes": null,
-      "created_in_phase": 2,
-      "source": "derived"
+      "partitions": 1,
+      "retention_days": 2,
+      "retention_bytes": 1500000000,
+      "timestamp_type": "LogAppendTime",
+      "created_in_phase": 4,
+      "source": "derived",
+      "decision": {
+        "option": "custom",
+        "date": "2026-12-07",
+        "source": ".planning/phases/04-live-map-hardening/04-08-PLAN.md and 04-RESEARCH.md (assumption A5)",
+        "partitions_basis": "one partition, as the Position topics: one console-server consumer reads it. The record named no partition count before",
+        "retention_basis": "two days (retention.ms 172800000), as the raw topic. The sizes are arithmetic, not measured on disk: 20.5 stop events a second (arr 7.9, ars 5.0, dep 7.6, one 480 s evening capture, not a rush-hour sample) is about 3.5 million records in two days, so retention_bytes 1500000000 allows about 420 bytes a record. With the Clean and dead-letter caps it sits inside the 5 GB of the Kafka volume reserved for topics other than the raw one. The topic's segment.bytes is 128 MiB so the byte cap deletes whole segments",
+        "timestamp_basis": "LogAppendTime, as the other topics"
+      }
     },
     {
       "name": "gtfs.routes.v1",
@@ -170,7 +179,7 @@
       "topic": "hfp.stop-event.v1",
       "schema": "schemas/StopEvent.avsc",
       "compatibility": "BACKWARD_TRANSITIVE",
-      "register_in_phase": 2,
+      "register_in_phase": 4,
       "source": "derived"
     }
   ]

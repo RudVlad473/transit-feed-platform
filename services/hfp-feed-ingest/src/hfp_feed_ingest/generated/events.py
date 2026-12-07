@@ -41,7 +41,7 @@ class StopEvent(AvroModel):
     """
     One Arrival or Departure report of one Vehicle at one Stop, normalized at the bridge (domain ADR 0003). The record key is operator_id and vehicle_number from the topic, never the payload oper field (domain ADR 0001).
     """
-    event_type: str = dataclasses.field(metadata={'doc': 'ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.'})
+    event_type: str = dataclasses.field(metadata={'doc': "ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change."})
     operator_id: str = dataclasses.field(metadata={'doc': 'The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key.'})
     vehicle_number: str = dataclasses.field(metadata={'doc': "The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key."})
     mode: str = dataclasses.field(metadata={'doc': 'The Mode of the Vehicle, from the topic level transport_mode, lowercase: bus, tram, train, metro or ferry. A string and not an Avro enum so that a new mode is not a breaking change.'})
@@ -55,7 +55,7 @@ class StopEvent(AvroModel):
     headsign: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Trip's headsign, from the topic level headsign."}, default=None)
     operating_day: typing.Optional[datetime.date] = dataclasses.field(metadata={'doc': 'The Operating day: the Helsinki-local calendar date the Journey belongs to, from the payload field oday.'}, default=None)
     start_time: typing.Optional[str] = dataclasses.field(metadata={'doc': "The Trip's scheduled start, HH:mm in Helsinki-local time, from the payload field start."}, default=None)
-    scheduled_time: typing.Optional[datetime.datetime] = dataclasses.field(metadata={'doc': 'The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.'}, default=None)
+    scheduled_time: typing.Optional[datetime.datetime] = dataclasses.field(metadata={'doc': 'The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.'}, default=None)
     delay_seconds: typing.Optional[types.Int32] = dataclasses.field(metadata={'doc': 'The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0.'}, default=None)
     latitude: typing.Optional[float] = dataclasses.field(metadata={'doc': 'Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none.'}, default=None)
     longitude: typing.Optional[float] = dataclasses.field(metadata={'doc': 'Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none.'}, default=None)

@@ -11,7 +11,7 @@
 
 `register` sets a subject's compatibility (when given) and registers a schema file, then prints the
 schema id. `register-all` does that for every subject `contracts/event-log.json` records with
-`register_in_phase` 1 or 3, each with its own `compatibility` or the record's
+`register_in_phase` 1, 3 or 4, each with its own `compatibility` or the record's
 `compatibility_default`, and prints `<subject> <id>` per subject. Registering the same schema
 twice answers the same id, so both can run on every cluster start. `check-compat` exits 1 unless
 each of those subjects has its own compatibility mode equal to the recorded one (a subject on the
@@ -41,8 +41,8 @@ from typing import Any
 
 CONTENT_TYPE = "application/vnd.schemaregistry.v1+json"
 TIMEOUT_SECONDS = 30
-# Phase 2 subjects are recorded without a decided schema, so they are not registered yet.
-REGISTERED_PHASES = frozenset({1, 3})
+# A subject recorded for any other phase is not registered.
+REGISTERED_PHASES = frozenset({1, 3, 4})
 DEFAULT_BASELINE_REF = "HEAD"
 BASELINE_REF_VARIABLE = "SCHEMA_BASELINE_REF"
 
@@ -264,12 +264,12 @@ def build_parser() -> argparse.ArgumentParser:
     register_parser.add_argument("--schema-file", required=True, type=Path)
     register_parser.add_argument("--compatibility")
     add_registry_options(
-        commands.add_parser("register-all", help="register every subject recorded for phase 1 or 3")
+        commands.add_parser("register-all", help="register every subject of phase 1, 3 or 4")
     )
     add_registry_options(
         commands.add_parser(
             "check-compat",
-            help="fail unless each phase 1 or 3 subject has its own mode and is compatible",
+            help="fail unless each phase 1, 3 or 4 subject has its own mode and is compatible",
         )
     )
     return parser

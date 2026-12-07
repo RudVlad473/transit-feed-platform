@@ -609,6 +609,26 @@ def test_phase_three_subject_with_no_schema_file_fails(
     )
 
 
+def test_phase_four_subject_with_no_schema_file_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    subject = {
+        "name": "hfp.stop-event.v1-value",
+        "schema": "schemas/StopEvent.avsc",
+        "register_in_phase": 4,
+    }
+
+    result = run_check(
+        SCRIPT, *fixture.arguments(render(kafka_topic()), log=event_log(subjects=[subject]))
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        "subject hfp.stop-event.v1-value: schema file schemas/StopEvent.avsc does not exist"
+        in result.stdout
+    )
+
+
 def test_later_phase_subject_may_have_no_schema_file_yet(
     run_check: RunCheck, fixture: Fixture
 ) -> None:

@@ -7,7 +7,7 @@
     {
       "name": "event_type",
       "type": "string",
-      "doc": "ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change."
+      "doc": "ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change."
     },
     {
       "name": "operator_id",
@@ -103,7 +103,7 @@
         }
       ],
       "default": null,
-      "doc": "The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure."
+      "doc": "The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP."
     },
     {
       "name": "delay_seconds",

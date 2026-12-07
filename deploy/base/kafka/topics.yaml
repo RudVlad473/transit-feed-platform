@@ -69,3 +69,31 @@ spec:
     segment.bytes: 134217728
     # The broker's append time; the ingest's own receive time travels in the ingest_time header.
     message.timestamp.type: LogAppendTime
+
+---
+# The stop-event log: the arr, ars and dep reports, not cleaned (domain ADR 0005).
+# The sizes are arithmetic from 20.5 stop events per second in one evening capture (phase 4
+# research, assumption A5), not measured on disk.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: hfp.stop-event.v1
+  labels:
+    strimzi.io/cluster: hsl
+spec:
+  # One partition, as the Position topics: one console-server consumer reads it.
+  partitions: 1
+  # The cluster has one broker.
+  replicas: 1
+  config:
+    cleanup.policy: delete
+    min.insync.replicas: 1
+    # 2 days, as the raw topic.
+    retention.ms: 172800000
+    # About 3.5 million records arrive in 2 days, so the cap allows about 420 bytes each. It sits,
+    # with the Clean and dead-letter caps, inside the 5 GB reserved for topics other than the raw one.
+    retention.bytes: 1500000000
+    # 128 MiB, so the byte cap can delete whole segments.
+    segment.bytes: 134217728
+    # LogAppendTime, as the other topics.
+    message.timestamp.type: LogAppendTime

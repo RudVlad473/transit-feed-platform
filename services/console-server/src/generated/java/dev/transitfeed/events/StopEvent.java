@@ -18,7 +18,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
   private static final long serialVersionUID = -4405612315995455984L;
 
 
-  public static final org.apache.avro.Schema SCHEMA$ = new org.apache.avro.Schema.Parser().parse("{\"type\":\"record\",\"name\":\"StopEvent\",\"namespace\":\"dev.transitfeed.events\",\"doc\":\"One Arrival or Departure report of one Vehicle at one Stop, normalized at the bridge (domain ADR 0003). The record key is operator_id and vehicle_number from the topic, never the payload oper field (domain ADR 0001).\",\"fields\":[{\"name\":\"event_type\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.\"},{\"name\":\"operator_id\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key.\"},{\"name\":\"vehicle_number\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key.\"},{\"name\":\"operating_contractor_id\",\"type\":[\"null\",\"int\"],\"doc\":\"The Operator running the Journey, from the payload field oper. It can differ from operator_id and is never part of the key.\",\"default\":null},{\"name\":\"mode\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Mode of the Vehicle, from the topic level transport_mode, lowercase: bus, tram, train, metro or ferry. A string and not an Avro enum so that a new mode is not a breaking change.\"},{\"name\":\"route_id\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Route's id in the Timetable, from the topic level route_id.\",\"default\":null},{\"name\":\"designation\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Route's Designation, the public label such as 7, from the payload field desi.\",\"default\":null},{\"name\":\"direction\",\"type\":[\"null\",\"int\"],\"doc\":\"The Direction, normalized to 0 or 1 (domain ADR 0003). The wire value dir is 1 or 2.\",\"default\":null},{\"name\":\"headsign\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Trip's headsign, from the topic level headsign.\",\"default\":null},{\"name\":\"operating_day\",\"type\":[\"null\",{\"type\":\"int\",\"logicalType\":\"date\"}],\"doc\":\"The Operating day: the Helsinki-local calendar date the Journey belongs to, from the payload field oday.\",\"default\":null},{\"name\":\"start_time\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Trip's scheduled start, HH:mm in Helsinki-local time, from the payload field start.\",\"default\":null},{\"name\":\"stop_id\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The id of the Stop the Arrival or Departure is at, from the payload field stop.\"},{\"name\":\"event_time\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"},\"doc\":\"The Event time in UTC: when the Vehicle's own clock says the Arrival or Departure happened, from the payload field tst.\"},{\"name\":\"ingest_time\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"},\"doc\":\"The Ingest time in UTC: when the platform received the message, by the platform's own clock.\"},{\"name\":\"scheduled_time\",\"type\":[\"null\",{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"}],\"doc\":\"The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.\",\"default\":null},{\"name\":\"delay_seconds\",\"type\":[\"null\",\"int\"],\"doc\":\"The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0.\",\"default\":null},{\"name\":\"latitude\",\"type\":[\"null\",\"double\"],\"doc\":\"Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none.\",\"default\":null},{\"name\":\"longitude\",\"type\":[\"null\",\"double\"],\"doc\":\"Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none.\",\"default\":null}]}");
+  public static final org.apache.avro.Schema SCHEMA$ = new org.apache.avro.Schema.Parser().parse("{\"type\":\"record\",\"name\":\"StopEvent\",\"namespace\":\"dev.transitfeed.events\",\"doc\":\"One Arrival or Departure report of one Vehicle at one Stop, normalized at the bridge (domain ADR 0003). The record key is operator_id and vehicle_number from the topic, never the payload oper field (domain ADR 0001).\",\"fields\":[{\"name\":\"event_type\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.\"},{\"name\":\"operator_id\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key.\"},{\"name\":\"vehicle_number\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key.\"},{\"name\":\"operating_contractor_id\",\"type\":[\"null\",\"int\"],\"doc\":\"The Operator running the Journey, from the payload field oper. It can differ from operator_id and is never part of the key.\",\"default\":null},{\"name\":\"mode\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The Mode of the Vehicle, from the topic level transport_mode, lowercase: bus, tram, train, metro or ferry. A string and not an Avro enum so that a new mode is not a breaking change.\"},{\"name\":\"route_id\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Route's id in the Timetable, from the topic level route_id.\",\"default\":null},{\"name\":\"designation\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Route's Designation, the public label such as 7, from the payload field desi.\",\"default\":null},{\"name\":\"direction\",\"type\":[\"null\",\"int\"],\"doc\":\"The Direction, normalized to 0 or 1 (domain ADR 0003). The wire value dir is 1 or 2.\",\"default\":null},{\"name\":\"headsign\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Trip's headsign, from the topic level headsign.\",\"default\":null},{\"name\":\"operating_day\",\"type\":[\"null\",{\"type\":\"int\",\"logicalType\":\"date\"}],\"doc\":\"The Operating day: the Helsinki-local calendar date the Journey belongs to, from the payload field oday.\",\"default\":null},{\"name\":\"start_time\",\"type\":[\"null\",{\"type\":\"string\",\"avro.java.string\":\"String\"}],\"doc\":\"The Trip's scheduled start, HH:mm in Helsinki-local time, from the payload field start.\",\"default\":null},{\"name\":\"stop_id\",\"type\":{\"type\":\"string\",\"avro.java.string\":\"String\"},\"doc\":\"The id of the Stop the Arrival or Departure is at, from the payload field stop.\"},{\"name\":\"event_time\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"},\"doc\":\"The Event time in UTC: when the Vehicle's own clock says the Arrival or Departure happened, from the payload field tst.\"},{\"name\":\"ingest_time\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"},\"doc\":\"The Ingest time in UTC: when the platform received the message, by the platform's own clock.\"},{\"name\":\"scheduled_time\",\"type\":[\"null\",{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"}],\"doc\":\"The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.\",\"default\":null},{\"name\":\"delay_seconds\",\"type\":[\"null\",\"int\"],\"doc\":\"The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0.\",\"default\":null},{\"name\":\"latitude\",\"type\":[\"null\",\"double\"],\"doc\":\"Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none.\",\"default\":null},{\"name\":\"longitude\",\"type\":[\"null\",\"double\"],\"doc\":\"Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none.\",\"default\":null}]}");
   public static org.apache.avro.Schema getClassSchema() { return SCHEMA$; }
 
   private static final SpecificData MODEL$ = new SpecificData();
@@ -78,7 +78,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
     return DECODER.decode(b);
   }
 
-  /** ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change. */
+  /** ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change. */
   private java.lang.String event_type;
   /** The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key. */
   private java.lang.String operator_id;
@@ -106,7 +106,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
   private java.time.Instant event_time;
   /** The Ingest time in UTC: when the platform received the message, by the platform's own clock. */
   private java.time.Instant ingest_time;
-  /** The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure. */
+  /** The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP. */
   private java.time.Instant scheduled_time;
   /** The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0. */
   private java.lang.Integer delay_seconds;
@@ -124,7 +124,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
   /**
    * All-args constructor.
-   * @param event_type ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+   * @param event_type ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
    * @param operator_id The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key.
    * @param vehicle_number The Vehicle's number within its owning Operator, from the topic level vehicle_number, zero-padded as on the topic (example 01216). Part of the record key.
    * @param operating_contractor_id The Operator running the Journey, from the payload field oper. It can differ from operator_id and is never part of the key.
@@ -138,7 +138,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
    * @param stop_id The id of the Stop the Arrival or Departure is at, from the payload field stop.
    * @param event_time The Event time in UTC: when the Vehicle's own clock says the Arrival or Departure happened, from the payload field tst.
    * @param ingest_time The Ingest time in UTC: when the platform received the message, by the platform's own clock.
-   * @param scheduled_time The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+   * @param scheduled_time The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
    * @param delay_seconds The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0.
    * @param latitude Latitude in degrees (WGS 84), from the payload field lat. Null when the report carries none.
    * @param longitude Longitude in degrees (WGS 84), from the payload field long. Null when the report carries none.
@@ -253,7 +253,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
   /**
    * Gets the value of the 'event_type' field.
-   * @return ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+   * @return ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
    */
   public java.lang.String getEventType() {
     return event_type;
@@ -262,7 +262,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
   /**
    * Sets the value of the 'event_type' field.
-   * ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+   * ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
    * @param value the value to set.
    */
   public void setEventType(java.lang.String value) {
@@ -505,7 +505,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
   /**
    * Gets the value of the 'scheduled_time' field.
-   * @return The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+   * @return The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
    */
   public java.time.Instant getScheduledTime() {
     return scheduled_time;
@@ -514,7 +514,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
   /**
    * Sets the value of the 'scheduled_time' field.
-   * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+   * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
    * @param value the value to set.
    */
   public void setScheduledTime(java.time.Instant value) {
@@ -616,7 +616,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
   public static class Builder extends org.apache.avro.specific.SpecificRecordBuilderBase<StopEvent>
     implements org.apache.avro.data.RecordBuilder<StopEvent> {
 
-    /** ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change. */
+    /** ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change. */
     private java.lang.String event_type;
     /** The Operator that owns the Vehicle, from the topic level operator_id, zero-padded as on the topic (example 0055). Part of the record key. */
     private java.lang.String operator_id;
@@ -644,7 +644,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
     private java.time.Instant event_time;
     /** The Ingest time in UTC: when the platform received the message, by the platform's own clock. */
     private java.time.Instant ingest_time;
-    /** The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure. */
+    /** The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP. */
     private java.time.Instant scheduled_time;
     /** The Delay in seconds, positive is late and negative is early (domain ADR 0003). Null when unknown; unknown is never 0. */
     private java.lang.Integer delay_seconds;
@@ -820,7 +820,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Gets the value of the 'event_type' field.
-      * ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+      * ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
       * @return The value.
       */
     public java.lang.String getEventType() {
@@ -830,7 +830,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Sets the value of the 'event_type' field.
-      * ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+      * ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
       * @param value The value of 'event_type'.
       * @return This builder.
       */
@@ -843,7 +843,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Checks whether the 'event_type' field has been set.
-      * ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+      * ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
       * @return True if the 'event_type' field has been set, false otherwise.
       */
     public boolean hasEventType() {
@@ -853,7 +853,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Clears the value of the 'event_type' field.
-      * ARR for an Arrival or DEP for a Departure. A string and not an Avro enum so that a new type is not a breaking change.
+      * ARR (the Vehicle entered the Stop's radius), ARS (it arrived at a passenger Stop) or DEP (it left the Stop's radius). A string and not an Avro enum so that a new type is not a breaking change.
       * @return This builder.
       */
     public dev.transitfeed.events.StopEvent.Builder clearEventType() {
@@ -1434,7 +1434,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Gets the value of the 'scheduled_time' field.
-      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
       * @return The value.
       */
     public java.time.Instant getScheduledTime() {
@@ -1444,7 +1444,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Sets the value of the 'scheduled_time' field.
-      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
       * @param value The value of 'scheduled_time'.
       * @return This builder.
       */
@@ -1457,7 +1457,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Checks whether the 'scheduled_time' field has been set.
-      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
       * @return True if the 'scheduled_time' field has been set, false otherwise.
       */
     public boolean hasScheduledTime() {
@@ -1467,7 +1467,7 @@ public class StopEvent extends org.apache.avro.specific.SpecificRecordBase imple
 
     /**
       * Clears the value of the 'scheduled_time' field.
-      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for an Arrival or ttdep for a Departure.
+      * The scheduled time of the Arrival or Departure in UTC, from the payload field ttarr for ARR and ARS or ttdep for DEP.
       * @return This builder.
       */
     public dev.transitfeed.events.StopEvent.Builder clearScheduledTime() {
