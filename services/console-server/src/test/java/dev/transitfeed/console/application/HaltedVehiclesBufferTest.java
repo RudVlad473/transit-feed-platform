@@ -1,0 +1,172 @@
+package dev.transitfeed.console.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.transitfeed.console.application.records.HaltChangeRecord;
+import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
+import dev.transitfeed.console.domain.records.StopEventRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.jetbrains.jetCheck.Generator;
+import org.jetbrains.jetCheck.IntDistribution;
+import org.jetbrains.jetCheck.PropertyChecker;
+import org.junit.jupiter.api.Test;
+
+class HaltedVehiclesBufferTest {
+
+    private static final Duration WINDOW = Duration.ofMinutes(3);
+    private static final VehicleIdRecord TRAM = new VehicleIdRecord("0055", "01216");
+    private static final VehicleIdRecord OTHER = new VehicleIdRecord("0055", "00901");
+    private static final Instant SIX = Instant.parse("2026-12-07T18:00:00Z");
+
+    private final HaltedVehiclesBuffer buffer = new HaltedVehiclesBuffer(WINDOW);
+
+    @Test
+    void apply_arsOnAnEmptyBuffer_returnsAHaltAtItsPosition() {
+        Optional<HaltChangeRecord> change = buffer.apply(ars(SIX, 60.17, 24.94));
+
+        assertThat(change).contains(new HaltChangeRecord(TRAM, "tram", true, SIX, 60.17, 24.94));
+        assertThat(buffer.snapshot()).containsExactly(new HaltChangeRecord(TRAM, "tram", true, SIX, 60.17, 24.94));
+    }
+
+    @Test
+    void apply_depElsewhereAfterAnArs_endsTheHaltAndKeepsTheArsPosition() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        Optional<HaltChangeRecord> change = buffer.apply(dep(SIX.plusSeconds(30), 60.20, 24.99));
+
+        assertThat(change).contains(new HaltChangeRecord(TRAM, "tram", false, SIX.plusSeconds(30), 60.17, 24.94));
+        assertThat(buffer.snapshot()).isEmpty();
+    }
+
+    @Test
+    void apply_theSameDepAgain_returnsNoChange() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+        buffer.apply(dep(SIX.plusSeconds(30), 60.17, 24.94));
+
+        Optional<HaltChangeRecord> change = buffer.apply(dep(SIX.plusSeconds(30), 60.17, 24.94));
+
+        assertThat(change).isEmpty();
+    }
+
+    @Test
+    void apply_theSameArsAgain_returnsNoChange() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        Optional<HaltChangeRecord> change = buffer.apply(ars(SIX, 60.17, 24.94));
+
+        assertThat(change).isEmpty();
+    }
+
+    @Test
+    void apply_depOfAVehicleThatWasNotHalted_returnsNoChange() {
+        Optional<HaltChangeRecord> change = buffer.apply(dep(SIX, 60.17, 24.94));
+
+        assertThat(change).isEmpty();
+    }
+
+    @Test
+    void apply_aLaterArsWhileHalted_returnsTheNewStartAndPosition() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        Optional<HaltChangeRecord> change = buffer.apply(ars(SIX.plusSeconds(60), 60.18, 24.95));
+
+        assertThat(change).contains(new HaltChangeRecord(TRAM, "tram", true, SIX.plusSeconds(60), 60.18, 24.95));
+    }
+
+    @Test
+    void apply_anArsOlderThanTheHeldDep_returnsNoChangeAndStaysNotHalted() {
+        buffer.apply(dep(SIX.plusSeconds(30), 60.17, 24.94));
+
+        Optional<HaltChangeRecord> change = buffer.apply(ars(SIX.plusSeconds(20), 60.17, 24.94));
+
+        assertThat(change).isEmpty();
+        assertThat(buffer.snapshot()).isEmpty();
+    }
+
+    /**
+     * The position of another Vehicle three minutes and a half before sets the sweeps to 18:00:30 and
+     * 18:03:30, so one falls inside the halt after the ARS has left the window.
+     */
+    @Test
+    void notePosition_throughAHaltLongerThanTheWindow_keepsItUntilItsDep() {
+        buffer.notePosition(OTHER, Instant.parse("2026-12-07T17:57:30Z"));
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        for (int second = 3; second <= 240; second += 3) {
+            buffer.notePosition(TRAM, SIX.plusSeconds(second));
+        }
+
+        assertThat(buffer.snapshot()).containsExactly(new HaltChangeRecord(TRAM, "tram", true, SIX, 60.17, 24.94));
+        assertThat(buffer.apply(dep(SIX.plusSeconds(245), 60.17, 24.94)))
+                .contains(new HaltChangeRecord(TRAM, "tram", false, SIX.plusSeconds(245), 60.17, 24.94));
+    }
+
+    @Test
+    void notePosition_ofAnotherVehicleAfterTheHaltedOneFellSilentForLongerThanTheWindow_dropsTheHalt() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        buffer.notePosition(OTHER, SIX.plusSeconds(181));
+
+        assertThat(buffer.snapshot()).isEmpty();
+    }
+
+    @Test
+    void notePosition_ofAnotherVehicleExactlyTheWindowAfterTheHaltedOneWasHeard_keepsTheHalt() {
+        buffer.apply(ars(SIX, 60.17, 24.94));
+
+        buffer.notePosition(OTHER, SIX.plusSeconds(180));
+
+        assertThat(buffer.snapshot()).extracting(HaltChangeRecord::vehicle).containsExactly(TRAM);
+    }
+
+    @Test
+    void notePosition_ofAVehicleWithNoStopEvent_createsNoHalt() {
+        buffer.notePosition(TRAM, SIX);
+
+        assertThat(buffer.snapshot()).isEmpty();
+    }
+
+    /** The Event times are distinct and within one window, so nothing ties and nothing is swept. */
+    @Test
+    void apply_anyOrderOfOneVehiclesStopEvents_haltsExactlyWhenTheNewestIsAnArs() {
+        Generator<StopEventRecord> event = Generator.from(data -> new StopEventRecord(
+                TRAM,
+                data.generate(Generator.sampledFrom(StopEventTypeEnum.ARS, StopEventTypeEnum.DEP)),
+                "tram",
+                SIX.plusSeconds(data.generate(Generator.integers(0, 170))),
+                60.17,
+                24.94));
+        Generator<List<StopEventRecord>> events = Generator.listsOf(IntDistribution.uniform(1, 12), event)
+                .map(generated -> List.copyOf(generated.stream()
+                        .collect(Collectors.toMap(
+                                StopEventRecord::eventTime, one -> one, (first, tied) -> first, LinkedHashMap::new))
+                        .values()));
+        long seed = Long.parseLong(System.getProperty("property.seed"));
+        // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it.
+        @SuppressWarnings("deprecation")
+        PropertyChecker.Parameters checker = PropertyChecker.customized().withSeed(seed).withIterationCount(200);
+
+        checker.forAll(events, generated -> {
+            HaltedVehiclesBuffer applied = new HaltedVehiclesBuffer(WINDOW);
+            generated.forEach(applied::apply);
+            StopEventRecord newest = generated.stream()
+                    .max((first, second) -> first.eventTime().compareTo(second.eventTime()))
+                    .orElseThrow();
+            return applied.snapshot().size() == (newest.type() == StopEventTypeEnum.ARS ? 1 : 0);
+        });
+    }
+
+    private static StopEventRecord ars(Instant eventTime, double latitude, double longitude) {
+        return new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", eventTime, latitude, longitude);
+    }
+
+    private static StopEventRecord dep(Instant eventTime, double latitude, double longitude) {
+        return new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", eventTime, latitude, longitude);
+    }
+}
