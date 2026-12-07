@@ -118,3 +118,9 @@ None. T-03-16 is mitigated (cap before ordering, copies recognised by raw time; 
 
 - Files found: `domain/cleaning_rules.py`, `domain/drop_reason.py`, `domain/tests/test_cleaning_rules.py`, `settings.py`, `tests/test_settings.py`.
 - Commits 62f7c52, 7c009d9 and 7c03452 are ancestors of HEAD.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W7: the `_ms` suffix means milliseconds in `time_ms` and metres per second in `max_speed_ms`.
+- W11: `test_cleaning_rules.py` asserts `RULE_VERSION == 1`, which restates the constant.
+- W12: `test_settings.py` tests a missing key but not a mistyped one, which the docstring also promises.

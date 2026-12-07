@@ -196,3 +196,8 @@ None - no external service configuration required.
 ## Self-Check: PASSED
 
 Created files found on disk: `StreamSubscriber.java`, `OpeningSseEmitter.java`, `SendPermitLease.java`, `CapacityExceededException.java`, `StreamItem.java` and the three item records, `BacklogVehicleRecord.java`, `BacklogPointRecord.java`. Commits found on HEAD: `a7bad84`, `6b85f47`, `708d60b`. No file is left under `console/adapters/` in main or test, and `git status` shows no `Planted*` file.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W3: `StreamItem` is an interface with no role word in a `records/` folder.
+- W14: `check_no_ignored_source` in `gate.fish` (added by the follow-up fix 154ea3e) has no test and no recorded run against the unfixed state; it also passes if `git` fails.

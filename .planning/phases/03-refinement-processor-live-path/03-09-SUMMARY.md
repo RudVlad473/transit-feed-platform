@@ -180,3 +180,9 @@ None beyond the plan's register. T-03-21: the port is ClusterIP only and serves 
 
 - Files found: `health.py`, `log.py`, `adapters/{drop_metrics,health_server}.py`, `tests/{test_health,test_log,test_drop_metrics,test_drop_metrics_integration}.py`, `deploy/base/refinement-processor/{deployment,kustomization,serviceaccount,service-metrics}.yaml`.
 - Commits 80e7397, ebcb7de and 33b60ad are ancestors of HEAD.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W2: `health` and `settings` are in `exhaustive_ignores`, so no contract limits their imports.
+- W9: `test_drop_metrics.py` casts `SimpleNamespace` stand-ins to the progress event, with no Override under EP-01.
+- W10: `test_liveness_expires_again_after_the_last_event` has several acts.

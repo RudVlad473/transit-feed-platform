@@ -153,3 +153,11 @@ None beyond the plan's register. T-03-18 is mitigated (PERMISSIVE decode, header
 
 - Files found: `adapters/{schema_registry,confluent_avro,kafka_stream,spark_session}.py`, `application/{ports,clean_live_positions}.py`, `domain/{vehicle_cleaning_processor,registered_schema}.py`, `__main__.py`, `tests/{conftest,test_cleaning_integration,test_package_layout}.py`, `README.md`.
 - Commits 36c103d, e0197d7 and 8fe3460 are ancestors of HEAD.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W1: the README does not say where the service departs from the Python preset.
+- W4: the `SPARK_*` constants are top-level names tied only by a prefix (EP-13).
+- W5: the two observation names are public module strings (X-04).
+- W6: `STOP_POLL_SECONDS` is in `__main__.py`, not `settings.py` (EP-10).
+- W10: the restart case in `test_cleaning_integration.py` has several acts and one negative assertion.

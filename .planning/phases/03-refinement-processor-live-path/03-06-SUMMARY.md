@@ -113,3 +113,8 @@ None beyond the plan's register. T-03-14 (BACKWARD_TRANSITIVE set on the subject
 
 - Created files exist: `schemas/CleanVehiclePosition.avsc`, `CleanVehiclePosition.java`, `scripts/checks/tests/test_clean_schema_fields.py`.
 - Commits e034279 and b7d7dc3 are ancestors of HEAD.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W13: `test_clean_schema_fields.py` takes its expected fields from the sibling schema file (borderline X-02).
+- W15: `manage_schema_registry.py` hard-codes the registered phases, so a new phase needs a code edit.

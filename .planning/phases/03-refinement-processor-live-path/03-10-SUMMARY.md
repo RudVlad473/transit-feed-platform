@@ -159,3 +159,7 @@ None beyond the plan's register. T-03-24 (a record of another type on the Clean 
 
 - Modified files exist (checked by commit): the eight files of `key-files.modified` are in commits 727a014 and be04feb.
 - Commits c7bc15f, 727a014, 9db1890 and be04feb are ancestors of HEAD.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W8: the `@SuppressWarnings` reason sits on the line above, not on the line (EP-08).

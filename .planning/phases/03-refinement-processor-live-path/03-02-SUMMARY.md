@@ -177,3 +177,7 @@ Files found: the record, ADR 0018 and this summary; `scripts/spikes/` is gone. C
 ---
 *Phase: 03-refinement-processor-live-path*
 *Completed: 2026-12-06*
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W17: ADR-tech-0018, exit cost, still says the processor is not written yet.

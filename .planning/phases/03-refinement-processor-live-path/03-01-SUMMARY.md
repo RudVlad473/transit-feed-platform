@@ -225,3 +225,7 @@ None. The spike job skips the schema-id check on the 5-byte header and carries a
 ---
 *Phase: 03-refinement-processor-live-path*
 *Completed: 2026-12-06*
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W16: `.dockerignore` excludes `**/data`, `**/docs`, `**/deploy` and `**/tests` at any depth, which can hide source as the `out/` ignore rule did.

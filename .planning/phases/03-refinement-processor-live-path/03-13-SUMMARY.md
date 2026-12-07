@@ -163,3 +163,8 @@ None. T-03-30 (test mode left on): the live specs and the reading ran last, afte
 
 - Commits `c0e1e11`, `30f98c1` and `e573919` are ancestors of HEAD (`e573919`).
 - All eight files of `files_modified` exist; the Constitution holds the `### Role words` block and PERFORMANCE.md the reading of 2026-12-06.
+
+## Review warnings (rushmore review, phase 03, partial coverage: about 100 of 216 files)
+
+- W17: the Constitution Section 6 copies the 5,548 MB figure from `up.fish`.
+- W17: the panel classes are repeated in `trail-control.tsx` and `vehicle-legend.tsx` (commit f9f5f19, a user decision to inline them).
