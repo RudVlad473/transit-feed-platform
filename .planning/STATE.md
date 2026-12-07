@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-19-PLAN.md
-last_updated: "2026-12-07T23:19:42.833Z"
+stopped_at: Completed 04-10-PLAN.md
+last_updated: "2026-12-07T23:36:13.455Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: c201981c25793d9efd87f6a3e150a6b17575ebf2
+state_head: 0eef1e47106ba966d7cd4467a5c01ccaf2b30fc0
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 81
+  completed_plans: 82
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 11 of 21
+Plan: 12 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -124,6 +124,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P09 | 19 min | 2 tasks | 28 files |
 | Phase 04 P20 | 36 min | 2 tasks | 24 files |
 | Phase 04 P19 | 27 min | 2 tasks | 11 files |
+| Phase 04 P10 | 7 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -246,11 +247,13 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-20: open, for the user: Position reports of trains more than 7,200 s late are Rejected and filled hfp.dlq.v1 at about 5 records a second after the deploy
 - [Phase 04]: 04-19: StopEventMapper caps a stop event's Event time at Ingest time plus 5 s, a constant that repeats project.toml max_event_ahead_seconds
 - [Phase 04]: 04-19: open, for the user: VehiclePositionConsumer and HistoryBacklogRead keep their names though they now read stop events too
+- [Phase 04]: 04-10: the texts state five Rejected reasons; the plan's sixth, the Delay bound, was removed by the user (75331c6)
+- [Phase 04]: 04-10: producer todo closed with no code change; the liveness restart stays the recovery
+- [Phase 04]: 04-10: the open items of 04-08 (ubus, robot) and 04-20 (late trains) were answered by the user in c3c9295 and 75331c6
 
 ### Pending Todos
 
 - [2026-11-28] [ui] Add a loading screen and animation for the console — [todo file](.planning/todos/pending/2026-11-28-add-a-loading-screen-and-animation-for-the-console.md)
-- [2026-11-29] [ingest] Make the ingest producer recover after a Kafka broker restart — [todo file](.planning/todos/pending/2026-11-29-make-the-ingest-producer-recover-after-a-kafka-broker-restar.md)
 - [2026-11-29] [ui] Show a stop indication on the map — [todo file](.planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md) — Needs TBD. Ask the user which reading, then decide. Not for Phase 1.
 - [2026-11-30] [ui] Add a map detail level control with the lowest as default — [todo file](.planning/todos/pending/2026-11-30-add-a-map-detail-level-control-with-the-lowest-as-default.md)
 - [2026-11-30] [ingest] Cut the ingest per-message cost if CPU still limits — [todo file](.planning/todos/pending/2026-11-30-cut-the-ingest-per-message-cost-if-cpu-still-limits.md)
@@ -313,6 +316,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T23:19:36.732Z
-Stopped at: Completed 04-19-PLAN.md
+Last session: 2026-12-07T23:36:12.665Z
+Stopped at: Completed 04-10-PLAN.md
 Resume file: None
