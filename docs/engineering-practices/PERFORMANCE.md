@@ -273,8 +273,12 @@ The newest event time minus `project.toml`'s `playhead.delay_seconds`, carried f
 arrived: nothing is extrapolated, and a vehicle silent for longer than the delay stays at its last report. The newest
 event time does not advance by exactly the wall-clock second between two snapshots (the messages arrive in bursts), so
 taking each snapshot's value at face value moved every trail head by the difference at once, a step a second. The
-playhead keeps the offset between event time and the wall clock and moves that offset a share (`playhead.ease`) of the
-way to each snapshot's, so a burst is absorbed over several seconds, and it never runs backwards.
+playhead keeps the offset between event time and the wall clock and closes on each snapshot's by changing its speed
+(`playhead.ease`, capped in the code), so a burst is absorbed over several seconds, and it never runs backwards.
+
+Moving the offset itself, even by a share, halted the whole map whenever the move was backwards. Over a 270 s
+recording of the processor's output on 2026-12-07, in a simulation, that clock stood still or leapt about 57 times a
+minute; on the same reports delivered once a second, never. The user saw both and called the second smooth.
 
 ## Open questions
 

@@ -57,9 +57,7 @@ max_repeat_seconds = 3
 # window (387 vehicles, 13,983 reports) the gap between two reports of one vehicle had median 0.97 s, p90
 # 1.07 s, p99 1.17 s and maximum 11.89 s, and the page takes a snapshot once a second.
 delay_seconds = 3
-# How much of the difference between the playhead and a new snapshot's target is corrected at once,
-# from 0 (never) to 1 (a full jump, the behaviour before 2026-11-29). The messages arrive in bursts, so
-# the newest event time need not advance by exactly a second between two snapshots a second apart (the
-# size of the difference was not measured), and a full jump moved every trail head by it at once.
-# 0.2 is a guess, not tuned against a browser's frame times.
+# What share of the difference between the playhead and its target is closed each second, by running
+# the playhead faster or slower (lib/trail-playhead.ts caps how much). The reports arrive in batches, so
+# the target moves unevenly; 0.2 is a guess, judged by eye on one recording (2026-12-07).
 ease = 0.2
