@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
 from hfp_feed_ingest.domain.mode import Mode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 
@@ -33,6 +33,9 @@ ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
 
 # The topic spells event types in lowercase (`vp`), the payload wrapper in uppercase (`VP`).
 _EVENT_TYPE_BY_TOPIC_LEVEL = {event_type.value.lower(): event_type for event_type in EventType}
+_IGNORED_TYPE_BY_TOPIC_LEVEL = {
+    event_type.value.lower(): event_type for event_type in IgnoredEventType
+}
 
 
 class TopicDescriptors(BaseModel):
@@ -51,16 +54,20 @@ class TopicDescriptors(BaseModel):
     next_stop: str | None
 
 
-def parse_topic(topic: str) -> TopicDescriptors | ParseFailure:
+def parse_topic(topic: str) -> TopicDescriptors | IgnoredEventType | ParseFailure:
+    """A topic of an unwanted event type gives that type, and its later levels are not read."""
     levels = topic.split("/")
     if (
         len(levels) < MINIMUM_LEVELS
         or levels[: len(ONGOING_JOURNEY_PREFIX)] != ONGOING_JOURNEY_PREFIX
     ):
         return ParseFailure(FailureReason.INVALID_TOPIC)
+    ignored_type = _IGNORED_TYPE_BY_TOPIC_LEVEL.get(levels[Level.EVENT_TYPE])
+    if ignored_type is not None:
+        return ignored_type
     event_type = _EVENT_TYPE_BY_TOPIC_LEVEL.get(levels[Level.EVENT_TYPE])
     if event_type is None:
-        return ParseFailure(FailureReason.UNSUPPORTED_EVENT_TYPE)
+        return ParseFailure(FailureReason.INVALID_TOPIC)
     try:
         return TopicDescriptors(
             event_type=event_type,

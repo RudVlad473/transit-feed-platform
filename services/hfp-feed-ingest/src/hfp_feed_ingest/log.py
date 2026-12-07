@@ -9,6 +9,7 @@ class LogEvent(StrEnum):
     MQTT_CONNECTED = "mqtt_connected"
     MQTT_DISCONNECTED = "mqtt_disconnected"
     PARSE_FAILURE = "parse_failure"
+    IGNORED = "ignored"
     RECORD_DROPPED = "record_dropped"
     DELIVERY_FAILED = "delivery_failed"
 

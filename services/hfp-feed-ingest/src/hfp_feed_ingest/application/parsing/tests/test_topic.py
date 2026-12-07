@@ -7,7 +7,7 @@ Level layout: `/hfp/v2/journey/<temporal>/<event>/<mode>/<operator>/<vehicle>/<r
 import pytest
 
 from hfp_feed_ingest.application.parsing.topic import TopicDescriptors, parse_topic
-from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
 from hfp_feed_ingest.domain.mode import Mode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.tests.hsl_example import example_topic
@@ -89,9 +89,34 @@ def test_parse_topic_reads_the_three_supported_event_types(
     assert descriptors(topic(event=level)).event_type is event_type
 
 
-@pytest.mark.parametrize("level", ["doo", "doc", "due", "tlr", "vjout", "", "nonsense", "VP"])
-def test_any_other_event_type_is_unsupported(level: str) -> None:
-    assert failure_reason(topic(event=level)) is FailureReason.UNSUPPORTED_EVENT_TYPE
+@pytest.mark.parametrize(
+    ("level", "event_type"),
+    [
+        ("due", IgnoredEventType.DUE),
+        ("pde", IgnoredEventType.PDE),
+        ("pas", IgnoredEventType.PAS),
+        ("wait", IgnoredEventType.WAIT),
+        ("doo", IgnoredEventType.DOO),
+        ("doc", IgnoredEventType.DOC),
+        ("tlr", IgnoredEventType.TLR),
+        ("tla", IgnoredEventType.TLA),
+        ("da", IgnoredEventType.DA),
+        ("dout", IgnoredEventType.DOUT),
+        ("ba", IgnoredEventType.BA),
+        ("bout", IgnoredEventType.BOUT),
+        ("vja", IgnoredEventType.VJA),
+        ("vjout", IgnoredEventType.VJOUT),
+    ],
+)
+def test_parse_topic_names_each_unwanted_event_type(
+    level: str, event_type: IgnoredEventType
+) -> None:
+    assert parse_topic(topic(event=level)) is event_type
+
+
+@pytest.mark.parametrize("level", ["VP", "DUE", "vpx", "", "nonsense"])
+def test_a_level_that_is_no_event_type_is_an_invalid_topic(level: str) -> None:
+    assert failure_reason(topic(event=level)) is FailureReason.INVALID_TOPIC
 
 
 @pytest.mark.parametrize(

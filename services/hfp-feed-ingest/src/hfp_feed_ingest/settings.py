@@ -17,6 +17,9 @@ LIVENESS_TIMEOUT = timedelta(seconds=120)
 # A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds.
 MAX_PAYLOAD_BYTES = 8192
 
+# REQUIREMENTS ING-04's assumed bound on the Delay, to be tuned from one measured day.
+MAX_ABS_DELAY_SECONDS = 7200
+
 POLL_ON_FULL_QUEUE_SECONDS = 1.0
 FLUSH_SECONDS = 10.0
 

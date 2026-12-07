@@ -7,3 +7,22 @@ class EventType(StrEnum):
     VP = "VP"
     ARR = "ARR"
     DEP = "DEP"
+
+
+class IgnoredEventType(StrEnum):
+    """HFP event types outside the platform's scope: a message of one is Ignored."""
+
+    DUE = "DUE"
+    PDE = "PDE"
+    PAS = "PAS"
+    WAIT = "WAIT"
+    DOO = "DOO"
+    DOC = "DOC"
+    TLR = "TLR"
+    TLA = "TLA"
+    DA = "DA"
+    DOUT = "DOUT"
+    BA = "BA"
+    BOUT = "BOUT"
+    VJA = "VJA"
+    VJOUT = "VJOUT"

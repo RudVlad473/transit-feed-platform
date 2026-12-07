@@ -1,15 +1,18 @@
 import pytest
 
-from hfp_feed_ingest.application.accept import Accepted, accept
-from hfp_feed_ingest.domain.event_type import EventType
-from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
-from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
+from hfp_feed_ingest.application.accept import Accepted, Ignored, Rejected, accept
+from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
+from hfp_feed_ingest.domain.parse_failure import FailureReason
+from hfp_feed_ingest.tests.hsl_example import (
+    example_payload,
+    example_payload_without,
+    example_topic,
+)
 
 
-def failure_reason(topic: str, payload: bytes) -> FailureReason:
-    result = accept(topic, payload)
-    assert isinstance(result, ParseFailure)
-    return result.reason
+def padded_to(payload: bytes, size: int) -> bytes:
+    """Trailing spaces leave the JSON valid, so only the size changes."""
+    return payload + b" " * (size - len(payload))
 
 
 def test_accept_returns_the_descriptors_and_the_payload_of_a_vp_message() -> None:
@@ -21,47 +24,69 @@ def test_accept_returns_the_descriptors_and_the_payload_of_a_vp_message() -> Non
     assert result.payload.desi == "551"
 
 
-@pytest.mark.parametrize("event", ["arr", "dep"])
-def test_arrival_and_departure_are_unsupported_until_phase_two(event: str) -> None:
-    topic = example_topic().replace("/vp/", f"/{event}/")
+@pytest.mark.parametrize(("level", "event_type"), [("arr", EventType.ARR), ("dep", EventType.DEP)])
+def test_accept_ignores_arrival_and_departure_reports(level: str, event_type: EventType) -> None:
+    topic = example_topic().replace("/vp/", f"/{level}/")
 
-    assert failure_reason(topic, example_payload()) is FailureReason.UNSUPPORTED_EVENT_TYPE
-
-
-@pytest.mark.parametrize("event", ["doo", "doc", "due", "tlr"])
-def test_an_event_type_outside_vp_arr_dep_is_unsupported(event: str) -> None:
-    topic = example_topic().replace("/vp/", f"/{event}/")
-
-    assert failure_reason(topic, example_payload()) is FailureReason.UNSUPPORTED_EVENT_TYPE
+    assert accept(topic, example_payload()) == Ignored(event_type)
 
 
-def test_unsupported_event_type_is_decided_before_the_payload_is_read() -> None:
-    topic = example_topic().replace("/vp/", "/doo/")
+def test_accept_ignores_an_unwanted_event_type_before_reading_the_payload() -> None:
+    topic = example_topic().replace("/vp/", "/due/")
 
-    assert failure_reason(topic, b"") is FailureReason.UNSUPPORTED_EVENT_TYPE
-
-
-def test_a_bad_topic_is_reported_before_a_bad_payload() -> None:
-    assert failure_reason("/not/an/hfp/topic", b"") is FailureReason.INVALID_TOPIC
+    assert accept(topic, b"") == Ignored(IgnoredEventType.DUE)
 
 
-def test_an_empty_payload_on_a_good_topic_is_a_json_decode_error() -> None:
-    assert failure_reason(example_topic(), b"") is FailureReason.JSON_DECODE_ERROR
+def test_accept_rejects_a_malformed_topic_without_a_key_before_reading_the_payload() -> None:
+    assert accept("/not/an/hfp/topic", b"") == Rejected(FailureReason.INVALID_TOPIC, None)
 
 
-def test_a_vp_topic_with_an_arr_wrapper_is_a_missing_wrapper() -> None:
-    payload = b'{"ARR":{"tst":"2019-05-23T14:15:16.000Z"}}'
-
-    assert failure_reason(example_topic(), payload) is FailureReason.MISSING_WRAPPER
+def test_accept_rejects_an_empty_payload_as_a_json_decode_error_under_the_vehicle_key() -> None:
+    assert accept(example_topic(), b"") == Rejected(FailureReason.JSON_DECODE_ERROR, "0055/01216")
 
 
-def test_an_oversize_payload_is_too_large() -> None:
-    payload = example_payload() + b" " * 8192
+@pytest.mark.parametrize("payload", [b"{}", b'{"ARR":{"tst":"2019-05-23T14:15:16.000Z"}}'])
+def test_accept_rejects_an_object_without_the_vp_wrapper(payload: bytes) -> None:
+    assert accept(example_topic(), payload) == Rejected(FailureReason.MISSING_WRAPPER, "0055/01216")
 
-    assert failure_reason(example_topic(), payload) is FailureReason.PAYLOAD_TOO_LARGE
+
+def test_accept_takes_a_payload_of_exactly_the_size_limit() -> None:
+    payload = padded_to(example_payload(), 8192)
+
+    assert isinstance(accept(example_topic(), payload), Accepted)
 
 
-def test_an_invalid_field_is_an_invalid_payload() -> None:
-    assert failure_reason(example_topic(), example_payload(dir="3")) is (
-        FailureReason.INVALID_PAYLOAD
+def test_accept_rejects_a_payload_one_byte_over_the_size_limit() -> None:
+    payload = padded_to(example_payload(), 8193)
+
+    assert accept(example_topic(), payload) == Rejected(
+        FailureReason.PAYLOAD_TOO_LARGE, "0055/01216"
     )
+
+
+def test_accept_rejects_an_invalid_field_as_an_invalid_payload() -> None:
+    assert accept(example_topic(), example_payload(dir="3")) == Rejected(
+        FailureReason.INVALID_PAYLOAD, "0055/01216"
+    )
+
+
+@pytest.mark.parametrize("wire_delay", [7200, -7200])
+def test_accept_takes_a_delay_at_the_bound(wire_delay: int) -> None:
+    assert isinstance(accept(example_topic(), example_payload(dl=wire_delay)), Accepted)
+
+
+def test_accept_takes_a_report_without_a_delay() -> None:
+    assert isinstance(accept(example_topic(), example_payload_without("dl")), Accepted)
+
+
+@pytest.mark.parametrize("wire_delay", [7201, -7201])
+def test_accept_rejects_a_delay_one_second_beyond_the_bound(wire_delay: int) -> None:
+    assert accept(example_topic(), example_payload(dl=wire_delay)) == Rejected(
+        FailureReason.DELAY_OUT_OF_BOUNDS, "0055/01216"
+    )
+
+
+def test_accept_takes_a_report_without_coordinates() -> None:
+    payload = example_payload_without("lat", "long")
+
+    assert isinstance(accept(example_topic(), payload), Accepted)
