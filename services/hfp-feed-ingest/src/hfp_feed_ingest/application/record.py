@@ -1,6 +1,6 @@
 """The `record` stage: a VehiclePosition goes to the event log as a keyed Avro record."""
 
-from hfp_feed_ingest.application.ports import Send
+from hfp_feed_ingest.application.ports.outbound import Send
 from hfp_feed_ingest.generated.events import VehiclePosition
 
 

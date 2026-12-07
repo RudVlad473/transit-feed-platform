@@ -19,8 +19,8 @@ from confluent_kafka.schema_registry.avro import AvroSerializer
 from hypothesis import event, given, settings
 from hypothesis import strategies as st
 
-from hfp_feed_ingest.adapters.event_log import EventLogProducer, ValueSerializer
-from hfp_feed_ingest.adapters.tests.test_event_log import StubProducer
+from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, ValueSerializer
+from hfp_feed_ingest.adapters.outbound.tests.test_event_log import StubProducer
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,

@@ -13,7 +13,7 @@ from confluent_kafka import KafkaError, Message
 from confluent_kafka.schema_registry.error import SchemaRegistryError
 from confluent_kafka.serialization import MessageField, SerializationContext, SerializationError
 
-from hfp_feed_ingest.adapters.event_log import EventLogProducer
+from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 
 TOPIC = "hfp.vehicle-position.v1"
 KEY = "0055/01216"

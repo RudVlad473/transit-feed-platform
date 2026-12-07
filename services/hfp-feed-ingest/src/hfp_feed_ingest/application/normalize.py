@@ -7,7 +7,7 @@ from datetime import UTC
 from typing import Literal, assert_never
 
 from hfp_feed_ingest.application.accept import Accepted
-from hfp_feed_ingest.application.ports import Clock
+from hfp_feed_ingest.application.ports.inbound import Clock
 from hfp_feed_ingest.generated.events import VehiclePosition
 
 

@@ -71,10 +71,24 @@ exhaustive_ignores = ["settings", "log", "health", "generated", "tests"]
 name = "adapters are independent"
 type = "independence"
 modules = [
-    "hfp_feed_ingest.adapters.event_log",
-    "hfp_feed_ingest.adapters.health_server",
-    "hfp_feed_ingest.adapters.mqtt_feed",
+    "hfp_feed_ingest.adapters.inbound.mqtt_feed",
+    "hfp_feed_ingest.adapters.outbound.event_log",
+    "hfp_feed_ingest.adapters.outbound.health_server",
 ]
+
+# Inbound and outbound are the data's direction, not who calls whom. These two hold the sides apart
+# for every module in them, a new one included.
+[[tool.importlinter.contracts]]
+name = "inbound adapters import no outbound adapter"
+type = "forbidden"
+source_modules = ["hfp_feed_ingest.adapters.inbound"]
+forbidden_modules = ["hfp_feed_ingest.adapters.outbound"]
+
+[[tool.importlinter.contracts]]
+name = "outbound adapters import no inbound adapter"
+type = "forbidden"
+source_modules = ["hfp_feed_ingest.adapters.outbound"]
+forbidden_modules = ["hfp_feed_ingest.adapters.inbound"]
 
 [[tool.importlinter.contracts]]
 name = "the core imports no transport library"

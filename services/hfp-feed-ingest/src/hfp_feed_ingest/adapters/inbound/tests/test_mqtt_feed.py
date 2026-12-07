@@ -8,7 +8,7 @@ import json
 import paho.mqtt.client as mqtt
 import pytest
 
-from hfp_feed_ingest.adapters.mqtt_feed import MqttFeedConsumer
+from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.settings import Settings
 
 

@@ -9,9 +9,9 @@ from functools import partial
 from threading import Thread
 from types import FrameType
 
-from hfp_feed_ingest.adapters.event_log import EventLogProducer
-from hfp_feed_ingest.adapters.health_server import serve_health
-from hfp_feed_ingest.adapters.mqtt_feed import MqttFeedConsumer
+from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
+from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
+from hfp_feed_ingest.adapters.outbound.health_server import serve_health
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
