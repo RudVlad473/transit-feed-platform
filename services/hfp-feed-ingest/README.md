@@ -85,9 +85,11 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/accept.py`           | the `accept` stage                                                |
 | `application/normalize.py`        | the `normalize` stage                                             |
 | `application/record.py`           | the `record` stage: the record key and the Avro dict              |
-| `application/ports.py`            | `Clock` and `Send`, what the use case receives from outside       |
+| `application/ports/inbound.py`    | `Clock`, what brings data into the use case                       |
+| `application/ports/outbound.py`   | `Send`, what the use case sends out                               |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
-| `adapters/`                       | the outside systems: `mqtt_feed`, `event_log` and `health_server` |
+| `adapters/inbound/`               | where data comes in from: `mqtt_feed`                             |
+| `adapters/outbound/`              | where data goes out to: `event_log` and `health_server`           |
 | `health.py`                       | the health state and what each health path answers                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
@@ -98,12 +100,19 @@ The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.
 what it needs from outside as arguments (`Clock`, `Send`). `MqttFeedConsumer` takes the Consumer role
 word; its module is named for the system it talks to, as are the other adapters.
 
-Dependency direction, held by four `lint-imports` contracts in `pyproject.toml`:
+Inbound and outbound mean the data's direction, not who calls whom, as in the "Shape" section of
+`docs/reference/architecture-presets/pipeline-python.md` in `custom-ai-skills`; the core folder
+stays `application`. `health_server` is outbound although it is the one that gets the request: it
+reports the process's health, and nothing it receives enters the core.
+
+Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 
 - `layers`: `__main__`, then `adapters`, then `application`, then `domain`; each imports only what is
   below it, and a module in the package that is no layer fails (`exhaustive`). `settings`, `log`,
   `health`, `generated` and `tests` are listed in `exhaustive_ignores`.
 - `independence`: no adapter module imports another.
+- `forbidden`: nothing in `adapters/inbound` imports from `adapters/outbound`.
+- `forbidden`: nothing in `adapters/outbound` imports from `adapters/inbound`.
 - `forbidden`: `application` and `domain` import neither `paho` nor `confluent_kafka`.
 - `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
 
@@ -128,8 +137,8 @@ and `general-python.md` for everything it does not state.
   settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
   `log.py` holds the `LogEvent` names it takes, so it imports nothing from the project.
 - **The service answers no requests beyond the two health paths:** the preset is for an HTTP
-  service; this one is a consumer, so `adapters/mqtt_feed.py` is the way in and the use case is
-  `ingest_message`.
+  service; this one is a consumer, so `adapters/inbound/mqtt_feed.py` is the way in and the use case
+  is `ingest_message`.
 - **No project `CONTEXT.md`:** the root `CONTEXT.md` is the glossary of all services, and a second
   one would fork the terms.
 - **`application/parsing/` holds the pydantic boundary models:** they are validation, so they stay
