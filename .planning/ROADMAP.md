@@ -276,7 +276,7 @@ Plans:
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with `gate.fish --browser` naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
-**Plans:** 3/21 plans executed in 17 waves
+**Plans:** 4/21 plans executed in 17 waves
 
 Plans:
 **Wave 1**
@@ -287,7 +287,7 @@ Plans:
 - [x] 04-03-PLAN.md — D-14 for hfp-feed-ingest: adapters and ports split into inbound and outbound, contracts proven both ways
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04-04-PLAN.md — criterion 7: the vehicle store without publish or live, selectors apart, the stream as a hook, no snapshot prop
+- [x] 04-04-PLAN.md — criterion 7: the vehicle store without publish or live, selectors apart, the stream as a hook, no snapshot prop
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 04-05-PLAN.md — ingest outcomes: Ignored for the 14 unwanted types, Rejected to hfp.dlq.v1 with its reason, the delay bound
@@ -383,7 +383,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 3/21 | In Progress | - |
+| 4. Live map hardening | v1.0 | 4/21 | In Progress | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
