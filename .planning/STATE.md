@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-12-07T21:07:46.285Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-12-07T21:17:11.326Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 5c97b3d025f8920453c319d43d56923f8fc215cb
+state_head: 5c0590492460f97f6a0679c4a991c5e12e10adb9
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 75
+  completed_plans: 76
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 5 of 21
+Plan: 6 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -118,6 +118,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P03 | 4 min | 2 tasks | 23 files |
 | Phase 04 P04 | 13 min | 2 tasks | 16 files |
 | Phase 04 P05 | 15 min | 3 tasks | 33 files |
+| Phase 04 P06 | 7 min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -231,6 +232,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-05: a non-UTF-8 MQTT topic is Rejected by a flag from the adapter, not by its escaped text, which parses when the bad byte is in a free-text level
 - [Phase 04]: 04-05: record_key lives in domain/record_key.py, since in record.py it closed an import cycle through the ports
 - [Phase 04]: 04-05: the descoped drill topics have created_in_phase null in event-log.json; the registry check covers phases 1, 3 and 4
+- [Phase 04]: 04-06: DeadLetter.reason reads the stored reason header back, so the Reject port keeps its one argument and __main__ composes the send with the count
 
 ### Pending Todos
 
@@ -298,6 +300,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:07:45.552Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-12-07T21:17:10.580Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
