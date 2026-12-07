@@ -179,6 +179,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 - [ ] **SERVE-11**: The page shows an average latency meter. Latency is when an event was displayed on the frontend minus when it occurred in reality (Event time). OPEN for phase discussion: whether "displayed" counts the map's playback delay, and over what window the average runs. OBS-07's browser readout already measures arrival-to-draw.
   *Src: user decision 2026-12-07.*
 
+- [ ] **SERVE-12**: The page shows an average delay from when the platform received an event from the source (`ingest_time`, which every pushed vehicle-position event already carries) to when it was displayed, calculated in the browser. OPEN for phase discussion: whether this stands beside SERVE-11 on one meter or replaces it; and the browser's clock against the cluster's, since the subtraction spans two clocks.
+  *Src: user decision 2026-12-07.*
+
 ### Contracts (CONTRACT)
 
 - [x] **CONTRACT-01**: JSON Schema files for the push-stream messages exist in the repository before the browser and `console-server` are built independently of each other.
@@ -392,6 +395,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-09 | Phase 4 | Pending |
 | SERVE-10 | Phase 1 | Complete |
 | SERVE-11 | Phase 4 | Pending |
+| SERVE-12 | Phase 4 | Pending |
 | CONTRACT-01 | Phase 1 | Complete |
 | CONTRACT-02 | Descoped | Descoped |
 | OBS-01 | Descoped | Descoped |
