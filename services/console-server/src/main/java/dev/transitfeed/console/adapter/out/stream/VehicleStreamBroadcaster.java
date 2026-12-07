@@ -1,16 +1,22 @@
 package dev.transitfeed.console.adapter.out.stream;
 
 import dev.transitfeed.console.adapter.out.stream.exceptions.CapacityExceededException;
+import dev.transitfeed.console.adapter.out.stream.records.HaltStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.HeartbeatStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.PositionStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.StreamItem;
+import dev.transitfeed.console.adapter.out.stream.records.VehicleHaltEventRecord;
 import dev.transitfeed.console.adapter.out.stream.records.VehiclePositionEventRecord;
+import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
+import dev.transitfeed.console.application.port.out.PublishHaltPort;
 import dev.transitfeed.console.application.port.out.PublishPositionPort;
+import dev.transitfeed.console.application.port.out.RememberHaltPort;
 import dev.transitfeed.console.application.port.out.RememberPositionPort;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.StopEventRecord;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,22 +32,24 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** Fans position events out to browsers over server-sent events with the disciplines of ADR 0009.
+/** Fans position and halt events out to browsers over server-sent events with the disciplines of ADR 0009.
  *
  * <p>Every connection opens with one backlog snapshot, held outside the subscriber's drop-oldest
- * queue. {@link #publish}, {@link #remember} and {@link #subscribe} take one lock, so no report is
+ * queue. {@code publish}, {@code remember} and {@link #subscribe} take one lock, so no report is
  * lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
-public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPositionPort, RememberPositionPort {
+public class VehicleStreamBroadcaster
+        implements SmartLifecycle, PublishPositionPort, RememberPositionPort, PublishHaltPort, RememberHaltPort {
 
     private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
     private final StreamSettingsRecord settings;
     private final RecentPositionsBuffer history;
+    private final HaltedVehiclesBuffer halts;
     private final long backlogBudgetPoints;
     /** Points of snapshots that connections hold and have not finished sending; bounded by the budget. */
     private final AtomicLong backlogPointsHeld = new AtomicLong();
-    /** Guards {@link #history} and {@link #subscribers} against each other. */
+    /** Guards {@link #history}, {@link #halts} and {@link #subscribers} against each other. */
     private final Object lock = new Object();
     private final ExecutorService sendExecutor;
     private final ScheduledExecutorService scheduler;
@@ -54,11 +62,13 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
     public VehicleStreamBroadcaster(
             StreamSettingsRecord settings,
             RecentPositionsBuffer history,
+            HaltedVehiclesBuffer halts,
             long backlogBudgetPoints,
             ExecutorService sendExecutor,
             ScheduledExecutorService scheduler) {
         this.settings = settings;
         this.history = history;
+        this.halts = halts;
         this.backlogBudgetPoints = backlogBudgetPoints;
         this.sendExecutor = sendExecutor;
         this.scheduler = scheduler;
@@ -106,6 +116,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         StreamItem item = new PositionStreamItemRecord(VehiclePositionEventRecord.from(report));
         synchronized (lock) {
             history.add(report);
+            halts.notePosition(report.vehicleId(), report.eventTime());
             for (StreamSubscriber subscriber : subscribers) {
                 subscriber.enqueue(item);
             }
@@ -117,6 +128,28 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
     public void remember(PositionReportRecord report) {
         synchronized (lock) {
             history.add(report);
+            halts.notePosition(report.vehicleId(), report.eventTime());
+        }
+    }
+
+    /** Sends every subscriber the halt change a live stop event makes, when it makes one. */
+    @Override
+    public void publish(StopEventRecord event) {
+        synchronized (lock) {
+            halts.apply(event).ifPresent(change -> {
+                StreamItem item = new HaltStreamItemRecord(VehicleHaltEventRecord.from(change));
+                for (StreamSubscriber subscriber : subscribers) {
+                    subscriber.enqueue(item);
+                }
+            });
+        }
+    }
+
+    /** Keeps what a replayed history stop event says; it is not a live event, so no subscriber gets it. */
+    @Override
+    public void remember(StopEventRecord event) {
+        synchronized (lock) {
+            halts.apply(event);
         }
     }
 

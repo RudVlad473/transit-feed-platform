@@ -5,4 +5,4 @@ package dev.transitfeed.console.adapter.out.stream.records;
  * has no default label, so a further kind of item breaks the build.
  */
 public sealed interface StreamItem
-        permits PositionStreamItemRecord, BacklogStreamItemRecord, HeartbeatStreamItemRecord {}
+        permits PositionStreamItemRecord, HaltStreamItemRecord, BacklogStreamItemRecord, HeartbeatStreamItemRecord {}

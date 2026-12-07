@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:transitfeed:contracts:vehicle-halt-event",
+  "title": "VehicleHaltEvent",
+  "description": "A change of whether one Vehicle is halted at a Stop, pushed by console-server to the browser. A Vehicle is halted when the newest of its ARS and DEP stop events by Event time is an ARS. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-halt, one message per event, the data line holds this JSON object. It is sent when a live stop event starts a halt, moves its start or ends it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operator_id",
+    "vehicle_number",
+    "mode",
+    "halted",
+    "event_time",
+    "latitude",
+    "longitude"
+  ],
+  "properties": {
+    "operator_id": {
+      "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
+      "type": "string",
+      "minLength": 1
+    },
+    "vehicle_number": {
+      "description": "The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).",
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "description": "The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.",
+      "type": "string",
+      "minLength": 1
+    },
+    "halted": {
+      "description": "True when the Vehicle is halted from event_time on, false when its halt ended at event_time.",
+      "type": "boolean"
+    },
+    "event_time": {
+      "description": "The Event time, in UTC, of the stop event that made the change: the ARS when halted is true, the DEP when it is false.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "latitude": {
+      "description": "Latitude in degrees (WGS 84) of the ARS that began the halt, also when halted is false. Null when that report carried none.",
+      "type": ["number", "null"],
+      "minimum": -90,
+      "maximum": 90
+    },
+    "longitude": {
+      "description": "Longitude in degrees (WGS 84) of the ARS that began the halt, also when halted is false. Null when that report carried none.",
+      "type": ["number", "null"],
+      "minimum": -180,
+      "maximum": 180
+    }
+  }
+}

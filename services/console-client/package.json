@@ -5,7 +5,7 @@
     "type": "module",
     "packageManager": "pnpm@11.20.0",
     "scripts": {
-        "generate:contracts": "json2ts --input ../../contracts/vehicle-position-event.schema.json --output src/shared/api/vehicle-position-event.d.ts && json2ts --input ../../contracts/vehicle-backlog-event.schema.json --output src/shared/api/vehicle-backlog-event.d.ts",
+        "generate:contracts": "json2ts --input ../../contracts/vehicle-position-event.schema.json --output src/shared/api/vehicle-position-event.d.ts && json2ts --input ../../contracts/vehicle-backlog-event.schema.json --output src/shared/api/vehicle-backlog-event.d.ts && json2ts --input ../../contracts/vehicle-halt-event.schema.json --output src/shared/api/vehicle-halt-event.d.ts",
         "build": "tsc --noEmit && vite build",
         "test": "vitest run",
         "lint": "eslint --max-warnings 0 .",

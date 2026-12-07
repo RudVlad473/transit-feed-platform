@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
@@ -179,6 +180,7 @@ class VehiclePositionConsumerTest {
                 new VehicleStreamBroadcaster(
                         settings.stream(),
                         new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                        new HaltedVehiclesBuffer(backlog.window()),
                         backlog.maxHeldPoints(),
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);

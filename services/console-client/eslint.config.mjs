@@ -25,7 +25,14 @@ const CONST_OBJECT_STATEMENT =
 
 export default defineConfig([
     // The generated contract types are regenerated, never edited, and have their own gate.
-    { ignores: ["dist/**", "src/shared/api/vehicle-position-event.d.ts", "src/shared/api/vehicle-backlog-event.d.ts"] },
+    {
+        ignores: [
+            "dist/**",
+            "src/shared/api/vehicle-position-event.d.ts",
+            "src/shared/api/vehicle-backlog-event.d.ts",
+            "src/shared/api/vehicle-halt-event.d.ts",
+        ],
+    },
 
     // 1. Type-aware strict and stylistic tiers; projectService supplies real type information.
     ...tseslint.configs.strictTypeChecked,

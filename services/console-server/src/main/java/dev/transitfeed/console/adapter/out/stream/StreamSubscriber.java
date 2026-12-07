@@ -2,6 +2,7 @@ package dev.transitfeed.console.adapter.out.stream;
 
 import dev.transitfeed.console.adapter.out.stream.enums.StreamEventNameEnum;
 import dev.transitfeed.console.adapter.out.stream.records.BacklogStreamItemRecord;
+import dev.transitfeed.console.adapter.out.stream.records.HaltStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.HeartbeatStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.PositionStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.StreamItem;
@@ -244,6 +245,10 @@ final class StreamSubscriber {
                     SseEmitter.event()
                             .name(StreamEventNameEnum.VEHICLE_POSITION.wireName())
                             .data(position.event(), MediaType.APPLICATION_JSON);
+            case HaltStreamItemRecord halt ->
+                    SseEmitter.event()
+                            .name(StreamEventNameEnum.VEHICLE_HALT.wireName())
+                            .data(halt.event(), MediaType.APPLICATION_JSON);
             case BacklogStreamItemRecord backlog ->
                     SseEmitter.event()
                             .name(StreamEventNameEnum.VEHICLE_BACKLOG.wireName())

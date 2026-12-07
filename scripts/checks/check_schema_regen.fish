@@ -13,13 +13,14 @@ set -l generated_paths \
     services/console-server/src/generated \
     services/hfp-feed-ingest/src/hfp_feed_ingest/generated \
     services/console-client/src/shared/api/vehicle-position-event.d.ts \
-    services/console-client/src/shared/api/vehicle-backlog-event.d.ts
+    services/console-client/src/shared/api/vehicle-backlog-event.d.ts \
+    services/console-client/src/shared/api/vehicle-halt-event.d.ts
 
 ./gradlew -q :console-server:generateAvroJava; or exit 1
 uv run scripts/generate/generate_python_models.py; or exit 1
-# The TypeScript message types come from contracts/vehicle-position-event.schema.json and
-# contracts/vehicle-backlog-event.schema.json, not from the Avro files, so a change to either source is caught by the same diff. The install is part of
-# the check: a missing json2ts fails the gate and never passes it.
+# The TypeScript message types come from the push message schemas in contracts/, not from the Avro
+# files, so a change to any source is caught by the same diff. The install is part of the check: a
+# missing json2ts fails the gate and never passes it.
 pnpm --dir services/console-client install --frozen-lockfile; or exit 1
 pnpm --dir services/console-client run generate:contracts; or exit 1
 

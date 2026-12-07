@@ -5,7 +5,8 @@ package dev.transitfeed.console.adapter.out.stream.enums;
  */
 public enum StreamEventNameEnum {
     VEHICLE_POSITION("vehicle-position"),
-    VEHICLE_BACKLOG("vehicle-backlog");
+    VEHICLE_BACKLOG("vehicle-backlog"),
+    VEHICLE_HALT("vehicle-halt");
 
     private final String wireName;
 

@@ -1,6 +1,7 @@
 package dev.transitfeed.console.config;
 
 import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
@@ -24,6 +25,7 @@ public class BroadcastConfig {
         return new VehicleStreamBroadcaster(
                 settings.stream(),
                 new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                new HaltedVehiclesBuffer(backlog.window()),
                 backlog.maxHeldPoints(),
                 Executors.newVirtualThreadPerTaskExecutor(),
                 scheduler);

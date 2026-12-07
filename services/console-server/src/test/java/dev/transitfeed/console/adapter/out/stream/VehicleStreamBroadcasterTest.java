@@ -3,6 +3,11 @@ package dev.transitfeed.console.adapter.out.stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
+import dev.transitfeed.console.domain.records.StopEventRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
+import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
@@ -13,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -23,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.NestedTestConfiguration;
 import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration;
 
@@ -38,6 +45,7 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
 class VehicleStreamBroadcasterTest {
 
     private static final Duration WAIT = Duration.ofSeconds(5);
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @LocalServerPort private int port;
 
@@ -240,6 +248,161 @@ class VehicleStreamBroadcasterTest {
                                 Duration.ofSeconds(15));
                 assertThat(marker.event()).isEqualTo("vehicle-position");
             }
+        }
+    }
+
+    /** Each case gets its own context, since the halt state's clock only runs forward. */
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = "platform.backlog.window=180s")
+    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+    class Halts {
+
+        private static final Instant SIX = Instant.parse("2026-12-07T18:00:00Z");
+        private static final VehicleIdRecord TRAM = new VehicleIdRecord("0055", "01216");
+        private static final VehicleIdRecord OTHER = new VehicleIdRecord("0055", "00901");
+
+        @LocalServerPort private int haltPort;
+
+        @Autowired private VehicleStreamBroadcaster haltBroadcaster;
+
+        @Test
+        void publish_theSameLiveArsTwice_sendsOneVehicleHaltEventToEveryClient() throws Exception {
+            try (SseTestClient first = openedClient(haltPort);
+                    SseTestClient second = openedClient(haltPort)) {
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltBroadcaster.publish(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9));
+
+                for (SseTestClient client : List.of(first, second)) {
+                    List<Frame> halts = haltFramesBeforeTheSentinel(client);
+                    assertThat(halts).hasSize(1);
+                    assertThat(PushContract.haltViolations(halts.get(0).data())).isEmpty();
+                    assertThat(JSON.readTree(halts.get(0).data()))
+                            .isEqualTo(JSON.readTree(
+                                    """
+                                    {"operator_id":"0055","vehicle_number":"01216","mode":"tram","halted":true,
+                                     "event_time":"2026-12-07T18:00:00Z","latitude":60.17,"longitude":24.94}
+                                    """));
+                }
+            }
+        }
+
+        @Test
+        void publish_depOfAHaltWithoutCoordinates_sendsNullsThatMatchTheContract() throws Exception {
+            try (SseTestClient client = openedClient(haltPort)) {
+                haltBroadcaster.publish(new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", SIX, null, null));
+                haltBroadcaster.publish(
+                        new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", SIX.plusSeconds(30), null, null));
+                haltBroadcaster.publish(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9));
+
+                List<Frame> halts = haltFramesBeforeTheSentinel(client);
+
+                assertThat(halts).hasSize(2);
+                assertThat(PushContract.haltViolations(halts.get(1).data())).isEmpty();
+                assertThat(JSON.readTree(halts.get(1).data()))
+                        .isEqualTo(JSON.readTree(
+                                """
+                                {"operator_id":"0055","vehicle_number":"01216","mode":"tram","halted":false,
+                                 "event_time":"2026-12-07T18:00:30Z","latitude":null,"longitude":null}
+                                """));
+            }
+        }
+
+        @Test
+        void remember_historyArs_sendsNothingButTheLaterLiveDepEndsThatHalt() throws Exception {
+            try (SseTestClient client = openedClient(haltPort)) {
+                haltBroadcaster.remember(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)));
+                haltBroadcaster.publish(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9));
+
+                List<Frame> halts = haltFramesBeforeTheSentinel(client);
+
+                assertThat(halts).extracting(halt -> haltedOf(halt)).containsExactly(false);
+            }
+        }
+
+        /** The other Vehicle's stop event is later than the window after the ARS, so it brings a sweep. */
+        @Test
+        void publish_depAfterLivePositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+            try (SseTestClient client = openedClient(haltPort)) {
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                for (int second = 3; second <= 240; second += 3) {
+                    haltBroadcaster.publish(
+                            SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94));
+                }
+                haltBroadcaster.publish(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)));
+
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)));
+                haltBroadcaster.publish(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9));
+
+                assertThat(haltFramesBeforeTheSentinel(client))
+                        .filteredOn(halt -> halt.data().contains("\"vehicle_number\":\"01216\""))
+                        .extracting(halt -> haltedOf(halt))
+                        .containsExactly(true, false);
+            }
+        }
+
+        @Test
+        void publish_depAfterRememberedPositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+            try (SseTestClient client = openedClient(haltPort)) {
+                haltBroadcaster.remember(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                for (int second = 3; second <= 240; second += 3) {
+                    haltBroadcaster.remember(
+                            SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94));
+                }
+                haltBroadcaster.remember(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)));
+
+                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)));
+                haltBroadcaster.publish(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9));
+
+                assertThat(haltFramesBeforeTheSentinel(client))
+                        .extracting(halt -> haltedOf(halt))
+                        .containsExactly(false);
+            }
+        }
+
+        @Test
+        void haltContract_messageWithAnExtraKey_isRefused() {
+            String extra =
+                    """
+                    {"operator_id":"0055","vehicle_number":"01216","mode":"tram","halted":true,
+                     "event_time":"2026-12-07T18:00:00Z","latitude":60.17,"longitude":24.94,"stop_id":"1010101"}
+                    """;
+
+            List<String> violations = PushContract.haltViolations(extra);
+
+            assertThat(violations).singleElement().asString().contains("stop_id");
+        }
+
+        private static StopEventRecord stopEvent(VehicleIdRecord vehicle, StopEventTypeEnum type, Instant eventTime) {
+            return new StopEventRecord(vehicle, type, "tram", eventTime, 60.17, 24.94);
+        }
+
+        /** Its first frame has been read, so the client is registered and misses nothing published after. */
+        private static SseTestClient openedClient(int port) throws IOException, InterruptedException {
+            SseTestClient client = SseTestClient.open(port);
+            client.nextFrame(WAIT);
+            return client;
+        }
+
+        /** The frames come in the order published, so no halt frame can still follow the sentinel's. */
+        private static List<Frame> haltFramesBeforeTheSentinel(SseTestClient client) throws InterruptedException {
+            List<Frame> halts = new ArrayList<>();
+            Frame frame = client.nextFrame(WAIT);
+            while (!frame.data().contains("\"vehicle_number\":\"SENTINEL\"")) {
+                if (frame.event().equals("vehicle-halt")) {
+                    halts.add(frame);
+                }
+                frame = client.nextFrame(WAIT);
+            }
+            return halts;
+        }
+
+        private static boolean haltedOf(Frame halt) {
+            return halt.data().contains("\"halted\":true");
         }
     }
 

@@ -17,7 +17,13 @@ public final class PushContract {
     private static final Schema POSITION_SCHEMA = load("vehicle-position-event");
     private static final Schema BACKLOG_SCHEMA = load("vehicle-backlog-event");
 
+    private static final Schema HALT_SCHEMA = load("vehicle-halt-event");
+
     private PushContract() {}
+
+    public static List<String> haltViolations(String json) {
+        return violations(HALT_SCHEMA, json);
+    }
 
     public static List<String> violations(String json) {
         return violations(POSITION_SCHEMA, json);
