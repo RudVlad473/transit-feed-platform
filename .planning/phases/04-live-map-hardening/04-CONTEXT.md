@@ -50,6 +50,12 @@ holds and the plan updates that text.
   the Vehicle's last kept report, not a funnel: it shows the early "keep" exits and that a Dropped report leaves the
   state unchanged.
 
+### Python adapter and port layout
+- **D-14:** In `hfp-feed-ingest` and `refinement-processor`, adapters and application ports are split into `inbound/`
+  and `outbound/` (not `in`, a Python keyword). Inbound and outbound mean data direction (ingress and egress), not
+  who calls whom: reading Kafka is inbound. A module holding both directions is split. The import-linter contracts and
+  the Constitution are updated with it. `application/` keeps importing PySpark; record that as deliberate.
+
 ### Claude's Discretion
 - Look and place of the Staleness warning and the "last data N s ago" label (text, not colour alone).
 - How the browser estimates its clock offset from the server to correct the latency values.
