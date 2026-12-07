@@ -9,9 +9,13 @@ from functools import partial
 from threading import Thread
 from types import FrameType
 
+from prometheus_client import CollectorRegistry
+
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.outbound.health_server import serve_health
+from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
+from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
@@ -22,10 +26,6 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def ignore_message(event_type: str) -> None:
-    """Nothing counts an Ignored message yet; the use case has already logged it."""
-
-
 def main() -> None:
     settings = Settings()
     health = HealthState(utc_now, idle_ends_liveness=not settings.test_environment)
@@ -34,7 +34,9 @@ def main() -> None:
     )
     health.producer_ready()
 
-    health_server = serve_health(partial(health_response, health), settings.health_port)
+    registry = CollectorRegistry()
+    metrics = IngestMetrics(registry)
+    health_server = serve_health(partial(health_response, health), registry, settings.health_port)
     Thread(target=health_server.serve_forever, daemon=True).start()
 
     def on_connected(reason: str) -> None:
@@ -45,6 +47,10 @@ def main() -> None:
         health.disconnected()
         log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
 
+    def reject(letter: DeadLetter) -> None:
+        producer.send_rejected(letter)
+        metrics.count_rejected(letter.reason)
+
     def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
         health.message_seen()
         ingest_message(
@@ -53,8 +59,8 @@ def main() -> None:
             topic_is_utf8=topic_is_utf8,
             clock=utc_now,
             send=producer.send,
-            reject=producer.send_rejected,
-            ignore=ignore_message,
+            reject=reject,
+            ignore=metrics.count_ignored,
         )
 
     feed = MqttFeedConsumer(settings, on_connected, on_disconnected, on_message)

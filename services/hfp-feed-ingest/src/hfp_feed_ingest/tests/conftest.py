@@ -237,15 +237,21 @@ def _wait_until_ready(process: subprocess.Popen[bytes], health_port: int, output
 
 
 @pytest.fixture(scope="module")
+def health_port() -> int:
+    """Where the running service answers its health paths and `/metrics`."""
+    return _free_port()
+
+
+@pytest.fixture(scope="module")
 def ingest_service(
     kafka_bootstrap: str,
     registry_url: str,
     mqtt_address: tuple[str, int],
     ingest_output: Path,
     dlq_topic: str,
+    health_port: int,
 ) -> Iterator[subprocess.Popen[bytes]]:
     mqtt_host, mqtt_port = mqtt_address
-    health_port = _free_port()
     # Only these variables: a setting exported in the developer's shell must not reach the service.
     environment = {
         "PYTHONPATH": str(SERVICE_SOURCE),

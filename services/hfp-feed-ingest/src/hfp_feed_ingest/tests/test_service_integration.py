@@ -8,6 +8,7 @@ import itertools
 import json
 import subprocess
 import time
+import urllib.request
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -273,6 +274,27 @@ def test_a_rejected_message_lands_in_the_dead_letter_topic_and_the_next_report_i
     assert headers_of(letter)["reason"] == reason
     assert letter.value() == value
     assert len(platform.recorded(f"0055/{vehicle}")) == 1
+
+
+def invalid_payload_count(health_port: int) -> float:
+    """The running service's `rejected_total` for `invalid_payload`, as it serves it."""
+    series = 'rejected_total{reason="invalid_payload"} '
+    with urllib.request.urlopen(f"http://127.0.0.1:{health_port}/metrics", timeout=5) as answer:
+        lines = answer.read().decode().splitlines()
+    [value] = [line.removeprefix(series) for line in lines if line.startswith(series)]
+    return float(value)
+
+
+def test_a_rejected_message_is_counted_on_the_metrics_path(
+    platform: Platform, health_port: int
+) -> None:
+    before = invalid_payload_count(health_port)
+
+    platform.publish(vehicle_topic("00020"), b'{"VP":{}}')
+    # Returns once the service has handled everything published before it.
+    platform.recorded("0055/00020")
+
+    assert invalid_payload_count(health_port) == before + 1
 
 
 def test_startup_output_says_the_service_is_not_in_a_test_environment(

@@ -2,12 +2,15 @@
 
 Subscribes to HSL's public HFP feed over MQTT, parses and normalizes each Position report, and writes
 it to Kafka as a `VehiclePosition` Avro record keyed `<operator_id>/<vehicle_number>`. It logs one
-JSON object per line to standard output and answers `/healthz/live` and `/healthz/ready` over HTTP.
+JSON object per line to standard output and answers `/healthz/live`, `/healthz/ready` and
+`/metrics` over HTTP, on one port.
 
 Each message gets one outcome. Accepted is recorded as above. Ignored (an event type the platform
 does not take) is logged and dropped. Rejected goes to `hfp.dlq.v1`: the value is the payload as
 received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`, `ingest_time` and
 `payload_bytes`. Arrival and departure reports are Ignored for now.
+
+`/metrics` counts `rejected_total` by `reason` and `ignored_total` by `event_type`.
 
 ## Run
 
@@ -96,7 +99,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/ports/outbound.py`   | `Send`, `Reject` and `Ignore`, what the use case sends out        |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | where data comes in from: `mqtt_feed`                             |
-| `adapters/outbound/`              | where data goes out to: `event_log` and `health_server`           |
+| `adapters/outbound/`              | out: `event_log`, `health_server` and `ingest_metrics`            |
 | `health.py`                       | the health state and what each health path answers                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
@@ -110,7 +113,7 @@ word; its module is named for the system it talks to, as are the other adapters.
 Inbound and outbound mean the data's direction, not who calls whom, as in the "Shape" section of
 `docs/reference/architecture-presets/pipeline-python.md` in `custom-ai-skills`; the core folder
 stays `application`. `health_server` is outbound although it is the one that gets the request: it
-reports the process's health, and nothing it receives enters the core.
+reports the process's health and counts, and nothing it receives enters the core.
 
 Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 
@@ -143,7 +146,7 @@ and `general-python.md` for everything it does not state.
   output and the health state are none of the outside systems the `adapters/` rule names, and the
   settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
   `log.py` holds the `LogEvent` names it takes, so it imports nothing from the project.
-- **The service answers no requests beyond the two health paths:** the preset is for an HTTP
+- **The service answers no requests beyond the health and metrics paths:** the preset is for an HTTP
   service; this one is a consumer, so `adapters/inbound/mqtt_feed.py` is the way in and the use case
   is `ingest_message`.
 - **No project `CONTEXT.md`:** the root `CONTEXT.md` is the glossary of all services, and a second

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 from hfp_feed_ingest.application.accept import Rejected
+from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 
 
@@ -22,6 +23,10 @@ class DeadLetter:
     key: str | None
     value: bytes
     headers: tuple[tuple[str, bytes], ...]
+
+    @property
+    def reason(self) -> FailureReason:
+        return FailureReason(dict(self.headers)[Header.REASON].decode())
 
 
 def dead_letter(

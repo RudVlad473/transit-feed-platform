@@ -636,6 +636,7 @@ dependencies = [
     { name = "dataclasses-avroschema" },
     { name = "fastavro" },
     { name = "paho-mqtt" },
+    { name = "prometheus-client" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
 ]
@@ -658,6 +659,7 @@ requires-dist = [
     { name = "dataclasses-avroschema", specifier = "==0.71.3" },
     { name = "fastavro", specifier = "==1.13.1" },
     { name = "paho-mqtt", specifier = "==2.2.0" },
+    { name = "prometheus-client", specifier = "==0.26.0" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.3" },
 ]
