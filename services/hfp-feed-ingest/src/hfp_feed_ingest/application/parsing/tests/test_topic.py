@@ -8,7 +8,7 @@ import pytest
 
 from hfp_feed_ingest.application.parsing.topic import TopicDescriptors, parse_topic
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
-from hfp_feed_ingest.domain.mode import Mode
+from hfp_feed_ingest.domain.mode import IgnoredMode, Mode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.tests.hsl_example import example_topic
 
@@ -75,9 +75,18 @@ def test_parse_topic_reads_every_mode(level: str, mode: Mode) -> None:
     assert descriptors(topic(mode=level)).mode is mode
 
 
-@pytest.mark.parametrize("level", ["ubus", "robot", "BUS", "", "plane"])
+@pytest.mark.parametrize("level", ["BUS", "", "plane"])
 def test_unknown_mode_is_an_invalid_topic(level: str) -> None:
     assert failure_reason(topic(mode=level)) is FailureReason.INVALID_TOPIC
+
+
+@pytest.mark.parametrize(
+    ("level", "mode"), [("ubus", IgnoredMode.UBUS), ("robot", IgnoredMode.ROBOT)]
+)
+def test_a_mode_of_the_feed_that_is_not_mapped_is_returned_as_ignored(
+    level: str, mode: IgnoredMode
+) -> None:
+    assert parse_topic(topic(mode=level)) is mode
 
 
 @pytest.mark.parametrize(

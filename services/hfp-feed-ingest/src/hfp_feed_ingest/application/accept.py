@@ -6,6 +6,7 @@ from typing import assert_never
 from hfp_feed_ingest.application.parsing.feed_payload import FeedPayload, parse_feed_payload
 from hfp_feed_ingest.application.parsing.topic import TopicDescriptors, parse_topic
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
+from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 from hfp_feed_ingest.domain.record_key import record_key
 from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS
@@ -19,7 +20,8 @@ class Accepted:
 
 @dataclass(frozen=True)
 class Ignored:
-    event_type: EventType | IgnoredEventType
+    what: EventType | IgnoredEventType | IgnoredMode
+    """The event type or the mode the platform does not take."""
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,7 @@ class Rejected:
 
 def accept(topic: str, payload: bytes) -> Accepted | Ignored | Rejected:
     descriptors = parse_topic(topic)
-    if isinstance(descriptors, IgnoredEventType):
+    if isinstance(descriptors, IgnoredEventType | IgnoredMode):
         return Ignored(descriptors)
     if isinstance(descriptors, ParseFailure):
         return Rejected(descriptors.reason, key=None)

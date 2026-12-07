@@ -17,9 +17,6 @@ Source: https://digitransit.fi/en/developers/apis/5-realtime-api/vehicle-positio
 - The history of `ars` starts only when it is collected.
 - HSL sends no stop events for metro or ferry, so those Vehicles are never marked.
 
-## Open question for the user
+## Modes the platform does not map
 
-The HFP page names two transport modes the platform does not know: `ubus` (U-line buses and other vehicles with limited realtime information) and `robot` (robot buses). `Mode` has five values, so a message of either mode is Rejected as `invalid_topic`. None appeared in the 5.65 million recorded Position reports or in live samples of 45 s and 20 s. This is not accepted by anyone yet. The two answers:
-
-1. Keep rejecting them to `hfp.dlq.v1`. Nothing changes, and those Vehicles never appear on the map.
-2. Widen `Mode`. This changes the Avro schemas, whose `mode` descriptions list the five values, and the console needs a colour for each new mode.
+The HFP page names two transport modes beyond the five of `Mode`: `ubus` (U-line buses and other vehicles with limited realtime information) and `robot` (robot buses). A message of either is Ignored and counted, not sent to `hfp.dlq.v1`: the dead-letter topic is for messages that were expected to work and are broken (user decision 2026-12-07). None appeared in the 5.65 million recorded Position reports or in live samples of 45 s and 20 s. Whether to map them is deferred (seed `SEED-261207-um7`); mapping them changes the Avro `mode` descriptions and needs a console colour for each.

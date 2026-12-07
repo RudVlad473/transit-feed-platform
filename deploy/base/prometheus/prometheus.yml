@@ -37,14 +37,14 @@ scrape_configs:
         action: keep
 
   # The ingest's counts of Rejected and Ignored messages, through the ClusterIP Service of its health
-  # port. Only the two counters are kept, as for the processor.
+  # port. Only these counters are kept, as for the processor.
   - job_name: hfp-feed-ingest
     scrape_interval: 15s
     static_configs:
       - targets: ["hfp-feed-ingest-metrics:8080"]
     metric_relabel_configs:
       - source_labels: [__name__]
-        regex: rejected_total|ignored_total
+        regex: rejected_total|ignored_total|ignored_mode_total
         action: keep
 
   # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no

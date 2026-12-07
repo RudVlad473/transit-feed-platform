@@ -10,7 +10,7 @@ does not take) is logged and dropped. Rejected goes to `hfp.dlq.v1`: the value i
 received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`, `ingest_time` and
 `payload_bytes`. Arrival and departure reports are Ignored for now.
 
-`/metrics` counts `rejected_total` by `reason` and `ignored_total` by `event_type`.
+`/metrics` counts `rejected_total` by `reason`, `ignored_total` by `event_type` and `ignored_mode_total` by `mode`.
 
 ## Run
 

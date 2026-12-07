@@ -4,6 +4,7 @@ import pytest
 from prometheus_client import CollectorRegistry, generate_latest
 
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
+from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 
 
@@ -83,3 +84,15 @@ def test_an_event_type_that_is_ignored_for_now_gets_a_series_when_it_arrives(
     metrics.count_ignored("ARR")
 
     assert 'ignored_total{event_type="ARR"} 1.0' in exposed(registry, "ignored_total")
+
+
+def test_an_unmapped_mode_is_counted_apart_from_the_event_types(
+    registry: CollectorRegistry, metrics: IngestMetrics
+) -> None:
+    metrics.count_ignored(IgnoredMode.ROBOT)
+
+    assert exposed(registry, "ignored_mode_total") == [
+        'ignored_mode_total{mode="robot"} 1.0',
+        'ignored_mode_total{mode="ubus"} 0.0',
+    ]
+    assert 'ignored_total{event_type="robot"} 1.0' not in exposed(registry, "ignored_total")

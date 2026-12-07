@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
-from hfp_feed_ingest.domain.mode import Mode
+from hfp_feed_ingest.domain.mode import IgnoredMode, Mode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
 
 
@@ -54,8 +54,9 @@ class TopicDescriptors(BaseModel):
     next_stop: str | None
 
 
-def parse_topic(topic: str) -> TopicDescriptors | IgnoredEventType | ParseFailure:
-    """A topic of an unwanted event type gives that type, and its later levels are not read."""
+def parse_topic(topic: str) -> TopicDescriptors | IgnoredEventType | IgnoredMode | ParseFailure:
+    """A topic of an unwanted event type or an unmapped mode gives that value, and its later levels
+    are not read."""
     levels = topic.split("/")
     if (
         len(levels) < MINIMUM_LEVELS
@@ -68,6 +69,8 @@ def parse_topic(topic: str) -> TopicDescriptors | IgnoredEventType | ParseFailur
     event_type = _EVENT_TYPE_BY_TOPIC_LEVEL.get(levels[Level.EVENT_TYPE])
     if event_type is None:
         return ParseFailure(FailureReason.INVALID_TOPIC)
+    if levels[Level.MODE] in IgnoredMode:
+        return IgnoredMode(levels[Level.MODE])
     try:
         return TopicDescriptors(
             event_type=event_type,

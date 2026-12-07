@@ -7,6 +7,7 @@ before the first message. An event type that is Ignored only for now gets its se
 from prometheus_client import CollectorRegistry, Counter
 
 from hfp_feed_ingest.domain.event_type import IgnoredEventType
+from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 
 
@@ -25,6 +26,14 @@ class IngestMetrics:
             ["event_type"],
             registry=registry,
         )
+        self._ignored_mode = Counter(
+            "ignored_mode",
+            "Messages of a mode the platform does not map, by mode",
+            ["mode"],
+            registry=registry,
+        )
+        for mode in IgnoredMode:
+            self._ignored_mode.labels(mode.value)
         for reason in FailureReason:
             self._rejected.labels(reason.value)
         for event_type in IgnoredEventType:
@@ -33,5 +42,9 @@ class IngestMetrics:
     def count_rejected(self, reason: FailureReason) -> None:
         self._rejected.labels(reason.value).inc()
 
-    def count_ignored(self, event_type: str) -> None:
-        self._ignored.labels(event_type).inc()
+    def count_ignored(self, what: str) -> None:
+        """An `IgnoredMode` is counted by mode; any other value is an event type."""
+        if isinstance(what, IgnoredMode):
+            self._ignored_mode.labels(what.value).inc()
+        else:
+            self._ignored.labels(what).inc()
