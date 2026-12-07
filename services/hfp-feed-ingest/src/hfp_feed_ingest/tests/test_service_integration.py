@@ -9,7 +9,7 @@ import json
 import subprocess
 import time
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,7 +23,11 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from paho.mqtt.enums import CallbackAPIVersion
 
-from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
+from hfp_feed_ingest.tests.hsl_example import (
+    example_payload,
+    example_stop_payload,
+    example_topic,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
 
@@ -199,37 +203,104 @@ def test_every_copy_of_a_report_is_recorded(
     assert len(platform.recorded(f"0055/{vehicle}")) == copies
 
 
-@pytest.fixture(scope="module")
-def dead_letter_consumer(kafka_bootstrap: str, dlq_topic: str) -> Iterator[Consumer]:
+def consumer_from_start(kafka_bootstrap: str, topic: str) -> Iterator[Consumer]:
     consumer = Consumer(
         {
             "bootstrap.servers": kafka_bootstrap,
-            "group.id": "dead-letter-integration-test",
+            "group.id": f"{topic}-integration-test",
             "enable.auto.commit": False,
         }
     )
-    consumer.assign([TopicPartition(dlq_topic, 0, OFFSET_BEGINNING)])
+    consumer.assign([TopicPartition(topic, 0, OFFSET_BEGINNING)])
     try:
         yield consumer
     finally:
         consumer.close()
 
 
-def headers_of(message: Message) -> dict[str, object]:
-    return dict(message.headers() or [])
+@pytest.fixture(scope="module")
+def dead_letter_consumer(kafka_bootstrap: str, dlq_topic: str) -> Iterator[Consumer]:
+    yield from consumer_from_start(kafka_bootstrap, dlq_topic)
 
 
-def dead_letter_of(consumer: Consumer, feed_topic: str) -> Message:
-    """The next dead letter of a message published on `feed_topic`, skipping those of others."""
+@pytest.fixture(scope="module")
+def stop_event_consumer(kafka_bootstrap: str, stop_event_topic: str) -> Iterator[Consumer]:
+    yield from consumer_from_start(kafka_bootstrap, stop_event_topic)
+
+
+def read_through(consumer: Consumer, is_last: Callable[[Message], bool]) -> list[Message]:
+    """The messages read, up to and with the first one `is_last` accepts."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
+    messages: list[Message] = []
     while time.monotonic() < deadline:
         message = consumer.poll(0.2)
         if message is None:
             continue
         assert message.error() is None, message.error()
-        if headers_of(message)["mqtt_topic"] == feed_topic.encode():
-            return message
-    pytest.fail(f"no dead letter for {feed_topic}", pytrace=False)
+        messages.append(message)
+        if is_last(message):
+            return messages
+    pytest.fail(f"the awaited message did not arrive after {len(messages)} others", pytrace=False)
+
+
+def headers_of(message: Message) -> dict[str, object]:
+    return dict(message.headers() or [])
+
+
+def feed_topic_of(dead_letter: Message) -> bytes:
+    feed_topic = headers_of(dead_letter)["mqtt_topic"]
+    assert isinstance(feed_topic, bytes)
+    return feed_topic
+
+
+def dead_letters_through(consumer: Consumer, feed_topic: str) -> list[Message]:
+    """The dead letters read, up to and with that of the message published on `feed_topic`."""
+    return read_through(consumer, lambda message: feed_topic_of(message) == feed_topic.encode())
+
+
+# The 18 event types of the HSL page, as the topic spells them.
+EVENT_TYPE_LEVELS = (
+    "vp", "due", "arr", "ars", "dep", "pde", "pas", "wait", "doo",
+    "doc", "tlr", "tla", "da", "dout", "ba", "bout", "vja", "vjout",
+)  # fmt: skip
+
+
+def test_of_the_18_event_types_four_are_recorded_and_none_is_a_dead_letter(
+    platform: Platform,
+    stop_event_consumer: Consumer,
+    dead_letter_consumer: Consumer,
+    registry_url: str,
+    stop_event_topic: str,
+) -> None:
+    for level in EVENT_TYPE_LEVELS:
+        topic = vehicle_topic("00030").replace("/vp/", f"/{level}/")
+        platform.publish(topic, example_stop_payload(level.upper()))
+    # The service handles one message after another, so a marker's record follows the 18's.
+    stop_marker = vehicle_topic("00031").replace("/vp/", "/dep/")
+    platform.publish(stop_marker, example_stop_payload("DEP"))
+    dead_letter_marker = vehicle_topic("00032")
+    platform.publish(dead_letter_marker, b"not json")
+
+    positions = platform.recorded("0055/00030")
+    stop_messages = read_through(
+        stop_event_consumer, lambda message: message.key() == b"0055/00031"
+    )
+    dead_letters = dead_letters_through(dead_letter_consumer, dead_letter_marker)
+
+    deserialize = AvroDeserializer(SchemaRegistryClient({"url": registry_url}))
+    context = SerializationContext(stop_event_topic, MessageField.VALUE)
+    stop_events = [
+        deserialize(message.value(), context)
+        for message in stop_messages
+        if message.key() == b"0055/00030"
+    ]
+    assert len(positions) == 1
+    assert [(event["event_type"], event["stop_id"]) for event in stop_events] == [
+        ("ARR", "1040129"),
+        ("ARS", "1040129"),
+        ("DEP", "1040129"),
+    ]
+    assert [letter for letter in dead_letters if b"/0055/00030/" in feed_topic_of(letter)] == []
 
 
 # Each case has a vehicle of its own, so that its dead letter and its following report are its own.
@@ -248,6 +319,13 @@ def dead_letter_of(consumer: Consumer, feed_topic: str) -> Message:
             b"delay_out_of_bounds",
             b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","dl":7201}}',
         ),
+        (
+            "00016",
+            vehicle_topic("00016").replace("/vp/", "/dep/"),
+            b'{"DEP":{"tst":"2019-05-23T14:15:16.000Z"}}',
+            b"invalid_payload",
+            b'{"DEP":{"tst":"2019-05-23T14:15:16.000Z"}}',
+        ),
     ],
     ids=[
         "json_decode_error",
@@ -256,6 +334,7 @@ def dead_letter_of(consumer: Consumer, feed_topic: str) -> Message:
         "invalid_payload",
         "payload_too_large",
         "delay_out_of_bounds",
+        "dep_without_stop",
     ],
 )
 def test_a_rejected_message_lands_in_the_dead_letter_topic_and_the_next_report_is_recorded(
@@ -270,7 +349,7 @@ def test_a_rejected_message_lands_in_the_dead_letter_topic_and_the_next_report_i
     platform.publish(feed_topic, payload)
     platform.publish(vehicle_topic(vehicle), example_payload())
 
-    letter = dead_letter_of(dead_letter_consumer, feed_topic)
+    letter = dead_letters_through(dead_letter_consumer, feed_topic)[-1]
     assert headers_of(letter)["reason"] == reason
     assert letter.value() == value
     assert len(platform.recorded(f"0055/{vehicle}")) == 1

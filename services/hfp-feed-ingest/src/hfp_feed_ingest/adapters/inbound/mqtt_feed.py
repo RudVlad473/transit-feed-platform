@@ -13,7 +13,15 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
+from hfp_feed_ingest.application.parsing.topic import ONGOING_JOURNEY_PREFIX
+from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
+
+# One filter per event type the platform takes, so the broker sends no other. Each at QoS 0.
+TOPIC_FILTERS = [
+    ("/".join([*ONGOING_JOURNEY_PREFIX, event_type.value.lower(), "#"]), 0)
+    for event_type in EventType
+]
 
 
 class MqttFeedConsumer:
@@ -38,7 +46,7 @@ class MqttFeedConsumer:
             properties: Properties | None,
         ) -> None:
             # Subscribing here and not once at start makes a reconnect subscribe again.
-            client.subscribe(settings.mqtt_topic_filter)
+            client.subscribe(TOPIC_FILTERS)
             on_connected(str(reason_code))
 
         def handle_disconnect(

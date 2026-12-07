@@ -1,13 +1,51 @@
-"""MqttFeedConsumer's message callback, fed paho's own message object through paho's own dispatch.
+"""MqttFeedConsumer's callbacks, called as paho calls them, with no broker.
 
-Mosquitto disconnects a publisher whose topic is not UTF-8, so the test broker cannot deliver one.
+The message cases go through paho's own dispatch, because Mosquitto disconnects a publisher whose
+topic is not UTF-8, so the test broker cannot deliver one.
 """
+
+from collections.abc import Callable
+from typing import cast
 
 import paho.mqtt.client as mqtt
 import pytest
+from paho.mqtt.packettypes import PacketTypes
+from paho.mqtt.reasoncodes import ReasonCode
 
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.settings import Settings
+
+
+def test_feed_subscribes_to_the_four_wanted_event_types_when_it_connects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    subscribed: list[object] = []
+    feed = MqttFeedConsumer(
+        Settings(kafka_bootstrap_servers="kafka:9092", schema_registry_url="http://registry:8081"),
+        on_connected=lambda reason: None,
+        on_disconnected=lambda reason: None,
+        on_message=lambda topic, payload, utf8: None,
+    )
+    monkeypatch.setattr(feed._client, "subscribe", subscribed.append)
+    # paho types `on_connect` as its version 1 callback, whatever version the client was built for.
+    handle_connect = cast("Callable[..., None]", feed._client.on_connect)
+
+    handle_connect(
+        feed._client,
+        None,
+        mqtt.ConnectFlags(session_present=False),
+        ReasonCode(PacketTypes.CONNACK),
+        None,
+    )
+
+    assert subscribed == [
+        [
+            ("/hfp/v2/journey/ongoing/vp/#", 0),
+            ("/hfp/v2/journey/ongoing/arr/#", 0),
+            ("/hfp/v2/journey/ongoing/ars/#", 0),
+            ("/hfp/v2/journey/ongoing/dep/#", 0),
+        ]
+    ]
 
 
 @pytest.mark.parametrize(

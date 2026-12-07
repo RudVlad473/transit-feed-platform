@@ -6,7 +6,6 @@ from hfp_feed_ingest.settings import Settings
 ENVIRONMENT_NAMES = (
     "MQTT_HOST",
     "MQTT_PORT",
-    "MQTT_TOPIC_FILTER",
     "KAFKA_BOOTSTRAP_SERVERS",
     "SCHEMA_REGISTRY_URL",
     "VEHICLE_POSITION_TOPIC",
@@ -31,7 +30,6 @@ def test_defaults_apply_when_only_the_required_values_are_set() -> None:
 
     assert settings.mqtt_host == "mqtt.hsl.fi"
     assert settings.mqtt_port == 1883
-    assert settings.mqtt_topic_filter == "/hfp/v2/journey/ongoing/vp/#"
     assert settings.vehicle_position_topic == "hfp.vehicle-position.v1"
     assert settings.stop_event_topic == "hfp.stop-event.v1"
     assert settings.schema_path == "schemas/VehiclePosition.avsc"
@@ -73,7 +71,6 @@ def test_required_values_come_from_the_environment() -> None:
 def test_environment_overrides_every_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MQTT_HOST", "localhost")
     monkeypatch.setenv("MQTT_PORT", "8883")
-    monkeypatch.setenv("MQTT_TOPIC_FILTER", "/hfp/v2/journey/ongoing/vp/tram/#")
     monkeypatch.setenv("VEHICLE_POSITION_TOPIC", "drill.hfp.vehicle-position.v1")
     monkeypatch.setenv("SCHEMA_PATH", "/app/schemas/VehiclePosition.avsc")
     monkeypatch.setenv("HEALTH_PORT", "9090")
@@ -82,7 +79,6 @@ def test_environment_overrides_every_default(monkeypatch: pytest.MonkeyPatch) ->
 
     assert settings.mqtt_host == "localhost"
     assert settings.mqtt_port == 8883
-    assert settings.mqtt_topic_filter == "/hfp/v2/journey/ongoing/vp/tram/#"
     assert settings.vehicle_position_topic == "drill.hfp.vehicle-position.v1"
     assert settings.schema_path == "/app/schemas/VehiclePosition.avsc"
     assert settings.health_port == 9090

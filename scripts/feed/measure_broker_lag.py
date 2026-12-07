@@ -2,8 +2,8 @@
 
 A cheap direct subscription to HSL's MQTT feed: per WINDOW seconds, the lag of each message at
 the moment this process's callback sees it (wall clock - payload tst), with no parsing beyond tst.
-The same feed, topic filter and clock as the ingest pod, but outside the pod: no CPU quota, no
-Kafka, no Avro. If it stays low while the ingest pod's lag rises, the delay is inside the pod.
+The same feed and clock as the ingest pod, and its `vp` filter, but outside the pod: no CPU quota,
+no Kafka, no Avro. If it stays low while the ingest pod's lag rises, the delay is inside the pod.
 
 usage (paho comes from the ingest project):
   uv run --project services/hfp-feed-ingest python \\
@@ -20,7 +20,7 @@ from datetime import datetime
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
-FILTER = "/hfp/v2/journey/ongoing/vp/#"  # the ingest service's default
+FILTER = "/hfp/v2/journey/ongoing/vp/#"  # one of the ingest service's four
 
 
 def main() -> None:

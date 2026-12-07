@@ -12,7 +12,6 @@ configMapGenerator:
     literals:
       - MQTT_HOST=mqtt.hsl.fi
       - MQTT_PORT=1883
-      - MQTT_TOPIC_FILTER=/hfp/v2/journey/ongoing/vp/#
       - KAFKA_BOOTSTRAP_SERVERS=hsl-kafka-bootstrap:9092
       - SCHEMA_REGISTRY_URL=http://schema-registry:8081
       - VEHICLE_POSITION_TOPIC=hfp.vehicle-position.v1

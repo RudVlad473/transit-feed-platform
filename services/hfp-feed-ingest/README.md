@@ -6,6 +6,9 @@ Kafka as an Avro record keyed `<operator_id>/<vehicle_number>`: a Position repor
 `hfp.stop-event.v1`. It logs one JSON object per line to standard output and answers
 `/healthz/live`, `/healthz/ready` and `/metrics` over HTTP, on one port.
 
+It subscribes to `/hfp/v2/journey/ongoing/<type>/#` for those four types only. The filters follow
+`EventType` and are not configurable.
+
 Each message gets one outcome. Accepted is recorded as above. Ignored (an event type or a mode the
 platform does not take) is logged and dropped. Rejected goes to `hfp.dlq.v1`: the value is the
 payload as received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`, `ingest_time` and
@@ -40,7 +43,6 @@ Settings are read from the environment. The service holds no secret and reads no
 | `SCHEMA_REGISTRY_URL`     | yes      |
 | `MQTT_HOST`               | no       |
 | `MQTT_PORT`               | no       |
-| `MQTT_TOPIC_FILTER`       | no       |
 | `VEHICLE_POSITION_TOPIC`  | no       |
 | `DLQ_TOPIC`               | no       |
 | `STOP_EVENT_TOPIC`        | no       |

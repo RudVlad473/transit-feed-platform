@@ -42,7 +42,6 @@ class Settings(BaseSettings):
 
     mqtt_host: str = "mqtt.hsl.fi"
     mqtt_port: Port = 1883
-    mqtt_topic_filter: str = "/hfp/v2/journey/ongoing/vp/#"
     kafka_bootstrap_servers: NonEmpty
     schema_registry_url: NonEmpty
     vehicle_position_topic: str = "hfp.vehicle-position.v1"
