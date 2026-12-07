@@ -8,6 +8,7 @@ producer here only drives the retry and drop branches that a healthy broker neve
 import json
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from confluent_kafka import KafkaError, Message
@@ -16,6 +17,7 @@ from confluent_kafka.serialization import MessageField, SerializationContext, Se
 
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, Headers
 from hfp_feed_ingest.application.dead_letter import DeadLetter
+from hfp_feed_ingest.domain.parse_failure import FailureReason
 
 TOPIC = "hfp.vehicle-position.v1"
 DLQ_TOPIC = "hfp.dlq.v1"
@@ -259,7 +261,21 @@ def test_a_message_dropped_for_a_full_queue_is_not_reported_as_produced() -> Non
     assert events == []
 
 
-DEAD_LETTER = DeadLetter(key=KEY, value=b"not json", headers=(("reason", b"json_decode_error"),))
+DEAD_LETTER = DeadLetter(
+    key=KEY,
+    payload=b"not json",
+    payload_bytes=9000,
+    reason=FailureReason.JSON_DECODE_ERROR,
+    mqtt_topic="/hfp/v2/x",
+    # Helsinki winter time: the header must be written in UTC.
+    ingest_time=datetime(2026, 12, 7, 20, 0, 0, 123000, tzinfo=timezone(timedelta(hours=2))),
+)
+DEAD_LETTER_HEADERS = [
+    ("reason", b"json_decode_error"),
+    ("mqtt_topic", b"/hfp/v2/x"),
+    ("ingest_time", b"2026-12-07T18:00:00.123Z"),
+    ("payload_bytes", b"9000"),
+]
 
 
 @pytest.mark.parametrize(("key", "key_bytes"), [(KEY, b"0055/01216"), (None, None)])
@@ -273,7 +289,7 @@ def test_a_rejected_message_is_produced_to_the_dead_letter_topic_unserialized(
     producer.send_rejected(replace(DEAD_LETTER, key=key))
 
     assert stub.produced == [("hfp.dlq.v1", key_bytes, b"not json")]
-    assert stub.headers == [[("reason", b"json_decode_error")]]
+    assert stub.headers == [DEAD_LETTER_HEADERS]
 
 
 def test_a_dead_letter_meeting_a_full_queue_is_polled_and_retried_with_its_headers() -> None:
@@ -282,7 +298,7 @@ def test_a_dead_letter_meeting_a_full_queue_is_polled_and_retried_with_its_heade
 
     producer.send_rejected(DEAD_LETTER)
 
-    assert stub.headers == [[("reason", b"json_decode_error")]]
+    assert stub.headers == [DEAD_LETTER_HEADERS]
     assert stub.polls[0] > 0
 
 

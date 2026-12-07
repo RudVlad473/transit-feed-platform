@@ -1,11 +1,13 @@
 """ingest_message: one feed message through accept, then to the port its outcome names."""
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message
+from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic, fixed_clock
 
 EXAMPLE_TOPIC = (
@@ -54,13 +56,11 @@ def test_ingest_message_hands_a_rejected_message_to_the_reject_port_and_logs_it(
     assert outbound.rejected == [
         DeadLetter(
             key="0055/01216",
-            value=b"",
-            headers=(
-                ("reason", b"json_decode_error"),
-                ("mqtt_topic", EXAMPLE_TOPIC.encode()),
-                ("ingest_time", b"2026-11-25T12:00:00.000Z"),
-                ("payload_bytes", b"0"),
-            ),
+            payload=b"",
+            payload_bytes=0,
+            reason=FailureReason.JSON_DECODE_ERROR,
+            mqtt_topic=EXAMPLE_TOPIC,
+            ingest_time=datetime(2026, 11, 25, 12, 0, tzinfo=UTC),
         )
     ]
     assert outbound.sent == []
@@ -95,5 +95,5 @@ def test_ingest_message_rejects_a_topic_that_was_not_utf8_even_when_its_text_wou
     assert outbound.sent == []
     [letter] = outbound.rejected
     assert letter.key is None
-    assert dict(letter.headers)["reason"] == b"invalid_topic"
-    assert dict(letter.headers)["mqtt_topic"] == escaped_headsign.encode()
+    assert letter.reason == FailureReason.INVALID_TOPIC
+    assert letter.mqtt_topic == escaped_headsign

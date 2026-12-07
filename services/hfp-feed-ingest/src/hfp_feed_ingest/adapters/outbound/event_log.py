@@ -2,6 +2,7 @@
 dead-letter records, which are raw bytes with headers."""
 
 from collections.abc import Callable
+from datetime import UTC
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol, Self
@@ -25,6 +26,15 @@ from hfp_feed_ingest.settings import FLUSH_SECONDS, POLL_ON_FULL_QUEUE_SECONDS, 
 class DropReason(StrEnum):
     QUEUE_FULL = "queue_full"
     SERIALIZATION_FAILED = "serialization_failed"
+
+
+class Header(StrEnum):
+    """Header names stored with a dead-letter record: never rename one."""
+
+    REASON = "reason"
+    MQTT_TOPIC = "mqtt_topic"
+    INGEST_TIME = "ingest_time"
+    PAYLOAD_BYTES = "payload_bytes"
 
 
 DeliveryCallback = Callable[[KafkaError | None, Message], None]
@@ -132,8 +142,15 @@ class EventLogProducer:
         self._produce(self._topic, key, value)
 
     def send_rejected(self, dead_letter: DeadLetter) -> None:
-        headers: Headers = list(dead_letter.headers)
-        self._produce(self._dlq_topic, dead_letter.key, dead_letter.value, headers)
+        utc_time = dead_letter.ingest_time.astimezone(UTC).isoformat(timespec="milliseconds")
+        texts = {
+            Header.REASON: dead_letter.reason.value,
+            Header.MQTT_TOPIC: dead_letter.mqtt_topic,
+            Header.INGEST_TIME: utc_time.replace("+00:00", "Z"),
+            Header.PAYLOAD_BYTES: str(dead_letter.payload_bytes),
+        }
+        headers: Headers = [(name.value, text.encode()) for name, text in texts.items()]
+        self._produce(self._dlq_topic, dead_letter.key, dead_letter.payload, headers)
 
     def flush(self) -> None:
         self._producer.flush(FLUSH_SECONDS)
