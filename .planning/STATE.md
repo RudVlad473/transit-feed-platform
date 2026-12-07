@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Phase 4 context gathered
-last_updated: "2026-12-07T19:48:26.376Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-12-07T20:20:32.212Z"
 last_activity: 2026-12-07
-last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: 50c9ad81034045e0d5dbefdfa5304ea9d9d78989
+last_activity_desc: Phase 04 execution started
+state_head: 248bb29b9a4a33e5840a986e8b695e9f101c50d4
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 70
+  completed_plans: 71
   percent: 38
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 03 — Refinement processor, live path
+**Current focus:** Phase 04 — Live map hardening
 
 ## Current Position
 
-Phase: 04 (Live map hardening) — READY TO EXECUTE
-Plan: Not started
+Phase: 04 (Live map hardening) — EXECUTING
+Plan: 2 of 21
 Status: Ready to execute
-Last activity: 2026-12-07 — Phase 3 complete, transitioned to Phase 4
+Last activity: 2026-12-07 — Phase 04 execution started
 
 Progress: [████░░░░░░] 38%
 
@@ -114,6 +114,7 @@ Progress: [████░░░░░░] 38%
 | Phase 03 P11 | 38 min | 2 tasks | 13 files |
 | Phase 03 P12 | 115min | 2 tasks | 7 files |
 | Phase 03 P13 | 2h | 3 tasks | 8 files |
+| Phase 04 P02 | 6 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -221,6 +222,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-12: healthy means the console answers and its stream carries a vehicle-position event within one 10 s probe; a vehicle-backlog frame does not count
 - [Phase 03]: 03-13: StreamSubscriber, OpeningSseEmitter, SendPermitLease and the Python Producer suffix stay unapproved role words until the user decides
 - [Phase 03]: 03-13: the D-09 target stands; the 10-minute reading under the PASS verdict was 1 at 5 s with the processor at 1,437,065,216 bytes, taken at night load
+- [Phase 04]: 04-02: user approved @axe-core/playwright 4.14.1, axe-core 4.14.1, ajv 8.20.0 and ajv-formats 3.0.1 (2026-12-07), over the older axe 4.13.0 pair
 
 ### Pending Todos
 
@@ -288,6 +290,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T17:54:56.670Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-live-map-hardening/04-CONTEXT.md
+Last session: 2026-12-07T20:20:31.500Z
+Stopped at: Completed 04-02-PLAN.md
+Resume file: None
