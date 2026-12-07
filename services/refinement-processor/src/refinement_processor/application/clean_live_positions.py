@@ -1,15 +1,16 @@
 """The use case: raw reports in, the reports worth keeping out.
 
 Every report left out is counted: the observations below put the count per reason in the progress
-event of the micro-batch (`DataFrame.observe`), where `adapters/drop_metrics.py` reads it. The
-field names of an observation are the `DropReason` values.
+event of the micro-batch (`DataFrame.observe`), where `adapters/outbound/drop_metrics.py` reads
+it. The field names of an observation are the `DropReason` values.
 """
 
 from pyspark.sql import Column, DataFrame
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 from pyspark.sql.streaming.query import StreamingQuery
 
-from refinement_processor.application.ports import ReadPositions, WritePositions
+from refinement_processor.application.ports.inbound import ReadPositions
+from refinement_processor.application.ports.outbound import WritePositions
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 from refinement_processor.domain.drop_reason import DropReason
 from refinement_processor.domain.vehicle_cleaning_processor import clean_positions

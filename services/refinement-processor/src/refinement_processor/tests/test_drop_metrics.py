@@ -19,7 +19,7 @@ from pyspark.sql.streaming.listener import (
     QueryTerminatedEvent,
 )
 
-from refinement_processor.adapters.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.health import HealthState
 
 REASONS = ["duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]

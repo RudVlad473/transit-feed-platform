@@ -67,20 +67,37 @@ exhaustive_ignores = ["settings", "health", "log", "tests"]
 name = "adapters are independent"
 type = "independence"
 modules = [
-    "refinement_processor.adapters.confluent_avro",
-    "refinement_processor.adapters.drop_metrics",
-    "refinement_processor.adapters.health_server",
-    "refinement_processor.adapters.kafka_stream",
-    "refinement_processor.adapters.schema_registry",
-    "refinement_processor.adapters.spark_session",
+    "refinement_processor.adapters.inbound.confluent_avro",
+    "refinement_processor.adapters.inbound.kafka_stream",
+    "refinement_processor.adapters.inbound.schema_registry",
+    "refinement_processor.adapters.inbound.spark_session",
+    "refinement_processor.adapters.outbound.confluent_avro",
+    "refinement_processor.adapters.outbound.drop_metrics",
+    "refinement_processor.adapters.outbound.health_server",
+    "refinement_processor.adapters.outbound.kafka_stream",
 ]
+
+# Inbound and outbound are the data's direction, not who calls whom. These two hold the sides apart
+# for every module in them, a new one included.
+[[tool.importlinter.contracts]]
+name = "inbound adapters import no outbound adapter"
+type = "forbidden"
+source_modules = ["refinement_processor.adapters.inbound"]
+forbidden_modules = ["refinement_processor.adapters.outbound"]
+
+[[tool.importlinter.contracts]]
+name = "outbound adapters import no inbound adapter"
+type = "forbidden"
+source_modules = ["refinement_processor.adapters.outbound"]
+forbidden_modules = ["refinement_processor.adapters.inbound"]
 
 [[tool.importlinter.contracts]]
 name = "the core imports no transport library"
 type = "forbidden"
 source_modules = ["refinement_processor.application", "refinement_processor.domain"]
-# pyspark is allowed in the core: its stream input and output is held by the ast-grep rule
-# `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
+# pyspark is allowed in the core, and `application/` imports it deliberately: its use case builds
+# the DataFrame query (phase 4 D-14). Stream input and output stay out of the core through the
+# ast-grep rule `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
 forbidden_modules = ["confluent_kafka", "prometheus_client"]
 
 [tool.mypy]
