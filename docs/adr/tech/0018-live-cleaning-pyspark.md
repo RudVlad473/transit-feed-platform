@@ -29,6 +29,8 @@ The live cleaning stage reads the raw vehicle-position topic, applies the four c
 
 PySpark Structured Streaming 4.1.3 (D-24) with `transformWithState` (Row API) and `RocksDBStateStoreProvider` cleans the live stream, in local mode (`local[2]`) with `--driver-memory 640m` and one shuffle partition, in a pod with a 2Gi request and limit. Those are the settings the spike measured and `refinement-processor` starts from.
 
+Amended 2026-12-07: the processor now runs two shuffle partitions, one per core, because with one a batch ran past its 1 s trigger and the live map stuttered. The user accepted the memory this costs (1.62 GB peak) and raised the processor's bar, now 1,800,000,000 bytes (`docs/engineering-practices/PERFORMANCE.md`, "Two shuffle partitions and a higher memory bar"). The 1.5 GB figures below are the spike's bar, not the current one.
+
 ## Consequences
 
 Measured, on the shipped jar set with the platform running, at 1,200 reports/s for 600 s, twice, with identical settings and no tuning (SPIKE-06, `Verdict: PASS`):
@@ -44,7 +46,7 @@ What follows from that:
 - The 4.0 to 4.4 s p95 to the output topic leaves 0.6 to 1.0 s of D-09's 5 s for the console-server leg, which was not measured. D-23 reads only the 10 s of D-12 as p95 latency, so this is within the decision and tight against the target.
 - Spark, PySpark and the connector jars are pinned exactly and move together with ADR 0004's pin. The image's accepted findings expire on 2027-05-27 and are renewed or fixed then.
 - Unwind trigger: measured memory above 2 GB or p95 latency above 10 s with the tuning ladder applied: reopen the engine.
-- Exit cost: the topics, the schemas and the cleaning rules as plain functions stay; the job, its operator and its checkpoint would be rewritten against another engine. No estimate, since the processor is not written yet.
+- Exit cost: the topics, the schemas and the cleaning rules as plain functions stay; the job, its operator and its checkpoint would be rewritten against another engine. No estimate was made.
 
 Sources:
 - <https://spark.apache.org/docs/4.1.1/api/python/_modules/pyspark/sql/pandas/group_ops.html> (the `transformWithState` signature and `transformWithStateInPandas`, the 4.1.1 pages served as the closest indexed release to 4.1.3) — fetched 2026-12-06 (primary-docs).
