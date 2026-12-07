@@ -10,6 +10,7 @@ ENVIRONMENT_NAMES = (
     "KAFKA_BOOTSTRAP_SERVERS",
     "SCHEMA_REGISTRY_URL",
     "VEHICLE_POSITION_TOPIC",
+    "STOP_EVENT_TOPIC",
     "SCHEMA_PATH",
     "HEALTH_PORT",
     "TEST_ENVIRONMENT",
@@ -32,6 +33,7 @@ def test_defaults_apply_when_only_the_required_values_are_set() -> None:
     assert settings.mqtt_port == 1883
     assert settings.mqtt_topic_filter == "/hfp/v2/journey/ongoing/vp/#"
     assert settings.vehicle_position_topic == "hfp.vehicle-position.v1"
+    assert settings.stop_event_topic == "hfp.stop-event.v1"
     assert settings.schema_path == "schemas/VehiclePosition.avsc"
     assert settings.health_port == 8080
 

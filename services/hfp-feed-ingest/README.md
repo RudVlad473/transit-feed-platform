@@ -21,8 +21,8 @@ fish scripts/cluster/cluster.fish up
 ```
 
 By hand, from the repository root (the default `SCHEMA_PATH` is relative to it). This needs a Kafka
-broker, and a Schema Registry that already holds the subject `<VEHICLE_POSITION_TOPIC>-value`: the
-service never registers a schema.
+broker, and a Schema Registry that already holds the subjects `<VEHICLE_POSITION_TOPIC>-value` and
+`<STOP_EVENT_TOPIC>-value`: the service never registers a schema.
 
 ```bash
 PYTHONPATH=services/hfp-feed-ingest/src \
@@ -42,6 +42,7 @@ Settings are read from the environment. The service holds no secret and reads no
 | `MQTT_TOPIC_FILTER`       | no       |
 | `VEHICLE_POSITION_TOPIC`  | no       |
 | `DLQ_TOPIC`               | no       |
+| `STOP_EVENT_TOPIC`        | no       |
 | `SCHEMA_PATH`             | no       |
 | `HEALTH_PORT`             | no       |
 | `TEST_ENVIRONMENT`        | no       |

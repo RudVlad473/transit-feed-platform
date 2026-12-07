@@ -154,6 +154,11 @@ def dlq_topic(kafka_bootstrap: str) -> str:
 
 
 @pytest.fixture(scope="module")
+def stop_event_topic(kafka_bootstrap: str) -> str:
+    return _create_topic(kafka_bootstrap, "hfp.stop-event.v1")
+
+
+@pytest.fixture(scope="module")
 def registry_url(
     container_network: Network, kafka_bootstrap: str, vehicle_position_topic: str
 ) -> Iterator[str]:
@@ -249,6 +254,7 @@ def ingest_service(
     mqtt_address: tuple[str, int],
     ingest_output: Path,
     dlq_topic: str,
+    stop_event_topic: str,
     health_port: int,
 ) -> Iterator[subprocess.Popen[bytes]]:
     mqtt_host, mqtt_port = mqtt_address

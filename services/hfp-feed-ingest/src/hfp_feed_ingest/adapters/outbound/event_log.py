@@ -2,6 +2,7 @@
 dead-letter records, which are raw bytes with headers."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC
 from enum import StrEnum
 from pathlib import Path
@@ -62,6 +63,14 @@ class Producing(Protocol):
     def flush(self, timeout: float) -> int: ...
 
 
+@dataclass(frozen=True)
+class AvroTopic:
+    """A topic and the serializer for its value subject."""
+
+    name: str
+    serialize_value: ValueSerializer
+
+
 def _nothing() -> None:
     """The default for a callback nobody needs."""
 
@@ -75,13 +84,15 @@ class EventLogProducer:
         serialize_value: ValueSerializer,
         on_produced: Callable[[], None] = _nothing,
         on_delivered: Callable[[], None] = _nothing,
+        *,
+        stop_events: AvroTopic | None = None,
     ) -> None:
         """`on_produced` runs when a message is handed to the producer, `on_delivered` when a
         delivery report says the broker has it; the health state reads both."""
         self._producer = producer
-        self._topic = topic
+        self._positions = AvroTopic(topic, serialize_value)
+        self._stop_events = stop_events
         self._dlq_topic = dlq_topic
-        self._serialize_value = serialize_value
         self._serialize_key = StringSerializer()
         self._on_produced = on_produced
         self._on_delivered = on_delivered
@@ -93,20 +104,21 @@ class EventLogProducer:
         on_produced: Callable[[], None] = _nothing,
         on_delivered: Callable[[], None] = _nothing,
     ) -> Self:
-        """Build the real producer and the registry-backed Avro serializer.
+        """Build the real producer and the registry-backed Avro serializers.
 
-        The subject `<topic>-value` must already be registered
+        The subject `<topic>-value` of each Avro topic must already be registered
         (scripts/cluster/deploy/manage_schema_registry.py): a producer cannot register an unreviewed
-        schema. Fetching it here stops the process at start if the subject is missing or the
+        schema. Fetching them here stops the process at start if a subject is missing or the
         registry unreachable; the cached version then survives a later registry restart.
         """
         registry = SchemaRegistryClient({"url": settings.schema_registry_url})
         registry.get_latest_version(f"{settings.vehicle_position_topic}-value")
+        stop_event_subject = registry.get_latest_version(f"{settings.stop_event_topic}-value")
+        conf = {"auto.register.schemas": False, "use.latest.version": True}
         serializer = AvroSerializer(
-            registry,
-            Path(settings.schema_path).read_text(encoding="utf-8"),
-            conf={"auto.register.schemas": False, "use.latest.version": True},
+            registry, Path(settings.schema_path).read_text(encoding="utf-8"), conf=conf
         )
+        stop_event_serializer = AvroSerializer(registry, stop_event_subject.schema, conf=conf)
         producer = Producer(
             {
                 "bootstrap.servers": settings.kafka_bootstrap_servers,
@@ -124,12 +136,21 @@ class EventLogProducer:
             serializer,
             on_produced,
             on_delivered,
+            stop_events=AvroTopic(settings.stop_event_topic, stop_event_serializer),
         )
 
+    def send_stop_event(self, key: str, record: dict[str, object]) -> None:
+        if self._stop_events is None:
+            raise RuntimeError("this producer was built without a stop-event topic")
+        self._send_avro(self._stop_events, key, record)
+
     def send(self, key: str, avro_record: dict[str, object]) -> None:
+        self._send_avro(self._positions, key, avro_record)
+
+    def _send_avro(self, topic: AvroTopic, key: str, avro_record: dict[str, object]) -> None:
         try:
-            value = self._serialize_value(
-                avro_record, SerializationContext(self._topic, MessageField.VALUE)
+            value = topic.serialize_value(
+                avro_record, SerializationContext(topic.name, MessageField.VALUE)
             )
         except (SerializationError, SchemaRegistryError) as error:
             log_event(
@@ -139,7 +160,7 @@ class EventLogProducer:
                 detail=str(error),
             )
             return
-        self._produce(self._topic, key, value)
+        self._produce(topic.name, key, value)
 
     def send_rejected(self, dead_letter: DeadLetter) -> None:
         utc_time = dead_letter.ingest_time.astimezone(UTC).isoformat(timespec="milliseconds")

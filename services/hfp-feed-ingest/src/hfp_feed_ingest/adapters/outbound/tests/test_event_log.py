@@ -9,13 +9,14 @@ import json
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from typing import TypedDict
 
 import pytest
 from confluent_kafka import KafkaError, Message
 from confluent_kafka.schema_registry.error import SchemaRegistryError
 from confluent_kafka.serialization import MessageField, SerializationContext, SerializationError
 
-from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, Headers
+from hfp_feed_ingest.adapters.outbound.event_log import AvroTopic, EventLogProducer, Headers
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 
@@ -75,8 +76,13 @@ def log_lines(captured: str) -> list[dict[str, str]]:
     return [json.loads(line) for line in captured.splitlines()]
 
 
+class Hooks(TypedDict, total=False):
+    on_produced: Callable[[], None]
+    on_delivered: Callable[[], None]
+
+
 def capture_deliveries(
-    producer_kwargs: dict[str, Callable[[], None]],
+    hooks: Hooks,
 ) -> tuple[EventLogProducer, list[Callable[[KafkaError | None, Message], None]]]:
     deliveries: list[Callable[[KafkaError | None, Message], None]] = []
 
@@ -94,7 +100,7 @@ def capture_deliveries(
             super().produce(topic, key=key, value=value, headers=headers, on_delivery=on_delivery)
 
     producer = EventLogProducer(
-        CapturingProducer(), TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes, **producer_kwargs
+        CapturingProducer(), TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes, **hooks
     )
     return producer, deliveries
 
@@ -299,6 +305,49 @@ def test_a_dead_letter_meeting_a_full_queue_is_polled_and_retried_with_its_heade
     producer.send_rejected(DEAD_LETTER)
 
     assert stub.headers == [DEAD_LETTER_HEADERS]
+    assert stub.polls[0] > 0
+
+
+STOP_EVENT_RECORD: dict[str, object] = {"event_type": "ARS", "stop_id": "1130106"}
+
+
+def test_a_stop_event_is_produced_to_its_own_topic_by_its_own_serializer() -> None:
+    stub = StubProducer()
+    seen: list[tuple[object, str, str]] = []
+
+    def serialize_stop_event(record: object, context: SerializationContext | None) -> bytes | None:
+        assert context is not None
+        seen.append((record, context.topic, context.field))
+        return b"stop-event-bytes"
+
+    producer = EventLogProducer(
+        stub,
+        TOPIC,
+        DLQ_TOPIC,
+        raising(AssertionError("a stop event is not a Position report")),
+        stop_events=AvroTopic("hfp.stop-event.v1", serialize_stop_event),
+    )
+
+    producer.send_stop_event(KEY, STOP_EVENT_RECORD)
+
+    assert stub.produced == [("hfp.stop-event.v1", b"0055/01216", b"stop-event-bytes")]
+    # The registry subject is derived from the context's topic.
+    assert seen == [(STOP_EVENT_RECORD, "hfp.stop-event.v1", MessageField.VALUE)]
+
+
+def test_a_stop_event_meeting_a_full_queue_is_polled_and_retried() -> None:
+    stub = StubProducer(buffer_errors=1)
+    producer = EventLogProducer(
+        stub,
+        TOPIC,
+        DLQ_TOPIC,
+        serialize_to_fixed_bytes,
+        stop_events=AvroTopic("hfp.stop-event.v1", serialize_to_fixed_bytes),
+    )
+
+    producer.send_stop_event(KEY, STOP_EVENT_RECORD)
+
+    assert stub.produced == [("hfp.stop-event.v1", b"0055/01216", b"avro-bytes")]
     assert stub.polls[0] > 0
 
 
