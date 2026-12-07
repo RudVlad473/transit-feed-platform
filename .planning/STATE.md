@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-04-PLAN.md
-last_updated: "2026-12-07T20:51:53.694Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-12-07T21:07:46.285Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: ca6312416eb741d3913bf5ea39bdbda853e6bd9b
+state_head: 5c97b3d025f8920453c319d43d56923f8fc215cb
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 74
+  completed_plans: 75
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 4 of 21
+Plan: 5 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -117,6 +117,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P02 | 6 min | 3 tasks | 2 files |
 | Phase 04 P03 | 4 min | 2 tasks | 23 files |
 | Phase 04 P04 | 13 min | 2 tasks | 16 files |
+| Phase 04 P05 | 15 min | 3 tasks | 33 files |
 
 ## Accumulated Context
 
@@ -227,6 +228,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-02: user approved @axe-core/playwright 4.14.1, axe-core 4.14.1, ajv 8.20.0 and ajv-formats 3.0.1 (2026-12-07), over the older axe 4.13.0 pair
 - [Phase 04]: 04-03: ingest health_server is an outbound adapter (it reports health; nothing it receives enters the core); application/ports/__init__.py stays empty so each import names the direction
 - [Phase 04]: 04-04: selectSnapshot and the per-vehicle list are deleted (only tests read them); receive<Noun> joins the TypeScript verb list for store actions
+- [Phase 04]: 04-05: a non-UTF-8 MQTT topic is Rejected by a flag from the adapter, not by its escaped text, which parses when the bad byte is in a free-text level
+- [Phase 04]: 04-05: record_key lives in domain/record_key.py, since in record.py it closed an import cycle through the ports
+- [Phase 04]: 04-05: the descoped drill topics have created_in_phase null in event-log.json; the registry check covers phases 1, 3 and 4
 
 ### Pending Todos
 
@@ -294,6 +298,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:51:52.866Z
-Stopped at: Completed 04-04-PLAN.md
+Last session: 2026-12-07T21:07:45.552Z
+Stopped at: Completed 04-05-PLAN.md
 Resume file: None
