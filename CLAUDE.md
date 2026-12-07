@@ -24,6 +24,10 @@ The wrapper refuses a cluster that is stopped, absent or unhealthy. In those sta
 
 `/gsd-plan-phase` runs the plan-checker once and sends its findings to the planner for at most one revision, then accepts the plans and lists what the checker left open. Do not re-run the checker after the revision: the workflow's own cap of 3 rounds is hardcoded in the shipped `plan-phase.md` (step 12) and has no config key, so this line is the project's setting. `workflow.plan_check` in `.planning/config.json` is the only switch, and it turns the checker off entirely.
 
+## Judging what the page looks like or how it performs
+
+Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result.
+
 ## Subagent concurrency
 
 Run at most 2 subagents at a time; this machine has limited resources. A wave with more plans runs 2 at a time, starting the next plan as one finishes. This overrides the workflow's default fan-out when `parallelization` is true.

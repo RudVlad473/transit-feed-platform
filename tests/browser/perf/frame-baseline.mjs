@@ -14,11 +14,11 @@ const args = [
     "--enable-gpu-rasterization",
 ];
 // Forcing Mesa's d3d12 driver is what lets Chromium reach the GPU through WSL2's /dev/dxg; without
-// it Mesa picks llvmpipe. Headless is the default; HEADED=1 opens a window.
+// it Mesa picks llvmpipe. A window opens, because headless understates the lag; HEADLESS=1 opts out.
 process.env.GALLIUM_DRIVER = "d3d12";
 process.env.LD_LIBRARY_PATH = `/usr/lib/wsl/lib:${process.env.LD_LIBRARY_PATH ?? ""}`;
 
-const browser = await chromium.launch({ headless: process.env.HEADED !== "1", args });
+const browser = await chromium.launch({ headless: process.env.HEADLESS === "1", args });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
 // STYLE_EXPERIMENT rewrites the OpenFreeMap style in flight, to see which of its layers costs frame time:

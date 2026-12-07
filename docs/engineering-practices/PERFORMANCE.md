@@ -324,14 +324,14 @@ over 33 ms and over 100 ms, long tasks and deck.gl's `?metrics` line. It has no 
 **Trust the renderer line first.** Chromium's default on this host is SwiftShader (software), whose frame times
 mean nothing for a WebGL page. The script prints `UNMASKED_RENDERER_WEBGL` and exits 1 without measuring unless
 it contains `NVIDIA`. Headless reaches the GPU too, but understates the lag (numbers in "The host and the
-browser"), so a before and after is compared headed against headed (`HEADED=1`), which is also what a user sees.
+browser"), so the script opens a window by default, which is closer to what a user sees.
 An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result near that is not the browser's.
 
 **Variants of `frame-baseline.mjs`**, all environment variables:
 
 | Variable | Effect |
 | --- | --- |
-| `HEADED=1` | open a window instead of headless |
+| `HEADLESS=1` | no window; not for judging lag |
 | `WARMUP_MS` | wait before the first measurement (default 3000) |
 | `OPENING_ONLY=1` | measure the opening view for 6 s and stop |
 | `ZOOM_OUT_FIRST=1` | measure the opening view, then each zoom-out notch |
