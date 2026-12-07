@@ -1,4 +1,4 @@
-"""log_event: one JSON object per line on standard output (DEFAULTS C-033)."""
+"""log_event: one JSON object per line on standard output."""
 
 import json
 

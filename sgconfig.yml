@@ -1,5 +1,5 @@
 # ast-grep (scripts/checks/gate.fish, step `sql-strings`): the rules that keep SQL out of Python
-# strings and stream input and output out of the refinement-processor core (phase 3, D-16). The
+# strings and stream input and output out of the refinement-processor core. The
 # DataFrame API is the way to write a query and a condition, so an agent cannot write SQL by accident.
 #
 # What the rules do not see, so a review still has to:

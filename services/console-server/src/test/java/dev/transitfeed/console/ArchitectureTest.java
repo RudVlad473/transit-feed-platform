@@ -45,7 +45,6 @@ class ArchitectureTest {
         rule.check(CLASSES);
     }
 
-    // Direction, adapters kept apart, nothing outside the architecture; the wiring in config is exempted.
     @Test
     void layerDirectionOrAdapterIndependence_violated_failsTheBuild() {
         ArchRule rule =

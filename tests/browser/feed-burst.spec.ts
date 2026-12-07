@@ -19,8 +19,8 @@ test("@emulator a burst with duplicates and an impossible jump keeps every messa
 }, testInfo) => {
   test.setTimeout(240_000);
   const [a, b, sentinel] = createFreshVehicles(3) as [Vehicle, Vehicle, Vehicle];
-  // a2's copy comes after the later a3, so it arrives older than what the page holds. A's jump is 60.18, about
-  // 1 km from a3 one second later: an impossible speed, so the processor drops it.
+  // a2's copy comes after the later a3, so it arrives older than what the page holds. A's jump lands far
+  // from a3 a moment later: an impossible speed, so the processor drops it.
   const burst = [
     createPositionReport("a1", a, 6, 60.17, 24.94),
     { kind: "repeat" as const, repeats: "a1" },

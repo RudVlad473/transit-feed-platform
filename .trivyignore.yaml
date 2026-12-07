@@ -2,14 +2,14 @@
 #
 # An entry is for a finding that cannot be fixed here; a finding that can be fixed is fixed. Each
 # entry states why and expires: after `expired_at` the gate fails on the finding again.
-# One exception (user decision 2026-12-06, phase 3 D-19, recorded in the Constitution's Section 4):
+# One exception (user decision 2026-12-06, recorded in the Constitution's Section 4):
 # the jars of the refinement-processor image. A finding with a fix that sits in a shaded jar of
-# pyspark (hadoop-client-runtime, parquet-jackson, spark-core, spark-network-common) is accepted,
+# pyspark is accepted,
 # because the library is compiled into that jar and has no file of its own to replace. Those
 # entries name `refinement-processor` in their statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
 # `1-operators.yaml` is the rendered deploy/overlays/local/1-operators (written by the gate to
-# build/scan/); it holds the vendored, unedited Strimzi 1.3.1 operator manifest.
+# build/scan/); it holds the vendored, unedited Strimzi operator manifest.
 
 misconfigurations:
   - id: KSV-0041

@@ -1,4 +1,4 @@
-"""The use case: raw reports in, the reports worth keeping out (CLEAN-01).
+"""The use case: raw reports in, the reports worth keeping out.
 
 Every report left out is counted: the observations below put the count per reason in the progress
 event of the micro-batch (`DataFrame.observe`), where `adapters/drop_metrics.py` reads it. The

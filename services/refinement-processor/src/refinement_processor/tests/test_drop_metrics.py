@@ -4,6 +4,7 @@ The events are plain stand-ins carrying only what the listener reads; the runnin
 by the integration cases.
 """
 
+import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import cast
@@ -11,7 +12,12 @@ from typing import cast
 import pytest
 from prometheus_client import CollectorRegistry
 from pyspark.sql import Row
-from pyspark.sql.streaming.listener import QueryIdleEvent, QueryProgressEvent
+from pyspark.sql.streaming.listener import (
+    QueryIdleEvent,
+    QueryProgressEvent,
+    QueryStartedEvent,
+    QueryTerminatedEvent,
+)
 
 from refinement_processor.adapters.drop_metrics import DropMetrics
 from refinement_processor.health import HealthState
@@ -96,3 +102,29 @@ def test_an_idle_event_makes_the_processor_ready(metrics: DropMetrics, health: H
     metrics.onQueryIdle(cast(QueryIdleEvent, SimpleNamespace()))
 
     assert health.is_ready()
+
+
+def test_a_started_query_is_logged_with_its_id(
+    metrics: DropMetrics, capsys: pytest.CaptureFixture[str]
+) -> None:
+    metrics.onQueryStarted(cast(QueryStartedEvent, SimpleNamespace(id="q-1")))
+
+    assert json.loads(capsys.readouterr().out) == {"event": "query_started", "query_id": "q-1"}
+
+
+def test_a_terminated_query_stops_health_and_is_logged_with_its_exception(
+    metrics: DropMetrics, health: HealthState, capsys: pytest.CaptureFixture[str]
+) -> None:
+    metrics.onQueryProgress(progress())
+
+    metrics.onQueryTerminated(
+        cast(QueryTerminatedEvent, SimpleNamespace(id="q-1", exception="boom"))
+    )
+
+    assert not health.is_ready()
+    assert not health.is_live()
+    assert json.loads(capsys.readouterr().out) == {
+        "event": "query_terminated",
+        "query_id": "q-1",
+        "exception": "boom",
+    }

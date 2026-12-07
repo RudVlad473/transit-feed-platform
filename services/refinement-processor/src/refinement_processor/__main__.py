@@ -1,7 +1,4 @@
-"""Process wiring: the raw event log in, the Clean event log out.
-
-tests/test_cleaning_integration.py runs the built image against a real Kafka and registry.
-"""
+"""Process wiring: the raw event log in, the Clean event log out."""
 
 import signal
 from datetime import UTC, datetime

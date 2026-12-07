@@ -17,8 +17,8 @@ ruff = "0.16.8"
 gitleaks = "8.30.1"
 trivy = "0.76.2"
 osv-scanner = "2.7.1"
-# The structural search of the gate step sql-strings (sgconfig.yml). Approved by the user at the
-# phase 3 plan 01 checkpoint, aqua backend (aqua:ast-grep/ast-grep).
+# The structural search of the gate step sql-strings (sgconfig.yml). Approved by the user,
+# aqua backend (aqua:ast-grep/ast-grep).
 ast-grep = "0.45.3"
 # The Prometheus project's own config and rule checks, run by the gate step promtool;
 # the Prometheus image in deploy/base/prometheus/statefulset.yaml is v3.17.0-rc.0 (approved

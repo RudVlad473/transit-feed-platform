@@ -3,7 +3,7 @@ package dev.transitfeed.console.adapter.out.stream.records;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
-/** One vehicle of the backlog frame: its identity, mode and recent points. */
+/** One vehicle of the backlog frame. */
 public record BacklogVehicleRecord(
         @JsonProperty("operator_id") String operatorId,
         @JsonProperty("vehicle_number") String vehicleNumber,

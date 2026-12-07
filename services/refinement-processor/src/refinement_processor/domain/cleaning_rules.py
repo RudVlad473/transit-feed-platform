@@ -1,4 +1,4 @@
-"""The cleaning rules for one Vehicle's report (CLEAN-01, phase 3 D-01 to D-04, D-20, D-21).
+"""The cleaning rules for one Vehicle's report.
 
 Pure: no Spark and no clock. Times are integer milliseconds. A report's Event time is capped at its
 Ingest time plus a limit before it is ordered or measured, so one wrong Vehicle clock cannot hold
@@ -13,8 +13,7 @@ from refinement_processor.domain.drop_reason import DropReason
 RULE_VERSION = 1
 
 MILLISECONDS_PER_SECOND = 1000
-# The equirectangular approximation, which the console client used before this rule moved here:
-# the mean Earth radius of 6,371,008.8 m times pi over 180.
+# Metres per degree for the equirectangular approximation: the mean Earth radius times pi over 180.
 METRES_PER_DEGREE = 111195
 
 

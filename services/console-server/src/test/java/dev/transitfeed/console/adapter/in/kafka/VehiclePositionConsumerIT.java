@@ -198,7 +198,7 @@ class VehiclePositionConsumerIT {
         }
     }
 
-    /** T-03-24: a report that never went through the processor must not reach the browser. */
+    /** A report that never went through the processor must not reach the browser. */
     @Test
     void record_ofTheRawSchemaOnTheCleanTopic_isNotPushedWhileTheFollowingCleanOneIs() throws Exception {
         VehiclePosition uncleaned = VehiclePosition.newBuilder()

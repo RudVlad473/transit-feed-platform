@@ -467,6 +467,32 @@ describe("VehicleStore trails", () => {
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 10]]);
     });
 
+    it.each([
+        {
+            name: "the same time as",
+            seconds: [0, 1, 1, 2],
+            runs: [
+                [0, 1],
+                [1, 2],
+            ],
+        },
+        {
+            name: "an older time than",
+            seconds: [5, 6, 3, 4],
+            runs: [
+                [0, 1],
+                [-2, -1],
+            ],
+        },
+    ])("breaks the trail at a report with $name the previous one", ({ seconds, runs }) => {
+        const store = createVehicleStore();
+        const reports = seconds.map((second) => position({ event_time: eventTimeAtSecond(second) }));
+
+        store.getState().applyBatch(reports, 0);
+
+        expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual(runs);
+    });
+
     it("keeps only the path points inside the trail window", () => {
         const store = createVehicleStore({ trailSeconds: 15, maxPoints: 100 });
         store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);

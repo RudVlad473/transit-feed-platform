@@ -15,7 +15,7 @@ const TICK_MS = 1000;
  * Opens console-server's stream into the store and returns the function that closes it.
  *
  * The backlog event that opens a connection replaces what the store holds on arrival, so trails exist
- * on the first render and a reconnect shows the server's picture. Live messages wait in a buffer and the store takes them as one batch once a second, which
+ * on the first render and a reconnect shows the server's picture. Live messages wait in a buffer and the store takes them as one batch on each tick, which
  * is also when React is told and only when something arrived, so neither a state copy nor a render
  * happens per message.
  */

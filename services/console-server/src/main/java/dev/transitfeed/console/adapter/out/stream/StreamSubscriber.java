@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** One browser connection: its emitter, its bounded queue and the send loop that drains it. */
+/** One browser connection. */
 final class StreamSubscriber {
 
     private static final Logger LOG = LoggerFactory.getLogger(StreamSubscriber.class);

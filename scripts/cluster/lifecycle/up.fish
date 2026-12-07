@@ -1,16 +1,13 @@
 # `cluster.fish up`. Source this file after state.fish; it is not run.
 #
 # Bring the local platform up from nothing with no manual step (ADR 0012, ADR 0013):
-# the k3d cluster hsl, the Strimzi 1.3.1 operator, one Kafka 4.3.2 node with its two topics (the raw
-# and the Clean event log), the
-# Schema Registry with its subjects and their compatibility, Prometheus and Fluent Bit on volumes of
-# their own (the platform's readings and its container logs, outside Kafka, collected from the first
-# start), then the four first-party images and
-# the services that run them (hfp-feed-ingest, refinement-processor, console-server and the
-# console-client assets; the
-# mosquitto image is only imported, deploy/overlays/test runs it), all
-# from the manifests under deploy/ and contracts/event-log.json. It reads no secret, and a second run on a running cluster changes nothing
-# that did not change (the image builds come from Docker's layer cache).
+# the k3d cluster hsl, the Strimzi operator, Kafka with its topics, the Schema Registry with its
+# subjects and their compatibility, Prometheus and Fluent Bit on volumes of their own (the
+# platform's readings and its container logs, outside Kafka, collected from the first start), then
+# the first-party images and the services that run them (the mosquitto image is only imported,
+# deploy/overlays/test runs it), all from the manifests under deploy/ and contracts/event-log.json.
+# It reads no secret, and a second run on a running cluster changes nothing that did not change
+# (the image builds come from Docker's layer cache).
 #
 # A paused cluster (see state.fish) is unpaused in stage 3 and this script never pauses it:
 # deploy with `fish scripts/cluster/cluster.fish run -- fish scripts/cluster/cluster.fish up`, which
@@ -47,7 +44,8 @@ end
 
 function cluster_up
     set -l namespace hsl-platform
-    # 3500 MB before the processor, plus its 2Gi limit (2048 MB, deploy/base/refinement-processor).
+    # What the platform needs without the processor, plus the processor's memory limit
+    # (deploy/base/refinement-processor).
     set -l min_memory_mb 5548
 
     source (status dirname)/../test_mode/overlay.fish; or exit 1

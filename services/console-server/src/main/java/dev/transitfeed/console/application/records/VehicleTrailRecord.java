@@ -3,5 +3,5 @@ package dev.transitfeed.console.application.records;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.util.List;
 
-/** One Vehicle's kept points, oldest first, with the Mode of its newest kept report. */
+/** The copy of one Vehicle's trail that is handed out of the application. */
 public record VehicleTrailRecord(VehicleIdRecord vehicleId, String mode, List<TrailPointRecord> points) {}

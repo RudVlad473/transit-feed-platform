@@ -1,12 +1,13 @@
-# refinement-processor. The build context is the repository root (the image needs project.toml and
-# the service directory):
+# Image of the refinement-processor.
+#
+# The build context is the repository root (the image needs project.toml and the service directory):
 #   docker build -f services/refinement-processor/Dockerfile -t refinement-processor:dev .
 # Every base carries tag and digest (scripts/checks/check_image_digests.py), the same ones as the
 # other two Dockerfiles, so no image beyond theirs is pulled. The uv image's Python and the runtime
 # image's Python are both 3.13 at /usr/local/bin, so the virtual environment copied between them
 # keeps working. The JRE comes from the console-server's Temurin digest.
 #
-# The pyspark wheel ships about 290 jars and a Kafka-to-Kafka job loads few of them (phase 3 D-19).
+# The pyspark wheel ships many more jars than a Kafka-to-Kafka job loads.
 # The jars it never loads are deleted, jars with a patched release are replaced by it, and the
 # Kafka and Avro connectors, which pyspark does not contain, are added. Every download is held by
 # its SHA-256 through `ADD --checksum` (BuildKit), taken from Maven Central and checked against
@@ -17,14 +18,8 @@
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5 AS jre
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS jars
-# Approved by the user on 2026-12-06: Spark connectors 4.1.3, kafka-clients 3.9.2, commons-pool2
-# 2.12.1, scala-parallel-collections 1.2.0, xz 1.10, snappy-java 1.1.10.9, jackson 2.21.7 and
-# netty 4.2.17.Final. Approved by the user on 2026-12-06 as well: guava 33.7.2-jre in place of
-# 33.4.8-jre and lz4-java (group at.yawk.lz4, the maintained fork) in place of org.lz4:lz4-java
-# 1.8.0. lz4-java first went in at 1.8.1 and moved to 1.11.4 on 2026-12-06 (1.8.1 carries
-# CVE-2025-66566 and CVE-2026-106451), adopted under the same-artifact bump rule: same group and
-# name, same registry, a release over 7 days old (Central's Last-Modified 2026-09-25), hash-pinned
-# and scanned clean.
+# The jars added below, approved by the user on 2026-12-06.
+# at.yawk.lz4:lz4-java is the maintained fork of org.lz4:lz4-java.
 ADD --checksum=sha256:cb31ffd9c8f5527dba061db8af671d295562092e4f3f5ff42fc249fab8a8fde6 --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.3/spark-sql-kafka-0-10_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:83f848dae53cfe511d61d81026c1b08321390b778684552f3ddaa44c02a77b9c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-avro_2.13/4.1.3/spark-avro_2.13-4.1.3.jar /jars/
 ADD --checksum=sha256:0535a111d7d11b2859c0a0548d5c8d172c6925f9b8d041d0f0dd38ddc5a3497c --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.13/4.1.3/spark-token-provider-kafka-0-10_2.13-4.1.3.jar /jars/
@@ -89,9 +84,8 @@ ENV JAVA_HOME=/opt/java/openjdk \
 # certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own
 # dependencies come from the build stage's virtual environment.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
-# CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3, CVE-2026-124851 in libzstd1
-# 1.5.4+dfsg2-5+deb12u1 and CVE-2026-85091 in zlib1g 1:1.2.13.dfsg-1+deb12u1; the base image's digest
-# holds none of them yet. Remove this layer when a base image with those versions or newer is pinned.
+# Debian security fixes the pinned base image does not hold yet.
+# TODO: remove this layer when a base image with these package versions or newer is pinned.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
@@ -105,12 +99,10 @@ RUN echo "refinement:x:10001:10001::/tmp:/usr/sbin/nologin" >> /etc/passwd \
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-# Deleted: the Hive metastore stack (derby, libthrift, zookeeper, jline: no Hive session is built)
-# and every jar of netty 4.2.7 (the HTTP/3, QUIC and DNS ones are not replaced; the rest, and
-# snappy and jackson 2.21.2, come back below as patch releases). netty-tcnative stays as shipped.
-# guava 33.4.8-jre and lz4-java 1.8.0 are replaced by the two newer jars of the jars stage.
-# connect-repl/ holds the Spark Connect shell client (ammonite and a shaded netty 4.2.7): a
-# subdirectory is not on the classpath of the driver, so the job never loads it.
+# Delete the jars the job never loads and those the jars stage replaces.
+# No Hive session is built, so the metastore stack goes. netty's HTTP/3, QUIC and DNS jars are not
+# replaced; netty-tcnative stays as shipped. connect-repl/ is a subdirectory, which is not on the
+# driver's classpath.
 WORKDIR /app/.venv/lib/python3.13/site-packages/pyspark/jars
 RUN rm -rf connect-repl \
     && rm -f derby-*.jar derbyshared-*.jar derbytools-*.jar libthrift-*.jar \

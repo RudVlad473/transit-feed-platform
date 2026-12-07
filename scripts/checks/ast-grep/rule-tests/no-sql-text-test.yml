@@ -15,3 +15,11 @@ invalid:
   - X = "merge into t using s on t.a = s.a"
   - X = "with c as (select 1) select * from c"
   - X = f"select a from {table}"
+  - |
+    X = """
+        select a,
+               b
+        from t
+    """
+  - X = "create temporary view v as select 1"
+  - X = rb"select a from t"

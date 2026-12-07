@@ -3,7 +3,7 @@
 #
 #   fish scripts/cluster/deploy/build_images.fish [SERVICE...]
 #
-# With no argument it builds all five, which the cluster (scripts/cluster/cluster.fish up) runs. With
+# With no argument it builds every image, which the cluster (scripts/cluster/cluster.fish up) runs. With
 # service names it builds only those; the ingest's integration tests need mosquitto. Every build context is the repository root, because the
 # services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer
 # cache.

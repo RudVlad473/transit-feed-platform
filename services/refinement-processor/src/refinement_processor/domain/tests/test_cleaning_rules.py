@@ -200,6 +200,21 @@ def test_a_dropped_jump_leaves_the_state_unchanged() -> None:
     decision = decide(last, report(1_001_000, latitude=60.2699), THRESHOLDS)
 
     assert decision.state == last
+    assert decision.time_ms == 1_001_000
+
+
+@pytest.mark.parametrize(
+    ("longitude", "expected"),
+    [(24.001080, DropReason.IMPOSSIBLE_JUMP), (24.001079, None)],
+)
+def test_an_eastward_move_over_sixty_metres_a_second_is_an_impossible_jump(
+    longitude: float, expected: DropReason | None
+) -> None:
+    last = last_kept(latitude=60.0, longitude=24.0)
+
+    decision = decide(last, report(1_001_000, 60.0, longitude), THRESHOLDS)
+
+    assert decision.drop_reason == expected
 
 
 def test_a_report_without_coordinates_is_kept_and_leaves_the_stored_position() -> None:
@@ -221,6 +236,7 @@ def test_a_report_without_coordinates_is_kept_and_leaves_the_stored_position() -
 def test_a_first_report_without_coordinates_is_kept_with_no_position() -> None:
     decision = decide(None, report(NOON_MS, None, None), THRESHOLDS)
 
+    assert decision.time_ms == 1_000_000
     assert decision.state == LastKeptReport(
         event_ms=1_000_000,
         time_ms=1_000_000,

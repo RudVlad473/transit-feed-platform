@@ -60,6 +60,15 @@ def test_a_stopped_query_is_neither_ready_nor_live(state: HealthState) -> None:
     assert not state.is_live()
 
 
+def test_a_later_progress_does_not_revive_a_stopped_query(state: HealthState) -> None:
+    state.query_stopped()
+
+    state.progressed()
+
+    assert not state.is_ready()
+    assert not state.is_live()
+
+
 def test_a_new_state_is_live(state: HealthState) -> None:
     assert state.is_live()
 
@@ -90,17 +99,17 @@ def test_each_event_renews_liveness(state: HealthState, clock: SteppedClock, eve
     assert state.is_live()
 
 
-def test_liveness_expires_again_after_the_last_event(
-    state: HealthState, clock: SteppedClock
+@pytest.mark.parametrize(("since_the_event", "expected"), [(100, True), (121, False)])
+def test_liveness_is_counted_from_the_last_event_and_not_from_the_start(
+    state: HealthState, clock: SteppedClock, since_the_event: int, expected: bool
 ) -> None:
     clock.advance(timedelta(seconds=100))
     state.progressed()
-    clock.advance(timedelta(seconds=100))
-    assert state.is_live()
+    clock.advance(timedelta(seconds=since_the_event))
 
-    clock.advance(timedelta(seconds=21))
+    live = state.is_live()
 
-    assert not state.is_live()
+    assert live is expected
 
 
 def test_a_shorter_timeout_is_honoured(clock: SteppedClock) -> None:
@@ -120,12 +129,16 @@ def test_live_endpoint_answers_503_when_not_live(state: HealthState, clock: Step
     assert health_response(state, "/healthz/live") == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
 
 
-def test_ready_endpoint_answers_503_until_ready_then_200(state: HealthState) -> None:
+def test_ready_endpoint_answers_503_before_the_query_reports(state: HealthState) -> None:
     assert health_response(state, "/healthz/ready") == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
 
+
+def test_ready_endpoint_answers_200_after_the_query_reports(state: HealthState) -> None:
     state.progressed()
 
-    assert health_response(state, "/healthz/ready") == (HTTPStatus.OK, b"ok")
+    response = health_response(state, "/healthz/ready")
+
+    assert response == (HTTPStatus.OK, b"ok")
 
 
 @pytest.mark.parametrize("path", ["/", "/healthz", "/healthz/", "/healthz/live/x"])

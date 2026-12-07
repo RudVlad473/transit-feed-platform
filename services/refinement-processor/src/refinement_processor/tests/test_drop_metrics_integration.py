@@ -23,6 +23,8 @@ from refinement_processor.tests.conftest import (
     wait_until_ready,
 )
 
+# Over the default limit: starting the containers and the processor took 60 s of setup (2026-12-07),
+# and a slow host has taken far longer.
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
 
 REASONS = ["duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]

@@ -22,10 +22,10 @@ spec:
     message.timestamp.type: LogAppendTime
 
 ---
-# The Clean event log: what the refinement processor kept of the raw log, for one hour.
-# retention.bytes (2 GB, about 5 times the arithmetic one-hour volume) caps the single partition so
-# this topic cannot take the room the raw topic's cap leaves free. segment.bytes is 256 MiB so the
-# byte cap can delete whole segments; with the 1 GiB default one segment would outlive the cap.
+# The Clean event log: what the refinement processor kept of the raw log.
+# retention.bytes sits well above the arithmetic volume of the retention time and caps the partition
+# so this topic cannot take the room the raw topic's cap leaves free. segment.bytes is below the
+# default so the byte cap can delete whole segments; a default segment would outlive the cap.
 # LogAppendTime is needed for console-server to record an after-produce stage age for this topic.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic

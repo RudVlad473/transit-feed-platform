@@ -575,6 +575,41 @@ def test_later_phase_subject_may_have_no_schema_file_yet(
     assert result.returncode == 0, result.stdout
 
 
+def test_an_unchecked_phase_entry_does_not_hide_the_entries_after_it(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    later = recorded_topic("hfp.later.v1", created_in_phase=2)
+    unmade = recorded_topic("hfp.second.v1")
+    subjects = [
+        {"name": "later-value", "schema": "schemas/Later.avsc", "register_in_phase": 2},
+        {"name": "broken-value", "schema": "schemas/Broken.avsc", "register_in_phase": 3},
+    ]
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic()),
+            log=event_log([recorded_topic(), later, unmade], subjects=subjects),
+        ),
+    )
+
+    assert "hfp.second.v1: recorded for phase 1 but no KafkaTopic creates it" in result.stdout
+    assert "subject broken-value: schema file schemas/Broken.avsc does not exist" in result.stdout
+
+
+def test_a_retention_bytes_violation_names_the_topic_and_the_setting(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    topic = kafka_topic(**{"retention.bytes": "1"})
+
+    result = run_check(SCRIPT, *fixture.arguments(render(topic)))
+
+    assert (
+        f"KafkaTopic/{LIVE_TOPIC}: retention.bytes is 1, the record says 81500000000"
+        in result.stdout.splitlines()
+    )
+
+
 @pytest.mark.parametrize("setting", [True, "true", None])
 def test_kafka_with_automatic_topic_creation_on_fails(
     run_check: RunCheck, fixture: Fixture, setting: object

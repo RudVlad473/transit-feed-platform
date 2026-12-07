@@ -158,6 +158,36 @@ describe("useVehicleStream", () => {
         });
 
         expect(result.current.arrivalsMs).toEqual([2500]);
+        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+    });
+
+    it("gives a batch no arrival time of a message that a backlog discarded", () => {
+        vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("10:00:00Z", "10:00:03Z")));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(result.current.arrivalsMs).toEqual([2500]);
+    });
+
+    it("warns once and applies nothing when a position event carries no text data", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const { result } = renderHook(() => useVehicleStream());
+
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", null));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]?.[0]).toContain("rejected: event carried no text data");
+        expect(result.current.vehicles).toEqual([]);
     });
 
     it("gives the backlog event's snapshot no arrival times", () => {
@@ -188,7 +218,7 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles).toHaveLength(1);
+        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("shows the trail of a backlog event at once, with no timer advanced", () => {
@@ -248,7 +278,7 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles).toHaveLength(1);
+        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("warns once and applies nothing when a backlog event carries no text data", () => {
@@ -298,7 +328,17 @@ describe("useVehicleStream", () => {
         expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
-    it("changes nothing and keeps the waiting messages when a backlog does not parse", () => {
+    it("changes nothing when a backlog does not parse", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const { result } = renderHook(() => useVehicleStream());
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
+
+        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2]]);
+    });
+
+    it("keeps the waiting messages when a backlog does not parse", () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
         const { result } = renderHook(() => useVehicleStream());
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
@@ -311,10 +351,10 @@ describe("useVehicleStream", () => {
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
 
-        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2]]);
         act(() => {
             vi.advanceTimersByTime(1000);
         });
+
         expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
     });
 
@@ -325,5 +365,6 @@ describe("useVehicleStream", () => {
         unmount();
 
         expect(FakeEventSource.instances[0]?.closed).toBe(true);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

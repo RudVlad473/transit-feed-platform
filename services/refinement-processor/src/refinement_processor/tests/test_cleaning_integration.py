@@ -13,6 +13,8 @@ import pytest
 
 from refinement_processor.tests.conftest import T0, Platform, key_of, raw_report
 
+# Over the default limit: the restart case took 151 s on a loaded host (2026-12-07), and a case also
+# pays for any container start before it.
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
 
 
@@ -42,12 +44,17 @@ def test_bytes_that_are_no_frame_and_a_frame_of_an_unknown_schema_id_are_skipped
 
     platform.send(key_of(vehicle), b"\x07these bytes are no frame at all")
     platform.send(key_of(vehicle), unknown_schema_id)
+    platform.send(None, platform.frame(raw_report(vehicle, 1, latitude=60.1701)))
+    platform.send(key_of(vehicle), None)
+    platform.send(key_of(vehicle), frame[:5])
+    platform.send(key_of(vehicle), frame[:7])
     platform.publish(vehicle, raw_report(vehicle, 2, latitude=60.1703))
 
     records = platform.recorded(vehicle, T0 + timedelta(seconds=2))
     assert [record["event_time"] for record in records] == [
         datetime(2026, 12, 1, 10, 0, 2, tzinfo=UTC)
     ]
+    assert platform.recorded_without_a_key() == []
 
 
 def test_of_two_reports_with_one_event_time_the_earlier_offsets_position_is_kept(
@@ -170,6 +177,7 @@ def test_after_a_restart_of_the_processor_a_copy_of_the_last_kept_report_is_stil
     platform.publish(vehicle, raw_report(vehicle, 2, latitude=60.1703, speed_ms=10.0))
     platform.recorded(vehicle, T0 + timedelta(seconds=2))
     platform.restart_processor()
+
     # Same Event time as the last kept report, a speed of its own to tell it from the original.
     platform.publish(vehicle, raw_report(vehicle, 2, latitude=60.1703, speed_ms=99.0))
     platform.publish(vehicle, raw_report(vehicle, 12, latitude=60.1704, speed_ms=10.0))

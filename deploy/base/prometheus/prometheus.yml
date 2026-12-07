@@ -24,7 +24,7 @@ scrape_configs:
         regex: stage_age_.*|ingest_to_console_.*|staleness_seconds
         action: keep
 
-  # The processor's drop counts by reason (phase 3 D-08), through the ClusterIP Service of its health
+  # The processor's drop counts by reason, through the ClusterIP Service of its health
   # port. Only the counter is kept: the client library's _created series and the process metrics are not
   # read by anything.
   - job_name: refinement-processor

@@ -1,4 +1,4 @@
-"""Structured logging: one JSON object per line on standard output (DEFAULTS C-033)."""
+"""Structured logging: one JSON object per line on standard output."""
 
 import json
 from enum import StrEnum

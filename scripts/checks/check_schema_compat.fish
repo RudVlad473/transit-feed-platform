@@ -1,5 +1,5 @@
 #!/usr/bin/env fish
-# EVT-05 gate: register every recorded subject (phase 1 or 3) twice in a throwaway registry and
+# Schema compatibility gate: register every recorded subject (phase 1 or 3) twice in a throwaway registry and
 # check its compatibility with scripts/cluster/deploy/manage_schema_registry.py. Exit 0 clean, 1 on
 # a violation, 2 when nothing could be checked (no docker or uv, or the containers did not become
 # healthy).

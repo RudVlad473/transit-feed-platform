@@ -6,17 +6,7 @@ Reads multi-document YAML (the rendered overlay) from stdin, or from --file, and
 partitioner are recorded once. Exit 0 when clean, 1 on any violation, 2 when the input holds no
 KafkaTopic (a scan that found nothing proves nothing). One output line per violation.
 
-Rules: a KafkaTopic is recorded with `created_in_phase` 1 or 3, and its `spec.partitions`,
-`retention.ms` (the recorded `retention_ms`, else the recorded days times 86,400,000),
-`retention.bytes` and `message.timestamp.type` (the recorded `timestamp_type`) equal the record, so
-a topic cannot be added or changed without a recorded decision. A topic recorded for phase 1 or 3
-has non-null `partitions`, `retention_bytes` and `timestamp_type`, one of `retention_days` and
-`retention_ms`, and a KafkaTopic that creates it. Topics recorded for other phases keep their
-decided values null until their own phase.
-Every topic name, manifest or recorded, follows the Constitution rule
-`[drill.]<namespace>.<noun>[.<window>].v<N>` in lowercase. The ingest's producer `partitioner`
-literal equals `producer_partitioner`. A subject registered in phase 1 or 3 has its schema file. A
-`Kafka` document keeps `auto.create.topics.enable` false, so no topic exists outside a manifest.
+A topic cannot be added or changed without a recorded decision.
 """
 
 import argparse
@@ -52,7 +42,6 @@ def phases_text() -> str:
 
 
 def recorded_retention_ms(entry: dict[str, Any]) -> int | None:
-    """The recorded retention in milliseconds: `retention_ms` when given, else days converted."""
     if entry.get("retention_ms") is not None:
         return int(entry["retention_ms"])
     if entry.get("retention_days") is not None:

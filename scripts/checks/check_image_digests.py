@@ -7,11 +7,9 @@ Exit 0 when every reference is digest-pinned, 1 on any violation, 2 when fewer r
 A reference the script cannot resolve to one literal (a `FROM ${BASE}`, a Testcontainers call
 with a variable) is a violation, not a pass: the gate cannot see through it.
 
-Only `hfp-feed-ingest`, `refinement-processor`, `console-server`, `console-client` and
-`mosquitto` are exempt, and only in a YAML container whose `imagePullPolicy` is `Never` (images
-this repository builds and imports into k3d; their base images are checked in the Dockerfile), or
-as the Testcontainers literals `mosquitto:dev` and `refinement-processor:dev`, which the
-integration tests of the ingest and of the processor run.
+Only images this repository builds are exempt (their base images are checked in the Dockerfile):
+in a YAML container whose `imagePullPolicy` is `Never`, or as a Testcontainers literal that an
+integration test runs.
 """
 
 import argparse

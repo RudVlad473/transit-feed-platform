@@ -32,7 +32,7 @@ from collections import defaultdict
 from datetime import datetime
 from itertools import pairwise
 
-# project.toml [cleaning] max_repeat_seconds (the console client's rule until phase 3): a repeat
+# project.toml [cleaning] max_repeat_seconds: a repeat
 # within this many seconds of the last point is dropped.
 MAX_HOLD = 3.0
 FPS = 60.0

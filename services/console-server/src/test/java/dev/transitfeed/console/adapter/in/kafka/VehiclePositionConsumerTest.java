@@ -100,7 +100,7 @@ class VehiclePositionConsumerTest {
         assertThat(ingestReceiptCount()).isEqualTo(1.0);
     }
 
-    // Raw as above: the record is of the raw schema, which the deserializer also returns by its writer's schema.
+    // A raw type, because the deserializer returns a record of the raw schema by its writer's schema.
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Test
     void dispatch_liveRecordOfTheRawSchema_isNeitherObservedNorHandedOn() {

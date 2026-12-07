@@ -1,4 +1,4 @@
-"""The stateful operator that applies the cleaning rules to each Vehicle's reports (CLEAN-01).
+"""The stateful operator that applies the cleaning rules to each Vehicle's reports.
 
 It runs inside Spark's `transformWithState` (Row API): per key, the rows of a micro-batch come in
 one iterator and what was last kept of the Vehicle sits in a value state that the checkpoint

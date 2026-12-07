@@ -29,7 +29,7 @@ max_points = 300
 max_gap_seconds = 10
 
 [cleaning]
-# What the refinement processor treats as an unclean report (phase 3 D-01 to D-04). It also reads
+# What the refinement processor treats as an unclean report. It also reads
 # [trail] max_gap_seconds, the window in which a speed is checked.
 #
 # The most a report's Event time may be after its Ingest time before it is capped there, so one vehicle with

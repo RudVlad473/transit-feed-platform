@@ -32,7 +32,7 @@ from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 from testcontainers.core.network import Network
 from testcontainers.core.wait_strategies import HttpWaitStrategy, LogMessageWaitStrategy
 
-# The library's default is ryuk 0.8.1; 0.14.0 is the approved one, which the Java tests also run.
+# Overrides the library's default with the approved Ryuk, which the Java tests also run.
 RYUK_IMAGE = (
     "testcontainers/ryuk:0.14.0"
     "@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
@@ -294,19 +294,18 @@ class Platform:
         assert framed is not None
         return framed
 
-    def send(self, key: bytes | None, value: bytes) -> None:
-        """Publish bytes as they are, so a test can send a copy or something that is no frame.
-
-        The processor is known to be reading first: what is published before it plans its first
-        batch is never read.
-        """
+    def send(self, key: bytes | None, value: bytes | None) -> None:
+        """Publish bytes as they are, so a test can send a copy or something that is no frame."""
         self._ensure_running()
         self._produce(key, value)
 
     def publish(self, vehicle: str, report: Record) -> None:
         self.send(key_of(vehicle), self.frame(report))
 
-    def _produce(self, key: bytes | None, value: bytes) -> None:
+    def recorded_without_a_key(self) -> list[Record]:
+        return [value for seen, value in self._records if seen is None]
+
+    def _produce(self, key: bytes | None, value: bytes | None) -> None:
         self._producer.produce(RAW_TOPIC, key=key, value=value)
         self._producer.flush(REPORT_TIMEOUT_SECONDS)
 

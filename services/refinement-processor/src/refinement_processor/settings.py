@@ -16,16 +16,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 
 # The settings SPIKE-06 passed on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md): one query in
-# one JVM with two cores, and one shuffle partition, so a single state store instance.
+# one JVM, and a single state store instance.
 SPARK_MASTER = "local[2]"
 SPARK_SHUFFLE_PARTITIONS = 1
 STATE_STORE_PROVIDER = "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider"
 # Spark's warehouse and local directories; the pod's root filesystem is read-only and /tmp is not.
 SPARK_SCRATCH_DIR = "/tmp"  # noqa: S108  # the pod mounts a volume there
-# The driver's memory (640m in the spike) is set in the Dockerfile through PYSPARK_SUBMIT_ARGS,
+# The driver's memory is set in the Dockerfile through PYSPARK_SUBMIT_ARGS,
 # because the JVM is already running when a session is built.
 
-# Bounds a batch while the processor catches up (EP-10); the spike read without a bound.
+# Bounds a batch while the processor catches up; the spike read without a bound.
 MAX_OFFSETS_PER_TRIGGER = 10_000
 TRIGGER_INTERVAL = "1 second"
 

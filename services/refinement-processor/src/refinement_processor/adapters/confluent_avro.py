@@ -16,7 +16,7 @@ from refinement_processor.domain.registered_schema import RegisteredSchema
 
 MAGIC_BYTE = b"\x00"
 HEADER_LENGTH = 5
-# A bad payload becomes a record of nulls instead of failing the query (T-03-18).
+# A bad payload becomes a record of nulls instead of failing the query.
 PERMISSIVE = {"mode": "PERMISSIVE"}
 
 
@@ -28,7 +28,7 @@ def decode_positions(frame: DataFrame, raw: RegisteredSchema) -> DataFrame:
     """The Kafka source's rows as the processor's input columns, plus `decodable`.
 
     A row is decodable when it has a key, starts with the zero byte and the id of `raw` (a record
-    of any other id is not decoded: T-03-20) and the payload reads as the raw schema, whose
+    of any other id is not decoded) and the payload reads as the raw schema, whose
     required Event time is then not null.
     """
     value = F.col("value")

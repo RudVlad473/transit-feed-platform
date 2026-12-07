@@ -5,6 +5,7 @@ valid:
   - df.join(other, on="id")
   - filter(None, items)
   - df.filter(condition)
+  - df.filter(condition=F.col("a") > 0)
 invalid:
   - df.filter("speed > 0")
   - df.where("mode = 'bus'")
