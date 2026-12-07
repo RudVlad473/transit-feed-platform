@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-12-07T21:28:51.805Z"
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-12-07T21:45:47.269Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: bf8d8e8701cfa6920112e880a521cd6f243c182a
+state_head: 3e781de5118a1c735d9d1e168be9a97941e0e2f5
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 77
+  completed_plans: 78
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 7 of 21
+Plan: 8 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -120,6 +120,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P05 | 15 min | 3 tasks | 33 files |
 | Phase 04 P06 | 7 min | 2 tasks | 15 files |
 | Phase 04 P07 | 9 min | 2 tasks | 21 files |
+| Phase 04 P08 | 13 min | 2 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -235,6 +236,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-05: the descoped drill topics have created_in_phase null in event-log.json; the registry check covers phases 1, 3 and 4
 - [Phase 04]: 04-06: DeadLetter.reason reads the stored reason header back, so the Reject port keeps its one argument and __main__ composes the send with the count
 - [Phase 04]: 04-07: processor spark_session is an inbound adapter (opened to read the raw stream); each confluent_avro adapter keeps its own two-line header helper; application/ imports PySpark deliberately
+- [Phase 04]: 04-08: EventLogProducer takes the stop-event topic as an optional stop_events argument; from_settings always gives it and takes the schema from the registered subject
+- [Phase 04]: 04-08: open, for the user: ubus and robot messages are Rejected as invalid_topic; keep that or widen Mode (domain ADR 0005)
 
 ### Pending Todos
 
@@ -302,6 +305,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:28:50.981Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-12-07T21:45:46.456Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
