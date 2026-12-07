@@ -47,6 +47,7 @@ public final class RecentPositionsBuffer {
         }
         newestSeenMillis = Math.max(newestSeenMillis, time);
         VehicleTrailBuffer trail = trails.computeIfAbsent(report.vehicleId(), id -> new VehicleTrailBuffer(report.mode()));
+        trail.ingestTimeMillis = Math.max(trail.ingestTimeMillis, report.ingestTime().toEpochMilli());
         @Nullable TrailPointRecord newest = trail.points.peekLast();
         if (newest == null || (time > newest.timeMillis() && time - newest.timeMillis() >= minSpacingMillis)) {
             trail.points.addLast(new TrailPointRecord(time, report.latitude(), report.longitude()));
@@ -67,7 +68,9 @@ public final class RecentPositionsBuffer {
     public List<VehicleTrailRecord> snapshot() {
         List<VehicleTrailRecord> snapshot = new ArrayList<>(trails.size());
         for (Map.Entry<VehicleIdRecord, VehicleTrailBuffer> entry : trails.entrySet()) {
-            snapshot.add(new VehicleTrailRecord(entry.getKey(), entry.getValue().mode, List.copyOf(entry.getValue().points)));
+            VehicleTrailBuffer trail = entry.getValue();
+            snapshot.add(new VehicleTrailRecord(
+                    entry.getKey(), trail.mode, trail.ingestTimeMillis, List.copyOf(trail.points)));
         }
         return snapshot;
     }

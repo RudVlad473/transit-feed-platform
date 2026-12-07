@@ -1,6 +1,7 @@
 package dev.transitfeed.console.adapter.out.stream;
 
 import dev.transitfeed.console.adapter.out.stream.exceptions.CapacityExceededException;
+import dev.transitfeed.console.adapter.out.stream.records.BacklogStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.HaltStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.HeartbeatStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.PositionStreamItemRecord;
@@ -95,7 +96,7 @@ public class VehicleStreamBroadcaster
             subscriber =
                     new StreamSubscriber(
                             settings,
-                            snapshot,
+                            new BacklogStreamItemRecord(snapshot, halts.snapshot()),
                             points,
                             subscribers,
                             subscriberCount,

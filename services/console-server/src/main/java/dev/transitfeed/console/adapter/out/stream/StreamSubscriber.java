@@ -7,11 +7,9 @@ import dev.transitfeed.console.adapter.out.stream.records.HeartbeatStreamItemRec
 import dev.transitfeed.console.adapter.out.stream.records.PositionStreamItemRecord;
 import dev.transitfeed.console.adapter.out.stream.records.StreamItem;
 import dev.transitfeed.console.adapter.out.stream.records.VehicleBacklogEventRecord;
-import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import java.io.IOException;
 import java.util.ArrayDeque;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
@@ -53,7 +51,7 @@ final class StreamSubscriber {
 
     StreamSubscriber(
             StreamSettingsRecord settings,
-            List<VehicleTrailRecord> snapshot,
+            BacklogStreamItemRecord backlog,
             long snapshotPoints,
             Set<StreamSubscriber> subscribers,
             AtomicInteger subscriberCount,
@@ -67,7 +65,7 @@ final class StreamSubscriber {
         this.sendExecutor = sendExecutor;
         this.sendPermits = sendPermits;
         this.emitter = new OpeningSseEmitter(settings.emitterTimeout().toMillis(), this::responseAttached);
-        pendingBacklog = new BacklogStreamItemRecord(snapshot);
+        pendingBacklog = backlog;
         heldBacklogPoints.set(snapshotPoints);
         emitter.onCompletion(this::release);
         emitter.onError(failure -> release());
@@ -252,7 +250,9 @@ final class StreamSubscriber {
             case BacklogStreamItemRecord backlog ->
                     SseEmitter.event()
                             .name(StreamEventNameEnum.VEHICLE_BACKLOG.wireName())
-                            .data(VehicleBacklogEventRecord.from(backlog.snapshot()), MediaType.APPLICATION_JSON);
+                            .data(
+                                    VehicleBacklogEventRecord.from(backlog.snapshot(), backlog.halts()),
+                                    MediaType.APPLICATION_JSON);
             case HeartbeatStreamItemRecord heartbeat -> SseEmitter.event().comment("heartbeat");
         };
     }

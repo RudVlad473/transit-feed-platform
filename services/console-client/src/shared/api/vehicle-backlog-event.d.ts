@@ -6,7 +6,7 @@
  */
 
 /**
- * The recent history of every Vehicle, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).
+ * The recent history of every Vehicle and the Vehicles halted right now, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).
  */
 export interface VehicleBacklogEvent {
   /**
@@ -26,10 +26,43 @@ export interface VehicleBacklogEvent {
      */
     mode: string;
     /**
+     * The newest Ingest time of the Vehicle's reports that the server accepted, in milliseconds since the Unix epoch. A report the server does not keep as a point moves it too.
+     */
+    ingest_time_ms: number;
+    /**
      * The Vehicle's recent positions, oldest first. Each point is an array of three numbers: time_ms, latitude, longitude. time_ms is the report's Event time in milliseconds since the Unix epoch. The refinement processor caps an Event time at its Ingest time plus 5 s, so a Vehicle clock that runs fast cannot place a trail more than 5 s ahead of ingest. latitude and longitude are WGS 84 degrees. Times strictly increase within one Vehicle. The server may thin the points to a minimum spacing.
      *
      * @minItems 1
      */
     points: [[number, number, number], ...[number, number, number][]];
+  }[];
+  /**
+   * One entry per Vehicle halted at a Stop when the connection opened, in no particular order. A Vehicle is halted when the newest of its ARS and DEP stop events by Event time is an ARS; vehicle-halt events report the changes that follow. The list is not limited to the Vehicles listed in vehicles, and a halt of any length stays while its Vehicle keeps reporting.
+   */
+  halts: {
+    /**
+     * The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.
+     */
+    operator_id: string;
+    /**
+     * The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).
+     */
+    vehicle_number: string;
+    /**
+     * The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.
+     */
+    mode: string;
+    /**
+     * The Event time, in UTC, of the ARS that began the halt.
+     */
+    event_time: string;
+    /**
+     * Latitude in degrees (WGS 84) of the ARS that began the halt.
+     */
+    latitude: number;
+    /**
+     * Longitude in degrees (WGS 84) of the ARS that began the halt.
+     */
+    longitude: number;
   }[];
 }

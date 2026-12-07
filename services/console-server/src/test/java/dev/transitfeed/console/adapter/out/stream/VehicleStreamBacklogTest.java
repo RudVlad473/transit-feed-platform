@@ -5,10 +5,15 @@ import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.StopEventRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.NestedTestConfiguration;
 import org.springframework.test.context.NestedTestConfiguration.EnclosingConfiguration;
 
@@ -247,7 +253,125 @@ class VehicleStreamBacklogTest {
                 Frame first = client.nextFrame(WAIT);
 
                 assertThat(first.event()).isEqualTo("vehicle-backlog");
-                assertThat(first.data()).isEqualTo("{\"vehicles\":[]}");
+                assertThat(first.data()).isEqualTo("{\"vehicles\":[],\"halts\":[]}");
+            }
+        }
+    }
+
+    @Test
+    void backlogContract_messageWithoutHalts_isRefused() {
+        String withoutHalts = "{\"vehicles\":[]}";
+
+        List<String> violations = PushContract.backlogViolations(withoutHalts);
+
+        assertThat(violations).singleElement().asString().contains("halts");
+    }
+
+    @Test
+    void backlogContract_vehicleWithoutAnIngestTime_isRefused() {
+        String withoutIngestTime =
+                """
+                {"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"bus",
+                              "points":[[1796666400000,60.17,24.94]]}],"halts":[]}
+                """;
+
+        List<String> violations = PushContract.backlogViolations(withoutIngestTime);
+
+        assertThat(violations).singleElement().asString().contains("ingest_time_ms");
+    }
+
+    /** Each case gets its own context, since the halt state's clock only runs forward. */
+    @Nested
+    @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+            properties = "platform.backlog.window=180s")
+    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+    class OfHaltsAndIngestTimes {
+
+        private static final Instant SIX = Instant.parse("2026-12-07T18:00:00Z");
+        private static final VehicleIdRecord TRAM = new VehicleIdRecord("0055", "01216");
+        private static final String THE_HALT_OF_THE_TRAM =
+                """
+                [{"operator_id":"0055","vehicle_number":"01216","mode":"tram",
+                  "event_time":"2026-12-07T18:00:00Z","latitude":60.17,"longitude":24.94}]
+                """;
+
+        @LocalServerPort private int haltPort;
+
+        @Autowired private VehicleStreamBroadcaster haltBroadcaster;
+
+        @Test
+        void connect_afterAReport_backlogGivesItsIngestTimeAsAnInteger() throws Exception {
+            haltBroadcaster.publish(new PositionReportRecord(
+                    TRAM, "tram", null, null, null, null, null, null, 60.17, 24.94, SIX, SIX.plusSeconds(1)));
+
+            String backlog = backlogOf(haltPort);
+
+            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            JsonNode ingestTime = vehicleOf(JSON.readTree(backlog), "01216").get("ingest_time_ms");
+            assertThat(ingestTime.isIntegralNumber()).isTrue();
+            assertThat(ingestTime.asLong()).isEqualTo(1796666401000L);
+        }
+
+        @Test
+        void connect_afterALiveArs_backlogListsThatHalt() throws Exception {
+            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+
+            String backlog = backlogOf(haltPort);
+
+            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree(THE_HALT_OF_THE_TRAM));
+        }
+
+        @Test
+        void connect_afterTheDepOfThatHalt_backlogListsNoHalt() throws Exception {
+            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)));
+
+            String backlog = backlogOf(haltPort);
+
+            assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree("[]"));
+        }
+
+        /**
+         * The other Vehicle's report sets the sweeps so that one falls more than a window after the ARS,
+         * and its DEP brings one also when positions reach the halt state no more.
+         */
+        @Test
+        void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
+            haltBroadcaster.publish(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9));
+            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+            for (int second = 3; second <= 240; second += 3) {
+                haltBroadcaster.publish(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94));
+            }
+            haltBroadcaster.publish(
+                    stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEP, SIX.plusSeconds(210)));
+
+            String backlog = backlogOf(haltPort);
+
+            assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree(THE_HALT_OF_THE_TRAM));
+        }
+
+        @Test
+        void connect_afterAnArsWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
+            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+            haltBroadcaster.publish(new StopEventRecord(
+                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, null, null));
+
+            String backlog = backlogOf(haltPort);
+
+            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree(THE_HALT_OF_THE_TRAM));
+        }
+
+        private static StopEventRecord stopEvent(VehicleIdRecord vehicle, StopEventTypeEnum type, Instant eventTime) {
+            return new StopEventRecord(vehicle, type, "tram", eventTime, 60.17, 24.94);
+        }
+
+        private static String backlogOf(int port) throws IOException, InterruptedException {
+            try (SseTestClient client = SseTestClient.open(port)) {
+                return client.nextFrame(WAIT).data();
             }
         }
     }

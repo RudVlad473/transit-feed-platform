@@ -8,4 +8,5 @@ public record BacklogVehicleRecord(
         @JsonProperty("operator_id") String operatorId,
         @JsonProperty("vehicle_number") String vehicleNumber,
         @JsonProperty("mode") String mode,
+        @JsonProperty("ingest_time_ms") long ingestTimeMs,
         @JsonProperty("points") List<BacklogPointRecord> points) {}

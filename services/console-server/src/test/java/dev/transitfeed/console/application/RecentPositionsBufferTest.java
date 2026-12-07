@@ -119,6 +119,30 @@ class RecentPositionsBufferTest {
     }
 
     @Test
+    void snapshot_reportInsideThePointSpacing_movesTheIngestTimeAlthoughNoPointIsKept() {
+        RecentPositionsBuffer positions = buffer(Duration.ofSeconds(3));
+        Instant first = Instant.parse("2026-12-07T18:00:00.000Z");
+        Instant second = Instant.parse("2026-12-07T18:00:01.000Z");
+
+        positions.add(report("01216", "bus", first, first, 60.1, 24.9));
+        positions.add(report("01216", "bus", second, second, 60.2, 25.0));
+
+        VehicleTrailRecord trail = trailOf(positions, "01216");
+        assertThat(trail.points()).containsExactly(new TrailPointRecord(1796666400000L, 60.1, 24.9));
+        assertThat(trail.ingestTimeMillis()).isEqualTo(1796666401000L);
+    }
+
+    @Test
+    void add_reportWithAnOlderIngestTime_keepsTheNewestIngestTime() {
+        RecentPositionsBuffer positions = buffer(Duration.ZERO);
+        positions.add(report("01216", "bus", TEN, TEN.plusSeconds(5), 60.1, 24.9));
+
+        positions.add(report("01216", "bus", TEN.plusSeconds(1), TEN.plusSeconds(2), 60.2, 25.0));
+
+        assertThat(trailOf(positions, "01216").ingestTimeMillis()).isEqualTo(1795600805000L);
+    }
+
+    @Test
     void add_vehicleSilentForAWholeWindow_isRemoved() {
         RecentPositionsBuffer positions = buffer(Duration.ZERO);
         positions.add(report("A", TEN, 60.1, 24.9));

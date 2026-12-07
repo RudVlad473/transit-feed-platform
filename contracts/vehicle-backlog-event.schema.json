@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:transitfeed:contracts:vehicle-backlog-event",
   "title": "VehicleBacklogEvent",
-  "description": "The recent history of every Vehicle, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
-  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions.",
+  "description": "The recent history of every Vehicle and the Vehicles halted right now, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions, and the halts list when it holds no halted Vehicle.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["vehicles"],
+  "required": ["vehicles", "halts"],
   "properties": {
     "vehicles": {
       "description": "One entry per Vehicle that reported within the server's backlog window, in no particular order.",
@@ -14,7 +14,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["operator_id", "vehicle_number", "mode", "points"],
+        "required": ["operator_id", "vehicle_number", "mode", "ingest_time_ms", "points"],
         "properties": {
           "operator_id": {
             "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
@@ -31,6 +31,10 @@
             "type": "string",
             "minLength": 1
           },
+          "ingest_time_ms": {
+            "description": "The newest Ingest time of the Vehicle's reports that the server accepted, in milliseconds since the Unix epoch. A report the server does not keep as a point moves it too.",
+            "type": "integer"
+          },
           "points": {
             "description": "The Vehicle's recent positions, oldest first. Each point is an array of three numbers: time_ms, latitude, longitude. time_ms is the report's Event time in milliseconds since the Unix epoch. The refinement processor caps an Event time at its Ingest time plus 5 s, so a Vehicle clock that runs fast cannot place a trail more than 5 s ahead of ingest. latitude and longitude are WGS 84 degrees. Times strictly increase within one Vehicle. The server may thin the points to a minimum spacing.",
             "type": "array",
@@ -41,6 +45,49 @@
               "minItems": 3,
               "maxItems": 3
             }
+          }
+        }
+      }
+    },
+    "halts": {
+      "description": "One entry per Vehicle halted at a Stop when the connection opened, in no particular order. A Vehicle is halted when the newest of its ARS and DEP stop events by Event time is an ARS; vehicle-halt events report the changes that follow. The list is not limited to the Vehicles listed in vehicles, and a halt of any length stays while its Vehicle keeps reporting.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operator_id", "vehicle_number", "mode", "event_time", "latitude", "longitude"],
+        "properties": {
+          "operator_id": {
+            "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
+            "type": "string",
+            "minLength": 1
+          },
+          "vehicle_number": {
+            "description": "The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).",
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "description": "The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.",
+            "type": "string",
+            "minLength": 1
+          },
+          "event_time": {
+            "description": "The Event time, in UTC, of the ARS that began the halt.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "latitude": {
+            "description": "Latitude in degrees (WGS 84) of the ARS that began the halt.",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "description": "Longitude in degrees (WGS 84) of the ARS that began the halt.",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
           }
         }
       }
