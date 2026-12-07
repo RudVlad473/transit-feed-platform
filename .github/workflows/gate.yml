@@ -63,3 +63,39 @@ jobs:
       - run: sudo apt-get install -y fish
       - run: fish scripts/checks/gate.fish --full
       - run: fish scripts/checks/gate.fish --images
+
+  # The browser tests that need the cluster. Beside `gate`, not after it: neither needs the other.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: tests/browser/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: sudo apt-get install -y fish
+      - run: pnpm --dir tests/browser install --frozen-lockfile
+      - run: pnpm --dir tests/browser exec playwright install --with-deps chromium
+      - name: Disk and memory before the cluster
+        run: |
+          df -h /
+          free -m
+      - run: fish scripts/checks/gate.fish --browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-failure
+          path: |
+            build/browser/
+            tests/browser/test-results/

@@ -6,6 +6,7 @@
 #   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it after --full
 #   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
+#   fish scripts/checks/gate.fish --browser  deploy the cluster, run the named browser tests in test mode, and fail one that did not run
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
 # PASS or FAIL line names it, and the exit status is 1 when any step failed, so one run reports
@@ -27,8 +28,10 @@ for argument in $argv
             set mode scan
         case --remote-images
             set mode remote-images
+        case --browser
+            set mode browser
         case '*'
-            echo "usage: gate.fish [--fast | --full | --images | --scan | --remote-images]" >&2
+            echo "usage: gate.fish [--fast | --full | --images | --scan | --remote-images | --browser]" >&2
             exit 2
     end
 end
@@ -40,6 +43,13 @@ set -g gate_failed
 # the one place the lists are written.
 set -g real_overlays deploy/overlays/local/1-operators deploy/overlays/local/2-platform deploy/overlays/local/3-services
 set -g scan_overlays $real_overlays deploy/overlays/test
+
+# The spec files --browser runs, and the tests in them that must run and pass, each title copied
+# character for character from its spec.
+set -g browser_spec_files feed-burst.spec.ts
+set -g browser_required_titles \
+    "@emulator a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity"
+set -g browser_report $root/build/browser/report.json
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -359,6 +369,27 @@ function build_client
     pnpm --dir services/console-client run build
 end
 
+# Deploy the working tree to the cluster. `cluster.fish run` refuses an absent cluster, so only that
+# case calls `up` alone.
+function deploy_browser_cluster
+    if k3d cluster list hsl >/dev/null 2>&1
+        fish scripts/cluster/cluster.fish run -- fish scripts/cluster/cluster.fish up
+    else
+        fish scripts/cluster/cluster.fish up
+    end
+end
+
+function run_browser_specs
+    mkdir -p (path dirname $browser_report); or return 1
+    # A report left by an earlier run would pass the check after a run that wrote none; an empty one
+    # holds no test.
+    printf '' >$browser_report; or return 1
+    fish scripts/cluster/cluster.fish run -- fish scripts/cluster/test_mode.fish run -- \
+        env FEED_TEST_MODE=1 PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
+        fish scripts/cluster/test_mode.fish forward -- \
+        pnpm --dir tests/browser exec playwright test $browser_spec_files --retries=0 --reporter=list,json
+end
+
 # Fast: the static checks, in the order the Constitution lists them.
 if test $mode = fast -o $mode = full
     step no-ignored-source check_no_ignored_source
@@ -429,6 +460,12 @@ end
 
 if test $mode = scan -o $mode = remote-images
     step trivy-remote-images check_trivy_remote_images
+end
+
+if test $mode = browser
+    step browser-cluster deploy_browser_cluster
+    step browser-specs run_browser_specs
+    step browser-report fish scripts/checks/check_browser_report.fish $browser_report $browser_required_titles
 end
 
 if test (count $gate_failed) -gt 0
