@@ -2,5 +2,13 @@
 
 from collections.abc import Callable
 
+from hfp_feed_ingest.application.dead_letter import DeadLetter
+
 Send = Callable[[str, dict[str, object]], None]
 """Takes a record key and the record as an Avro dict."""
+
+Reject = Callable[[DeadLetter], None]
+"""Takes the dead-letter record of a Rejected message."""
+
+Ignore = Callable[[str], None]
+"""Takes the event type of an Ignored message."""

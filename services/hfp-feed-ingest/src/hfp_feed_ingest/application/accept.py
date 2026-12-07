@@ -5,9 +5,9 @@ from typing import assert_never
 
 from hfp_feed_ingest.application.parsing.feed_payload import FeedPayload, parse_feed_payload
 from hfp_feed_ingest.application.parsing.topic import TopicDescriptors, parse_topic
-from hfp_feed_ingest.application.record import record_key
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
+from hfp_feed_ingest.domain.record_key import record_key
 from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS
 
 

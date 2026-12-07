@@ -7,15 +7,18 @@ producer here only drives the retry and drop branches that a healthy broker neve
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 
 import pytest
 from confluent_kafka import KafkaError, Message
 from confluent_kafka.schema_registry.error import SchemaRegistryError
 from confluent_kafka.serialization import MessageField, SerializationContext, SerializationError
 
-from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
+from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, Headers
+from hfp_feed_ingest.application.dead_letter import DeadLetter
 
 TOPIC = "hfp.vehicle-position.v1"
+DLQ_TOPIC = "hfp.dlq.v1"
 KEY = "0055/01216"
 AVRO_RECORD: dict[str, object] = {"operator_id": "0055", "vehicle_number": "01216"}
 
@@ -27,6 +30,7 @@ class StubProducer:
     def __init__(self, buffer_errors: int = 0) -> None:
         self.buffer_errors_left = buffer_errors
         self.produced: list[tuple[str, bytes | None, bytes | None]] = []
+        self.headers: list[Headers | None] = []
         self.polls: list[float] = []
         self.flushes: list[float] = []
 
@@ -36,12 +40,14 @@ class StubProducer:
         *,
         key: bytes | None,
         value: bytes | None,
+        headers: Headers | None,
         on_delivery: Callable[[KafkaError | None, Message], None],
     ) -> None:
         if self.buffer_errors_left > 0:
             self.buffer_errors_left -= 1
             raise BufferError
         self.produced.append((topic, key, value))
+        self.headers.append(headers)
 
     def poll(self, timeout: float) -> int:
         self.polls.append(timeout)
@@ -79,20 +85,21 @@ def capture_deliveries(
             *,
             key: bytes | None,
             value: bytes | None,
+            headers: Headers | None,
             on_delivery: Callable[[KafkaError | None, Message], None],
         ) -> None:
             deliveries.append(on_delivery)
-            super().produce(topic, key=key, value=value, on_delivery=on_delivery)
+            super().produce(topic, key=key, value=value, headers=headers, on_delivery=on_delivery)
 
     producer = EventLogProducer(
-        CapturingProducer(), TOPIC, serialize_to_fixed_bytes, **producer_kwargs
+        CapturingProducer(), TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes, **producer_kwargs
     )
     return producer, deliveries
 
 
 def test_the_producer_produces_the_serialized_record_under_the_vehicle_key() -> None:
     stub = StubProducer()
-    producer = EventLogProducer(stub, TOPIC, serialize_to_fixed_bytes)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
 
     producer.send(KEY, AVRO_RECORD)
 
@@ -106,7 +113,7 @@ def test_the_producer_serializes_the_avro_dict_in_a_value_context_for_its_topic(
         seen.append((record, context))
         return b"x"
 
-    producer = EventLogProducer(StubProducer(), TOPIC, serialize)
+    producer = EventLogProducer(StubProducer(), TOPIC, DLQ_TOPIC, serialize)
 
     producer.send(KEY, AVRO_RECORD)
 
@@ -119,7 +126,7 @@ def test_the_producer_serializes_the_avro_dict_in_a_value_context_for_its_topic(
 
 def test_the_producer_polls_for_delivery_reports_after_each_produce() -> None:
     stub = StubProducer()
-    producer = EventLogProducer(stub, TOPIC, serialize_to_fixed_bytes)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
 
     producer.send(KEY, AVRO_RECORD)
 
@@ -128,7 +135,7 @@ def test_the_producer_polls_for_delivery_reports_after_each_produce() -> None:
 
 def test_a_full_queue_is_polled_and_retried_once_and_the_message_is_produced() -> None:
     stub = StubProducer(buffer_errors=1)
-    producer = EventLogProducer(stub, TOPIC, serialize_to_fixed_bytes)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
 
     producer.send(KEY, AVRO_RECORD)
 
@@ -140,7 +147,7 @@ def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     stub = StubProducer(buffer_errors=2)
-    producer = EventLogProducer(stub, TOPIC, serialize_to_fixed_bytes)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
 
     producer.send(KEY, AVRO_RECORD)
 
@@ -164,7 +171,7 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
     capsys: pytest.CaptureFixture[str], error: Exception, detail: str
 ) -> None:
     stub = StubProducer()
-    producer = EventLogProducer(stub, TOPIC, raising(error))
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, raising(error))
 
     producer.send(KEY, AVRO_RECORD)
     producer.send(KEY, AVRO_RECORD)
@@ -242,6 +249,7 @@ def test_a_message_dropped_for_a_full_queue_is_not_reported_as_produced() -> Non
     producer = EventLogProducer(
         StubProducer(buffer_errors=2),
         TOPIC,
+        DLQ_TOPIC,
         serialize_to_fixed_bytes,
         on_produced=lambda: events.append("produced"),
     )
@@ -251,9 +259,36 @@ def test_a_message_dropped_for_a_full_queue_is_not_reported_as_produced() -> Non
     assert events == []
 
 
+DEAD_LETTER = DeadLetter(key=KEY, value=b"not json", headers=(("reason", b"json_decode_error"),))
+
+
+@pytest.mark.parametrize(("key", "key_bytes"), [(KEY, b"0055/01216"), (None, None)])
+def test_a_rejected_message_is_produced_to_the_dead_letter_topic_unserialized(
+    key: str | None, key_bytes: bytes | None
+) -> None:
+    stub = StubProducer()
+    serializer_called = raising(AssertionError("a dead letter is not Avro"))
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serializer_called)
+
+    producer.send_rejected(replace(DEAD_LETTER, key=key))
+
+    assert stub.produced == [("hfp.dlq.v1", key_bytes, b"not json")]
+    assert stub.headers == [[("reason", b"json_decode_error")]]
+
+
+def test_a_dead_letter_meeting_a_full_queue_is_polled_and_retried_with_its_headers() -> None:
+    stub = StubProducer(buffer_errors=1)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
+
+    producer.send_rejected(DEAD_LETTER)
+
+    assert stub.headers == [[("reason", b"json_decode_error")]]
+    assert stub.polls[0] > 0
+
+
 def test_flush_waits_for_outstanding_deliveries() -> None:
     stub = StubProducer()
-    producer = EventLogProducer(stub, TOPIC, serialize_to_fixed_bytes)
+    producer = EventLogProducer(stub, TOPIC, DLQ_TOPIC, serialize_to_fixed_bytes)
 
     producer.flush()
 

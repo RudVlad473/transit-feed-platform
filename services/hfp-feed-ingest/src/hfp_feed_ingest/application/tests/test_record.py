@@ -5,7 +5,8 @@ from datetime import UTC, date, datetime
 
 from hfp_feed_ingest.application.accept import Accepted, accept
 from hfp_feed_ingest.application.normalize import normalize
-from hfp_feed_ingest.application.record import record, record_key, to_avro
+from hfp_feed_ingest.application.record import record, to_avro
+from hfp_feed_ingest.domain.record_key import record_key
 from hfp_feed_ingest.generated.events import VehiclePosition
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,

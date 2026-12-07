@@ -1,4 +1,4 @@
-"""Process wiring: HSL's MQTT feed in, VehiclePosition records out.
+"""Process wiring: HSL's MQTT feed in, VehiclePosition and dead-letter records out.
 
 tests/test_service_integration.py runs it as a process against a real broker and event log.
 """
@@ -22,6 +22,10 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def ignore_message(event_type: str) -> None:
+    """Nothing counts an Ignored message yet; the use case has already logged it."""
+
+
 def main() -> None:
     settings = Settings()
     health = HealthState(utc_now, idle_ends_liveness=not settings.test_environment)
@@ -41,9 +45,17 @@ def main() -> None:
         health.disconnected()
         log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
 
-    def on_message(topic: str, payload: bytes) -> None:
+    def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
         health.message_seen()
-        ingest_message(topic, payload, clock=utc_now, send=producer.send)
+        ingest_message(
+            topic,
+            payload,
+            topic_is_utf8=topic_is_utf8,
+            clock=utc_now,
+            send=producer.send,
+            reject=producer.send_rejected,
+            ignore=ignore_message,
+        )
 
     feed = MqttFeedConsumer(settings, on_connected, on_disconnected, on_message)
 

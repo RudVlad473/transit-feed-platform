@@ -130,8 +130,16 @@ def serialize_value() -> ValueSerializer:
 
 def sent_keys(messages: list[tuple[str, bytes]]) -> list[str]:
     keys: list[str] = []
+    set_aside: list[object] = []
     for topic, payload in messages:
-        ingest_message(topic, payload, clock=fixed_clock, send=lambda key, _: keys.append(key))
+        ingest_message(
+            topic,
+            payload,
+            clock=fixed_clock,
+            send=lambda key, _: keys.append(key),
+            reject=lambda letter: set_aside.append(letter),
+            ignore=lambda event_type: set_aside.append(event_type),
+        )
     return keys
 
 
@@ -164,10 +172,18 @@ def test_ingest_message_sends_or_logs_exactly_once_under_any_topic_and_payload(
     topic: str, payload: bytes
 ) -> None:
     keys: list[str] = []
+    set_aside: list[object] = []
     log = StringIO()
 
     with redirect_stdout(log):
-        ingest_message(topic, payload, clock=fixed_clock, send=lambda key, _: keys.append(key))
+        ingest_message(
+            topic,
+            payload,
+            clock=fixed_clock,
+            send=lambda key, _: keys.append(key),
+            reject=lambda letter: set_aside.append(letter),
+            ignore=lambda event_type: set_aside.append(event_type),
+        )
 
     assert len(keys) + len(log.getvalue().splitlines()) == 1
 
@@ -228,12 +244,20 @@ def test_the_event_log_takes_or_refuses_every_vp_message_without_raising(
     serialize_value: ValueSerializer, fields: dict[str, object]
 ) -> None:
     producer = StubProducer()
-    event_log = EventLogProducer(producer, EVENT_LOG_TOPIC, serialize_value)
+    event_log = EventLogProducer(producer, EVENT_LOG_TOPIC, "hfp.dlq.v1", serialize_value)
     payload = json.dumps({"VP": fields}).encode("utf-8")
+    set_aside: list[object] = []
     log = StringIO()
 
     with redirect_stdout(log):
-        ingest_message(example_topic(), payload, clock=fixed_clock, send=event_log.send)
+        ingest_message(
+            example_topic(),
+            payload,
+            clock=fixed_clock,
+            send=event_log.send,
+            reject=lambda letter: set_aside.append(letter),
+            ignore=lambda event_type: set_aside.append(event_type),
+        )
 
     event("produced" if producer.produced else "refused")
     assert len(producer.produced) + len(log.getvalue().splitlines()) == 1

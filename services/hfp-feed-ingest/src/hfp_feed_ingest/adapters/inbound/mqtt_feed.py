@@ -13,8 +13,6 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
-from hfp_feed_ingest.domain.parse_failure import FailureReason
-from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
 
 
@@ -24,10 +22,11 @@ class MqttFeedConsumer:
         settings: Settings,
         on_connected: Callable[[str], None],
         on_disconnected: Callable[[str], None],
-        on_message: Callable[[str, bytes], None],
+        on_message: Callable[[str, bytes, bool], None],
     ) -> None:
-        """The first two callbacks get the client's reason as text, `on_message` the topic and
-        the payload."""
+        """The first two callbacks get the client's reason as text, `on_message` the topic, the
+        payload and whether the topic was UTF-8; if not, each invalid byte is a backslash escape
+        in the text."""
         self._settings = settings
         client = mqtt.Client(CallbackAPIVersion.VERSION2)
 
@@ -54,16 +53,13 @@ class MqttFeedConsumer:
         def handle_message(
             client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage
         ) -> None:
+            topic_is_utf8 = True
             try:
                 topic = message.topic  # paho decodes the bytes on this read
             except UnicodeDecodeError as error:
-                log_event(
-                    LogEvent.PARSE_FAILURE,
-                    reason=FailureReason.INVALID_TOPIC.value,
-                    topic=error.object.decode(errors="backslashreplace"),
-                )
-                return
-            on_message(topic, bytes(message.payload))
+                topic = error.object.decode(errors="backslashreplace")
+                topic_is_utf8 = False
+            on_message(topic, bytes(message.payload), topic_is_utf8)
 
         client.on_connect = handle_connect
         client.on_disconnect = handle_disconnect

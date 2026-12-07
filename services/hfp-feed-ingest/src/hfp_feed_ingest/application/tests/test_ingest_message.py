@@ -1,46 +1,99 @@
-"""ingest_message: one feed message through accept, normalize and record."""
+"""ingest_message: one feed message through accept, then to the port its outcome names."""
 
 import json
 
 import pytest
 
+from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic, fixed_clock
 
+EXAMPLE_TOPIC = (
+    "/hfp/v2/journey/ongoing/vp/bus/0055/01216/1069/1/Malmi/07:20/1130106/2/60;24/19/73/44"
+)
+
+
+class Outbound:
+    """What the use case handed to each of its outbound ports."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, dict[str, object]]] = []
+        self.rejected: list[DeadLetter] = []
+        self.ignored: list[str] = []
+
+
+def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outbound:
+    outbound = Outbound()
+    ingest_message(
+        topic,
+        payload,
+        topic_is_utf8=topic_is_utf8,
+        clock=fixed_clock,
+        send=lambda key, avro_record: outbound.sent.append((key, avro_record)),
+        reject=outbound.rejected.append,
+        ignore=outbound.ignored.append,
+    )
+    return outbound
+
 
 def test_ingest_message_sends_the_normalized_record_under_the_vehicle_key() -> None:
-    sent: list[tuple[str, dict[str, object]]] = []
+    outbound = ingest(example_topic(), example_payload())
 
-    ingest_message(
-        example_topic(),
-        example_payload(),
-        clock=fixed_clock,
-        send=lambda key, avro_record: sent.append((key, avro_record)),
-    )
-
-    [(key, avro_record)] = sent
+    [(key, avro_record)] = outbound.sent
     assert key == "0055/01216"
     assert avro_record["delay_seconds"] == -600
+    assert outbound.rejected == []
+    assert outbound.ignored == []
 
 
-def test_ingest_message_logs_a_parse_failure_and_sends_nothing_for_an_empty_payload(
+def test_ingest_message_hands_a_rejected_message_to_the_reject_port_and_logs_it(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    sent: list[tuple[str, dict[str, object]]] = []
+    outbound = ingest(example_topic(), b"")
 
-    ingest_message(
-        example_topic(),
-        b"",
-        clock=fixed_clock,
-        send=lambda key, avro_record: sent.append((key, avro_record)),
-    )
-
-    assert sent == []
+    assert outbound.rejected == [
+        DeadLetter(
+            key="0055/01216",
+            value=b"",
+            headers=(
+                ("reason", b"json_decode_error"),
+                ("mqtt_topic", EXAMPLE_TOPIC.encode()),
+                ("ingest_time", b"2026-11-25T12:00:00.000Z"),
+                ("payload_bytes", b"0"),
+            ),
+        )
+    ]
+    assert outbound.sent == []
+    assert outbound.ignored == []
     [line] = capsys.readouterr().out.splitlines()
     assert json.loads(line) == {
         "event": "parse_failure",
         "reason": "json_decode_error",
-        "topic": (
-            "/hfp/v2/journey/ongoing/vp/bus/0055/01216/1069/1/Malmi/07:20/1130106/2/60;24/19/73/44"
-        ),
+        "topic": EXAMPLE_TOPIC,
     }
+
+
+def test_ingest_message_hands_an_ignored_event_type_to_the_ignore_port_and_logs_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    topic = EXAMPLE_TOPIC.replace("/vp/", "/due/")
+
+    outbound = ingest(topic, example_payload())
+
+    assert outbound.ignored == ["DUE"]
+    assert outbound.sent == []
+    assert outbound.rejected == []
+    [line] = capsys.readouterr().out.splitlines()
+    assert json.loads(line) == {"event": "ignored", "event_type": "DUE", "topic": topic}
+
+
+def test_ingest_message_rejects_a_topic_that_was_not_utf8_even_when_its_text_would_parse() -> None:
+    escaped_headsign = EXAMPLE_TOPIC.replace("/Malmi/", "/Mal\\xffmi/")
+
+    outbound = ingest(escaped_headsign, example_payload(), topic_is_utf8=False)
+
+    assert outbound.sent == []
+    [letter] = outbound.rejected
+    assert letter.key is None
+    assert dict(letter.headers)["reason"] == b"invalid_topic"
+    assert dict(letter.headers)["mqtt_topic"] == escaped_headsign.encode()

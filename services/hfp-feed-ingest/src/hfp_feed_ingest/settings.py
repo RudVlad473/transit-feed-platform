@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     kafka_bootstrap_servers: NonEmpty
     schema_registry_url: NonEmpty
     vehicle_position_topic: str = "hfp.vehicle-position.v1"
+    dlq_topic: str = "hfp.dlq.v1"
     schema_path: str = "schemas/VehiclePosition.avsc"
     health_port: Port = 8080
     test_environment: bool = False

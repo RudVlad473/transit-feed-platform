@@ -1,4 +1,5 @@
-"""The event log: keyed Avro records to Kafka, serialized against the Schema Registry."""
+"""The event log: keyed Avro records to Kafka, serialized against the Schema Registry, and the
+dead-letter records, which are raw bytes with headers."""
 
 from collections.abc import Callable
 from enum import StrEnum
@@ -16,6 +17,7 @@ from confluent_kafka.serialization import (
     StringSerializer,
 )
 
+from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import FLUSH_SECONDS, POLL_ON_FULL_QUEUE_SECONDS, Settings
 
@@ -27,6 +29,8 @@ class DropReason(StrEnum):
 
 DeliveryCallback = Callable[[KafkaError | None, Message], None]
 ValueSerializer = Callable[[object, SerializationContext | None], bytes | None]
+# As wide as the client's own parameter: a narrower list type would not match it.
+Headers = list[tuple[str, str | bytes | None]]
 
 
 class Producing(Protocol):
@@ -34,7 +38,13 @@ class Producing(Protocol):
     (a full queue) that a healthy broker never reaches."""
 
     def produce(
-        self, topic: str, *, key: bytes | None, value: bytes | None, on_delivery: DeliveryCallback
+        self,
+        topic: str,
+        *,
+        key: bytes | None,
+        value: bytes | None,
+        headers: Headers | None,
+        on_delivery: DeliveryCallback,
     ) -> None: ...
 
     def poll(self, timeout: float) -> int: ...
@@ -51,6 +61,7 @@ class EventLogProducer:
         self,
         producer: Producing,
         topic: str,
+        dlq_topic: str,
         serialize_value: ValueSerializer,
         on_produced: Callable[[], None] = _nothing,
         on_delivered: Callable[[], None] = _nothing,
@@ -59,6 +70,7 @@ class EventLogProducer:
         delivery report says the broker has it; the health state reads both."""
         self._producer = producer
         self._topic = topic
+        self._dlq_topic = dlq_topic
         self._serialize_value = serialize_value
         self._serialize_key = StringSerializer()
         self._on_produced = on_produced
@@ -95,7 +107,14 @@ class EventLogProducer:
                 "compression.type": "lz4",
             }
         )
-        return cls(producer, settings.vehicle_position_topic, serializer, on_produced, on_delivered)
+        return cls(
+            producer,
+            settings.vehicle_position_topic,
+            settings.dlq_topic,
+            serializer,
+            on_produced,
+            on_delivered,
+        )
 
     def send(self, key: str, avro_record: dict[str, object]) -> None:
         try:
@@ -110,17 +129,31 @@ class EventLogProducer:
                 detail=str(error),
             )
             return
-        self._produce(key, value)
+        self._produce(self._topic, key, value)
+
+    def send_rejected(self, dead_letter: DeadLetter) -> None:
+        headers: Headers = list(dead_letter.headers)
+        self._produce(self._dlq_topic, dead_letter.key, dead_letter.value, headers)
 
     def flush(self) -> None:
         self._producer.flush(FLUSH_SECONDS)
 
-    def _produce(self, key: str, value: bytes | None) -> None:
+    def _produce(
+        self,
+        topic: str,
+        key: str | None,
+        value: bytes | None,
+        headers: Headers | None = None,
+    ) -> None:
         key_bytes = self._serialize_key(key)
 
         def produce_once() -> None:
             self._producer.produce(
-                self._topic, key=key_bytes, value=value, on_delivery=self._report_delivery
+                topic,
+                key=key_bytes,
+                value=value,
+                headers=headers,
+                on_delivery=self._report_delivery,
             )
 
         try:
@@ -131,7 +164,7 @@ class EventLogProducer:
             try:
                 produce_once()
             except BufferError:
-                log_event(LogEvent.RECORD_DROPPED, reason=DropReason.QUEUE_FULL, key=key)
+                log_event(LogEvent.RECORD_DROPPED, reason=DropReason.QUEUE_FULL, key=key or "")
                 return
         self._on_produced()
         self._producer.poll(0)

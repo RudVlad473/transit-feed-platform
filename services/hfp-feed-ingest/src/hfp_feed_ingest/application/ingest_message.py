@@ -1,23 +1,43 @@
-"""One feed message through the stages: accept, normalize, record."""
+"""One feed message through `accept`: recorded, set aside as Rejected, or Ignored."""
 
 from typing import assert_never
 
 from hfp_feed_ingest.application.accept import Accepted, Ignored, Rejected, accept
+from hfp_feed_ingest.application.dead_letter import dead_letter
 from hfp_feed_ingest.application.normalize import normalize
 from hfp_feed_ingest.application.ports.inbound import Clock
-from hfp_feed_ingest.application.ports.outbound import Send
+from hfp_feed_ingest.application.ports.outbound import Ignore, Reject, Send
 from hfp_feed_ingest.application.record import record
+from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.log import LogEvent, log_event
 
 
-def ingest_message(topic: str, payload: bytes, *, clock: Clock, send: Send) -> None:
-    outcome = accept(topic, payload)
+def ingest_message(
+    topic: str,
+    payload: bytes,
+    *,
+    topic_is_utf8: bool = True,
+    clock: Clock,
+    send: Send,
+    reject: Reject,
+    ignore: Ignore,
+) -> None:
+    """`topic_is_utf8` is false when `topic` is the escaped text of bytes that were not UTF-8.
+
+    Such a message is Rejected whatever the text says: the escapes can fall in a level that
+    parses as free text.
+    """
+    outcome = (
+        accept(topic, payload) if topic_is_utf8 else Rejected(FailureReason.INVALID_TOPIC, key=None)
+    )
     match outcome:
         case Accepted():
             record(normalize(outcome, clock), send)
         case Rejected(reason=reason):
             log_event(LogEvent.PARSE_FAILURE, reason=reason.value, topic=topic)
+            reject(dead_letter(outcome, topic, payload, clock()))
         case Ignored(event_type=event_type):
             log_event(LogEvent.IGNORED, event_type=event_type.value, topic=topic)
+            ignore(event_type.value)
         case unreachable:
             assert_never(unreachable)
