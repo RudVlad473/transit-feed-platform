@@ -33,7 +33,8 @@ flowchart TB
   ingest -- "valid" --> log
 
   log --> clean
-  lake <-- "every position in, a range out" --> clean
+  clean -- "every position" --> lake
+  lake -- "a range" ---> clean
   clean --> cleanlog
   cleanlog -- "latest positions" --> serve
 
@@ -48,7 +49,7 @@ flowchart TB
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 11,12 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 12,13 stroke-dasharray: 5 5,opacity: 0.6
 ```
 
 The dashed boxes and arrows exist only while the platform runs in test mode, where the check-and-write step reads the test feed instead of the HSL live feed. A scenario is a scripted set of reports that stands in for the live feed, so a test can say exactly what arrives and what must come out.

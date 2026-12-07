@@ -42,7 +42,8 @@ flowchart TB
   stoplog -- "stop events<br/>[Kafka protocol]" --> serve
 
   log -- "positions<br/>[Kafka protocol]" --> clean
-  lake <-- "writes raw positions, reads one range on request: not built<br/>[S3 API / HTTP]" --> clean
+  clean -- "write: not built<br/>[S3]" --> lake
+  lake -- "read: not built<br/>[S3]" ---> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
@@ -57,7 +58,7 @@ flowchart TB
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 13,14 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 14,15 stroke-dasharray: 5 5,opacity: 0.6
 ```
 
 The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
