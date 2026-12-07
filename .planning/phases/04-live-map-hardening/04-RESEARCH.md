@@ -389,15 +389,15 @@ const sample = { offsetMs: server - (t0 + t1) / 2, roundTripMs: t1 - t0 };
 | A8 | The 2026-11-29 failure was librdkafka 5430 | Producer | It may recur for another reason; liveness still covers it |
 | A9 | A k3d platform fits the hosted runner's 14 GB disk and starts within a job timeout | Pattern 8 | VER-09/10 need another way to run |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **The ring and departure (ask before planning the ring).** D-05 says "from `ars` to `dep`" and "while it is halted"; the feed makes these differ by about 4.6 s (bus) and 25 s (train).
+1. **The ring and departure (ask before planning the ring).** — RESOLVED: the user chose Option 1 on 2026-12-07; D-05 in CONTEXT.md was amended to it, and plan 12 implements it with the 20 m in `project.toml` as an unmeasured tunable. D-05 says "from `ars` to `dep`" and "while it is halted"; the feed makes these differ by about 4.6 s (bus) and 25 s (train).
    - Option 1 (recommended): end the ring at `dep` **or** at the first position more than about 20 m from the `ars` position, whichever is first. Matches "halted", also heals a lost `dep`. The 20 m is a guess; GPS drift while standing was not measured as a false-clear rate.
    - Option 2: literal `dep`. Simplest; a train's ring stays at the platform for about 25 s after it left.
    - D-05 is a locked decision: without the user's agreement to Option 1, plan Option 2.
-2. **CI cluster job.** Nothing runs a cluster in CI today, and `cluster.fish up` also needs the live HSL broker to become ready. Prove it first; if the runner cannot hold it, return to the user (a self-hosted runner on a public repository is a security trade-off).
-3. **WCAG 2.2.2 (Pause, Stop, Hide).** The trails move automatically beside other content [CITED: w3.org pause-stop-hide]; axe does not test it. No pause control is in this phase's scope; the manual pass should record it as an accepted gap or the user adds it.
-4. **Text alternative.** `CONVENTIONS.md` still says the vehicles are also shown as a table; the table was removed on 2026-11-29 (703425e). Update the text; do not rebuild the table unasked.
+2. **CI cluster job.** — RESOLVED: plan 01 is the phase tracer and proves it first on a hosted runner; if the runner cannot hold the cluster, it stops and puts the choice (self-hosted runner, a CI-only overlay, or local runs only) to the user and records the answer. Nothing runs a cluster in CI today, and `cluster.fish up` also needs the live HSL broker to become ready. Prove it first; if the runner cannot hold it, return to the user (a self-hosted runner on a public repository is a security trade-off).
+3. **WCAG 2.2.2 (Pause, Stop, Hide).** — RESOLVED: no pause control is built in this phase; plan 16's manual pass records 2.2.2 as a gap for the user, and plan 18 states it in ADR-tech-0010. The trails move automatically beside other content [CITED: w3.org pause-stop-hide]; axe does not test it. No pause control is in this phase's scope; the manual pass should record it as an accepted gap or the user adds it.
+4. **Text alternative.** — RESOLVED: plan 10 removes the table sentence from `CONVENTIONS.md` and rebuilds no table. `CONVENTIONS.md` still says the vehicles are also shown as a table; the table was removed on 2026-11-29 (703425e). Update the text; do not rebuild the table unasked.
 
 ## Environment Availability
 

@@ -276,54 +276,63 @@ Plans:
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with the CI job naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
-**Plans:** 18 plans in 14 waves
+**Plans:** 21 plans in 17 waves
 
 Plans:
 **Wave 1**
 - [ ] 04-01-PLAN.md — tracer: gate mode `--browser` and a CI job run an emulator spec on the k3d cluster on a hosted runner, with a skip check; push and read the run
+- [ ] 04-02-PLAN.md — package legitimacy gate: one blocking review of @axe-core/playwright, axe-core, ajv and ajv-formats, then exact pins
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 04-02-PLAN.md — package legitimacy gate: one blocking review of @axe-core/playwright, axe-core, ajv and ajv-formats, then exact pins
 - [ ] 04-03-PLAN.md — D-14 for hfp-feed-ingest: adapters and ports split into inbound and outbound, contracts proven both ways
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 04-04-PLAN.md — criterion 7: the vehicle store without publish or live, selectors apart, the stream as a hook, no snapshot prop
-- [ ] 04-05-PLAN.md — ingest outcomes: Ignored for the 14 unwanted types, Rejected to hfp.dlq.v1 with its reason, the delay bound
 
 **Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-05-PLAN.md — ingest outcomes: Ignored for the 14 unwanted types, Rejected to hfp.dlq.v1 with its reason, the delay bound
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 04-06-PLAN.md — `rejected_total` and `ignored_total` on the ingest's /metrics, scraped by Prometheus
 - [ ] 04-07-PLAN.md — D-14 for refinement-processor: inbound and outbound adapters, two-way modules split, PySpark in application recorded
 
-**Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04-08-PLAN.md — ADR 0005 and the four types: vp to the raw log, arr, ars and dep to hfp.stop-event.v1, proven with all 18 types
-
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 04-09-PLAN.md — console-server: halted state from ARS and DEP, pushed as vehicle-halt, consumer over both topics
-- [ ] 04-10-PLAN.md — D-13 rule diagram; requirement, roadmap, glossary and conventions text; producer todo closed
+- [ ] 04-08-PLAN.md — ADR 0005; hfp.stop-event.v1 declared, recorded and registered; the ingest producer's stop-event send
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 04-11-PLAN.md — backlog frame with halts and each Vehicle's Ingest time; GET /api/v1/server-time
+- [ ] 04-09-PLAN.md — console-server: halted state from ARS and DEP, held while the Vehicle reports, pushed as vehicle-halt
+- [ ] 04-20-PLAN.md — the ingest routes arr, ars and dep to hfp.stop-event.v1 and subscribes to the four types, proven with all 18 types
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 04-12-PLAN.md — the halt ring in the browser: halt rules with the 20 m end, store and stream, DataFilterExtension layer
+- [ ] 04-19-PLAN.md — console-server's consumer over the Clean and stop-event topics; vehicle-halt on the live stream
+- [ ] 04-10-PLAN.md — D-13 rule diagram; requirement, roadmap, glossary and conventions text; producer todo closed
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 04-13-PLAN.md — scenario stop reports and the feed-stop stack spec; the smoke spec allows the one marker layer
+- [ ] 04-11-PLAN.md — backlog frame with halts and each Vehicle's Ingest time; GET /api/v1/server-time
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 04-14-PLAN.md — Staleness label and banner, the 30 s Vehicle age limit, the server clock, the feed-quiet stack spec
+- [ ] 04-12-PLAN.md — the halt ring in the browser: halt rules with the 20 m end, store and stream, DataFilterExtension layer
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 04-15-PLAN.md — the latency meter: two 60 s averages including the stated 3 s delay
+- [ ] 04-13-PLAN.md — scenario stop reports and the feed-stop stack spec; the smoke spec allows the one marker layer
 
 **Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 04-16-PLAN.md — accessibility: visible focus, no-WebGL2 message, axe with the banner up and down, manual keyboard pass
+- [ ] 04-14-PLAN.md — Staleness label and banner, the 30 s Vehicle age limit, the server clock, the feed-quiet stack spec
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 04-17-PLAN.md — the two boundary tests, the CI job naming seven tests, the live Rejected counter, the push
+- [ ] 04-15-PLAN.md — the latency meter: two 60 s averages including the stated 3 s delay
 
 **Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 04-18-PLAN.md — everything once, the CI run read, /review-tests, /rushmore review, /review-comments, rushmore update
+- [ ] 04-16-PLAN.md — accessibility: visible focus, no-WebGL2 message, axe with the banner up and down, manual keyboard pass
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 04-17-PLAN.md — the two boundary tests, the CI job naming seven tests, the live Rejected counter
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 04-21-PLAN.md — push of the final commit; CI's gate and browser jobs read on it, or the user's acceptance recorded
 **UI hint**: yes
 
 ### Phase 5: History capture
