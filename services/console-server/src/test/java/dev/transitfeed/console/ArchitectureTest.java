@@ -5,6 +5,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPac
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -156,6 +157,16 @@ class ArchitectureTest {
                         .should()
                         .beNestedClasses()
                         .because("main code declares every type at the top level; tests and anonymous classes are exempt");
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void autowiredField_inMainCode_failsTheBuild() {
+        ArchRule rule =
+                noFields()
+                        .should()
+                        .beAnnotatedWith("org.springframework.beans.factory.annotation.Autowired")
+                        .because("dependencies come in through the constructor, so they can be final");
         rule.check(PRODUCTION_CLASSES);
     }
 
