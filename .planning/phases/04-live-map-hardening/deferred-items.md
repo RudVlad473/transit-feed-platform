@@ -19,3 +19,5 @@ In `custom-ai-skills`, `docs/reference/architecture-presets/` now holds `hexagon
 ## A stop event's Event time is not bounded before it reaches the halt state (found in 04-09)
 
 The refinement processor caps a Position report's Event time at its Ingest time plus 5 s, but stop events do not pass through it, the ingest accepts any `tst` up to year 9999, and plan 19's `StopEventMapper` as written caps nothing. One Vehicle clock far ahead would make `HaltedVehiclesBuffer` drop every other halt at once and stop sweeping, and would ignore that Vehicle's later events until real time caught up. The fix belongs in the mapper, which has `ingest_time`. Read from the code, not reproduced. Not changed.
+
+Fixed in 04-19 (`c201981`): `StopEventMapper` caps the Event time at Ingest time plus 5 s. Its test failed before the cap and passes with it.

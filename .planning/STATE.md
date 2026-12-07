@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-20-PLAN.md
-last_updated: "2026-12-07T22:48:54.001Z"
+stopped_at: Completed 04-19-PLAN.md
+last_updated: "2026-12-07T23:19:42.833Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: fe1406eb8cb930bfc8f2fcf70fe5b1b17c044a87
+state_head: c201981c25793d9efd87f6a3e150a6b17575ebf2
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 80
+  completed_plans: 81
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 10 of 21
+Plan: 11 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -123,6 +123,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P08 | 13 min | 2 tasks | 16 files |
 | Phase 04 P09 | 19 min | 2 tasks | 28 files |
 | Phase 04 P20 | 36 min | 2 tasks | 24 files |
+| Phase 04 P19 | 27 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -243,6 +244,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-09: a change that ends a halt carries the ARS position and the DEP's Event time; a later ARS while halted is a change
 - [Phase 04]: 04-20: a stop report's stop is required and taken as text or integer, as domain ADR 0003 says
 - [Phase 04]: 04-20: open, for the user: Position reports of trains more than 7,200 s late are Rejected and filled hfp.dlq.v1 at about 5 records a second after the deploy
+- [Phase 04]: 04-19: StopEventMapper caps a stop event's Event time at Ingest time plus 5 s, a constant that repeats project.toml max_event_ahead_seconds
+- [Phase 04]: 04-19: open, for the user: VehiclePositionConsumer and HistoryBacklogRead keep their names though they now read stop events too
 
 ### Pending Todos
 
@@ -274,7 +277,6 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
-- 04-09, for plan 19: a stop event's Event time is not bounded (it bypasses the processor's 5 s cap); StopEventMapper must cap it at Ingest time plus 5 s, or one fast Vehicle clock empties the halt state (read from code, not reproduced)
 
 ### Quick Tasks Completed
 
@@ -311,6 +313,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T22:48:53.221Z
-Stopped at: Completed 04-20-PLAN.md
+Last session: 2026-12-07T23:19:36.732Z
+Stopped at: Completed 04-19-PLAN.md
 Resume file: None

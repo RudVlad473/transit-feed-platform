@@ -276,7 +276,7 @@ Plans:
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with `gate.fish --browser` naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
-**Plans:** 10/21 plans executed in 17 waves
+**Plans:** 11/21 plans executed in 17 waves
 
 Plans:
 **Wave 1**
@@ -304,7 +304,7 @@ Plans:
 - [x] 04-20-PLAN.md — the ingest routes arr, ars and dep to hfp.stop-event.v1 and subscribes to the four types, proven with all 18 types
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 04-19-PLAN.md — console-server's consumer over the Clean and stop-event topics; vehicle-halt on the live stream
+- [x] 04-19-PLAN.md — console-server's consumer over the Clean and stop-event topics; vehicle-halt on the live stream
 - [ ] 04-10-PLAN.md — D-13 rule diagram; requirement, roadmap, glossary and conventions text; producer todo closed
 
 **Wave 9** *(blocked on Wave 8 completion)*
@@ -383,7 +383,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 10/21 | In Progress | - |
+| 4. Live map hardening | v1.0 | 11/21 | In Progress | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
