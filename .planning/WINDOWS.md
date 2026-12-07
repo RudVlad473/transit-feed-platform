@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 0
 waived_count: 1
-fixed_count: 6
+fixed_count: 7
 total_count: 8
-last_updated: 2026-12-07T15:05:41.462Z
+last_updated: 2026-12-07T17:25:56.154Z
 ---
 
 # Broken Windows Ledger
@@ -20,7 +20,7 @@ last_updated: 2026-12-07T15:05:41.462Z
 | 3 | 02 | unmet-truth | services/console-server/src/test/java/dev/transitfeed/console/kafka/VehiclePositionDispatchTest.java |  | 02-13: dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog was not seen red; the plan's flip (swap remember and publish) leaves it green because publish also keeps the report, and no other flip was run | fixed |  | 2026-12-04T15:50:19.293Z | 2026-12-04T15:52:41.359Z |
 | 4 | 02 | unmet-truth | scripts/checks/gate.fish |  | 02-15: gate --remote-images exits 1: HIGH findings with a distro fix in fluent-bit 5.2.1 (libssl3t64) and the strimzi 1.3.1 images (json-glib); no newer release found, nothing accepted | waived | user decision 2026-12-05: CVE-2026-107494, CVE-2026-124709 (fluent-bit 5.2.1) and CVE-2026-120194 (strimzi 1.3.1 kafka and operator) accepted in .trivyignore.yaml until 2027-05-27, no fixed release published; gate --remote-images exits 0 | 2026-12-04T18:35:42.119Z | 2026-12-05T00:09:05.229Z |
 | 5 | 02 | unmet-truth | tests/browser/cluster-smoke.spec.ts | 450 | 02-15: the live case 'a building tile already received is not requested again' fails (63 repeats); the page thread fetched no tile twice, so the spec counts worker requests too | fixed |  | 2026-12-04T18:35:42.244Z | 2026-12-04T22:12:08.510Z |
-| 6 | 03 | unrun-verify | .planning/phases/03-refinement-processor-live-path/03-11-PLAN.md |  | 03-11 Task 2 human-check (map across a console-server restart) not done; and cluster-smoke 'the map zooms in under the pointer' failed in the full run, passed alone | open |  | 2026-12-06T20:21:39.850Z |  |
+| 6 | 03 | unrun-verify | .planning/phases/03-refinement-processor-live-path/03-11-PLAN.md |  | 03-11 Task 2 human-check (map across a console-server restart) not done; and cluster-smoke 'the map zooms in under the pointer' failed in the full run, passed alone | fixed |  | 2026-12-06T20:21:39.850Z | 2026-12-07T17:25:56.154Z |
 | 7 | 03 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 03-12: stack specs (feed-burst, feed-properties) never ran to a result; the host ran out of memory and the cluster would not stay healthy | fixed |  | 2026-12-06T22:17:28.061Z | 2026-12-07T15:05:41.330Z |
 | 8 | 03 | unrun-verify | tests/browser/feed-properties.spec.ts |  | 03-12: Clean-log property not run against the stack, same cause as feed-burst.spec.ts | fixed |  | 2026-12-06T22:17:28.211Z | 2026-12-07T15:05:41.462Z |
 
@@ -98,10 +98,10 @@ last_updated: 2026-12-07T15:05:41.462Z
     "file": ".planning/phases/03-refinement-processor-live-path/03-11-PLAN.md",
     "line": null,
     "description": "03-11 Task 2 human-check (map across a console-server restart) not done; and cluster-smoke 'the map zooms in under the pointer' failed in the full run, passed alone",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-06T20:21:39.850Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-07T17:25:56.154Z",
     "milestone": "v1.0"
   },
   {
