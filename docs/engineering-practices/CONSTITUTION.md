@@ -274,7 +274,7 @@ Only the rules no tool holds are written here; the rest are read from the tools'
 - A new library console-server's core must not see is added to `ArchitectureTest`.
 - The PySpark code writes a query and a condition with the DataFrame API; the `ast-grep` rules named in `sgconfig.yml` refuse SQL text in a string. What they do not see is listed in that file's header, and a review reads for it.
 - The frontend uses no `innerHTML` and no `dangerouslySetInnerHTML`, and a `catch` names the error class it expects and rethrows any other.
-- The console calls the vanilla form `useStore(store, selector)` at one site, which the zustand selector rules do not see, so it is read by hand.
+- The console reads its store through the bound hook (`useVehicleStore`); the frame loop reads it outside React with `getState` and `subscribe`, which the zustand rules do not see, so a review reads those calls.
 - `package.json` aliases `typescript` to `@typescript/typescript6` and `@typescript/native` to TypeScript 7, because `typescript-eslint` refuses 7.0, which ships no API; the alias goes when it supports TypeScript 7.1.
 - Comment policy: the starting position is no comment. A comment earns its place only at a different abstraction level than the code beneath it: a one-way door, an empirically observed tool behaviour pinned to a version, what is deliberately not checked. A comment that restates the code is removed.
 
