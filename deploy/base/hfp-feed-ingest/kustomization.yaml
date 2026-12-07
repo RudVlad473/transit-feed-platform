@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - serviceaccount.yaml
+  - service-metrics.yaml
 # Configuration lives here and never in the image (Constitution Section 1). Names are the
 # upper-case Settings fields of src/hfp_feed_ingest/settings.py. None of them is a credential: the HSL
 # feed is public and the in-cluster brokers take no login.

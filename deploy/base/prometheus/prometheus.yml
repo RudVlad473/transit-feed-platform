@@ -36,8 +36,19 @@ scrape_configs:
         regex: position_reports_dropped_total
         action: keep
 
+  # The ingest's counts of Rejected and Ignored messages, through the ClusterIP Service of its health
+  # port. Only the two counters are kept, as for the processor.
+  - job_name: hfp-feed-ingest
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["hfp-feed-ingest-metrics:8080"]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: rejected_total|ignored_total
+        action: keep
+
   # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no
-  # sampler and no endpoint. The kubelet answers 401 without a token, so the job sends the pod's own
+  # sampler of its own. The kubelet answers 401 without a token, so the job sends the pod's own
   # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.
   - job_name: cadvisor
     scheme: https
