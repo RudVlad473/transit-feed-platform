@@ -15,7 +15,6 @@ class FailureReason(StrEnum):
     INVALID_PAYLOAD = "invalid_payload"
     PAYLOAD_TOO_LARGE = "payload_too_large"
     INVALID_TOPIC = "invalid_topic"
-    DELAY_OUT_OF_BOUNDS = "delay_out_of_bounds"
 
 
 @dataclass(frozen=True)

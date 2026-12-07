@@ -126,7 +126,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: ADR-domain-0002; CTX-2 (Event log and schemas).*
 - [x] **ING-03**: `hfp-feed-ingest` normalizes once, on the way in: Delay positive-is-late (the sign of `dl` flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC, and the topic's descriptors and the payload merged into one record carrying the Vehicle identity. No later stage converts again. Unit tests on `normalize` use `dl` values `-57`, `0` and `84` and Direction values `"1"` and `"2"`.
   *Src: ADR-domain-0003; HLA-Live (stage 2); CTX-2 (Event log and schemas).*
-- [ ] **ING-04**: A message that fails validation is Rejected: sent to `hfp.dlq.v1` with its reason (JSON decode error, missing `VP` wrapper, `delay_out_of_bounds`) and counted in `rejected_total`. A message with missing or out-of-region coordinates is Flagged: kept and marked with the reason. OPEN: the delay bound of 7,200 s is an assumption to be tuned from one measured day, and the intel gives no region bounds.
+- [ ] **ING-04**: A message that fails validation is Rejected: sent to `hfp.dlq.v1` with its reason (JSON decode error, missing `VP` wrapper) and counted in `rejected_total`. A Delay beyond the bound is not a failure: the report is Accepted with its Delay unknown (user decision 2026-12-08). A message with missing or out-of-region coordinates is Flagged: kept and marked with the reason. OPEN: the delay bound of 7,200 s is an assumption to be tuned from one measured day, and the intel gives no region bounds.
   *Src: CTX-2 (Event log and schemas); CTX-4 (Totality: Python); CTX-1 (Rejected, Flagged); CTX-3 (Test rigor, boundary values); CTX-7 (Open Questions, item 6).*
 
 ### Reference data (REF)

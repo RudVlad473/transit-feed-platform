@@ -67,12 +67,10 @@ def test_accept_rejects_a_stop_report_that_names_no_stop(payload: bytes) -> None
     )
 
 
-def test_accept_rejects_a_stop_report_with_a_delay_beyond_the_bound() -> None:
+def test_accept_takes_a_stop_report_with_a_delay_beyond_the_bound() -> None:
     payload = example_stop_payload("ARS", dl=7201)
 
-    assert accept(example_stop_topic("ars"), payload) == Rejected(
-        FailureReason.DELAY_OUT_OF_BOUNDS, "0055/01216"
-    )
+    assert isinstance(accept(example_stop_topic("ars"), payload), AcceptedStop)
 
 
 def test_accept_ignores_an_unwanted_event_type_before_reading_the_payload() -> None:
@@ -114,20 +112,13 @@ def test_accept_rejects_an_invalid_field_as_an_invalid_payload() -> None:
     )
 
 
-@pytest.mark.parametrize("wire_delay", [7200, -7200])
-def test_accept_takes_a_delay_at_the_bound(wire_delay: int) -> None:
-    assert isinstance(accept(example_topic(), example_payload(dl=wire_delay)), Accepted)
-
-
 def test_accept_takes_a_report_without_a_delay() -> None:
     assert isinstance(accept(example_topic(), example_payload_without("dl")), Accepted)
 
 
 @pytest.mark.parametrize("wire_delay", [7201, -7201])
-def test_accept_rejects_a_delay_one_second_beyond_the_bound(wire_delay: int) -> None:
-    assert accept(example_topic(), example_payload(dl=wire_delay)) == Rejected(
-        FailureReason.DELAY_OUT_OF_BOUNDS, "0055/01216"
-    )
+def test_accept_takes_a_delay_one_second_beyond_the_bound(wire_delay: int) -> None:
+    assert isinstance(accept(example_topic(), example_payload(dl=wire_delay)), Accepted)
 
 
 def test_accept_takes_a_report_without_coordinates() -> None:

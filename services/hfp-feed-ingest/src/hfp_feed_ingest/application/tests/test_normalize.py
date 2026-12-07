@@ -35,10 +35,15 @@ def normalized(payload: bytes) -> VehiclePosition:
 
 @pytest.mark.parametrize(
     ("raw_delay_seconds", "delay_seconds"),
-    [(-57, 57), (0, 0), (84, -84), (7200, -7200), (-7201, 7201)],
+    [(-57, 57), (0, 0), (84, -84), (7200, -7200), (-7200, 7200)],
 )
 def test_normalize_delay_flips_the_sign(raw_delay_seconds: int, delay_seconds: int) -> None:
     assert normalize_delay(raw_delay_seconds) == delay_seconds
+
+
+@pytest.mark.parametrize("raw_delay_seconds", [7201, -7201])
+def test_normalize_delay_beyond_the_bound_is_unknown(raw_delay_seconds: int) -> None:
+    assert normalize_delay(raw_delay_seconds) is None
 
 
 def test_normalize_delay_keeps_zero_as_zero_not_absence() -> None:

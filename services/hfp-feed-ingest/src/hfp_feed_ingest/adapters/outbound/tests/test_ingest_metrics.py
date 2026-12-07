@@ -27,7 +27,6 @@ def test_every_rejected_reason_is_exported_at_zero_before_any_message(
     registry: CollectorRegistry, metrics: IngestMetrics
 ) -> None:
     assert exposed(registry, "rejected_total") == [
-        'rejected_total{reason="delay_out_of_bounds"} 0.0',
         'rejected_total{reason="invalid_payload"} 0.0',
         'rejected_total{reason="invalid_topic"} 0.0',
         'rejected_total{reason="json_decode_error"} 0.0',
@@ -60,11 +59,11 @@ def test_every_unwanted_event_type_is_exported_at_zero_before_any_message(
 def test_each_rejection_is_counted_under_its_reason(
     registry: CollectorRegistry, metrics: IngestMetrics
 ) -> None:
-    metrics.count_rejected(FailureReason.DELAY_OUT_OF_BOUNDS)
-    metrics.count_rejected(FailureReason.DELAY_OUT_OF_BOUNDS)
+    metrics.count_rejected(FailureReason.MISSING_WRAPPER)
+    metrics.count_rejected(FailureReason.MISSING_WRAPPER)
 
     lines = exposed(registry, "rejected_total")
-    assert 'rejected_total{reason="delay_out_of_bounds"} 2.0' in lines
+    assert 'rejected_total{reason="missing_wrapper"} 2.0' in lines
     assert 'rejected_total{reason="invalid_payload"} 0.0' in lines
 
 

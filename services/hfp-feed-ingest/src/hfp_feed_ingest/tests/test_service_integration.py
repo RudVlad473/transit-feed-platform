@@ -313,13 +313,6 @@ def test_of_the_18_event_types_four_are_recorded_and_none_is_a_dead_letter(
         ("00013", vehicle_topic("00013"), b'{"VP":{}}', b"invalid_payload", b'{"VP":{}}'),
         ("00014", vehicle_topic("00014"), b"x" * 8193, b"payload_too_large", b"x" * 8192),
         (
-            "00015",
-            vehicle_topic("00015"),
-            b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","dl":7201}}',
-            b"delay_out_of_bounds",
-            b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","dl":7201}}',
-        ),
-        (
             "00016",
             vehicle_topic("00016").replace("/vp/", "/dep/"),
             b'{"DEP":{"tst":"2019-05-23T14:15:16.000Z"}}',
@@ -333,7 +326,6 @@ def test_of_the_18_event_types_four_are_recorded_and_none_is_a_dead_letter(
         "invalid_topic",
         "invalid_payload",
         "payload_too_large",
-        "delay_out_of_bounds",
         "dep_without_stop",
     ],
 )

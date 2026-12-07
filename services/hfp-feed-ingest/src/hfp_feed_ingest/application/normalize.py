@@ -10,6 +10,7 @@ from hfp_feed_ingest.application.accept import Accepted, AcceptedStop
 from hfp_feed_ingest.application.ports.inbound import Clock
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
+from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS
 
 
 def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
@@ -71,8 +72,13 @@ def normalize_stop(accepted: AcceptedStop, clock: Clock) -> StopEvent:
 
 
 def normalize_delay(raw_delay_seconds: int | None) -> int | None:
-    """Flip the sign of the wire `dl`; unknown stays unknown and is never 0."""
-    return None if raw_delay_seconds is None else -raw_delay_seconds
+    """Flip the sign of the wire `dl`; unknown stays unknown and is never 0.
+
+    A value beyond the bound is unknown too: the report is still a good position (ING-04).
+    """
+    if raw_delay_seconds is None or abs(raw_delay_seconds) > MAX_ABS_DELAY_SECONDS:
+        return None
+    return -raw_delay_seconds
 
 
 def normalize_direction(raw_direction: Literal["1", "2"]) -> int:
