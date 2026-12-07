@@ -27,7 +27,9 @@ holds and the plan updates that text.
 
 ### Stop mark
 - **D-05:** A Vehicle is marked while it is halted at a passenger Stop: from `ars` to `dep`. `arr` only means it
-  entered the stop radius. A standstill elsewhere gets no mark.
+  entered the stop radius. A standstill elsewhere gets no mark. The ring also ends at the first position more than
+  about 20 m from the `ars` position, if that comes before `dep` (user, 2026-12-07, after research found `dep` trails
+  the actual departure). The 20 m is unmeasured.
 - **D-06:** The mark is a small ring at the Vehicle in its Mode colour, shown only while halted. Moving Vehicles stay
   trails only. This is the one exception to SERVE-10's "no marker at the head of a trail".
 - **D-07:** Metro and ferry send no stop events, so they never get the mark.
