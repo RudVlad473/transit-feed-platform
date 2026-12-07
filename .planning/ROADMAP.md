@@ -276,7 +276,54 @@ Plans:
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with the CI job naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
-**Plans**: TBD
+**Plans:** 18 plans in 14 waves
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — tracer: gate mode `--browser` and a CI job run an emulator spec on the k3d cluster on a hosted runner, with a skip check; push and read the run
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04-02-PLAN.md — package legitimacy gate: one blocking review of @axe-core/playwright, axe-core, ajv and ajv-formats, then exact pins
+- [ ] 04-03-PLAN.md — D-14 for hfp-feed-ingest: adapters and ports split into inbound and outbound, contracts proven both ways
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-04-PLAN.md — criterion 7: the vehicle store without publish or live, selectors apart, the stream as a hook, no snapshot prop
+- [ ] 04-05-PLAN.md — ingest outcomes: Ignored for the 14 unwanted types, Rejected to hfp.dlq.v1 with its reason, the delay bound
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-06-PLAN.md — `rejected_total` and `ignored_total` on the ingest's /metrics, scraped by Prometheus
+- [ ] 04-07-PLAN.md — D-14 for refinement-processor: inbound and outbound adapters, two-way modules split, PySpark in application recorded
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04-08-PLAN.md — ADR 0005 and the four types: vp to the raw log, arr, ars and dep to hfp.stop-event.v1, proven with all 18 types
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 04-09-PLAN.md — console-server: halted state from ARS and DEP, pushed as vehicle-halt, consumer over both topics
+- [ ] 04-10-PLAN.md — D-13 rule diagram; requirement, roadmap, glossary and conventions text; producer todo closed
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 04-11-PLAN.md — backlog frame with halts and each Vehicle's Ingest time; GET /api/v1/server-time
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 04-12-PLAN.md — the halt ring in the browser: halt rules with the 20 m end, store and stream, DataFilterExtension layer
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 04-13-PLAN.md — scenario stop reports and the feed-stop stack spec; the smoke spec allows the one marker layer
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 04-14-PLAN.md — Staleness label and banner, the 30 s Vehicle age limit, the server clock, the feed-quiet stack spec
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 04-15-PLAN.md — the latency meter: two 60 s averages including the stated 3 s delay
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 04-16-PLAN.md — accessibility: visible focus, no-WebGL2 message, axe with the banner up and down, manual keyboard pass
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 04-17-PLAN.md — the two boundary tests, the CI job naming seven tests, the live Rejected counter, the push
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 04-18-PLAN.md — everything once, the CI run read, /review-tests, /rushmore review, /review-comments, rushmore update
 **UI hint**: yes
 
 ### Phase 5: History capture
@@ -327,7 +374,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 0/TBD | Not started | - |
+| 4. Live map hardening | v1.0 | 0/18 | Planned | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
