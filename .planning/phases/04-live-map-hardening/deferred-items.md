@@ -15,3 +15,7 @@
 ## The documents cite preset files that have moved (found in 04-07)
 
 In `custom-ai-skills`, `docs/reference/architecture-presets/` now holds `hexagonal/python.md`, `hexagonal/java.md` and `pipes-and-filters/python.md` (commits `e94effb0` and `a381931e`, seen 2026-12-07). The Constitution's Section 1, `services/hfp-feed-ingest/README.md` and `docs/rushmore/entity-router-polyglot.md` still name the old files (`web-backend-python.md`, `web-backend-java-spring-boot.md`, `pipeline-python.md`). The move happened outside this repository. Not changed.
+
+## A stop event's Event time is not bounded before it reaches the halt state (found in 04-09)
+
+The refinement processor caps a Position report's Event time at its Ingest time plus 5 s, but stop events do not pass through it, the ingest accepts any `tst` up to year 9999, and plan 19's `StopEventMapper` as written caps nothing. One Vehicle clock far ahead would make `HaltedVehiclesBuffer` drop every other halt at once and stop sweeping, and would ignore that Vehicle's later events until real time caught up. The fix belongs in the mapper, which has `ingest_time`. Read from the code, not reproduced. Not changed.

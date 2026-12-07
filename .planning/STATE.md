@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-08-PLAN.md
-last_updated: "2026-12-07T21:45:47.269Z"
+stopped_at: Completed 04-09-PLAN.md
+last_updated: "2026-12-07T22:06:25.810Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 3e781de5118a1c735d9d1e168be9a97941e0e2f5
+state_head: 254e6084a58fe13ec6b90f2913b977d476c24153
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 78
+  completed_plans: 79
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 8 of 21
+Plan: 9 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -121,6 +121,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P06 | 7 min | 2 tasks | 15 files |
 | Phase 04 P07 | 9 min | 2 tasks | 21 files |
 | Phase 04 P08 | 13 min | 2 tasks | 16 files |
+| Phase 04 P09 | 19 min | 2 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -238,6 +239,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-07: processor spark_session is an inbound adapter (opened to read the raw stream); each confluent_avro adapter keeps its own two-line header helper; application/ imports PySpark deliberately
 - [Phase 04]: 04-08: EventLogProducer takes the stop-event topic as an optional stop_events argument; from_settings always gives it and takes the schema from the registered subject
 - [Phase 04]: 04-08: open, for the user: ubus and robot messages are Rejected as invalid_topic; keep that or widen Mode (domain ADR 0005)
+- [Phase 04]: 04-09: a change that ends a halt carries the ARS position and the DEP's Event time; a later ARS while halted is a change
 
 ### Pending Todos
 
@@ -269,6 +271,7 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
+- 04-09, for plan 19: a stop event's Event time is not bounded (it bypasses the processor's 5 s cap); StopEventMapper must cap it at Ingest time plus 5 s, or one fast Vehicle clock empties the halt state (read from code, not reproduced)
 
 ### Quick Tasks Completed
 
@@ -305,6 +308,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T21:45:46.456Z
-Stopped at: Completed 04-08-PLAN.md
+Last session: 2026-12-07T22:06:24.971Z
+Stopped at: Completed 04-09-PLAN.md
 Resume file: None
