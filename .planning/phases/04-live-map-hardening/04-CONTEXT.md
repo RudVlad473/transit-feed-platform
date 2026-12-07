@@ -58,6 +58,9 @@ holds and the plan updates that text.
   `custom-ai-skills/docs/reference/architecture-presets/pipeline-python.md` ("Shape"): `adapters/inbound/` and
   `adapters/outbound/` folders, ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. Each
   service keeps its existing core folder name.
+- **D-15 (2026-12-07, during execution):** No CI workflow runs `tests/browser`: hosted runners have no GPU, so the
+  results would mislead, and the user did not expect this in CI yet. `gate.fish --browser` stays, run by hand on the
+  local cluster. VER-09 and VER-10 are met by that run. This overrides any plan text naming a `browser` CI job.
 
 ### Claude's Discretion
 - Look and place of the Staleness warning and the "last data N s ago" label (text, not colour alone).

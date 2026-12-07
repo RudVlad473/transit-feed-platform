@@ -243,9 +243,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: HLA-Dev (Verification); CTX-5 (C-025).*
 - [ ] **VER-08**: The Java stream logic is mutation-tested with PIT and the Python ingest logic with `mutmut`, as scheduled CI jobs; the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the local cluster, not a mock, and the CI job names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
+- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the local cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
   *Src: CTX-3 (Testing: traceability); ADR-tech-0017; HLA-Bound.*
-- [ ] **VER-10**: Accessibility is checked in CI with axe through Playwright against the local cluster, a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
+- [ ] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the local cluster, a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
   *Src: CTX-3 (Accessibility); CTX-5 (C-028, C-038).*
 
 ### Spikes and measurement (SPIKE, TUNE)
@@ -318,7 +318,7 @@ Several depend on spike results that do not exist yet; they stay `OPEN` until SP
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
 - [ ] **PLAN-04**: A cell or segment with too little data is shown as "not enough data", never coloured.
   *Src: HLA-Correct; HLA-Obs (Interaction).*
-- [ ] **PLAN-05**: The `refinement-processor` and `console-server` boundary has a test against the real processor and history store (reworded 2026-12-03), and the CI job from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
+- [ ] **PLAN-05**: The `refinement-processor` and `console-server` boundary has a test against the real processor and history store (reworded 2026-12-03), and the `gate.fish --browser` list from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
   *Src: ADR-tech-0017; CTX-3 (Testing: traceability).*
 
 ## Deferred (tracked, not in the roadmap)

@@ -265,7 +265,7 @@ Plans:
 **UI hint**: no
 
 ### Phase 4: Live map hardening
-**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run in CI.
+**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run against the local cluster through `gate.fish --browser`, by hand and not in CI.
 **Depends on**: Phase 3
 **Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, SERVE-11, SERVE-12, VER-09, VER-10
 **Success Criteria** (what must be TRUE):
@@ -273,14 +273,14 @@ Plans:
   2. Stopping the Feed raises the Staleness banner after the Ingest-time threshold (10 s, an assumption), and the page shows a "last data N s ago" label.
   3. A Vehicle that keeps repeating a frozen report leaves the map after the Vehicle age limit (30 s, an assumption) instead of showing as live.
   4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the local cluster, the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
-  5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with the CI job naming them and failing if one is skipped.
+  5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with `gate.fish --browser` naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
-**Plans:** 1/21 plans executed in 17 waves
+**Plans:** 2/21 plans executed in 17 waves
 
 Plans:
 **Wave 1**
-- [ ] 04-01-PLAN.md — tracer: gate mode `--browser` and a CI job run an emulator spec on the k3d cluster on a hosted runner, with a skip check; push and read the run
+- [x] 04-01-PLAN.md — tracer: gate mode `--browser` runs an emulator spec on the k3d cluster, with a skip check (the CI job was removed, D-15)
 - [x] 04-02-PLAN.md — package legitimacy gate: one blocking review of @axe-core/playwright, axe-core, ajv and ajv-formats, then exact pins
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -326,13 +326,13 @@ Plans:
 - [ ] 04-16-PLAN.md — accessibility: visible focus, no-WebGL2 message, axe with the banner up and down, manual keyboard pass
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 04-17-PLAN.md — the two boundary tests, the CI job naming seven tests, the live Rejected counter
+- [ ] 04-17-PLAN.md — the two boundary tests, `gate.fish --browser` naming seven tests, the live Rejected counter
 
 **Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
 
 **Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 04-21-PLAN.md — push of the final commit; CI's gate and browser jobs read on it, or the user's acceptance recorded
+- [ ] 04-21-PLAN.md — push of the final commit; CI's gate job read on it, or the user's acceptance recorded
 **UI hint**: yes
 
 ### Phase 5: History capture
@@ -355,7 +355,7 @@ Plans:
   1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
   2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
   3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
-  4. A boundary test between `console-server` and the real `refinement-processor` passes, and the CI job names it with the other boundary tests and fails if one is skipped.
+  4. A boundary test between `console-server` and the real `refinement-processor` passes, and `gate.fish --browser` names it with the other boundary tests and fails if one is skipped.
 **Plans**: TBD
 **UI hint**: yes
 
@@ -383,7 +383,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 1/21 | In Progress | - |
+| 4. Live map hardening | v1.0 | 2/21 | In Progress | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
