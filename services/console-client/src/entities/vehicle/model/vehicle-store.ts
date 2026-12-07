@@ -1,15 +1,13 @@
-import { createStore, type StoreApi } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 
 import type { VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
 import {
     applyReports,
+    createTrails,
     EMPTY_STATE,
     removeSilentVehicles,
-    selectNewestEventSeconds,
-    selectSnapshot,
-    selectTrails,
     type TrailLimits,
     type VehicleState,
     type VehicleTrail,
@@ -20,85 +18,63 @@ export type VehicleStoreOptions = {
     readonly maxPoints?: number;
 };
 
-/**
- * What the page shows at one tick, once a second and only when reports arrived.
- *
- * `newestEventSeconds` is on the trails' timeline; `takenAtMs` is wall-clock, so the map can carry the
- * playhead forward. `arrivalsMs` holds `performance.now()` arrivals and is empty for a backlog snapshot.
- */
-export type LiveSnapshot = {
-    readonly vehicles: readonly VehiclePositionEvent[];
-    readonly trails: readonly VehicleTrail[];
-    readonly newestEventSeconds: number | null;
-    readonly takenAtMs: number;
-    readonly arrivalsMs: readonly number[];
-};
-
 export type VehicleStore = VehicleState & {
-    /** What the page shows; replaced once for a whole batch, so a render per message is avoided. */
-    readonly live: LiveSnapshot;
+    /** Computed when reports are taken, not when read: a selector has to return the same reference. */
+    readonly trails: readonly VehicleTrail[];
+    /** Wall clock at which `trails` was computed, so the map can carry the playhead forward. */
+    readonly snapshotAtMs: number;
+    /** `performance.now()` of the arrival of each report of the last batch; empty for a backlog. */
+    readonly arrivalsMs: readonly number[];
     /**
-     * Takes a batch of reports, in order, evicts the silent vehicles and replaces `live` with the state as
-     * it stands at `nowMs`, carrying `arrivalsMs` (none by default). An empty batch changes nothing; a
-     * batch that changes no vehicle still replaces `live`.
+     * Takes a batch of reports, in order, evicts the silent vehicles and computes the trails as they stand
+     * at `nowMs`. An empty batch changes nothing; a batch that changes no vehicle still computes them.
      */
-    readonly applyBatch: (
+    readonly receiveReports: (
         reports: readonly VehiclePositionEvent[],
         nowMs: number,
         arrivalsMs?: readonly number[],
     ) => void;
     /**
-     * Replaces the vehicles and trails held with the backlog's reports, which a reconnect opens with, and
-     * publishes `live` with no arrival times, also for an empty list, which says the server holds nothing.
-     * The timeline origin is kept: the playhead never runs backwards, so a restarted timeline would leave
-     * every trail behind it.
+     * Replaces the vehicles and trails held with the backlog's reports, which a reconnect opens with, also
+     * for an empty list, which says the server holds nothing. The timeline origin is kept: the playhead
+     * never runs backwards, so a restarted timeline would leave every trail behind it.
      */
-    readonly replaceWithBacklog: (reports: readonly VehiclePositionEvent[], nowMs: number) => void;
+    readonly receiveBacklog: (reports: readonly VehiclePositionEvent[], nowMs: number) => void;
 };
 
-const EMPTY_LIVE: LiveSnapshot = { vehicles: [], trails: [], newestEventSeconds: null, takenAtMs: 0, arrivalsMs: [] };
-
-/** The state with its silent vehicles evicted, and the snapshot of it as it stands at `nowMs`. */
-const publish = (
+const createSnapshot = (
     state: VehicleState,
-    trailSeconds: number,
+    limits: TrailLimits,
     nowMs: number,
     arrivalsMs: readonly number[],
 ): Partial<VehicleStore> => {
-    const kept = removeSilentVehicles(state, trailSeconds);
-    return {
-        ...kept,
-        live: {
-            vehicles: selectSnapshot(kept),
-            trails: selectTrails(kept),
-            newestEventSeconds: selectNewestEventSeconds(kept),
-            takenAtMs: nowMs,
-            arrivalsMs,
-        },
-    };
+    const kept = removeSilentVehicles(state, limits.trailSeconds);
+    return { ...kept, trails: createTrails(kept), snapshotAtMs: nowMs, arrivalsMs };
 };
 
 /** The latest message of each vehicle, keyed by operator_id/vehicle_number, and its recent trail. */
-export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<VehicleStore> => {
+export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundStore<StoreApi<VehicleStore>> => {
     const limits: TrailLimits = {
         trailSeconds: options.trailSeconds ?? PROJECT_SETTINGS.trail.seconds,
         maxPoints: options.maxPoints ?? PROJECT_SETTINGS.trail.max_points,
     };
-    return createStore<VehicleStore>()((set) => ({
+    return create<VehicleStore>()((set) => ({
         ...EMPTY_STATE,
-        live: EMPTY_LIVE,
-        applyBatch: (reports, nowMs, arrivalsMs = []) => {
+        trails: [],
+        snapshotAtMs: 0,
+        arrivalsMs: [],
+        receiveReports: (reports, nowMs, arrivalsMs = []) => {
             set((state) =>
                 reports.length === 0
                     ? state
-                    : publish(applyReports(state, reports, limits), limits.trailSeconds, nowMs, arrivalsMs),
+                    : createSnapshot(applyReports(state, reports, limits), limits, nowMs, arrivalsMs),
             );
         },
-        replaceWithBacklog: (reports, nowMs) => {
+        receiveBacklog: (reports, nowMs) => {
             set((state) =>
-                publish(
+                createSnapshot(
                     applyReports({ ...EMPTY_STATE, firstEventMs: state.firstEventMs }, reports, limits),
-                    limits.trailSeconds,
+                    limits,
                     nowMs,
                     [],
                 ),
@@ -107,4 +83,4 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): StoreApi<
     }));
 };
 
-export const vehicleStore = createVehicleStore();
+export const useVehicleStore = createVehicleStore();

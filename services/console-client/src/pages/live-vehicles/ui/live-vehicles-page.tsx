@@ -4,7 +4,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { VehicleMap } from "./vehicle-map";
 
 export const LiveVehiclesPage = () => {
-    const live = useVehicleStream();
+    useVehicleStream();
 
     return (
         <>
@@ -14,7 +14,7 @@ export const LiveVehiclesPage = () => {
 
             <main className="px-4">
                 <section className="relative h-map min-h-80" aria-label="Vehicle map">
-                    <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} live={live} />
+                    <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} />
                 </section>
             </main>
         </>

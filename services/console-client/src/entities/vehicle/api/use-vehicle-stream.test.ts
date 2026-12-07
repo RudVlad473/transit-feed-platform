@@ -1,12 +1,21 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { vehicleStore } from "../model/vehicle-store";
+import {
+    selectArrivalsMs,
+    selectNewestEventSeconds,
+    selectSnapshotAtMs,
+    selectTrails,
+} from "../model/vehicle-selectors";
+import { useVehicleStore } from "../model/vehicle-store";
 import { useVehicleStream } from "./use-vehicle-stream";
+
+const held = () => useVehicleStore.getState();
+const heldVehicles = () => [...held().latest.values()];
 
 /*
  * A stand-in for the browser's EventSource: jsdom has none. The hook is driven through its public
- * surface (the URL it opens, the events it receives, the snapshot it returns).
+ * surface (the URL it opens, the events it receives, what it leaves in the store).
  */
 class FakeEventSource {
     static instances: FakeEventSource[] = [];
@@ -51,7 +60,7 @@ describe("useVehicleStream", () => {
     afterEach(() => {
         // The store lives as long as the module, so each case hands it back empty.
         act(() => {
-            vehicleStore.setState(vehicleStore.getInitialState(), true);
+            useVehicleStore.setState(useVehicleStore.getInitialState(), true);
         });
         vi.useRealTimers();
         vi.unstubAllGlobals();
@@ -59,34 +68,34 @@ describe("useVehicleStream", () => {
     });
 
     it("opens the stream at the page's own origin", () => {
-        renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         expect(FakeEventSource.instances[0]?.url).toBe("/api/v1/vehicle-positions/stream");
     });
 
     it("starts with no vehicles, no trails and no newest event time", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
-        expect(result.current.vehicles).toEqual([]);
-        expect(result.current.trails).toEqual([]);
-        expect(result.current.newestEventSeconds).toBeNull();
+        expect(heldVehicles()).toEqual([]);
+        expect(selectTrails(held())).toEqual([]);
+        expect(selectNewestEventSeconds(held())).toBeNull();
     });
 
     it("publishes a received vehicle at the one-second tick", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
-        expect(result.current.vehicles).toEqual([]);
+        expect(heldVehicles()).toEqual([]);
 
         act(() => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("publishes the trail of a vehicle with the time it was taken, for the map's playhead", () => {
         vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         act(() =>
             FakeEventSource.instances[0]?.emit(
@@ -99,7 +108,7 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.trails).toEqual([
+        expect(selectTrails(held())).toEqual([
             {
                 key: "0055/01216",
                 mode: "tram",
@@ -110,12 +119,12 @@ describe("useVehicleStream", () => {
                 eventSeconds: [0, 4],
             },
         ]);
-        expect(result.current.newestEventSeconds).toBe(4);
-        expect(result.current.takenAtMs).toBe(Date.parse("2026-11-25T12:00:01Z"));
+        expect(selectNewestEventSeconds(held())).toBe(4);
+        expect(selectSnapshotAtMs(held())).toBe(Date.parse("2026-11-25T12:00:01Z"));
     });
 
     it("drops a vehicle from the table when the stream's newest Ingest time is more than the window past its own", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         act(() =>
             FakeEventSource.instances[0]?.emit(
@@ -128,12 +137,12 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["09999"]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["09999"]);
     });
 
     it("carries the performance.now() of each live message of a batch in the snapshot", () => {
         vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(1400);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("10:00:00Z", "10:00:01Z")));
 
@@ -141,12 +150,12 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.arrivalsMs).toEqual([1000, 1400]);
+        expect(selectArrivalsMs(held())).toEqual([1000, 1400]);
     });
 
     it("gives each batch only its own arrival times", () => {
         vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         act(() => {
             vi.advanceTimersByTime(1000);
@@ -157,13 +166,13 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.arrivalsMs).toEqual([2500]);
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+        expect(selectArrivalsMs(held())).toEqual([2500]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("gives a batch no arrival time of a message that a backlog discarded", () => {
         vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("10:00:00Z", "10:00:03Z")));
@@ -172,12 +181,12 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.arrivalsMs).toEqual([2500]);
+        expect(selectArrivalsMs(held())).toEqual([2500]);
     });
 
     it("warns once and applies nothing when a position event carries no text data", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", null));
 
@@ -187,20 +196,20 @@ describe("useVehicleStream", () => {
 
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn.mock.calls[0]?.[0]).toContain("rejected: event carried no text data");
-        expect(result.current.vehicles).toEqual([]);
+        expect(heldVehicles()).toEqual([]);
     });
 
     it("gives the backlog event's snapshot no arrival times", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
-        expect(result.current.arrivalsMs).toEqual([]);
+        expect(selectArrivalsMs(held())).toEqual([]);
     });
 
     it("warns once, naming the reason, when a message is not valid JSON", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "{not json"));
 
@@ -210,7 +219,7 @@ describe("useVehicleStream", () => {
 
     it("publishes the message that follows one that is not valid JSON", () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "{not json"));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
 
@@ -218,15 +227,15 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("shows the trail of a backlog event at once, with no timer advanced", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
-        expect(result.current.trails).toEqual([
+        expect(selectTrails(held())).toEqual([
             {
                 key: "0055/01216",
                 mode: "tram",
@@ -238,11 +247,11 @@ describe("useVehicleStream", () => {
                 eventSeconds: [0, 1, 2],
             },
         ]);
-        expect(result.current.newestEventSeconds).toBe(2);
+        expect(selectNewestEventSeconds(held())).toBe(2);
     });
 
     it("adds a live message later than the backlog to the backlog's trail at the tick", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
         act(() =>
@@ -255,12 +264,12 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
+        expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
     });
 
     it("warns once, naming the reason, when a backlog event is not valid JSON", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
 
@@ -270,7 +279,7 @@ describe("useVehicleStream", () => {
 
     it("publishes a live message that follows a backlog event that is not valid JSON", () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
 
@@ -278,22 +287,22 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("warns once and applies nothing when a backlog event carries no text data", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", null));
 
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn.mock.calls[0]?.[0]).toContain("rejected: event carried no text data");
-        expect(result.current.trails).toEqual([]);
+        expect(selectTrails(held())).toEqual([]);
     });
 
     it("replaces the trail with the points of a second backlog of older points", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
         act(() =>
             FakeEventSource.instances[0]?.emit(
@@ -303,21 +312,21 @@ describe("useVehicleStream", () => {
             ),
         );
 
-        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[1, 2]]);
+        expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[1, 2]]);
     });
 
     it("clears the map when the second backlog has no vehicles", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", '{"vehicles":[]}'));
 
-        expect(result.current.vehicles).toEqual([]);
-        expect(result.current.trails).toEqual([]);
+        expect(heldVehicles()).toEqual([]);
+        expect(selectTrails(held())).toEqual([]);
     });
 
     it("discards a live message that was received before a backlog and not yet ticked", () => {
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID.replace("01216", "09999")));
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
@@ -325,22 +334,22 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.vehicles.map((v) => v.vehicle_number)).toEqual(["01216"]);
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("changes nothing when a backlog does not parse", () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", "{not json"));
 
-        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2]]);
+        expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2]]);
     });
 
     it("keeps the waiting messages when a backlog does not parse", () => {
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        const { result } = renderHook(() => useVehicleStream());
+        renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
         act(() =>
             FakeEventSource.instances[0]?.emit(
@@ -355,11 +364,11 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(result.current.trails.map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
+        expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
     });
 
     it("closes the stream when the component unmounts", () => {
-        const { unmount } = renderHook(() => useVehicleStream());
+        const { unmount } = renderHook(useVehicleStream);
         expect(FakeEventSource.instances[0]?.closed).toBe(false);
 
         unmount();

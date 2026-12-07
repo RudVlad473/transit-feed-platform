@@ -160,15 +160,11 @@ export const removeSilentVehicles = (state: VehicleState, trailSeconds: number):
     return { ...state, latest, points };
 };
 
-/** The held messages ordered by key. */
-export const selectSnapshot = (state: VehicleState): readonly VehiclePositionEvent[] =>
-    [...state.latest.entries()].sort(compareByKey).map(([, message]) => message);
-
 /**
  * One trail per unbroken run of two or more points of each vehicle, ordered by key and then by
  * time. A point that is not joined to the previous one starts a new run.
  */
-export const selectTrails = (state: VehicleState): readonly VehicleTrail[] => {
+export const createTrails = (state: VehicleState): readonly VehicleTrail[] => {
     const trails: VehicleTrail[] = [];
     for (const [key, trail] of [...state.points.entries()].sort(compareByKey)) {
         let start = 0;
@@ -193,6 +189,3 @@ export const selectTrails = (state: VehicleState): readonly VehicleTrail[] => {
     }
     return trails;
 };
-
-/** The newest event time of any vehicle, in seconds from the first report; null before one. */
-export const selectNewestEventSeconds = (state: VehicleState): number | null => state.newestSeconds;

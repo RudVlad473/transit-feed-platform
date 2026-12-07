@@ -1,0 +1,12 @@
+import type { VehicleStore } from "./vehicle-store";
+
+// Each returns what the store holds: zustand 5 loops on a selector that builds a new array or object.
+
+export const selectTrails = (state: VehicleStore) => state.trails;
+
+/** The newest event time of any vehicle, in seconds from the first report; null before one. */
+export const selectNewestEventSeconds = (state: VehicleStore) => state.newestSeconds;
+
+export const selectSnapshotAtMs = (state: VehicleStore) => state.snapshotAtMs;
+
+export const selectArrivalsMs = (state: VehicleStore) => state.arrivalsMs;

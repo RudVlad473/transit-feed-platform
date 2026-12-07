@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { VehiclePositionEvent } from "@/shared/api";
 
-import { selectNewestEventSeconds, selectSnapshot, selectTrails } from "./vehicle-state";
+import { selectArrivalsMs, selectNewestEventSeconds, selectSnapshotAtMs, selectTrails } from "./vehicle-selectors";
+import { getVehicleKey, type VehicleState } from "./vehicle-state";
 import { createVehicleStore } from "./vehicle-store";
+
+/** The latest message of each vehicle held, sorted here because the store promises no order for them. */
+const heldVehicles = (state: VehicleState): VehiclePositionEvent[] =>
+    [...state.latest.values()].sort((a, b) => getVehicleKey(a).localeCompare(getVehicleKey(b)));
 
 const FIRST_EVENT_MS = Date.parse("2026-11-25T10:00:00Z");
 
@@ -30,43 +35,43 @@ const eventTimeAtSecond = (seconds: number): string =>
 
 describe("VehicleStore", () => {
     it("is empty before any message", () => {
-        expect(selectSnapshot(createVehicleStore().getState())).toEqual([]);
+        expect(heldVehicles(createVehicleStore().getState())).toEqual([]);
     });
 
     it("keeps one entry for the key operator_id/vehicle_number", () => {
         const store = createVehicleStore();
 
-        store.getState().applyBatch([position()], 0);
+        store.getState().receiveReports([position()], 0);
 
-        expect(selectSnapshot(store.getState())).toEqual([position()]);
+        expect(heldVehicles(store.getState())).toEqual([position()]);
     });
 
     it("replaces the entry of a vehicle when a newer message arrives", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ latitude: 60.1 })], 0);
+        store.getState().receiveReports([position({ latitude: 60.1 })], 0);
 
-        store.getState().applyBatch([position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" })], 0);
+        store.getState().receiveReports([position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" })], 0);
 
-        expect(selectSnapshot(store.getState())).toEqual([
+        expect(heldVehicles(store.getState())).toEqual([
             position({ latitude: 60.2, event_time: "2026-11-25T10:00:05Z" }),
         ]);
     });
 
     it("replaces the entry when the event time is equal, so the later arrival wins", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ latitude: 60.1 })], 0);
+        store.getState().receiveReports([position({ latitude: 60.1 })], 0);
 
-        store.getState().applyBatch([position({ latitude: 60.2 })], 0);
+        store.getState().receiveReports([position({ latitude: 60.2 })], 0);
 
-        expect(selectSnapshot(store.getState())).toEqual([position({ latitude: 60.2 })]);
+        expect(heldVehicles(store.getState())).toEqual([position({ latitude: 60.2 })]);
     });
 
-    it("gives two vehicles two entries ordered by key, whatever the arrival order", () => {
+    it("gives two vehicles two entries under their own keys", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ operator_id: "0055", vehicle_number: "01216" })], 0);
-        store.getState().applyBatch([position({ operator_id: "0012", vehicle_number: "00431" })], 0);
+        store.getState().receiveReports([position({ operator_id: "0055", vehicle_number: "01216" })], 0);
+        store.getState().receiveReports([position({ operator_id: "0012", vehicle_number: "00431" })], 0);
 
-        expect(selectSnapshot(store.getState()).map((p) => `${p.operator_id}/${p.vehicle_number}`)).toEqual([
+        expect(heldVehicles(store.getState()).map((p) => `${p.operator_id}/${p.vehicle_number}`)).toEqual([
             "0012/00431",
             "0055/01216",
         ]);
@@ -74,21 +79,21 @@ describe("VehicleStore", () => {
 
     it("does not merge vehicles whose number is equal under different operators", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ operator_id: "0055", vehicle_number: "00001" })], 0);
-        store.getState().applyBatch([position({ operator_id: "0012", vehicle_number: "00001" })], 0);
+        store.getState().receiveReports([position({ operator_id: "0055", vehicle_number: "00001" })], 0);
+        store.getState().receiveReports([position({ operator_id: "0012", vehicle_number: "00001" })], 0);
 
-        expect(selectSnapshot(store.getState())).toHaveLength(2);
+        expect(heldVehicles(store.getState())).toHaveLength(2);
     });
 
-    it("returns a snapshot that later messages do not change", () => {
+    it("leaves the vehicles of an earlier state unchanged by later messages", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position()], 0);
-        const before = selectSnapshot(store.getState());
+        store.getState().receiveReports([position()], 0);
+        const before = store.getState();
 
-        store.getState().applyBatch([position({ vehicle_number: "09999" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "09999" })], 0);
 
-        expect(before).toHaveLength(1);
-        expect(selectSnapshot(store.getState())).toHaveLength(2);
+        expect(heldVehicles(before)).toHaveLength(1);
+        expect(heldVehicles(store.getState())).toHaveLength(2);
     });
 });
 
@@ -118,9 +123,9 @@ describe("VehicleStore eviction", () => {
             }),
         ];
 
-        store.getState().applyBatch(reports, 0);
+        store.getState().receiveReports(reports, 0);
 
-        expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002"]);
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002"]);
         expect(selectTrails(store.getState()).map((trail) => trail.key)).toEqual(["0055/00002"]);
     });
 
@@ -139,17 +144,17 @@ describe("VehicleStore eviction", () => {
             }),
         ];
 
-        store.getState().applyBatch(reports, 0);
+        store.getState().receiveReports(reports, 0);
 
-        expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["00001", "00002"]);
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00001", "00002"]);
     });
 
     it("evicts nothing when no vehicle has reported since", () => {
         const store = createVehicleStore({ trailSeconds: 120 });
 
-        store.getState().applyBatch([position({ ingest_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:00:00Z" })], 0);
 
-        expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["01216"]);
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["01216"]);
     });
 
     it("evicts a silent vehicle although another vehicle's Ingest time does not parse", () => {
@@ -168,31 +173,31 @@ describe("VehicleStore eviction", () => {
             }),
         ];
 
-        store.getState().applyBatch(reports, 0);
+        store.getState().receiveReports(reports, 0);
 
-        expect(selectSnapshot(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
     });
 
-    it("holds no arrival times before the first publish", () => {
+    it("holds no arrival times before the first batch", () => {
         const store = createVehicleStore();
 
-        expect(store.getState().live.arrivalsMs).toEqual([]);
+        expect(selectArrivalsMs(store.getState())).toEqual([]);
     });
 
-    it("publishes a snapshot with no arrival times when none are passed", () => {
+    it("holds no arrival times for a batch passed none", () => {
         const store = createVehicleStore();
 
-        store.getState().applyBatch([position()], 0);
+        store.getState().receiveReports([position()], 0);
 
-        expect(store.getState().live.arrivalsMs).toEqual([]);
+        expect(selectArrivalsMs(store.getState())).toEqual([]);
     });
 
-    it("publishes the arrival times that are passed", () => {
+    it("holds the arrival times that are passed", () => {
         const store = createVehicleStore();
 
-        store.getState().applyBatch([position()], 0, [1000, 1400]);
+        store.getState().receiveReports([position()], 0, [1000, 1400]);
 
-        expect(store.getState().live.arrivalsMs).toEqual([1000, 1400]);
+        expect(selectArrivalsMs(store.getState())).toEqual([1000, 1400]);
     });
 });
 
@@ -200,18 +205,18 @@ describe("VehicleStore trails", () => {
     it("has no trail before a vehicle has two positions", () => {
         const store = createVehicleStore();
 
-        store.getState().applyBatch([position()], 0);
+        store.getState().receiveReports([position()], 0);
 
         expect(selectTrails(store.getState())).toEqual([]);
     });
 
     it("joins the positions of one vehicle into a path, counted in event seconds from the first report", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ longitude: 24.9384, latitude: 60.1699 })], 0);
+        store.getState().receiveReports([position({ longitude: 24.9384, latitude: 60.1699 })], 0);
 
         store
             .getState()
-            .applyBatch([position({ longitude: 24.939, latitude: 60.17, event_time: "2026-11-25T10:00:05Z" })], 0);
+            .receiveReports([position({ longitude: 24.939, latitude: 60.17, event_time: "2026-11-25T10:00:05Z" })], 0);
 
         expect(selectTrails(store.getState())).toEqual([
             {
@@ -228,10 +233,10 @@ describe("VehicleStore trails", () => {
 
     it("measures event seconds from the first report of any vehicle, not of its own", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00001" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:20Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:20Z" })], 0);
 
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:30Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:30Z" })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([20, 30]);
     });
@@ -239,30 +244,30 @@ describe("VehicleStore trails", () => {
     it("drops points older than the trail window behind the newest report", () => {
         // Reports are at most PROJECT_SETTINGS.trail.max_gap_seconds apart, so no break hides the window's effect.
         const store = createVehicleStore({ trailSeconds: 15, maxPoints: 100 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:20Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:20Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:30Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:30Z" })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([20, 30]);
     });
 
     it("keeps a point exactly the trail window behind the newest report", () => {
         const store = createVehicleStore({ trailSeconds: 10 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 10]);
     });
 
     it("drops a point one second beyond the trail window behind the newest report", () => {
         const store = createVehicleStore({ trailSeconds: 10 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:11Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:11Z" })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([1, 11]);
     });
@@ -270,10 +275,10 @@ describe("VehicleStore trails", () => {
     it("keeps 180 seconds of a trail reported once a second", () => {
         const store = createVehicleStore({ trailSeconds: 180, maxPoints: 300 });
         for (let second = 0; second < 180; second += 1) {
-            store.getState().applyBatch([position({ event_time: eventTimeAtSecond(second) })], 0);
+            store.getState().receiveReports([position({ event_time: eventTimeAtSecond(second) })], 0);
         }
 
-        store.getState().applyBatch([position({ event_time: eventTimeAtSecond(180) })], 0);
+        store.getState().receiveReports([position({ event_time: eventTimeAtSecond(180) })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toHaveLength(181);
         expect(selectTrails(store.getState())[0]?.eventSeconds[0]).toBe(0);
@@ -281,23 +286,23 @@ describe("VehicleStore trails", () => {
 
     it("keeps at most the newest maxPoints points of a vehicle", () => {
         const store = createVehicleStore({ trailSeconds: 3600, maxPoints: 3 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:02Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:03Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:02Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:03Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:04Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:04Z" })], 0);
 
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([2, 3, 4]);
     });
 
     it("keeps a separate trail per vehicle, ordered by key", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.key)).toEqual(["0055/00001", "0055/09999"]);
     });
@@ -306,17 +311,29 @@ describe("VehicleStore trails", () => {
         const store = createVehicleStore();
         store
             .getState()
-            .applyBatch([position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:00Z" })], 0);
+            .receiveReports(
+                [position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:00Z" })],
+                0,
+            );
         store
             .getState()
-            .applyBatch([position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:01Z" })], 0);
+            .receiveReports(
+                [position({ vehicle_number: "09999", mode: "tram", event_time: "2026-11-25T10:00:01Z" })],
+                0,
+            );
         store
             .getState()
-            .applyBatch([position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:00Z" })], 0);
+            .receiveReports(
+                [position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:00Z" })],
+                0,
+            );
 
         store
             .getState()
-            .applyBatch([position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:01Z" })], 0);
+            .receiveReports(
+                [position({ vehicle_number: "00001", mode: "bus", event_time: "2026-11-25T10:00:01Z" })],
+                0,
+            );
 
         expect(selectTrails(store.getState()).map((trail) => [trail.key, trail.mode])).toEqual([
             ["0055/00001", "bus"],
@@ -326,11 +343,11 @@ describe("VehicleStore trails", () => {
 
     it("returns trails that later messages do not change", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
         const before = selectTrails(store.getState());
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:02Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:02Z" })], 0);
 
         expect(before[0]?.eventSeconds).toEqual([0, 1]);
         expect(selectTrails(store.getState())[0]?.eventSeconds).toEqual([0, 1, 2]);
@@ -342,29 +359,29 @@ describe("VehicleStore trails", () => {
 
     it("reports the newest event time of any vehicle in seconds from the first report", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" })], 0);
 
         expect(selectNewestEventSeconds(store.getState())).toBe(7);
     });
 
     it("keeps the newest event time when an older report arrives afterwards", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00002", event_time: "2026-11-25T10:00:07Z" })], 0);
 
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:03Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:03Z" })], 0);
 
         expect(selectNewestEventSeconds(store.getState())).toBe(7);
     });
 
     it("does not let a report with an unparseable event time fix the timeline origin", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00009", event_time: "not a time" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00009", event_time: "not a time" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:05Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:05Z" })], 0);
 
         expect(selectTrails(store.getState())).toEqual([
             {
@@ -381,21 +398,21 @@ describe("VehicleStore trails", () => {
 
     it("does not let a report with an unparseable event time move the newest event time", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "00009", event_time: "not a time" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00009", event_time: "not a time" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:05Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:05Z" })], 0);
 
         expect(selectNewestEventSeconds(store.getState())).toBe(5);
     });
 
     it("starts a new trail at the report that arrives more than the allowed gap after the previous one", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:12Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:12Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:13Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:13Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([
             [0, 1],
@@ -405,18 +422,18 @@ describe("VehicleStore trails", () => {
 
     it("joins two reports one second and 0.01 degree of latitude apart into one trail", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z", latitude: 60.1699 })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z", latitude: 60.1799 })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 1]]);
     });
 
     it("keeps both points of two reports at the same position one second apart", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9384 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9384 })], 0);
 
         expect(selectTrails(store.getState())).toEqual([
             {
@@ -433,7 +450,7 @@ describe("VehicleStore trails", () => {
 
     it("places a report whose Event time is a minute after its Ingest time at its Event time", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch(
+        store.getState().receiveReports(
             [
                 position({
                     vehicle_number: "00001",
@@ -444,7 +461,7 @@ describe("VehicleStore trails", () => {
             0,
         );
 
-        store.getState().applyBatch(
+        store.getState().receiveReports(
             [
                 position({
                     vehicle_number: "00002",
@@ -460,9 +477,9 @@ describe("VehicleStore trails", () => {
 
     it("joins reports exactly the allowed gap apart", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:10Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[0, 10]]);
     });
@@ -488,18 +505,18 @@ describe("VehicleStore trails", () => {
         const store = createVehicleStore();
         const reports = seconds.map((second) => position({ event_time: eventTimeAtSecond(second) }));
 
-        store.getState().applyBatch(reports, 0);
+        store.getState().receiveReports(reports, 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual(runs);
     });
 
     it("keeps only the path points inside the trail window", () => {
         const store = createVehicleStore({ trailSeconds: 15, maxPoints: 100 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9385 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:20Z", longitude: 24.9386 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:10Z", longitude: 24.9385 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:20Z", longitude: 24.9386 })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:30Z", longitude: 24.9387 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:30Z", longitude: 24.9387 })], 0);
 
         expect(selectTrails(store.getState())[0]?.path).toEqual([
             [24.9386, 60.1699],
@@ -509,11 +526,11 @@ describe("VehicleStore trails", () => {
 
     it("gives each run of a broken trail its own path points", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9385 })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:12Z", longitude: 24.9386 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z", longitude: 24.9384 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z", longitude: 24.9385 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:12Z", longitude: 24.9386 })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:13Z", longitude: 24.9387 })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:13Z", longitude: 24.9387 })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.path)).toEqual([
             [
@@ -529,13 +546,13 @@ describe("VehicleStore trails", () => {
 
     it("orders the trails of three vehicles by key whatever their arrival order", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" })], 0);
-        store.getState().applyBatch([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:01Z" })], 0);
 
-        store.getState().applyBatch([position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ vehicle_number: "05555", event_time: "2026-11-25T10:00:01Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.key)).toEqual([
             "0055/00001",
@@ -546,11 +563,11 @@ describe("VehicleStore trails", () => {
 
     it("drops the join flags with the points that maxPoints trims", () => {
         const store = createVehicleStore({ trailSeconds: 3600, maxPoints: 3 });
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:12Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:00Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:01Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:12Z" })], 0);
 
-        store.getState().applyBatch([position({ event_time: "2026-11-25T10:00:13Z" })], 0);
+        store.getState().receiveReports([position({ event_time: "2026-11-25T10:00:13Z" })], 0);
 
         expect(selectTrails(store.getState()).map((trail) => trail.eventSeconds)).toEqual([[12, 13]]);
     });
@@ -566,13 +583,13 @@ describe("VehicleStore trails", () => {
         ];
         const oneByOne = createVehicleStore();
         for (const report of reports) {
-            oneByOne.getState().applyBatch([report], 0);
+            oneByOne.getState().receiveReports([report], 0);
         }
         const batched = createVehicleStore();
 
-        batched.getState().applyBatch(reports, 0);
+        batched.getState().receiveReports(reports, 0);
 
-        expect(selectSnapshot(batched.getState()).map((r) => [r.vehicle_number, r.latitude])).toEqual([
+        expect(heldVehicles(batched.getState()).map((r) => [r.vehicle_number, r.latitude])).toEqual([
             ["00001", 60.1001],
             ["00002", 60.2001],
             ["00003", 60.1699],
@@ -582,16 +599,16 @@ describe("VehicleStore trails", () => {
             ["0055/00002", [0, 2]],
         ]);
         expect(selectNewestEventSeconds(batched.getState())).toBe(2);
-        expect(selectSnapshot(batched.getState())).toEqual(selectSnapshot(oneByOne.getState()));
+        expect(heldVehicles(batched.getState())).toEqual(heldVehicles(oneByOne.getState()));
         expect(selectTrails(batched.getState())).toEqual(selectTrails(oneByOne.getState()));
     });
 
     it("changes nothing when the batch is empty", () => {
         const store = createVehicleStore();
-        store.getState().applyBatch([position()], 0);
+        store.getState().receiveReports([position()], 0);
         const before = store.getState();
 
-        store.getState().applyBatch([], 1000);
+        store.getState().receiveReports([], 1000);
 
         expect(store.getState()).toBe(before);
     });
@@ -599,24 +616,24 @@ describe("VehicleStore trails", () => {
     it("still shows a vehicle whose report has an unparseable event time, without a trail", () => {
         const store = createVehicleStore();
 
-        store.getState().applyBatch([position({ event_time: "not a time" })], 0);
+        store.getState().receiveReports([position({ event_time: "not a time" })], 0);
 
-        expect(selectSnapshot(store.getState())).toEqual([position({ event_time: "not a time" })]);
+        expect(heldVehicles(store.getState())).toEqual([position({ event_time: "not a time" })]);
         expect(selectTrails(store.getState())).toEqual([]);
         expect(selectNewestEventSeconds(store.getState())).toBeNull();
     });
 });
 
-describe("VehicleStore replaceWithBacklog", () => {
+describe("VehicleStore receiveBacklog", () => {
     const atSecond = (second: number, longitude: number): VehiclePositionEvent =>
         position({ event_time: eventTimeAtSecond(second), longitude });
 
     it("holds exactly the points of a second backlog of older points after a backlog and live reports", () => {
         const store = createVehicleStore();
-        store.getState().replaceWithBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385), atSecond(2, 24.9386)], 1000);
-        store.getState().applyBatch([atSecond(3, 24.9387)], 2000);
+        store.getState().receiveBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385), atSecond(2, 24.9386)], 1000);
+        store.getState().receiveReports([atSecond(3, 24.9387)], 2000);
 
-        store.getState().replaceWithBacklog([atSecond(1, 24.9385), atSecond(2, 24.9386)], 3000);
+        store.getState().receiveBacklog([atSecond(1, 24.9385), atSecond(2, 24.9386)], 3000);
 
         expect(selectTrails(store.getState())).toEqual([
             {
@@ -633,32 +650,29 @@ describe("VehicleStore replaceWithBacklog", () => {
 
     it("keeps the timeline origin, so a second backlog five minutes later is at 300 seconds, not 0", () => {
         const store = createVehicleStore();
-        store.getState().replaceWithBacklog([atSecond(0, 24.9384)], 1000);
+        store.getState().receiveBacklog([atSecond(0, 24.9384)], 1000);
 
-        store.getState().replaceWithBacklog([atSecond(300, 24.9385)], 2000);
+        store.getState().receiveBacklog([atSecond(300, 24.9385)], 2000);
 
         expect(selectNewestEventSeconds(store.getState())).toBe(300);
-        expect(store.getState().live.newestEventSeconds).toBe(300);
     });
 
     it("leaves no vehicle and no trail when the second backlog has no vehicles", () => {
         const store = createVehicleStore();
-        store.getState().replaceWithBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385)], 1000);
+        store.getState().receiveBacklog([atSecond(0, 24.9384), atSecond(1, 24.9385)], 1000);
 
-        store.getState().replaceWithBacklog([], 2000);
+        store.getState().receiveBacklog([], 2000);
 
-        expect(selectSnapshot(store.getState())).toEqual([]);
+        expect(heldVehicles(store.getState())).toEqual([]);
         expect(selectTrails(store.getState())).toEqual([]);
-        expect(store.getState().live.vehicles).toEqual([]);
-        expect(store.getState().live.trails).toEqual([]);
-        expect(store.getState().live.takenAtMs).toBe(2000);
+        expect(selectSnapshotAtMs(store.getState())).toBe(2000);
     });
 
-    it("publishes the backlog's snapshot with no arrival times and evicts the silent vehicles", () => {
+    it("holds no arrival times after a backlog and evicts the silent vehicles", () => {
         const store = createVehicleStore({ trailSeconds: 120 });
-        store.getState().applyBatch([position()], 0, [1000]);
+        store.getState().receiveReports([position()], 0, [1000]);
 
-        store.getState().replaceWithBacklog(
+        store.getState().receiveBacklog(
             [
                 position({
                     vehicle_number: "00001",
@@ -674,7 +688,7 @@ describe("VehicleStore replaceWithBacklog", () => {
             5000,
         );
 
-        expect(store.getState().live.vehicles.map((v) => v.vehicle_number)).toEqual(["00002"]);
-        expect(store.getState().live.arrivalsMs).toEqual([]);
+        expect(heldVehicles(store.getState()).map((v) => v.vehicle_number)).toEqual(["00002"]);
+        expect(selectArrivalsMs(store.getState())).toEqual([]);
     });
 });
