@@ -54,7 +54,10 @@ holds and the plan updates that text.
 - **D-14:** In `hfp-feed-ingest` and `refinement-processor`, adapters and application ports are split into `inbound/`
   and `outbound/` (not `in`, a Python keyword). Inbound and outbound mean data direction (ingress and egress), not
   who calls whom: reading Kafka is inbound. A module holding both directions is split. The import-linter contracts and
-  the Constitution are updated with it. `application/` keeps importing PySpark; record that as deliberate.
+  the Constitution are updated with it. `application/` keeps importing PySpark; record that as deliberate. Layout as in
+  `custom-ai-skills/docs/reference/architecture-presets/pipeline-python.md` ("Shape"): `adapters/inbound/` and
+  `adapters/outbound/` folders, ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. Each
+  service keeps its existing core folder name.
 
 ### Claude's Discretion
 - Look and place of the Staleness warning and the "last data N s ago" label (text, not colour alone).
