@@ -11,6 +11,26 @@ It is one Spark Structured Streaming query in local mode. A per-Vehicle `transfo
 operator keeps what was last kept of each Vehicle in a RocksDB state store, and the checkpoint holds
 it. A record that is no readable frame of the raw schema is skipped and the query goes on.
 
+## Layout
+
+The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the stateful
+operator), `application` (the use case and its ports) and `adapters`. Dependencies point inward, and
+`__main__.py` builds the adapters and hands them to the use case.
+
+Adapters and ports sit by the direction of the data, not by who calls whom:
+
+- `adapters/inbound/`: `kafka_stream` (reads the raw topic), `confluent_avro` (decodes),
+  `schema_registry` (reads the registered schemas) and `spark_session`. The session moves no data
+  itself; it is here because it is first opened to read the raw stream, and the writer is handed the
+  frame it writes.
+- `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
+  `drop_metrics` and `health_server`.
+- `application/ports/inbound.py` holds `ReadPositions`, `application/ports/outbound.py` holds
+  `WritePositions`.
+
+One departure from a core free of libraries: `application/` imports PySpark, deliberately, because
+the use case builds the DataFrame query. Reading and writing a stream stay in the adapters.
+
 ## Run
 
 In the local cluster, from the repository root: `fish scripts/cluster/cluster.fish up`. By hand, the
