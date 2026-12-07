@@ -43,3 +43,29 @@ spec:
     retention.bytes: 2000000000
     segment.bytes: 268435456
     message.timestamp.type: LogAppendTime
+
+---
+# The dead-letter topic: every Rejected message of the ingest, as raw bytes with its reason.
+# The sizes are arithmetic (phase 4 research, assumption A5), not measured on disk.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: hfp.dlq.v1
+  labels:
+    strimzi.io/cluster: hsl
+spec:
+  # One partition: the volume is small and it is read by hand.
+  partitions: 1
+  # The cluster has one broker.
+  replicas: 1
+  config:
+    cleanup.policy: delete
+    min.insync.replicas: 1
+    # 7 days, time to notice a bad batch and read it.
+    retention.ms: 604800000
+    # A flood of bad messages stops here, inside the 5 GB reserved for topics other than the raw one.
+    retention.bytes: 500000000
+    # 128 MiB, so the byte cap can delete whole segments.
+    segment.bytes: 134217728
+    # The broker's append time; the ingest's own receive time travels in the ingest_time header.
+    message.timestamp.type: LogAppendTime

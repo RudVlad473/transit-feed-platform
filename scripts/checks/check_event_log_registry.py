@@ -22,8 +22,9 @@ from check_workload_spec import flatten
 
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
-# A set, so the phase 2 records, whose values are not decided yet, stay out of the check.
-CHECKED_PHASES = frozenset({1, 3})
+# A set, so the phase 2 records, whose values are not decided yet, stay out of the check, as do
+# the records no phase creates (null).
+CHECKED_PHASES = frozenset({1, 3, 4})
 DECIDED_FIELDS = ("partitions", "retention_bytes", "timestamp_type")
 TIMESTAMP_TYPE_SETTING = "message.timestamp.type"
 

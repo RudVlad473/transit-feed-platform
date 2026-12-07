@@ -135,14 +135,22 @@ def kafka_bootstrap(container_network: Network) -> Iterator[str]:
         yield f"localhost:{host_port}"
 
 
-@pytest.fixture(scope="module")
-def vehicle_position_topic(kafka_bootstrap: str) -> str:
-    """The topic of the event-log record, with its one partition."""
-    topic = "hfp.vehicle-position.v1"
+def _create_topic(kafka_bootstrap: str, topic: str) -> str:
+    """A topic of the event-log record, with its one partition."""
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
     created = admin.create_topics([NewTopic(topic, num_partitions=1, replication_factor=1)])
     created[topic].result(timeout=TIMEOUT_SECONDS)
     return topic
+
+
+@pytest.fixture(scope="module")
+def vehicle_position_topic(kafka_bootstrap: str) -> str:
+    return _create_topic(kafka_bootstrap, "hfp.vehicle-position.v1")
+
+
+@pytest.fixture(scope="module")
+def dlq_topic(kafka_bootstrap: str) -> str:
+    return _create_topic(kafka_bootstrap, "hfp.dlq.v1")
 
 
 @pytest.fixture(scope="module")
@@ -234,6 +242,7 @@ def ingest_service(
     registry_url: str,
     mqtt_address: tuple[str, int],
     ingest_output: Path,
+    dlq_topic: str,
 ) -> Iterator[subprocess.Popen[bytes]]:
     mqtt_host, mqtt_port = mqtt_address
     health_port = _free_port()

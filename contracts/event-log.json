@@ -56,11 +56,20 @@
       "lane": "live",
       "key": "<operator_id>/<vehicle_number>",
       "value_subject": null,
-      "partitions": null,
-      "retention_days": null,
-      "retention_bytes": null,
-      "created_in_phase": 2,
-      "source": "adr"
+      "partitions": 1,
+      "retention_days": 7,
+      "retention_bytes": 500000000,
+      "timestamp_type": "LogAppendTime",
+      "created_in_phase": 4,
+      "source": "adr",
+      "decision": {
+        "option": "custom",
+        "date": "2026-12-07",
+        "source": ".planning/phases/04-live-map-hardening/04-05-PLAN.md and 04-RESEARCH.md (assumption A5)",
+        "partitions_basis": "one partition: only Rejected messages arrive and they are read by hand. A record whose MQTT topic did not parse has no key",
+        "retention_basis": "seven days (retention.ms 604800000) to notice a bad batch and read it. The sizes are arithmetic, not measured on disk: at about 0.04% of 1,200 reports/s Rejected (2,356 of 5.65 million recorded reports had a Delay beyond the bound) and about 600 bytes a record, seven days is about 180 MB. retention_bytes 500000000 is the cap under a flood of bad messages and sits inside the 5 GB of the Kafka volume reserved for topics other than the raw one. The topic's segment.bytes is 128 MiB so the byte cap deletes whole segments",
+        "timestamp_basis": "LogAppendTime, as the other topics; the ingest's receive time is in the record's ingest_time header"
+      }
     },
     {
       "name": "hfp.stop-event.v1",
@@ -114,7 +123,8 @@
       "partitions": null,
       "retention_days": null,
       "retention_bytes": null,
-      "created_in_phase": 4,
+      "created_in_phase": null,
+      "created_in_phase_note": "the drills are descoped (2026-11-27), so no phase creates this topic",
       "source": "derived"
     },
     {
@@ -125,7 +135,8 @@
       "partitions": null,
       "retention_days": null,
       "retention_bytes": null,
-      "created_in_phase": 4,
+      "created_in_phase": null,
+      "created_in_phase_note": "the drills are descoped (2026-11-27), so no phase creates this topic",
       "source": "derived"
     }
   ],

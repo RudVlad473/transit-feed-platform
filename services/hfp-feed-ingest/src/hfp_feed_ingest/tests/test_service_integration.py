@@ -1,7 +1,7 @@
 """The running service between a real Mosquitto and a real Kafka with its Schema Registry.
 
 The fixtures are in conftest.py. Messages go in through the broker, and what the service did with
-them is read from the event log, decoded with the registry's schema.
+them is read from the event log, decoded with the registry's schema, and from the dead-letter topic.
 """
 
 import itertools
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import paho.mqtt.client as mqtt
 import pytest
-from confluent_kafka import OFFSET_BEGINNING, Consumer, TopicPartition
+from confluent_kafka import OFFSET_BEGINNING, Consumer, Message, TopicPartition
 from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroDeserializer
 from confluent_kafka.serialization import MessageField, SerializationContext
@@ -196,6 +196,83 @@ def test_every_copy_of_a_report_is_recorded(
         platform.publish(vehicle_topic(vehicle), report)
 
     assert len(platform.recorded(f"0055/{vehicle}")) == copies
+
+
+@pytest.fixture(scope="module")
+def dead_letter_consumer(kafka_bootstrap: str, dlq_topic: str) -> Iterator[Consumer]:
+    consumer = Consumer(
+        {
+            "bootstrap.servers": kafka_bootstrap,
+            "group.id": "dead-letter-integration-test",
+            "enable.auto.commit": False,
+        }
+    )
+    consumer.assign([TopicPartition(dlq_topic, 0, OFFSET_BEGINNING)])
+    try:
+        yield consumer
+    finally:
+        consumer.close()
+
+
+def headers_of(message: Message) -> dict[str, object]:
+    return dict(message.headers() or [])
+
+
+def dead_letter_of(consumer: Consumer, feed_topic: str) -> Message:
+    """The next dead letter of a message published on `feed_topic`, skipping those of others."""
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        message = consumer.poll(0.2)
+        if message is None:
+            continue
+        assert message.error() is None, message.error()
+        if headers_of(message)["mqtt_topic"] == feed_topic.encode():
+            return message
+    pytest.fail(f"no dead letter for {feed_topic}", pytrace=False)
+
+
+# Each case has a vehicle of its own, so that its dead letter and its following report are its own.
+@pytest.mark.parametrize(
+    ("vehicle", "feed_topic", "payload", "reason", "value"),
+    [
+        ("00010", vehicle_topic("00010"), b"not json", b"json_decode_error", b"not json"),
+        ("00011", vehicle_topic("00011"), b"{}", b"missing_wrapper", b"{}"),
+        ("00012", vehicle_topic("123"), b"{}", b"invalid_topic", b"{}"),
+        ("00013", vehicle_topic("00013"), b'{"VP":{}}', b"invalid_payload", b'{"VP":{}}'),
+        ("00014", vehicle_topic("00014"), b"x" * 8193, b"payload_too_large", b"x" * 8192),
+        (
+            "00015",
+            vehicle_topic("00015"),
+            b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","dl":7201}}',
+            b"delay_out_of_bounds",
+            b'{"VP":{"tst":"2019-05-23T14:15:16.000Z","dl":7201}}',
+        ),
+    ],
+    ids=[
+        "json_decode_error",
+        "missing_wrapper",
+        "invalid_topic",
+        "invalid_payload",
+        "payload_too_large",
+        "delay_out_of_bounds",
+    ],
+)
+def test_a_rejected_message_lands_in_the_dead_letter_topic_and_the_next_report_is_recorded(
+    platform: Platform,
+    dead_letter_consumer: Consumer,
+    vehicle: str,
+    feed_topic: str,
+    payload: bytes,
+    reason: bytes,
+    value: bytes,
+) -> None:
+    platform.publish(feed_topic, payload)
+    platform.publish(vehicle_topic(vehicle), example_payload())
+
+    letter = dead_letter_of(dead_letter_consumer, feed_topic)
+    assert headers_of(letter)["reason"] == reason
+    assert letter.value() == value
+    assert len(platform.recorded(f"0055/{vehicle}")) == 1
 
 
 def test_startup_output_says_the_service_is_not_in_a_test_environment(

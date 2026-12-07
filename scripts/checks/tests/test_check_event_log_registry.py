@@ -241,7 +241,7 @@ def test_topic_that_is_not_recorded_fails(run_check: RunCheck, fixture: Fixture)
     assert "KafkaTopic/hfp.extra-topic.v1: not recorded in the event log" in result.stdout
 
 
-@pytest.mark.parametrize("phase", [2, 4])
+@pytest.mark.parametrize("phase", [2, 5, None])
 def test_topic_recorded_for_an_unchecked_phase_fails(
     run_check: RunCheck, fixture: Fixture, phase: int
 ) -> None:
@@ -256,8 +256,54 @@ def test_topic_recorded_for_an_unchecked_phase_fails(
     )
 
     assert result.returncode == 1, result.stdout
-    expected = f"KafkaTopic/hfp.dlq.v1: recorded for phase {phase}, not one of phases 1, 3"
+    expected = f"KafkaTopic/hfp.dlq.v1: recorded for phase {phase}, not one of phases 1, 3, 4"
     assert expected in result.stdout
+
+
+DLQ_TOPIC = "hfp.dlq.v1"
+
+
+def dlq_manifest() -> dict[str, Any]:
+    return kafka_topic(DLQ_TOPIC, **{"retention.ms": "604800000", "retention.bytes": "500000000"})
+
+
+def test_phase_four_topic_with_undecided_numbers_fails(
+    run_check: RunCheck, fixture: Fixture
+) -> None:
+    undecided = recorded_topic(
+        DLQ_TOPIC,
+        partitions=None,
+        retention_days=None,
+        retention_bytes=None,
+        timestamp_type=None,
+        created_in_phase=4,
+    )
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), dlq_manifest()), log=event_log([recorded_topic(), undecided])
+        ),
+    )
+
+    assert result.returncode == 1, result.stdout
+    assert f"recorded topic {DLQ_TOPIC}: partitions is null in the record" in result.stdout
+
+
+def test_phase_four_topic_equal_to_its_record_passes(run_check: RunCheck, fixture: Fixture) -> None:
+    decided = recorded_topic(
+        DLQ_TOPIC, retention_days=7, retention_bytes=500_000_000, created_in_phase=4
+    )
+
+    result = run_check(
+        SCRIPT,
+        *fixture.arguments(
+            render(kafka_topic(), dlq_manifest()), log=event_log([recorded_topic(), decided])
+        ),
+    )
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 2 topics" in result.stdout
 
 
 CLEAN_TOPIC = "hfp.vehicle-position.clean.v1"
