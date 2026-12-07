@@ -11,3 +11,7 @@
 ## The ingest's tests run on Python 3.14, its image on 3.13 (found in 04-06)
 
 `uv --directory services/hfp-feed-ingest run python -V` prints 3.14.7 here (2026-12-07), while the Dockerfile's base is 3.13.18 and ruff and mypy target 3.13. `requires-python` is `>=3.13` and the repository has no `.python-version`, so a local test run is not on the interpreter that ships. This predates the plan. Not changed.
+
+## The documents cite preset files that have moved (found in 04-07)
+
+In `custom-ai-skills`, `docs/reference/architecture-presets/` now holds `hexagonal/python.md`, `hexagonal/java.md` and `pipes-and-filters/python.md` (commits `e94effb0` and `a381931e`, seen 2026-12-07). The Constitution's Section 1, `services/hfp-feed-ingest/README.md` and `docs/rushmore/entity-router-polyglot.md` still name the old files (`web-backend-python.md`, `web-backend-java-spring-boot.md`, `pipeline-python.md`). The move happened outside this repository. Not changed.
