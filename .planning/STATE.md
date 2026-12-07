@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-12-07T20:20:32.212Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-12-07T20:36:35.174Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 248bb29b9a4a33e5840a986e8b695e9f101c50d4
+state_head: a5310c9938e9d2b5bd941693de3edd5ee68e3f18
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 71
+  completed_plans: 73
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 2 of 21
+Plan: 3 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -115,6 +115,7 @@ Progress: [████░░░░░░] 38%
 | Phase 03 P12 | 115min | 2 tasks | 7 files |
 | Phase 03 P13 | 2h | 3 tasks | 8 files |
 | Phase 04 P02 | 6 min | 3 tasks | 2 files |
+| Phase 04 P03 | 4 min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -223,6 +224,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-13: StreamSubscriber, OpeningSseEmitter, SendPermitLease and the Python Producer suffix stay unapproved role words until the user decides
 - [Phase 03]: 03-13: the D-09 target stands; the 10-minute reading under the PASS verdict was 1 at 5 s with the processor at 1,437,065,216 bytes, taken at night load
 - [Phase 04]: 04-02: user approved @axe-core/playwright 4.14.1, axe-core 4.14.1, ajv 8.20.0 and ajv-formats 3.0.1 (2026-12-07), over the older axe 4.13.0 pair
+- [Phase 04]: 04-03: ingest health_server is an outbound adapter (it reports health; nothing it receives enters the core); application/ports/__init__.py stays empty so each import names the direction
 
 ### Pending Todos
 
@@ -290,6 +292,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T20:20:31.500Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-12-07T20:36:34.454Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None
