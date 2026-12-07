@@ -23,6 +23,8 @@ holds and the plan updates that text.
   unwanted type that does arrive is dropped and counted.
 - **D-03:** Every Rejected message goes to `hfp.dlq.v1` with its reason: JSON decode error, missing wrapper, invalid
   topic, invalid payload, oversized payload, Delay beyond 7,200 s.
+  **Changed 2026-12-08 (user, 75331c6):** a Delay beyond 7,200 s is not a rejection; the report is Accepted with its
+  Delay unknown, so five reasons remain.
 - **D-04:** No Flagged mark for missing or out-of-region coordinates in this phase.
 
 ### Stop mark

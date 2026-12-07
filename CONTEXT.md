@@ -67,12 +67,16 @@ A Vehicle's report of where it is and how Delayed it is, sent about once a secon
 _Avoid_: ping, vp, location update
 
 **Arrival**:
-A report that a Vehicle reached a Stop on a Journey.
-_Avoid_: arr, stop event (that covers both Arrival and Departure)
+A report that a Vehicle arrived at a passenger Stop on a Journey (`ars` in the Feed). The Feed's `arr` means only that the Vehicle entered the Stop's radius, which a Vehicle passing the Stop also does.
+_Avoid_: arr (entering the radius, not an Arrival), stop event (that also covers Departure)
 
 **Departure**:
-A report that a Vehicle left a Stop on a Journey.
+A report that a Vehicle left a Stop's radius on a Journey (`dep` in the Feed), which can come after it actually pulled away.
 _Avoid_: dep
+
+**Halt**:
+A Vehicle standing at a passenger Stop, from its Arrival until its Departure or until it moves more than about 20 m from where it arrived, whichever comes first. A standstill anywhere else is not a Halt.
+_Avoid_: stop, dwell
 
 **Delay**:
 Seconds a Vehicle is behind its scheduled time. Positive is late, negative is early. Sometimes unknown (always for metro); unknown is never zero and is left out of every Delay aggregate.
@@ -109,7 +113,7 @@ _Avoid_: coverage, availability
 ### What happens to a message
 
 **Rejected**:
-A message that failed validation and was set aside, with its reason, for inspection.
+A message that was expected to work and is broken: it failed validation and was set aside in `hfp.dlq.v1` for inspection, with its reason (invalid topic, payload too large, JSON decode error, missing wrapper or invalid payload). A Delay beyond the bound does not make a message Rejected; the Delay is recorded as unknown.
 _Avoid_: dead letter (the mechanism), poison message (the drill's name), quarantined
 
 **Duplicate**:
@@ -125,7 +129,7 @@ A message that is kept but marked with a reason, such as missing or out-of-regio
 _Avoid_: dirty, suspect
 
 **Ignored**:
-A valid message of an event type outside the platform's scope. Dropped and counted.
+A message the platform does not take: an HFP event type other than `vp`, `arr`, `ars` and `dep`, or a Mode it does not map (`ubus`, `robot`). Dropped and counted, never in `hfp.dlq.v1`.
 _Avoid_: filtered
 
 ### How the platform is organised

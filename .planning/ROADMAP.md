@@ -269,7 +269,7 @@ Plans:
 **Depends on**: Phase 3
 **Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, SERVE-11, SERVE-12, VER-09, VER-10
 **Success Criteria** (what must be TRUE):
-  1. Publishing one message of each of the Feed's 14 event types leaves only `VP`, `ARR` and `DEP` in the event log, with the other eleven Ignored and none in `hfp.dlq.v1`; a payload with a decode error or a missing `VP` wrapper lands in `hfp.dlq.v1` with its reason; a Delay out of bounds is recorded as unknown and the report is kept. (Whether `ARR` and `DEP` stay is open, see REQUIREMENTS.md ING-02.)
+  1. Publishing one message of each of the Feed's 18 event types leaves only `vp` in the raw event log and `arr`, `ars` and `dep` in the stop-event log; the other 14 are not subscribed and none is in `hfp.dlq.v1`; a payload with a decode error or a missing wrapper lands in `hfp.dlq.v1` with its reason; a Delay out of bounds is recorded as unknown and the report is kept.
   2. Stopping the Feed raises the Staleness banner after the Ingest-time threshold (10 s, an assumption), and the page shows a "last data N s ago" label.
   3. A Vehicle that keeps repeating a frozen report leaves the map after the Vehicle age limit (30 s, an assumption) instead of showing as live.
   4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the local cluster, the manual keyboard pass is done, and a Playwright assertion finds the attribution element.

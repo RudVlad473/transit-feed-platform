@@ -14,7 +14,7 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 
 - The record key of every `hfp.*` topic is the topic's `operator_id` plus `vehicle_number`, never the payload's `oper`. Enforcement: a producer test in `hfp-feed-ingest` using the HSL documentation's example message `0055/01216` against a payload with a different `oper`.
 - `hfp-feed-ingest` converts once, on the way in: Delay positive-is-late (the sign of `dl` is flipped), Direction 0 or 1 (`dir` minus 1), instants in UTC; no later stage converts again. Enforcement: unit tests on the `normalize` function with fixtures for `dl` values `-57`, `0` and `84`, and Direction values `"1"` and `"2"`.
-- Only `VP`, `ARR` and `DEP` events enter the event log; every other event type is Ignored and counted, never sent to `hfp.dlq.v1`. Enforcement: a test publishing one message of each of the 14 event types.
+- Only `VP`, `ARR`, `ARS` and `DEP` events enter the event log (`VP` on `hfp.vehicle-position.v1`, the other three on `hfp.stop-event.v1`); the other 14 of the Feed's 18 event types, and the modes `ubus` and `robot`, are Ignored and counted, never sent to `hfp.dlq.v1`. Enforcement: a test publishing one message of each of the 18 event types, and the topic parser's tests for the two modes.
 - Every message ends in exactly one of `Rejected`, `Duplicate`, `Late`, `Flagged` or `Ignored`, and only `Rejected` goes to `hfp.dlq.v1`, with its reason. Enforcement: a counter test asserting `received == accepted + duplicates + late`.
 - Schema compatibility is set explicitly per subject, and CI runs a compatibility check against the registry before a schema change merges; the Drill lane uses its own subject. Enforcement: a CI step that calls the registry's compatibility endpoint for `hfp.vehicle-position.v1-value` and `drill.hfp.vehicle-position.v1-value`.
 - The Avro schemas `VehiclePosition` and `StopEvent` are generated for both Java and Python from one source file. Enforcement: a CI step that regenerates both and fails on a diff.
@@ -27,12 +27,12 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 
 ## Accessibility
 
-- The live map's vehicles are also presented as a text table, Delay is never carried by colour alone, the Staleness state is shown as text, and every control is keyboard operable with a visible focus. (WCAG: 2.2, AA) Enforcement: axe through Playwright in CI plus a manual keyboard pass before a release.
+- Delay is never carried by colour alone, the Staleness state and the latency figures are shown as text, with no table of the vehicles, and every control is keyboard operable with a visible focus. (WCAG: 2.2, AA) Enforcement: axe through Playwright in `gate.fish --browser`, run by hand and not in CI, plus a manual keyboard pass before a release.
 - The OpenFreeMap attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map. Enforcement: a Playwright assertion for the attribution element.
 
 ## Testing: traceability
 
-- Each of the three boundary contracts has one test against the real other side running in the local cluster, not a mock: browser and `console-server`, the event schemas, and the marts and `console-server`. Enforcement: the CI job names the three tests and fails if one is skipped.
+- Each of the three boundary contracts has one test against the real other side running in the local cluster, not a mock: browser and `console-server`, the event schemas, and the marts and `console-server`. Enforcement: `gate.fish --browser`, run by hand and not in CI, names the tests and fails if one is skipped.
 
 ## Test rigor
 
@@ -55,9 +55,9 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 ## Totality: Python (`hfp-feed-ingest`, `refinement-processor`, `history-processor`, `marts-processor`)
 
 - Absence is `None` only; the `VehiclePosition` fields `delay_seconds`, `latitude`, `longitude` and `stop_id` are tested with `is None`, never by truthiness, because a `delay_seconds` of `0` is a valid on-time value. TOTALITY: absence. Enforcement: `mypy` with `strict_optional` (default) under `--strict` (gate steps `mypy` and `mypy-refinement-processor`), and ruff `RUF013`.
-- Failure is handled per named outcome: `hfp-feed-ingest` turns a JSON decode error, a missing `VP` wrapper and `delay_out_of_bounds` into `Rejected` with those reasons, and `refinement-processor` counts each report it leaves out under one `DropReason` (an unreadable frame is `undecodable`) and goes on; no bare or `Exception`-wide `except`, no `try/except/pass`, no dangling task. TOTALITY: failure. Enforcement: ruff `BLE001`, `S110` and `RUF006`.
-- Closed sets are matched exhaustively: `EventType` (`VP`, `ARR`, `DEP`) and `Mode` are `StrEnum`s and every branch over them ends in `assert_never`; the processor's `DropReason` is a `StrEnum` that no branch matches yet, so the rule binds the first one that does. TOTALITY: closed sets. Enforcement: `assert_never` from `typing`, checked by `mypy`.
-- Data crossing a boundary is parsed over its whole shape: each Feed payload is parsed by the `FeedPayload` model, environment variables and `project.toml` by a settings model (the processor's `refinement_processor.settings`, with `disallow_any_expr` on it, on the cleaning rules and on `DropReason`), and GTFS rows by a row model, in a `parsing` package where `mypy` runs with `disallow_any_expr`. TOTALITY: boundary data. Enforcement: `pydantic` models plus `mypy --disallow-any-expr` on the `parsing` package (`application/parsing/` in `hfp-feed-ingest`) and on the modules named in the processor's `pyproject.toml` overrides.
+- Failure is handled per named outcome: `hfp-feed-ingest` turns a broken topic or payload into `Rejected` with its `FailureReason` (`invalid_topic`, `payload_too_large`, `json_decode_error`, `missing_wrapper`, `invalid_payload`) and records a Delay beyond the bound as unknown, and `refinement-processor` counts each report it leaves out under one `DropReason` (an unreadable frame is `undecodable`) and goes on; no bare or `Exception`-wide `except`, no `try/except/pass`, no dangling task. TOTALITY: failure. Enforcement: ruff `BLE001`, `S110` and `RUF006`.
+- Closed sets are matched exhaustively: `EventType` (`VP`, `ARR`, `ARS`, `DEP`) and `Mode` are `StrEnum`s and every branch over them ends in `assert_never`; the processor's `DropReason` is a `StrEnum` that no branch matches yet, so the rule binds the first one that does. TOTALITY: closed sets. Enforcement: `assert_never` from `typing`, checked by `mypy`.
+- Data crossing a boundary is parsed over its whole shape: each Feed payload is parsed by the `FeedPayload` or `StopPayload` model, environment variables and `project.toml` by a settings model (the processor's `refinement_processor.settings`, with `disallow_any_expr` on it, on the cleaning rules and on `DropReason`), and GTFS rows by a row model, in a `parsing` package where `mypy` runs with `disallow_any_expr`. TOTALITY: boundary data. Enforcement: `pydantic` models plus `mypy --disallow-any-expr` on the `parsing` package (`application/parsing/` in `hfp-feed-ingest`) and on the modules named in the processor's `pyproject.toml` overrides.
 
 ## Prerequisites
 
