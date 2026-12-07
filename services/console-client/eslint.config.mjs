@@ -31,6 +31,7 @@ export default defineConfig([
             "src/shared/api/vehicle-position-event.d.ts",
             "src/shared/api/vehicle-backlog-event.d.ts",
             "src/shared/api/vehicle-halt-event.d.ts",
+            "src/shared/api/server-time.d.ts",
         ],
     },
 

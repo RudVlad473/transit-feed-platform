@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:transitfeed:contracts:server-time",
+  "title": "ServerTime",
+  "description": "console-server's clock at the moment it answered, from which a browser estimates the offset of its own.",
+  "$comment": "Transport: the answer to GET /api/v1/server-time, as JSON, with Cache-Control: no-store.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["server_time_ms"],
+  "properties": {
+    "server_time_ms": {
+      "description": "Milliseconds since the Unix epoch, UTC.",
+      "type": "integer"
+    }
+  }
+}

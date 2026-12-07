@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** The push-message contract, read from the repository file and not restated here. */
+/** The contracts of what console-server sends, read from the repository files and not restated here. */
 public final class PushContract {
 
     private static final Schema POSITION_SCHEMA = load("vehicle-position-event");
@@ -19,7 +19,13 @@ public final class PushContract {
 
     private static final Schema HALT_SCHEMA = load("vehicle-halt-event");
 
+    private static final Schema SERVER_TIME_SCHEMA = load("server-time");
+
     private PushContract() {}
+
+    public static List<String> serverTimeViolations(String json) {
+        return violations(SERVER_TIME_SCHEMA, json);
+    }
 
     public static List<String> haltViolations(String json) {
         return violations(HALT_SCHEMA, json);
