@@ -54,12 +54,14 @@ holds and the plan updates that text.
 
 ### Python adapter and port layout
 - **D-14:** In `hfp-feed-ingest` and `refinement-processor`, adapters and application ports are split into `inbound/`
-  and `outbound/` (not `in`, a Python keyword). Inbound and outbound mean data direction (ingress and egress), not
-  who calls whom: reading Kafka is inbound. A module holding both directions is split. The import-linter contracts and
-  the Constitution are updated with it. `application/` keeps importing PySpark; record that as deliberate. Layout as in
-  `custom-ai-skills/docs/reference/architecture-presets/pipeline-python.md` ("Shape"): `adapters/inbound/` and
-  `adapters/outbound/` folders, ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. Each
-  service keeps its existing core folder name.
+  and `outbound/` (not `in`, a Python keyword). Inbound is what the unit consumes as its work and what it is asked
+  (reading Kafka, a health probe); outbound is what it produces and what it asks (writing Kafka, a schema registry
+  lookup). Setup shared by both sides sits directly in `adapters/`. A module holding both directions is split. The
+  import-linter contracts and the Constitution are updated with it. `application/` keeps importing PySpark; record
+  that as deliberate. Sides as in the "Which side" table of
+  `custom-ai-skills/docs/reference/architecture-presets/hexagonal/README.md` (reworded 2026-12-08, user's choice):
+  `adapters/inbound/` and `adapters/outbound/` folders, ports in `ports/inbound.py` and `ports/outbound.py` inside
+  the core folder. Each service keeps its existing core folder name.
 - **D-15 (2026-12-07, during execution):** No CI workflow runs `tests/browser`: hosted runners have no GPU, so the
   results would mislead, and the user did not expect this in CI yet. `gate.fish --browser` stays, run by hand on the
   local cluster. VER-09 and VER-10 are met by that run. This overrides any plan text naming a `browser` CI job.

@@ -11,9 +11,9 @@ from types import FrameType
 
 from prometheus_client import CollectorRegistry
 
+from hfp_feed_ingest.adapters.inbound.health_server import serve_health
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
-from hfp_feed_ingest.adapters.outbound.health_server import serve_health
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message

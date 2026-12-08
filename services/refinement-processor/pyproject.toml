@@ -68,17 +68,17 @@ name = "adapters are independent"
 type = "independence"
 modules = [
     "refinement_processor.adapters.inbound.confluent_avro",
+    "refinement_processor.adapters.inbound.health_server",
     "refinement_processor.adapters.inbound.kafka_stream",
-    "refinement_processor.adapters.inbound.schema_registry",
-    "refinement_processor.adapters.inbound.spark_session",
     "refinement_processor.adapters.outbound.confluent_avro",
     "refinement_processor.adapters.outbound.drop_metrics",
-    "refinement_processor.adapters.outbound.health_server",
     "refinement_processor.adapters.outbound.kafka_stream",
+    "refinement_processor.adapters.outbound.schema_registry",
+    "refinement_processor.adapters.spark_session",
 ]
 
-# Inbound and outbound are the data's direction, not who calls whom. These two hold the sides apart
-# for every module in them, a new one included.
+# Inbound is what the service consumes as its work and what it is asked, outbound what it produces
+# and what it asks. These two hold the sides apart for every module in them, a new one included.
 [[tool.importlinter.contracts]]
 name = "inbound adapters import no outbound adapter"
 type = "forbidden"

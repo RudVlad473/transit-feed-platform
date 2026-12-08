@@ -11,13 +11,13 @@ from prometheus_client import CollectorRegistry
 from pyspark.sql import DataFrame
 
 from refinement_processor.adapters.inbound.confluent_avro import decode_positions
+from refinement_processor.adapters.inbound.health_server import serve_health
 from refinement_processor.adapters.inbound.kafka_stream import read_raw_records
-from refinement_processor.adapters.inbound.schema_registry import raw_and_clean_schemas
-from refinement_processor.adapters.inbound.spark_session import create_session
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
-from refinement_processor.adapters.outbound.health_server import serve_health
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
+from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
+from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.clean_live_positions import start_cleaning
 from refinement_processor.health import HealthState, health_response
 from refinement_processor.log import LogEvent, log_event

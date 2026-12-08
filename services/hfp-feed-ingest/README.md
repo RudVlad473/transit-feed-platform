@@ -102,8 +102,8 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/ports/inbound.py`    | `Clock`, what brings data into the use case                       |
 | `application/ports/outbound.py`   | `Send`, `SendStopEvent`, `Reject`, `Ignore`: what goes out        |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
-| `adapters/inbound/`               | where data comes in from: `mqtt_feed`                             |
-| `adapters/outbound/`              | out: `event_log`, `health_server` and `ingest_metrics`            |
+| `adapters/inbound/`               | `mqtt_feed` and `health_server`                                   |
+| `adapters/outbound/`              | `event_log` and `ingest_metrics`                                  |
 | `health.py`                       | the health state and what each health path answers                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
@@ -114,10 +114,10 @@ The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.
 what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
 word; its module is named for the system it talks to, as are the other adapters.
 
-Inbound and outbound mean the data's direction, not who calls whom, as in the "Shape" section of
-`docs/reference/architecture-presets/pipeline-python.md` in `custom-ai-skills`; the core folder
-stays `application`. `health_server` is outbound although it is the one that gets the request: it
-reports the process's health and counts, and nothing it receives enters the core.
+Inbound is what the service consumes as its work and what it is asked, outbound what it produces and
+what it asks, after the "Which side" table of
+`docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`; the core folder
+stays `application`. `health_server` is inbound because it answers a request.
 
 Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 

@@ -9,7 +9,7 @@ from typing import cast
 
 from prometheus_client import CollectorRegistry, Counter
 
-from hfp_feed_ingest.adapters.outbound.health_server import health_handler
+from hfp_feed_ingest.adapters.inbound.health_server import health_handler
 
 
 class Connection:

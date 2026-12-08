@@ -17,14 +17,15 @@ The package under `src/refinement_processor/` is hexagonal: `domain` (the rules 
 operator), `application` (the use case and its ports) and `adapters`. Dependencies point inward, and
 `__main__.py` builds the adapters and hands them to the use case.
 
-Adapters and ports sit by the direction of the data, not by who calls whom:
+Inbound is what the processor consumes as its work and what it is asked, outbound what it produces
+and what it asks, after the "Which side" table of
+`docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
-- `adapters/inbound/`: `kafka_stream` (reads the raw topic), `confluent_avro` (decodes),
-  `schema_registry` (reads the registered schemas) and `spark_session`. The session moves no data
-  itself; it is here because it is first opened to read the raw stream, and the writer is handed the
-  frame it writes.
+- `adapters/inbound/`: `kafka_stream` (reads the raw topic), `confluent_avro` (decodes) and
+  `health_server` (answers the probes and the scrape).
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
-  `drop_metrics` and `health_server`.
+  `drop_metrics` and `schema_registry` (looks up the registered schemas).
+- `adapters/spark_session.py`: the session factory, shared setup that belongs to neither side.
 - `application/ports/inbound.py` holds `ReadPositions`, `application/ports/outbound.py` holds
   `WritePositions`.
 
