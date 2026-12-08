@@ -1,6 +1,8 @@
 # hfp-feed-ingest: HSL's MQTT feed into the hfp.vehicle-position.v1 topic. The image is built from
-# this repository by scripts/cluster/deploy/build_images.fish and imported into k3d, so it is referenced by
-# name with imagePullPolicy Never; its base images are digest-pinned in its Dockerfile.
+# this repository, by Skaffold for nonprod, whose overlay deploy/overlays/nonprod/3-services points
+# it at the cluster's registry. Here it stays a bare name with imagePullPolicy Never, so a render
+# applied without that overlay never pulls a same-named public image. Its base images are
+# digest-pinned in its Dockerfile.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
