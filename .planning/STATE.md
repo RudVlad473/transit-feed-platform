@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-12-PLAN.md
-last_updated: "2026-12-08T12:59:32.525Z"
+stopped_at: Completed 04-13-PLAN.md
+last_updated: "2026-12-08T13:53:49.265Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: e7703206534f74cd5494c09d5e1eae43bd9eae94
+state_head: 4cdd1d1e0421755e7c69d80900601eb98526382e
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 92
-  completed_plans: 84
+  completed_plans: 85
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 14 of 21
+Plan: 15 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -127,6 +127,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P10 | 7 min | 2 tasks | 8 files |
 | Phase 04 P11 | 29 min | 2 tasks | 25 files |
 | Phase 04 P12 | 110min | 3 tasks | 20 files |
+| Phase 04 P13 | 28min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -256,11 +257,12 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-11: GET /api/v1/server-time is a singular route, an exception to the plural-noun rule for the rushmore review
 - [Phase 04]: 04-12: a halt ring is drawn only for a Vehicle the store holds, so a halt the backlog lists for a silent Vehicle is not drawn and plan 14's age limit covers rings
 - [Phase 04]: 04-12: the earlier of a 20 m move and the departure ends a halt, in either order of arrival; receiveHalts takes no clock, so it never moves the playhead's anchor
+- [Phase 04]: 04-13: a raw scenario message names its topic with the optional stop_event field (glossary values); a stop report's scheduled time is its Event time
+- [Phase 04]: 04-13: a browser test that reloads spaces a Vehicle's reports at least 3 s apart, because the backlog keeps points that far apart; createSentinelReports (2 s) has no trail after a reload
 
 ### Pending Todos
 
 - [2026-11-28] [ui] Add a loading screen and animation for the console — [todo file](.planning/todos/pending/2026-11-28-add-a-loading-screen-and-animation-for-the-console.md)
-- [2026-11-29] [ui] Show a stop indication on the map — [todo file](.planning/todos/pending/2026-11-29-show-a-stop-indication-on-the-map.md) — Needs TBD. Ask the user which reading, then decide. Not for Phase 1.
 - [2026-11-30] [ui] Add a map detail level control with the lowest as default — [todo file](.planning/todos/pending/2026-11-30-add-a-map-detail-level-control-with-the-lowest-as-default.md)
 - [2026-11-30] [ingest] Cut the ingest per-message cost if CPU still limits — [todo file](.planning/todos/pending/2026-11-30-cut-the-ingest-per-message-cost-if-cpu-still-limits.md)
 - [2026-11-30] [ingest] Expose the ingest lag as a metric — [todo file](.planning/todos/pending/2026-11-30-expose-the-ingest-lag-as-a-metric.md) — Needs TBD. Hints, none verified:.
@@ -323,6 +325,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T12:59:31.268Z
-Stopped at: Completed 04-12-PLAN.md
+Last session: 2026-12-08T13:53:48.437Z
+Stopped at: Completed 04-13-PLAN.md
 Resume file: None
