@@ -5,6 +5,7 @@ import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 import {
     selectArrivalsMs,
     selectHaltRings,
+    selectLastLiveBatch,
     selectNewestEventSeconds,
     selectNewestIngestMs,
     selectSnapshotAtMs,
@@ -873,5 +874,39 @@ describe("VehicleStore halts", () => {
         store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:02:02Z" })], 2000);
 
         expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
+    });
+});
+
+describe("VehicleStore last live batch", () => {
+    const report = position({ event_time: "2026-11-25T10:00:07Z", ingest_time: "2026-11-25T10:00:08Z" });
+
+    it("holds the batch's reports in timeline seconds and epoch milliseconds after live reports", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([position()], 0);
+
+        store.getState().receiveReports([report], 1000);
+
+        expect(selectLastLiveBatch(store.getState())).toEqual([
+            { eventSeconds: 7, eventMs: 1_795_600_807_000, ingestMs: 1_795_600_808_000 },
+        ]);
+    });
+
+    it("leaves out a report whose Event time or Ingest time does not parse", () => {
+        const store = createVehicleStore();
+
+        store
+            .getState()
+            .receiveReports([position({ event_time: "not a time" }), position({ ingest_time: "not a time" })], 0);
+
+        expect(selectLastLiveBatch(store.getState())).toEqual([]);
+    });
+
+    it("is empty after a backlog, whose reports are history", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([report], 0);
+
+        store.getState().receiveBacklog([report], 1000);
+
+        expect(selectLastLiveBatch(store.getState())).toEqual([]);
     });
 });

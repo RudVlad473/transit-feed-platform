@@ -14,6 +14,13 @@ export type VehicleTrail = {
     readonly eventSeconds: readonly number[];
 };
 
+/** A live report's times: on the trails' timeline, and as epoch milliseconds. */
+export type LiveReport = {
+    readonly eventSeconds: number;
+    readonly eventMs: number;
+    readonly ingestMs: number;
+};
+
 type Points = {
     readonly mode: string;
     readonly path: readonly (readonly [number, number])[];
@@ -130,6 +137,23 @@ export const applyReports = (
         points.set(key, applyPoint(points.get(key), message, seconds, limits));
     }
     return changed ? { latest, points, firstEventMs, newestSeconds } : state;
+};
+
+/** The times of the reports whose two both parse, on the timeline that starts at `firstEventMs`. */
+export const createLiveReports = (
+    messages: readonly VehiclePositionEvent[],
+    firstEventMs: number | null,
+): readonly LiveReport[] => {
+    if (isNil(firstEventMs)) {
+        return [];
+    }
+    return messages.flatMap((message) => {
+        const eventMs = Date.parse(message.event_time);
+        const ingestMs = Date.parse(message.ingest_time);
+        return Number.isFinite(eventMs) && Number.isFinite(ingestMs)
+            ? [{ eventSeconds: (eventMs - firstEventMs) / 1000, eventMs, ingestMs }]
+            : [];
+    });
 };
 
 /** The newest Ingest time of the held messages; null when none of them has one that parses. */

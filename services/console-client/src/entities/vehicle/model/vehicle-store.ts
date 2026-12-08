@@ -6,9 +6,11 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { applyHaltEvents, applyPositionsToHalts, createHaltRings, type Halt, type HaltRing } from "./halt-state";
 import {
     applyReports,
+    createLiveReports,
     createTrails,
     EMPTY_STATE,
     getNewestIngestMs,
+    type LiveReport,
     removeSilentVehicles,
     type TrailLimits,
     type VehicleState,
@@ -27,6 +29,8 @@ export type VehicleStore = VehicleState & {
     readonly snapshotAtMs: number;
     /** `performance.now()` of the arrival of each report of the last batch; empty for a backlog. */
     readonly arrivalsMs: readonly number[];
+    /** The reports of the last batch of live reports; empty after a backlog, whose reports are history. */
+    readonly lastLiveBatch: readonly LiveReport[];
     /** The newest Ingest time of the held position reports, null before any; a stop event does not move it. */
     readonly newestIngestMs: number | null;
     readonly halts: ReadonlyMap<string, Halt>;
@@ -107,6 +111,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         trails: [],
         snapshotAtMs: 0,
         arrivalsMs: [],
+        lastLiveBatch: [],
         newestIngestMs: null,
         halts: new Map(),
         haltRings: [],
@@ -125,7 +130,11 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
                     return state;
                 }
                 const halts = applyPositionsToHalts(state.halts, reports, PROJECT_SETTINGS.halt.departure_metres);
-                return createSnapshot(applyReports(state, reports, limits), halts, limits, nowMs, arrivalsMs);
+                const vehicles = applyReports(state, reports, limits);
+                return {
+                    ...createSnapshot(vehicles, halts, limits, nowMs, arrivalsMs),
+                    lastLiveBatch: createLiveReports(reports, vehicles.firstEventMs),
+                };
             });
         },
         receiveBacklog: (reports, nowMs, haltEvents = []) => {
@@ -136,7 +145,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
                     PROJECT_SETTINGS.halt.departure_metres,
                 );
                 const vehicles = applyReports({ ...EMPTY_STATE, firstEventMs: state.firstEventMs }, reports, limits);
-                return createSnapshot(vehicles, halts, limits, nowMs, []);
+                return { ...createSnapshot(vehicles, halts, limits, nowMs, []), lastLiveBatch: [] };
             });
         },
     }));

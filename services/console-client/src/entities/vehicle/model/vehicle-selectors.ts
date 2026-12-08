@@ -14,3 +14,5 @@ export const selectArrivalsMs = (state: VehicleStore) => state.arrivalsMs;
 export const selectHaltRings = (state: VehicleStore) => state.haltRings;
 
 export const selectNewestIngestMs = (state: VehicleStore) => state.newestIngestMs;
+
+export const selectLastLiveBatch = (state: VehicleStore) => state.lastLiveBatch;
