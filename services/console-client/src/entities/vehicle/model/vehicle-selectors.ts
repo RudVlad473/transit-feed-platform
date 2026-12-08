@@ -10,3 +10,5 @@ export const selectNewestEventSeconds = (state: VehicleStore) => state.newestSec
 export const selectSnapshotAtMs = (state: VehicleStore) => state.snapshotAtMs;
 
 export const selectArrivalsMs = (state: VehicleStore) => state.arrivalsMs;
+
+export const selectHaltRings = (state: VehicleStore) => state.haltRings;

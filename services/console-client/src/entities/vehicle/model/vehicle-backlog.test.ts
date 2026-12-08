@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseBacklog } from "./vehicle-backlog";
 
@@ -8,9 +8,24 @@ const T0 = 1795600800000;
 const vehicle = (vehicleNumber: string, points: readonly (readonly unknown[])[]): string =>
     JSON.stringify({ operator_id: "0055", vehicle_number: vehicleNumber, mode: "bus", points });
 
-const backlog = (...vehicles: string[]): string => `{"vehicles":[${vehicles.join(",")}]}`;
+const backlog = (...vehicles: string[]): string => `{"vehicles":[${vehicles.join(",")}],"halts":[]}`;
+
+const halt = {
+    operator_id: "0055",
+    vehicle_number: "01216",
+    mode: "bus",
+    event_time: "2026-11-25T10:00:00Z",
+    latitude: 60.1699,
+    longitude: 24.9384,
+};
+
+const backlogOfHalts = (...halts: unknown[]): string => JSON.stringify({ vehicles: [], halts });
 
 describe("parseBacklog", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it("turns a point into a report with the key, mode and position and null for every other field", () => {
         const result = parseBacklog(backlog(vehicle("01216", [[T0, 60.1699, 24.9384]])));
 
@@ -33,6 +48,7 @@ describe("parseBacklog", () => {
                     ingest_time: "2026-11-25T10:00:00.000Z",
                 },
             ],
+            halts: [],
         });
     });
 
@@ -106,7 +122,7 @@ describe("parseBacklog", () => {
         ["an array", "[]"],
         ["a string", '"x"'],
     ])("skips a vehicle entry that is %s and keeps the others", (_name, entry) => {
-        const result = parseBacklog(`{"vehicles":[${entry},${vehicle("A", [[T0, 60.1, 24.1]])}]}`);
+        const result = parseBacklog(backlog(entry, vehicle("A", [[T0, 60.1, 24.1]])));
 
         expect(result.kind === "reports" && result.reports.map((r) => r.vehicle_number)).toEqual(["A"]);
     });
@@ -124,9 +140,9 @@ describe("parseBacklog", () => {
         ["points missing", { operator_id: "0055", vehicle_number: "A", mode: "bus" }],
         ["points an object", { operator_id: "0055", vehicle_number: "A", mode: "bus", points: {} }],
     ])("skips a vehicle with %s", (_name, entry) => {
-        const result = parseBacklog(`{"vehicles":[${JSON.stringify(entry)}]}`);
+        const result = parseBacklog(backlog(JSON.stringify(entry)));
 
-        expect(result).toEqual({ kind: "reports", reports: [] });
+        expect(result).toEqual({ kind: "reports", reports: [], halts: [] });
     });
 
     it("skips a point that is not an array and a point with four elements, keeping the valid one", () => {
@@ -171,8 +187,47 @@ describe("parseBacklog", () => {
     });
 
     it("gives an empty list of reports for a frame with no vehicles", () => {
+        const result = parseBacklog('{"vehicles":[],"halts":[]}');
+
+        expect(result).toEqual({ kind: "reports", reports: [], halts: [] });
+    });
+
+    it("turns a halt of the frame into a halt event that began it", () => {
+        const result = parseBacklog(backlogOfHalts(halt));
+
+        expect(result.kind === "reports" && result.halts).toEqual([
+            {
+                operator_id: "0055",
+                vehicle_number: "01216",
+                mode: "bus",
+                halted: true,
+                event_time: "2026-11-25T10:00:00Z",
+                latitude: 60.1699,
+                longitude: 24.9384,
+            },
+        ]);
+    });
+
+    it.each([
+        ["not an object", 7],
+        ["without operator_id", { ...halt, operator_id: undefined }],
+        ["without vehicle_number", { ...halt, vehicle_number: undefined }],
+        ["without mode", { ...halt, mode: undefined }],
+        ["without event_time", { ...halt, event_time: undefined }],
+        ["with a null latitude", { ...halt, latitude: null }],
+        ["with a text longitude", { ...halt, longitude: "24.9" }],
+    ])("skips a halt %s with a warning and keeps the others", (_name, entry) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+        const result = parseBacklog(backlogOfHalts(entry, { ...halt, vehicle_number: "A" }));
+
+        expect(result.kind === "reports" && result.halts.map((h) => h.vehicle_number)).toEqual(["A"]);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects a frame that has no halts list, naming the missing list", () => {
         const result = parseBacklog('{"vehicles":[]}');
 
-        expect(result).toEqual({ kind: "reports", reports: [] });
+        expect(result).toEqual({ kind: "rejected", reason: "no halts list" });
     });
 });

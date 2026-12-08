@@ -1,15 +1,33 @@
 import { useEffect } from "react";
 
-import type { VehiclePositionEvent } from "@/shared/api";
+import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
 import { BACKLOG_KIND } from "../model/backlog-kind";
 import { parseBacklog } from "../model/vehicle-backlog";
 import { useVehicleStore } from "../model/vehicle-store";
-import { STREAM_EVENT_NAME } from "./stream-event-name";
+import { STREAM_EVENT_NAME, type StreamEventName } from "./stream-event-name";
 
 // A relative URL, so the page contacts only its own origin.
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const TICK_MS = 1000;
+
+/** The parsed JSON of a live message, or undefined, with a warning, for one that carries none. */
+const parseMessage = (name: StreamEventName, event: Event): unknown => {
+    const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+    if (typeof data !== "string") {
+        console.warn(`${name} rejected: event carried no text data`);
+        return undefined;
+    }
+    try {
+        return JSON.parse(data);
+    } catch (error) {
+        if (error instanceof SyntaxError) {
+            console.warn(`${name} rejected: message is not valid JSON: ${error.message}`);
+            return undefined;
+        }
+        throw error;
+    }
+};
 
 /**
  * Streams console-server's vehicles into the store while the caller is mounted.
@@ -25,6 +43,7 @@ export const useVehicleStream = (): void => {
         let pending: VehiclePositionEvent[] = [];
         // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
         let arrivals: number[] = [];
+        let pendingHalts: VehicleHaltEvent[] = [];
         const source = new EventSource(STREAM_PATH);
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_BACKLOG, (event) => {
@@ -44,37 +63,36 @@ export const useVehicleStream = (): void => {
              */
             pending = [];
             arrivals = [];
-            useVehicleStore.getState().receiveBacklog(result.reports, Date.now());
+            pendingHalts = [];
+            useVehicleStore.getState().receiveBacklog(result.reports, Date.now(), result.halts);
         });
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_POSITION, (event) => {
-            const data: unknown = event instanceof MessageEvent ? event.data : undefined;
-            if (typeof data !== "string") {
-                console.warn(`${STREAM_EVENT_NAME.VEHICLE_POSITION} rejected: event carried no text data`);
+            const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_POSITION, event);
+            if (message === undefined) {
                 return;
             }
-            let message: VehiclePositionEvent;
-            try {
-                // The type is generated from the schema; console-server is the party that validates.
-                message = JSON.parse(data) as VehiclePositionEvent;
-            } catch (error) {
-                if (error instanceof SyntaxError) {
-                    console.warn(
-                        `${STREAM_EVENT_NAME.VEHICLE_POSITION} rejected: message is not valid JSON: ${error.message}`,
-                    );
-                    return;
-                }
-                throw error;
-            }
-            pending.push(message);
+            // The type is generated from the schema; console-server is the party that validates.
+            pending.push(message as VehiclePositionEvent);
             arrivals.push(performance.now());
+        });
+
+        source.addEventListener(STREAM_EVENT_NAME.VEHICLE_HALT, (event) => {
+            const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_HALT, event);
+            if (message !== undefined) {
+                pendingHalts.push(message as VehicleHaltEvent);
+            }
         });
 
         const tick = setInterval(() => {
             const batch = pending;
             const batchArrivals = arrivals;
+            const halts = pendingHalts;
             pending = [];
             arrivals = [];
+            pendingHalts = [];
+            // Halts first, so that the reports of the same second can already end them.
+            useVehicleStore.getState().receiveHalts(halts);
             useVehicleStore.getState().receiveReports(batch, Date.now(), batchArrivals);
         }, TICK_MS);
 

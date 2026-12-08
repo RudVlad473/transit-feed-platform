@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
     selectArrivalsMs,
+    selectHaltRings,
     selectNewestEventSeconds,
     selectSnapshotAtMs,
     selectTrails,
@@ -44,11 +45,24 @@ class FakeEventSource {
 // 2026-11-25T10:00:00Z, :01 and :02 in epoch milliseconds, three steps of about 11 m northward.
 const BACKLOG_OF_THREE =
     '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","points":' +
-    "[[1795600800000,60.1699,24.9384],[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}]}";
+    '[[1795600800000,60.1699,24.9384],[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}';
 
 const VALID =
     '{"operator_id":"0055","vehicle_number":"01216","mode":"tram","latitude":60.1699,' +
     '"longitude":24.9384,"event_time":"2026-11-25T10:00:00Z","ingest_time":"2026-11-25T10:00:01Z"}';
+
+// An arrival of that Vehicle at the last point of BACKLOG_OF_THREE.
+const ARRIVAL =
+    '{"operator_id":"0055","vehicle_number":"01216","mode":"tram","halted":true,' +
+    '"event_time":"2026-11-25T10:00:02Z","latitude":60.1701,"longitude":24.9384}';
+
+const ARRIVAL_RING = {
+    key: "0055/01216",
+    mode: "tram",
+    position: [24.9384, 60.1701],
+    startSeconds: 2,
+    endSeconds: 1e9,
+};
 
 describe("useVehicleStream", () => {
     beforeEach(() => {
@@ -308,7 +322,7 @@ describe("useVehicleStream", () => {
             FakeEventSource.instances[0]?.emit(
                 "vehicle-backlog",
                 '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","points":' +
-                    "[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}]}",
+                    '[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}',
             ),
         );
 
@@ -319,7 +333,7 @@ describe("useVehicleStream", () => {
         renderHook(useVehicleStream);
         act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
 
-        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", '{"vehicles":[]}'));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", '{"vehicles":[],"halts":[]}'));
 
         expect(heldVehicles()).toEqual([]);
         expect(selectTrails(held())).toEqual([]);
@@ -365,6 +379,63 @@ describe("useVehicleStream", () => {
         });
 
         expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[0, 1, 2, 3]]);
+    });
+
+    it("draws the ring of a halt event at the tick although no position arrived in that second", () => {
+        renderHook(useVehicleStream);
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", ARRIVAL));
+        expect(selectHaltRings(held())).toEqual([]);
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
+    });
+
+    it("draws the rings of the halts a backlog lists at once", () => {
+        renderHook(useVehicleStream);
+
+        act(() =>
+            FakeEventSource.instances[0]?.emit(
+                "vehicle-backlog",
+                BACKLOG_OF_THREE.replace('"halts":[]', `"halts":[${ARRIVAL}]`),
+            ),
+        );
+
+        expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
+    });
+
+    it("discards a halt event that was received before a backlog and not yet ticked", () => {
+        renderHook(useVehicleStream);
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", ARRIVAL));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(selectHaltRings(held())).toEqual([]);
+    });
+
+    it.each([
+        ["is not valid JSON", "{not json", "not valid JSON"],
+        ["carries no text data", null, "event carried no text data"],
+    ])("warns once and draws the next halt when a halt event %s", (_name, data, reason) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        renderHook(useVehicleStream);
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", data));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", ARRIVAL));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]?.[0]).toContain(reason);
+        expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
     });
 
     it("closes the stream when the component unmounts", () => {

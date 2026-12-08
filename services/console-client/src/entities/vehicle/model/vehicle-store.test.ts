@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { VehiclePositionEvent } from "@/shared/api";
+import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
-import { selectArrivalsMs, selectNewestEventSeconds, selectSnapshotAtMs, selectTrails } from "./vehicle-selectors";
+import {
+    selectArrivalsMs,
+    selectHaltRings,
+    selectNewestEventSeconds,
+    selectSnapshotAtMs,
+    selectTrails,
+} from "./vehicle-selectors";
 import { getVehicleKey, type VehicleState } from "./vehicle-state";
 import { createVehicleStore } from "./vehicle-store";
 
@@ -690,5 +696,130 @@ describe("VehicleStore receiveBacklog", () => {
 
         expect(heldVehicles(store.getState()).map((v) => v.vehicle_number)).toEqual(["00002"]);
         expect(selectArrivalsMs(store.getState())).toEqual([]);
+    });
+});
+
+describe("VehicleStore halts", () => {
+    const arrival = (vehicleNumber = "01216"): VehicleHaltEvent => ({
+        operator_id: "0055",
+        vehicle_number: vehicleNumber,
+        mode: "tram",
+        halted: true,
+        event_time: "2026-11-25T10:00:00Z",
+        latitude: 60.1699,
+        longitude: 24.9384,
+    });
+
+    const OPEN_RING = {
+        key: "0055/01216",
+        mode: "tram",
+        position: [24.9384, 60.1699],
+        startSeconds: 0,
+        endSeconds: 1e9,
+    };
+
+    it("draws no ring for a halt of a Vehicle that has sent no report", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([position({ vehicle_number: "09999" })], 0);
+
+        store.getState().receiveHalts([arrival()]);
+
+        expect(selectHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("draws the ring of a halt it kept when the Vehicle's first report arrives", () => {
+        const store = createVehicleStore();
+        store.getState().receiveHalts([arrival()]);
+
+        store.getState().receiveReports([position()], 0);
+
+        expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
+    });
+
+    it("draws the ring when the arrival follows the Vehicle's report, without moving the snapshot", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([position()], 1000);
+
+        store.getState().receiveHalts([arrival()]);
+
+        expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
+        expect(selectSnapshotAtMs(store.getState())).toBe(1000);
+    });
+
+    it("ends the ring at the time of a report 25 m from the ars position", () => {
+        const store = createVehicleStore();
+        store.getState().receiveHalts([arrival()]);
+        store.getState().receiveReports([position()], 0);
+
+        store
+            .getState()
+            .receiveReports(
+                [position({ event_time: "2026-11-25T10:00:12Z", latitude: 60.17012483025316, longitude: 24.9384 })],
+                1000,
+            );
+
+        expect(selectHaltRings(store.getState())).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
+    });
+
+    it("draws the ring of a halt in the backlog with that Vehicle's points", () => {
+        const store = createVehicleStore();
+
+        store.getState().receiveBacklog([position()], 0, [arrival()]);
+
+        expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
+    });
+
+    it("ends a halt of the backlog by the backlog's own points", () => {
+        const store = createVehicleStore();
+
+        store
+            .getState()
+            .receiveBacklog(
+                [
+                    position(),
+                    position({ event_time: "2026-11-25T10:00:12Z", latitude: 60.17012483025316, longitude: 24.9384 }),
+                ],
+                0,
+                [arrival()],
+            );
+
+        expect(selectHaltRings(store.getState())).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
+    });
+
+    it("clears every halt for a backlog with no halts", () => {
+        const store = createVehicleStore();
+        store.getState().receiveBacklog([position()], 0, [arrival()]);
+
+        store.getState().receiveBacklog([position()], 1000, []);
+
+        expect(selectHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("drops the halt of a Vehicle that the silence rule evicts", () => {
+        const store = createVehicleStore({ trailSeconds: 120 });
+        store.getState().receiveHalts([arrival()]);
+        store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:00:00Z" })], 0);
+        store
+            .getState()
+            .receiveReports([position({ vehicle_number: "09999", ingest_time: "2026-11-25T10:02:01Z" })], 1000);
+
+        store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:02:02Z", longitude: 24.9384 })], 2000);
+
+        expect(selectHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("keeps the halt of a Vehicle with no report while another Vehicle is evicted", () => {
+        const store = createVehicleStore({ trailSeconds: 120 });
+        store.getState().receiveHalts([arrival()]);
+        store
+            .getState()
+            .receiveReports([position({ vehicle_number: "00001", ingest_time: "2026-11-25T10:00:00Z" })], 0);
+        store
+            .getState()
+            .receiveReports([position({ vehicle_number: "09999", ingest_time: "2026-11-25T10:02:01Z" })], 1000);
+
+        store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:02:02Z" })], 2000);
+
+        expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
     });
 });

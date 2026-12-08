@@ -1,8 +1,9 @@
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
-import type { VehiclePositionEvent } from "@/shared/api";
+import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
+import { applyHaltEvents, applyPositionsToHalts, createHaltRings, type Halt, type HaltRing } from "./halt-state";
 import {
     applyReports,
     createTrails,
@@ -25,9 +26,18 @@ export type VehicleStore = VehicleState & {
     readonly snapshotAtMs: number;
     /** `performance.now()` of the arrival of each report of the last batch; empty for a backlog. */
     readonly arrivalsMs: readonly number[];
+    readonly halts: ReadonlyMap<string, Halt>;
+    /** Computed when halts or reports are taken, for the same reason as `trails`. */
+    readonly haltRings: readonly HaltRing[];
     /**
-     * Takes a batch of reports, in order, evicts the silent vehicles and computes the trails as they stand
-     * at `nowMs`. An empty batch changes nothing; a batch that changes no vehicle still computes them.
+     * Takes a batch of arrivals and departures and computes the rings. It leaves the trails and
+     * `snapshotAtMs` alone: they say when reports were taken, and the playhead is carried forward from it.
+     */
+    readonly receiveHalts: (events: readonly VehicleHaltEvent[]) => void;
+    /**
+     * Takes a batch of reports, in order, evicts the silent vehicles with their halts and computes the trails
+     * and rings as they stand at `nowMs`. An empty batch changes nothing; a batch that changes no vehicle
+     * still computes them.
      */
     readonly receiveReports: (
         reports: readonly VehiclePositionEvent[],
@@ -35,21 +45,51 @@ export type VehicleStore = VehicleState & {
         arrivalsMs?: readonly number[],
     ) => void;
     /**
-     * Replaces the vehicles and trails held with the backlog's reports, which a reconnect opens with, also
-     * for an empty list, which says the server holds nothing. The timeline origin is kept: the playhead
+     * Replaces the vehicles, trails and halts held with the backlog's, which a reconnect opens with, also
+     * for empty lists, which say the server holds nothing. The timeline origin is kept: the playhead
      * never runs backwards, so a restarted timeline would leave every trail behind it.
      */
-    readonly receiveBacklog: (reports: readonly VehiclePositionEvent[], nowMs: number) => void;
+    readonly receiveBacklog: (
+        reports: readonly VehiclePositionEvent[],
+        nowMs: number,
+        haltEvents?: readonly VehicleHaltEvent[],
+    ) => void;
 };
+
+/*
+ * Only a Vehicle held in `latest` gets a ring. A halt can arrive before the Vehicle's first report, and the
+ * backlog can list one for a Vehicle that has gone silent, which no eviction would ever remove.
+ */
+const createRings = (state: VehicleState, halts: ReadonlyMap<string, Halt>, limits: TrailLimits): readonly HaltRing[] =>
+    createHaltRings(
+        new Map([...halts].filter(([key]) => state.latest.has(key))),
+        state.firstEventMs,
+        state.newestSeconds,
+        limits.trailSeconds,
+    );
 
 const createSnapshot = (
     state: VehicleState,
+    halts: ReadonlyMap<string, Halt>,
     limits: TrailLimits,
     nowMs: number,
     arrivalsMs: readonly number[],
 ): Partial<VehicleStore> => {
     const kept = removeSilentVehicles(state, limits.trailSeconds);
-    return { ...kept, trails: createTrails(kept), snapshotAtMs: nowMs, arrivalsMs };
+    const keptHalts = new Map(halts);
+    for (const key of state.latest.keys()) {
+        if (!kept.latest.has(key)) {
+            keptHalts.delete(key);
+        }
+    }
+    return {
+        ...kept,
+        trails: createTrails(kept),
+        halts: keptHalts,
+        haltRings: createRings(kept, keptHalts, limits),
+        snapshotAtMs: nowMs,
+        arrivalsMs,
+    };
 };
 
 /** The latest message of each vehicle, keyed by operator_id/vehicle_number, and its recent trail. */
@@ -63,22 +103,36 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         trails: [],
         snapshotAtMs: 0,
         arrivalsMs: [],
-        receiveReports: (reports, nowMs, arrivalsMs = []) => {
-            set((state) =>
-                reports.length === 0
-                    ? state
-                    : createSnapshot(applyReports(state, reports, limits), limits, nowMs, arrivalsMs),
-            );
+        halts: new Map(),
+        haltRings: [],
+        receiveHalts: (events) => {
+            set((state) => {
+                if (events.length === 0) {
+                    return state;
+                }
+                const halts = applyHaltEvents(state.halts, events);
+                return { halts, haltRings: createRings(state, halts, limits) };
+            });
         },
-        receiveBacklog: (reports, nowMs) => {
-            set((state) =>
-                createSnapshot(
-                    applyReports({ ...EMPTY_STATE, firstEventMs: state.firstEventMs }, reports, limits),
-                    limits,
-                    nowMs,
-                    [],
-                ),
-            );
+        receiveReports: (reports, nowMs, arrivalsMs = []) => {
+            set((state) => {
+                if (reports.length === 0) {
+                    return state;
+                }
+                const halts = applyPositionsToHalts(state.halts, reports, PROJECT_SETTINGS.halt.departure_metres);
+                return createSnapshot(applyReports(state, reports, limits), halts, limits, nowMs, arrivalsMs);
+            });
+        },
+        receiveBacklog: (reports, nowMs, haltEvents = []) => {
+            set((state) => {
+                const halts = applyPositionsToHalts(
+                    applyHaltEvents(new Map(), haltEvents),
+                    reports,
+                    PROJECT_SETTINGS.halt.departure_metres,
+                );
+                const vehicles = applyReports({ ...EMPTY_STATE, firstEventMs: state.firstEventMs }, reports, limits);
+                return createSnapshot(vehicles, halts, limits, nowMs, []);
+            });
         },
     }));
 };

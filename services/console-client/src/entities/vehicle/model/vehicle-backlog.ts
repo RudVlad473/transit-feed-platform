@@ -1,10 +1,15 @@
-import type { VehicleBacklogEvent, VehiclePositionEvent } from "@/shared/api";
+import type { VehicleBacklogEvent, VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
 import { BACKLOG_KIND } from "./backlog-kind";
 import { getVehicleKey } from "./vehicle-state";
 
 export type BacklogResult =
-    | { readonly kind: "reports"; readonly reports: readonly VehiclePositionEvent[] }
+    | {
+          readonly kind: "reports";
+          readonly reports: readonly VehiclePositionEvent[];
+          /** The Vehicles halted at the connect, each as the event that began its halt. */
+          readonly halts: readonly VehicleHaltEvent[];
+      }
     | { readonly kind: "rejected"; readonly reason: string };
 
 type BacklogVehicle = VehicleBacklogEvent["vehicles"][number];
@@ -77,6 +82,26 @@ const extractTimedPoints = (entry: unknown): readonly Timed[] => {
     return timed;
 };
 
+const extractHalt = (entry: unknown): readonly VehicleHaltEvent[] => {
+    if (isRecord(entry)) {
+        const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, event_time: eventTime } = entry;
+        const { latitude, longitude } = entry;
+        if (
+            typeof operatorId === "string" &&
+            typeof vehicleNumber === "string" &&
+            typeof mode === "string" &&
+            typeof eventTime === "string" &&
+            isFiniteNumber(latitude) &&
+            isFiniteNumber(longitude)
+        ) {
+            const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode };
+            return [{ ...vehicle, halted: true, event_time: eventTime, latitude, longitude }];
+        }
+    }
+    console.warn("backlog halt skipped: malformed entry");
+    return [];
+};
+
 const compareByTimeThenKey = (a: Timed, b: Timed): number => {
     if (a.timeMs !== b.timeMs) {
         return a.timeMs - b.timeMs;
@@ -92,8 +117,8 @@ const compareByTimeThenKey = (a: Timed, b: Timed): number => {
 /**
  * Turns the text of a vehicle-backlog event into reports, oldest first, so that the store's first
  * report is the oldest point and every vehicle's points arrive in order (the store appends points
- * in the order it is given them). console-server is the validating party: only what the
- * conversion needs is checked, and a malformed point is skipped.
+ * in the order it is given them), and into the halts it lists. console-server is the validating party:
+ * only what the conversion needs is checked, and a malformed point or halt is skipped.
  */
 export const parseBacklog = (data: string): BacklogResult => {
     let value: unknown;
@@ -108,6 +133,10 @@ export const parseBacklog = (data: string): BacklogResult => {
     if (!isRecord(value) || !Array.isArray(value.vehicles)) {
         return { kind: BACKLOG_KIND.REJECTED, reason: "no vehicles list" };
     }
+    if (!Array.isArray(value.halts)) {
+        return { kind: BACKLOG_KIND.REJECTED, reason: "no halts list" };
+    }
     const timed = (value.vehicles as unknown[]).flatMap(extractTimedPoints).sort(compareByTimeThenKey);
-    return { kind: BACKLOG_KIND.REPORTS, reports: timed.map((point) => point.report) };
+    const halts = (value.halts as unknown[]).flatMap(extractHalt);
+    return { kind: BACKLOG_KIND.REPORTS, reports: timed.map((point) => point.report), halts };
 };
