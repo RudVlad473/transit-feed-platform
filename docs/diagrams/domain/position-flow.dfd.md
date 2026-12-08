@@ -5,7 +5,7 @@ How does a position report get from HSL's feed to the user's map, and what holds
 Rectangles are things outside the platform, rounded boxes do work, cylinders hold things at rest, arrows are data. No protocols, languages or tool names. The boxes are grouped by medallion layer: Bronze holds reports as they arrived, once checked; Silver holds them cleaned once, for the live map and the history cursor alike, and is where the history is drawn, beside the stage that writes and reads it, although what it keeps is uncleaned; Gold would hold computed answers. Gold is left out because no computed analytics exist yet (Delay summaries and heatmaps are out of scope). No cleaned history is stored: it is computed from the raw one when the cursor asks.
 
 ```mermaid
-flowchart TB
+flowchart LR
   feed["HSL live feed"]
   user["User"]
 
