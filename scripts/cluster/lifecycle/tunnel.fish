@@ -35,6 +35,7 @@ function tunnel_open
             echo "local port $port is in use; the commands would talk to whatever holds it" >&2
             echo "container: $container" >&2
             printf '%s\n' $listening >&2
+            echo "stop what holds it, then run the command again" >&2
             return 1
         end
         set -a forwards -L $port:127.0.0.1:$port
@@ -42,7 +43,10 @@ function tunnel_open
     ssh -fN -M -S $cluster_tunnel_socket \
         -o ControlPersist=no -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o Compression=yes \
         $forwards $cluster_host
-    or return 1
+    or begin
+        echo "cannot open the tunnel to $cluster_host; check: ssh $cluster_host true" >&2
+        return 1
+    end
     echo "      tunnel open on 127.0.0.1: $cluster_tunnel_ports"
 end
 

@@ -4,16 +4,16 @@
 # (deploy/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
 # them, register the schema subjects and let Skaffold (skaffold.yaml) build the services and the test
-# broker from the working tree on the server's Docker, push them and deploy them in test mode.
-# It holds the test-mode lock and refuses, with status 1, while that is taken.
+# broker from the working tree on the server's Docker, push them and deploy them in test mode. It ends
+# only when the ingest's log names the test broker and a warm-up report has reached the console
+# stream. It holds the cluster lock and refuses, with status 1, while that is taken.
 #
-# The context must not start with "k3d-": Skaffold takes such a context for a local cluster and
-# imports images instead of pushing them.
+# The context ($cluster_context) must not start with "k3d-": Skaffold takes such a context for a local
+# cluster and imports images instead of pushing them.
 #
-# Tried: no cluster, a running cluster, a stopped one, a held test-mode lock. Not tried: a server
-# reboot, a create that fails halfway, a build or a status check that fails.
-
-set -g cluster_context hsl-nonprod
+# Tried: no cluster, a running cluster, a stopped one, a held cluster lock. Not tried: a server
+# reboot, a create that fails halfway, a build or a status check that fails, an ingest that names
+# another broker, a warm-up that never arrives at the end of a deploy.
 
 # Write the server's client credentials into this machine's kubeconfig, entry by entry. The fetched
 # file names its entries k3d-hsl, which are the local cluster's names here, so it is never merged.
@@ -44,11 +44,37 @@ function _write_nonprod_context --argument-names scratch
     kubectl config set-context $cluster_context --cluster=$cluster_context --user=$cluster_context
 end
 
+# An ingest image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's broker and logs no
+# broker_selected line, so a missing line fails too.
+function ingest_names_test_broker
+    set -l lines (kubectl --context $cluster_context -n hsl-platform logs deploy/hfp-feed-ingest); or return 1
+    if not string match -q '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*' -- $lines
+        echo "the ingest's log does not name the test broker" >&2
+        return 1
+    end
+end
+
+# Readiness does not prove the subscription exists, so publish until a report reaches the console
+# stream. The limit is the health limit, because a deploy may have just restarted the processor.
+function wait_for_test_ingest
+    set -l deadline (math (date +%s) + $cluster_health_limit)
+    while test (date +%s) -lt $deadline
+        if cluster_stream_carries_position
+            echo "      a test report reached the console stream"
+            return 0
+        end
+        sleep 2
+    end
+    echo "no warm-up report reached the console stream in $cluster_health_limit s" >&2
+    echo "look at: kubectl --context $cluster_context -n hsl-platform get pods, then deploy again" >&2
+    return 1
+end
+
 function cluster_deploy
     # fish cannot hold a lock itself, so the run restarts under flock.
-    if not set -q HSL_DEPLOY_HOLDS_TEST_MODE_LOCK
-        set -lx HSL_DEPLOY_HOLDS_TEST_MODE_LOCK 1
-        run_holding_test_mode_lock $cluster_cli deploy
+    if not set -q HSL_DEPLOY_HOLDS_CLUSTER_LOCK
+        set -lx HSL_DEPLOY_HOLDS_CLUSTER_LOCK 1
+        run_holding_cluster_lock $cluster_cli deploy
         exit $status
     end
 
@@ -57,7 +83,7 @@ function cluster_deploy
     for part in stages registry_subjects
         source (status dirname)/../deploy/$part.fish; or exit 1
     end
-    set -g stage_total 9
+    set -g stage_total 10
 
     stage 1 "preflight"
     require_tools kubectl kustomize skaffold docker uv yq ssh curl ss trash-put
@@ -144,10 +170,14 @@ function cluster_deploy
         exit 1
     end
 
-    stage 9 "state"
+    stage 9 "test broker"
+    ingest_names_test_broker; or exit 1
+    wait_for_test_ingest; or exit 1
+
+    stage 10 "state"
     kubectl --context $cluster_context get node; or exit 1
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     finish_stages
     echo "deployed in "(math (date +%s) - $started)" s"
-    echo "console: http://127.0.0.1:18473"
+    echo "console: $cluster_console_url"
 end
