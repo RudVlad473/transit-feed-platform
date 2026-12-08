@@ -346,14 +346,14 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 1/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
+**Plans:** 2/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
 
 Plans:
 **Wave 1**
 - [x] 04.1-01-PLAN.md — approvals (Skaffold, Docker source, k3d binary, registry image, out-of-repo changes) and the user's answers on where the live feed runs and on the ADR and requirement wording; the Skaffold pin; the digest check accepting skaffold.yaml
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 04.1-02-PLAN.md — server bootstrap, the capped nonprod cluster created by `cluster.fish deploy`, the tunnel, only SSH reachable from outside
+- [x] 04.1-02-PLAN.md — server bootstrap, the capped nonprod cluster created by `cluster.fish deploy`, the tunnel, only SSH reachable from outside
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 04.1-03-PLAN.md — tracer: Skaffold deploys console-server and console-client from the working tree; no restart on an unchanged tree; the local-cluster decision

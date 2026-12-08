@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04.1-01-PLAN.md
-last_updated: "2026-12-08T20:00:13.874Z"
+stopped_at: Completed 04.1-02-PLAN.md
+last_updated: "2026-12-08T20:17:35.330Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 809e8125d91749665b902f6a64dcef8c574edd34
+state_head: 8cdab521ea0871e4e6dc4ba3d77ed4fbf0c51f22
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 89
+  completed_plans: 90
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
@@ -132,6 +132,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P15 | 19min | 2 tasks | 12 files |
 | Phase 04 PP16 | 155min | 2 tasks | 8 files |
 | Phase 04.1 P01 | 25min | 3 tasks | 5 files |
+| Phase 04.1 P02 | 18 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -273,6 +274,9 @@ Recent decisions affecting current work:
 - [Phase 04.1]: Remote loop approved (the user's reply 'approved', read as option 1 on all four questions); a later prod environment carries the live feed; local-cluster wording is amended in place, ADR-tech-0017 included
 - [Phase 04.1]: registry:3.1.3 accepted with its HIGH findings as an explicit exception
 - [Phase 04.1]: The image-digest exemption covers only untagged localhost:5111 first-party names in build.artifacts of a skaffold.yaml
+- [Phase 04.1]: The tunnel sets ControlPersist=no: the approved SSH reuse lines would otherwise end it after 10 idle minutes
+- [Phase 04.1]: cluster.fish deploy checks the 6 GiB no-swap cap on every run, not only right after a create
+- [Phase 04.1]: Temporary kubeconfig and key files are emptied before trash-put, so no client key stays in the trash
 
 ### Pending Todos
 
@@ -338,6 +342,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T20:00:10.797Z
-Stopped at: Completed 04.1-01-PLAN.md
+Last session: 2026-12-08T20:17:34.272Z
+Stopped at: Completed 04.1-02-PLAN.md
 Resume file: None
