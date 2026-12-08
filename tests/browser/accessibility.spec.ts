@@ -54,10 +54,26 @@ const readFocus = (page: Page) =>
       ["input[type=range]", "trail slider"],
     ];
     const name = names.find(([selector]) => element.matches(selector))?.[1];
+    // An ancestor that hides its overflow cuts off an outline reaching past it, and the computed style
+    // stays the same. Not seen here: an outline covered by something drawn over it.
+    const box = element.getBoundingClientRect();
+    const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+    let isOutlineClipped = false;
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (getComputedStyle(parent).overflow !== "visible") {
+        const frame = parent.getBoundingClientRect();
+        isOutlineClipped ||=
+          box.left - reach < frame.left ||
+          box.top - reach < frame.top ||
+          box.right + reach > frame.right ||
+          box.bottom + reach > frame.bottom;
+      }
+    }
     return {
       stop: name ?? element.textContent,
       isFocusVisible: element.matches(":focus-visible"),
       hasOutline: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0,
+      isOutlineClipped,
     };
   });
 
@@ -77,7 +93,9 @@ test("@emulator every tab stop shows a visible focus outline", async ({ page }) 
   for (const stop of TAB_STOPS) {
     await page.keyboard.press("Tab");
 
-    expect.soft(await readFocus(page), stop).toEqual({ stop, isFocusVisible: true, hasOutline: true });
+    expect
+      .soft(await readFocus(page), stop)
+      .toEqual({ stop, isFocusVisible: true, hasOutline: true, isOutlineClipped: false });
   }
 });
 

@@ -12,7 +12,7 @@ const ATTRIBUTION_LINK = "text-attribution-link";
  */
 /* eslint-disable react/jsx-newline */
 export const Attribution = () => (
-    <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/50 px-1.25 font-attribution text-xs/5">
+    <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/75 px-1.25 font-attribution text-xs/5">
         <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">
             OpenFreeMap
         </a>{" "}

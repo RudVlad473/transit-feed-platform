@@ -2,10 +2,14 @@ import { useVehicleStream } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { useServerClockSync } from "../api/use-server-clock-sync";
+import { supportsWebgl2 } from "../lib/supports-webgl2";
 import { FeedStatus } from "./feed-status";
 import { LatencyMeter } from "./latency-meter";
+import { MapUnavailable } from "./map-unavailable";
 import { StalenessBanner } from "./staleness-banner";
 import { VehicleMap } from "./vehicle-map";
+
+const HAS_WEBGL2 = supportsWebgl2();
 
 export const LiveVehiclesPage = () => {
     useVehicleStream();
@@ -23,7 +27,7 @@ export const LiveVehiclesPage = () => {
 
             <main className="px-4">
                 <section className="relative h-map min-h-80" aria-label="Vehicle map">
-                    <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} />
+                    {HAS_WEBGL2 ? <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} /> : <MapUnavailable />}
 
                     <StalenessBanner />
                 </section>

@@ -29,9 +29,24 @@
 /* Third-party class names cannot carry utilities, and a focus ring belongs to every link. */
 @layer base {
     a:focus-visible,
+    .deck-events-root:focus-visible,
     .maplibregl-map:focus-visible,
     .maplibregl-canvas:focus-visible {
         outline: 3px solid var(--color-link);
         outline-offset: 2px;
+    }
+
+    /* mjolnir.js 3.1.1 puts an inline `outline: none` on this element for its key input (key-input.js), which only
+       !important outranks. */
+    .deck-events-root:focus-visible {
+        outline: 3px solid var(--color-link) !important;
+    }
+
+    /* MapLibre's container hides its overflow, so an outline around the canvas is cut off. Drawn inside, it lies on
+       the dark basemap, where the link colour barely shows. It keeps 3px of basemap between itself and the edge: at
+       the edge a white line merges with the white page. */
+    .maplibregl-canvas:focus-visible {
+        outline-color: var(--color-surface);
+        outline-offset: -6px;
     }
 }
