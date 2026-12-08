@@ -8,8 +8,9 @@ A reference the script cannot resolve to one literal (a `FROM ${BASE}`, a Testco
 with a variable) is a violation, not a pass: the gate cannot see through it.
 
 Only images this repository builds are exempt (their base images are checked in the Dockerfile):
-in a YAML container whose `imagePullPolicy` is `Never`, or as a Testcontainers literal that an
-integration test runs.
+in a YAML container whose `imagePullPolicy` is `Never`, as a Testcontainers literal that an
+integration test runs, or as an untagged `localhost:5111/<name>` in the `build.artifacts` list of
+a file named `skaffold.yaml`, which Skaffold itself builds and tags.
 """
 
 import argparse
@@ -27,6 +28,8 @@ DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
 FIRST_PARTY_YAML = frozenset(
     {"hfp-feed-ingest", "console-server", "console-client", "mosquitto", "refinement-processor"}
 )
+SKAFFOLD_REGISTRY = "localhost:5111/"
+SKAFFOLD_ARTIFACT_IMAGES = frozenset(SKAFFOLD_REGISTRY + name for name in FIRST_PARTY_YAML)
 FIRST_PARTY_TESTCONTAINERS = frozenset({"mosquitto:dev", "refinement-processor:dev"})
 UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
 JAVA_PARSE = re.compile(
@@ -97,12 +100,26 @@ def scalar_text(node: yaml.Node | None) -> str | None:
     return None
 
 
-def scan_yaml_container(scan: Scan, path: Path, mapping: yaml.MappingNode) -> None:
-    fields = {scalar_text(key): value for key, value in mapping.value}
+def mapping_fields(node: yaml.Node | None) -> dict[str | None, yaml.Node]:
+    if isinstance(node, yaml.MappingNode):
+        return {scalar_text(key): value for key, value in node.value}
+    return {}
+
+
+def skaffold_artifacts(document: yaml.Node) -> list[yaml.Node]:
+    artifacts = mapping_fields(mapping_fields(document).get("build")).get("artifacts")
+    return artifacts.value if isinstance(artifacts, yaml.SequenceNode) else []
+
+
+def scan_yaml_container(
+    scan: Scan, path: Path, mapping: yaml.MappingNode, *, is_artifact: bool
+) -> None:
+    fields = mapping_fields(mapping)
     image = scalar_text(fields.get("image"))
     if image is not None and (node := fields["image"]) is not None:
         policy = scalar_text(fields.get("imagePullPolicy"))
         exempt = first_party_name(image) in FIRST_PARTY_YAML and policy == "Never"
+        exempt = exempt or (is_artifact and image in SKAFFOLD_ARTIFACT_IMAGES)
         scan.check(path, node.start_mark.line + 1, image, allowed_first_party=exempt)
     name = scalar_text(fields.get("name"))
     value_node = fields.get("value")
@@ -116,23 +133,32 @@ def scan_yaml_container(scan: Scan, path: Path, mapping: yaml.MappingNode) -> No
                 scan.check(path, first_line + offset, reference.strip(), allowed_first_party=False)
 
 
-def walk_yaml(scan: Scan, path: Path, node: yaml.Node) -> None:
+def walk_yaml(scan: Scan, path: Path, node: yaml.Node, artifacts: list[yaml.Node]) -> None:
     if isinstance(node, yaml.MappingNode):
-        scan_yaml_container(scan, path, node)
+        scan_yaml_container(scan, path, node, is_artifact=node in artifacts)
         for _, value in node.value:
-            walk_yaml(scan, path, value)
+            walk_yaml(scan, path, value, artifacts)
     elif isinstance(node, yaml.SequenceNode):
         for item in node.value:
-            walk_yaml(scan, path, item)
+            walk_yaml(scan, path, item, artifacts)
 
 
-def scan_yaml(scan: Scan, path: Path, text: str) -> None:
+def scan_yaml(
+    scan: Scan,
+    path: Path,
+    text: str,
+    artifacts_of: Callable[[yaml.Node], list[yaml.Node]] = lambda _: [],
+) -> None:
     try:
         for document in yaml.compose_all(text):
             if document is not None:
-                walk_yaml(scan, path, document)
+                walk_yaml(scan, path, document, artifacts_of(document))
     except yaml.YAMLError as error:
         scan.fail(path, 1, f"cannot parse YAML, so its image references are unchecked: {error}")
+
+
+def scan_skaffold(scan: Scan, path: Path, text: str) -> None:
+    scan_yaml(scan, path, text, skaffold_artifacts)
 
 
 def scan_jvm_source(scan: Scan, path: Path, text: str) -> None:
@@ -176,6 +202,8 @@ def scanner_for(path: Path) -> Callable[[Scan, Path, str], None] | None:
     name = path.name
     if name == "Dockerfile" or name.startswith("Dockerfile.") or name.endswith(".Dockerfile"):
         return scan_dockerfile
+    if name == "skaffold.yaml":
+        return scan_skaffold
     return {
         ".yaml": scan_yaml,
         ".yml": scan_yaml,

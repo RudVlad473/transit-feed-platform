@@ -3,6 +3,9 @@
 # Dockerfiles pin their own runtimes by image digest.
 [tools]
 k3d = "5.9.0"
+# Builds the first-party images on the nonprod server's Docker and deploys them
+# (`scripts/cluster/cluster.fish deploy`). Approved by the user 2026-12-08, aqua backend.
+skaffold = "2.25.0"
 # kubectl stays within one minor version of the k3s image's Kubernetes (1.32 or newer, ADR 0013).
 kubectl = "1.36.6"
 kustomize = "5.8.3"
