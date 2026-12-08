@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04.1-07-PLAN.md
-last_updated: "2026-12-08T22:12:05.889Z"
+stopped_at: Completed 04.1-08-PLAN.md
+last_updated: "2026-12-08T23:50:07.322Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 7b7a68d045b5e94893e3fc55a8fa596a1c1d625f
+state_head: 8b5d4ce2ca3d822549cc2e675305bb51a86817a0
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 95
+  completed_plans: 96
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
@@ -138,6 +138,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P05 | 16 min | 2 tasks | 13 files |
 | Phase 04.1 P06 | 8 min | 2 tasks | 13 files |
 | Phase 04.1 P07 | 40 min | 2 tasks | 16 files |
+| Phase 04.1 P08 | 100 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -289,6 +290,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: [04.1-05]: cluster.fish is deploy, run, open and close; one lock covers deploy and run, close does not take it
 - [Phase 04.1]: Two comments that still say 'local cluster' stay: deploy.fish's is true until plan 09 deletes that cluster, and tunnel.fish's records what was tried
 - [Phase 04.1]: [04.1-07]: The user approved the @live verdicts (2026-12-08): cases 3, 4, 6, 7 and 14 are deleted and 9 move, case 2 with a tightened assertion and case 10 publishing its own reports; plan 08 carries it out
+- [Phase 04.1]: [04.1-08]: Carried failures: none, so plan 09 deletes the local cluster; the browser suite runs as two invocations split by spec file, since one hits the 15-minute limit
+- [Phase 04.1]: [04.1-08]: one suite run lost the SSH tunnel (this machine's public address changed, an inference from the server log) and failed 5 tests; not fixed, such a run is started again
 
 ### Pending Todos
 
@@ -354,6 +357,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T22:12:04.757Z
-Stopped at: Completed 04.1-07-PLAN.md
+Last session: 2026-12-08T23:50:06.297Z
+Stopped at: Completed 04.1-08-PLAN.md
 Resume file: None
