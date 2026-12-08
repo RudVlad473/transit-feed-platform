@@ -45,6 +45,34 @@ The history is the raw positions, so it sits in **Bronze**. The **Silver** stage
 - **[MapLibre GL JS](https://maplibre.org/) and [deck.gl](https://deck.gl/)** (`console-client`): a tilted map over 3D buildings that deck.gl draws from [OpenFreeMap](https://openfreemap.org/) tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, in the manner of deck.gl's trips example; the map runs 3 s behind the newest report.
 - **[k3d](https://k3d.io/)**: Kubernetes in Docker, started from manifests in `deploy/`.
 
+## Design decisions
+
+### Separate services, not one server
+
+**Decision.** Ingest (`hfp-feed-ingest`), cleaning (`refinement-processor`) and serving (`console-server`) are separate services, with Kafka between them.
+
+**Why.** One server would work at this size; the volume does not force a split. The split buys independence when something breaks or changes:
+
+- **The Feed does not wait.** MQTT delivers reports as they happen, and we know of no way to ask HSL to send missed ones again. If ingest shared a process with PySpark, a Spark out-of-memory crash or an unrelated redeploy would lose live positions. A small ingest writing to Kafka lets everything downstream be down for a while and catch up afterwards.
+- **Different resource needs.** Spark takes gigabytes and starts slowly; ingest is small and restarts in seconds.
+- **Heavy queries stay away from live traffic.** A large history lookup cannot stall the map when it runs elsewhere.
+- **Different languages.** `console-server` is Java and the other two are Python. This is a choice, not a constraint.
+- **Separate scaling.** Several console servers can run without several ingests, which would duplicate every message. Not needed today.
+
+**Cost.** More services to build and deploy, schemas and topics to keep as contracts between them, Kafka and a schema registry to operate, and more memory.
+
+**Where the line matters most.** Ingest stays on its own, with something durable after it. Merging the processor into the console server would be much easier to defend, at the price of rewriting one in the other's language and tying the live map's uptime to Spark. The test for any boundary: if this piece dies or is redeployed, what else must keep working? If nothing, it does not need to be a service.
+
+### Kappa, not Lambda
+
+**Decision.** One stream-processing path over a replayable log serves both the live map and historical lookups; there is no separate batch layer.
+
+**Why.** The platform does both real-time eventing and historical lookups. Lambda would answer them with two paths, a speed layer and a batch layer, each with its own copy of the cleaning rules, which can drift apart. With Kappa the rules live in one place, so the live map and the history cursor cannot disagree about what a clean position is.
+
+**Cost.** A historical lookup depends on the same cleaning stage as the live map instead of reading tables a batch job prepared. Kafka keeps only days of events, so older periods are reprocessed from the raw history on Iceberg.
+
+**Status.** The live path is built. The raw history and the range lookup are designed, not built yet.
+
 ## Tech stack
 
 | Layer | Choice | Why this one |
