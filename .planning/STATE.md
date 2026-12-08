@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-14-PLAN.md
-last_updated: "2026-12-08T14:50:27.998Z"
+stopped_at: Completed 04-15-PLAN.md
+last_updated: "2026-12-08T15:10:39.365Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 621de968f1a271ca0d9d0b4c8d118b0a6970ab14
+state_head: 936e15d897041033aa521cbab401585060c2ab6e
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 92
-  completed_plans: 86
+  completed_plans: 87
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 16 of 21
+Plan: 17 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -129,6 +129,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P12 | 110min | 3 tasks | 20 files |
 | Phase 04 P13 | 28min | 2 tasks | 8 files |
 | Phase 04 P14 | 53min | 3 tasks | 28 files |
+| Phase 04 P15 | 19min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -262,6 +263,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-13: a browser test that reloads spaces a Vehicle's reports at least 3 s apart, because the backlog keeps points that far apart; createSentinelReports (2 s) has no trail after a reload
 - [Phase 04]: 04-14: the page start for the empty-state banner is the mount time moved by the clock offset, not the first clock sample's server time, so a silent server-time endpoint cannot hide the banner
 - [Phase 04]: 04-14: open, for the user and Phase 7: on this host a caught-up feed crossed the 10 s Staleness threshold (90 readings: median 2 s, p90 20 s, one stretch with the banner up; headless, cause not traced)
+- [Phase 04]: 04-15: a report the playhead reaches before the first clock sample is not counted in the latency averages
+- [Phase 04]: 04-15: a change of tab visibility resets the latency window and skips the next live batch
+- [Phase 04]: 04-15: open, for the user: the meter counts a report however old, so one Vehicle's burst of old reports (up to 5130 s in one 90 s recording) can raise Event to screen by many seconds; choices in 04-15-SUMMARY.md
 
 ### Pending Todos
 
@@ -327,6 +331,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T14:50:27.140Z
-Stopped at: Completed 04-14-PLAN.md
+Last session: 2026-12-08T15:10:30.971Z
+Stopped at: Completed 04-15-PLAN.md
 Resume file: None
