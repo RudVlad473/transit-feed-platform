@@ -32,7 +32,7 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
-    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>raw&nbsp;positions&nbsp;with&nbsp;their&nbsp;Kafka&nbsp;offset,&nbsp;bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE")]
+    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>raw&nbsp;positions&nbsp;and&nbsp;Kafka&nbsp;offsets<br/>bounded&nbsp;window&nbsp;(size&nbsp;open)<br/>STORE")]
   end
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
