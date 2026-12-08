@@ -11,9 +11,16 @@ export type DrawnTrail = {
   eventSeconds: number[];
 };
 
+/** One item of the halts layer's data: where a vehicle is halted, and between which playhead times. */
+export type DrawnHaltRing = {
+  key: string;
+  startSeconds: number;
+  endSeconds: number;
+};
+
 interface DeckLayer {
   id?: string;
-  props: { data: DrawnTrail[] };
+  props: { data?: unknown };
 }
 
 interface ReactFiber {
@@ -23,9 +30,10 @@ interface ReactFiber {
 
 // The deck instance, without production code to expose it: the map's container sits inside the
 // DeckGL component, whose ref handle is on a fiber further up React's tree, reached through React's
-// own property on the DOM node. Null when the instance or its trails layer is not reachable.
-export async function readMapTrails(page: Page): Promise<DrawnTrail[] | null> {
-  return page.evaluate(() => {
+// own property on the DOM node. Without a layer id the ids of all layers are read, in drawing order.
+// Null when the instance or the named layer is not reachable.
+async function readDeck(page: Page, layerId?: string): Promise<unknown> {
+  return page.evaluate((id) => {
     const container = document.querySelector(".maplibregl-map");
     const property = container ? Object.keys(container).find((name) => name.startsWith("__reactFiber$")) : undefined;
     if (!container || !property) {
@@ -35,9 +43,30 @@ export async function readMapTrails(page: Page): Promise<DrawnTrail[] | null> {
     while (fiber && !fiber.ref?.current?.deck) {
       fiber = fiber.return;
     }
-    const layer = fiber?.ref?.current?.deck?.props?.layers?.find((candidate) => candidate?.id === "trails");
-    return layer ? layer.props.data.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds })) : null;
-  });
+    const layers = fiber?.ref?.current?.deck?.props?.layers;
+    if (!layers) {
+      return null;
+    }
+    if (!id) {
+      return layers.map((layer) => layer?.id);
+    }
+    return layers.find((candidate) => candidate?.id === id)?.props.data ?? null;
+  }, layerId);
+}
+
+export const readLayerIds = async (page: Page): Promise<string[] | null> => (await readDeck(page)) as string[] | null;
+
+const readLayerData = async <Item>(page: Page, layerId: string): Promise<Item[] | null> =>
+  (await readDeck(page, layerId)) as Item[] | null;
+
+export async function readMapTrails(page: Page): Promise<DrawnTrail[] | null> {
+  const trails = await readLayerData<DrawnTrail>(page, "trails");
+  return trails && trails.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds }));
+}
+
+export async function readHaltRings(page: Page): Promise<DrawnHaltRing[] | null> {
+  const rings = await readLayerData<DrawnHaltRing>(page, "halts");
+  return rings && rings.map(({ key, startSeconds, endSeconds }) => ({ key, startSeconds, endSeconds }));
 }
 
 /** Opens the console and returns once its stream request was answered. */

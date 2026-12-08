@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { readLayerIds } from "./map-trails";
+
 // Every test is tagged @live: it needs the one-command cluster (scripts/cluster/cluster.fish up)
 // and the live HSL feed, so the default gate (no live network) does not run this suite.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
@@ -383,11 +385,10 @@ test.describe("console against the local cluster", () => {
     // The uniform block TripsLayer's shaders read (@deck.gl/geo-layers 9.4.2). It proves the layer
     // exists in the shipped bundle and initialises, not that a trail is visible or fades.
     expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
-    // The example draws no head marker: the dot layer's uniform block (scatterplot.*) is in no shader.
-    expect(
-      sources.some((source) => source.includes("scatterplot.")),
-      "a shader of the dot layer was compiled, so the page draws a head marker",
-    ).toBe(false);
+    // The example draws no head marker. The halt ring (D-06) is the one marker layer the page adds.
+    await expect
+      .poll(() => readLayerIds(page), { message: "the page's layers, in drawing order" })
+      .toEqual(["ground", "trails", "halts", "buildings"]);
   });
 
   test("@live the trails run without a console error, page error or policy violation", async ({

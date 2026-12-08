@@ -20,3 +20,5 @@ The request does not say which stop. Two readings, not yet told apart:
 ## Solution
 
 TBD. Ask the user which reading, then decide. Not for Phase 1.
+
+2026-12-08: answered by decisions D-05 to D-07 of Phase 4 (a ring where a Vehicle is halted at a Stop) and built by plans 04-09, 04-19 and 04-11 to 04-13.
