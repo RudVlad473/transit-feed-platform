@@ -30,6 +30,11 @@ and `open`/`close` (unpause and hold / drop the hold and pause) sound alike but 
 Decided 2026-12-06 (option 1): do it right after phase 3, so the phase's plans finish against the layout
 they were written for, and the spike scripts are already gone (D-25).
 
+Rescheduled 2026-12-08 (user: "add it in phase 4 since it isnt finished yet"): Phase 4 success criterion 8,
+planned when Phase 4 resumes after 04.1. The user added: "we should also probably add a command for
+skaffold", so one task deploys to nonprod through Skaffold. 04.1 changes the cluster scripts and verbs, so
+re-read items 2 to 4 and the replacement list against the tree before planning.
+
 1. Each entry point becomes a mise task (a file task under `mise-tasks/` with `#MISE description=`, or a
    thin `[tasks.x]` calling the script), so `mise tasks ls` lists everything runnable with the pinned tools
    on PATH. Logic stays in the scripts; no rewrite into TOML.
