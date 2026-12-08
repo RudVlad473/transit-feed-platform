@@ -3,6 +3,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { useServerClockSync } from "../api/use-server-clock-sync";
 import { FeedStatus } from "./feed-status";
+import { LatencyMeter } from "./latency-meter";
 import { StalenessBanner } from "./staleness-banner";
 import { VehicleMap } from "./vehicle-map";
 
@@ -16,6 +17,8 @@ export const LiveVehiclesPage = () => {
                 <h1 className="my-5 text-3xl font-bold">HSL live vehicles</h1>
 
                 <FeedStatus />
+
+                <LatencyMeter />
             </header>
 
             <main className="px-4">

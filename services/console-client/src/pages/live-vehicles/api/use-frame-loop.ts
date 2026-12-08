@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import {
     selectArrivalsMs,
     selectHaltRings,
+    selectLastLiveBatch,
     selectNewestEventSeconds,
     selectSnapshotAtMs,
     selectTrails,
@@ -15,7 +16,12 @@ import {
 import { createFrameLayers } from "../lib/create-frame-layers";
 import { DEBUG_REQUESTED } from "../lib/debug-flag";
 import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
+import { createLatencyWindow } from "../lib/latency-window";
 import { createPlayhead } from "../lib/trail-playhead";
+import { useLatencyStore } from "../model/latency-store";
+import { selectOffsetMs, useServerClockStore } from "../model/server-clock-store";
+
+const PUBLISH_MS = 1000;
 
 /*
  * One of each for the page, which has one map: a second caller would share them, and they outlive
@@ -24,6 +30,7 @@ import { createPlayhead } from "../lib/trail-playhead";
 const playhead = createPlayhead();
 // The debug readout's 5 s frame window; unused without the flag.
 const frameWindow = createFrameWindow();
+const latencyWindow = createLatencyWindow();
 
 const anchorPlayhead = (state: VehicleStore) => {
     playhead.anchor({ newestEventSeconds: selectNewestEventSeconds(state), takenAtMs: selectSnapshotAtMs(state) });
@@ -49,6 +56,7 @@ export const useFrameLoop = ({
         let frame = 0;
         // The arrivals of the last snapshot whose layers went to deck.gl, to count each snapshot's once.
         let drawn = selectArrivalsMs(useVehicleStore.getState());
+        let publishedAtMs = 0;
         // A subscriber hears only later changes, so what the store already holds is anchored here.
         anchorPlayhead(useVehicleStore.getState());
         const unsubscribe = useVehicleStore.subscribe((state, previous) => {
@@ -59,19 +67,33 @@ export const useFrameLoop = ({
             ) {
                 anchorPlayhead(state);
             }
+            // Taken here and not in the tick, which would miss a batch when a frame lasts over a second.
+            if (selectLastLiveBatch(state) !== selectLastLiveBatch(previous)) {
+                latencyWindow.addReports(selectLastLiveBatch(state));
+            }
         });
         const tick = (timestamp: number) => {
             const state = useVehicleStore.getState();
+            const nowMs = Date.now();
+            const playheadSeconds = playhead.at(nowMs);
             // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
             deckRef.current?.deck?.setProps({
                 layers: createFrameLayers(
                     selectTrails(state),
                     selectHaltRings(state),
-                    playhead.at(Date.now()),
+                    playheadSeconds,
                     trailSecondsRef.current,
                     zoomRef.current,
                 ),
             });
+            const offsetMs = selectOffsetMs(useServerClockStore.getState());
+            const serverNowMs = isNil(offsetMs) ? null : nowMs + offsetMs;
+            latencyWindow.recordFrame(playheadSeconds, serverNowMs);
+            // One state update a second, so the meter does not itself cost frames.
+            if (!isNil(serverNowMs) && nowMs - publishedAtMs >= PUBLISH_MS) {
+                useLatencyStore.getState().receiveAverages(latencyWindow.averages(serverNowMs));
+                publishedAtMs = nowMs;
+            }
             if (DEBUG_REQUESTED) {
                 const arrivalsMs = selectArrivalsMs(state);
                 if (arrivalsMs !== drawn) {
@@ -92,18 +114,17 @@ export const useFrameLoop = ({
          * rAF stops in a background tab, so the first interval after a return is the hidden time, not a
          * frame. Snapshots that arrived meanwhile are marked drawn too, so their delays are not counted.
          */
-        const discardWindow = () => {
+        const discardWindows = () => {
+            latencyWindow.reset();
             frameWindow.reset();
             drawn = selectArrivalsMs(useVehicleStore.getState());
         };
-        if (DEBUG_REQUESTED) {
-            document.addEventListener("visibilitychange", discardWindow);
-        }
+        document.addEventListener("visibilitychange", discardWindows);
         frame = requestAnimationFrame(tick);
         return () => {
             cancelAnimationFrame(frame);
             unsubscribe();
-            document.removeEventListener("visibilitychange", discardWindow);
+            document.removeEventListener("visibilitychange", discardWindows);
         };
         // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.
     }, [deckRef, zoomRef]);

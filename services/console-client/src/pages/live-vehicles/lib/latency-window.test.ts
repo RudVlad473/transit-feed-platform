@@ -131,6 +131,27 @@ describe("createLatencyWindow", () => {
 
         expect(window.averages(9000)).toEqual(NO_AVERAGES);
     });
+
+    it("drops the first batch added after a reset, which waited while the tab was hidden", () => {
+        const window = createLatencyWindow();
+        window.reset();
+        window.addReports([REPORT]);
+
+        window.recordFrame(5, 9000);
+
+        expect(window.averages(9000)).toEqual(NO_AVERAGES);
+    });
+
+    it("counts the second batch added after a reset", () => {
+        const window = createLatencyWindow();
+        window.reset();
+        window.addReports([]);
+        window.addReports([REPORT]);
+
+        window.recordFrame(5, 9000);
+
+        expect(window.averages(9000)).toEqual({ eventToScreenSeconds: 8, ingestToScreenSeconds: 7 });
+    });
 });
 
 describe("formatLatency", () => {

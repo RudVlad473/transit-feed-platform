@@ -20,6 +20,10 @@ export type LatencyWindow = {
      */
     readonly recordFrame: (playheadSeconds: number, serverNowMs: number | null) => void;
     readonly averages: (serverNowMs: number) => LatencyAverages;
+    /**
+     * Discards everything, for a tab that was hidden, and also the next batch added: the stream holds
+     * reports until its timer runs, which a browser slows in a hidden tab.
+     */
     readonly reset: () => void;
 };
 
@@ -37,6 +41,7 @@ const getSecond = (ms: number): number => Math.floor(ms / 1000);
 export const createLatencyWindow = (): LatencyWindow => {
     // Ascending by event seconds, so a frame only has to look at the front.
     let pending: LiveReport[] = [];
+    let skipsNextBatch = false;
     const buckets = new Map<number, Bucket>();
 
     const count = (reports: readonly LiveReport[], serverNowMs: number): void => {
@@ -56,6 +61,10 @@ export const createLatencyWindow = (): LatencyWindow => {
 
     return {
         addReports: (reports) => {
+            if (skipsNextBatch) {
+                skipsNextBatch = false;
+                return;
+            }
             pending = [...pending, ...reports].sort((a, b) => a.eventSeconds - b.eventSeconds);
         },
         recordFrame: (playheadSeconds, serverNowMs) => {
@@ -83,6 +92,7 @@ export const createLatencyWindow = (): LatencyWindow => {
         },
         reset: () => {
             pending = [];
+            skipsNextBatch = true;
             buckets.clear();
         },
     };
