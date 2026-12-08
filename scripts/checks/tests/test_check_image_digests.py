@@ -123,6 +123,86 @@ def test_first_party_image_with_pull_policy_never_passes(
     assert "checked 1 references" in result.stdout
 
 
+def skaffold_config(*images: str) -> str:
+    artifacts = "".join(f"    - image: {image}\n" for image in images)
+    return f"apiVersion: skaffold/v4beta14\nkind: Config\nbuild:\n  artifacts:\n{artifacts}"
+
+
+def test_first_party_skaffold_artifacts_on_the_loopback_registry_pass(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    config = skaffold_config(
+        "localhost:5111/hfp-feed-ingest",
+        "localhost:5111/console-server",
+        "localhost:5111/console-client",
+        "localhost:5111/mosquitto",
+        "localhost:5111/refinement-processor",
+    )
+    write_tree(tmp_path, {"skaffold.yaml": config})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 5 references" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("file", "manifest", "reference"),
+    [
+        pytest.param(
+            "skaffold.yaml",
+            skaffold_config("localhost:5111/unknown-service"),
+            "localhost:5111/unknown-service",
+            id="unknown-name",
+        ),
+        pytest.param(
+            "skaffold.yaml",
+            skaffold_config("localhost:5000/console-server"),
+            "localhost:5000/console-server",
+            id="other-registry",
+        ),
+        pytest.param(
+            "skaffold.yaml",
+            skaffold_config("localhost:5111/console-server:v1"),
+            "localhost:5111/console-server:v1",
+            id="tag",
+        ),
+        pytest.param(
+            "deploy/pod.yaml",
+            POD_WITH_IMAGE.format(image="localhost:5111/console-server", extra=""),
+            "localhost:5111/console-server",
+            id="pod-manifest",
+        ),
+        pytest.param(
+            "deploy/other.yaml",
+            skaffold_config("localhost:5111/console-server"),
+            "localhost:5111/console-server",
+            id="other-file-name",
+        ),
+        pytest.param(
+            "skaffold.yaml",
+            "verify:\n  - container:\n      image: localhost:5111/console-server\n",
+            "localhost:5111/console-server",
+            id="outside-the-artifact-list",
+        ),
+    ],
+)
+def test_loopback_registry_reference_outside_the_skaffold_exemption_fails(
+    tmp_path: Path,
+    run_check: RunCheck,
+    write_tree: WriteTree,
+    file: str,
+    manifest: str,
+    reference: str,
+) -> None:
+    write_tree(tmp_path, {file: manifest})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 1, result.stdout
+    assert f"{reference} has no @sha256 digest" in result.stdout
+
+
 def test_yaml_image_with_digest_passes(
     tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
 ) -> None:
