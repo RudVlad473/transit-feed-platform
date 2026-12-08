@@ -1,3 +1,5 @@
+import { isNil } from "es-toolkit";
+
 import { PROJECT_SETTINGS } from "@/shared/config";
 
 /** What a snapshot says about the trails' timeline: the newest event time it holds and when it was taken. */
@@ -31,17 +33,17 @@ export const createPlayhead = ({ delay_seconds: delaySeconds, ease } = PROJECT_S
     let latest = 0;
     return {
         anchor: (snapshot) => {
-            if (snapshot.newestEventSeconds === null) {
+            if (isNil(snapshot.newestEventSeconds)) {
                 return;
             }
             targetSeconds = snapshot.newestEventSeconds - delaySeconds - snapshot.takenAtMs / 1000;
-            if (offsetSeconds === null || Math.abs(targetSeconds - offsetSeconds) > JUMP_SECONDS) {
+            if (isNil(offsetSeconds) || Math.abs(targetSeconds - offsetSeconds) > JUMP_SECONDS) {
                 offsetSeconds = targetSeconds;
                 previousMs = snapshot.takenAtMs;
             }
         },
         at: (nowMs) => {
-            if (offsetSeconds === null) {
+            if (isNil(offsetSeconds)) {
                 return 0;
             }
             const elapsed = Math.max(0, nowMs - (previousMs ?? nowMs)) / 1000;

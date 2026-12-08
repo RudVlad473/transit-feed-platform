@@ -1,3 +1,5 @@
+import { isNil } from "es-toolkit";
+
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
 import { getVehicleKey } from "./vehicle-state";
@@ -50,16 +52,16 @@ export const applyHaltEvents = (
         const eventMs = Date.parse(event.event_time);
         const key = getVehicleKey(event);
         const held = next.get(key);
-        if (!Number.isFinite(eventMs) || (held !== undefined && eventMs <= held.stopEventMs)) {
+        if (!Number.isFinite(eventMs) || (!isNil(held) && eventMs <= held.stopEventMs)) {
             continue;
         }
-        if (!event.halted && held !== undefined) {
+        if (!event.halted && !isNil(held)) {
             // A move may have ended the halt before the departure did.
             next.set(key, { ...held, endMs: Math.min(held.endMs ?? eventMs, eventMs), stopEventMs: eventMs });
             continue;
         }
         const { latitude, longitude } = event;
-        if (latitude === null || longitude === null) {
+        if (isNil(latitude) || isNil(longitude)) {
             continue;
         }
         next.set(key, {
@@ -86,7 +88,7 @@ export const applyPositionsToHalts = (
     for (const report of reports) {
         const key = getVehicleKey(report);
         const held = next.get(key);
-        if (held === undefined) {
+        if (isNil(held)) {
             continue;
         }
         const eventMs = Date.parse(report.event_time);
@@ -108,14 +110,14 @@ export const createHaltRings = (
     newestSeconds: number | null,
     trailSeconds: number,
 ): readonly HaltRing[] => {
-    if (firstEventMs === null || newestSeconds === null) {
+    if (isNil(firstEventMs) || isNil(newestSeconds)) {
         return [];
     }
     const toSeconds = (ms: number): number => (ms - firstEventMs) / 1000;
     const rings: HaltRing[] = [];
     for (const [key, { mode, position, startMs, endMs }] of halts) {
         const startSeconds = toSeconds(startMs);
-        const endSeconds = endMs === null ? OPEN_END_SECONDS : toSeconds(endMs);
+        const endSeconds = isNil(endMs) ? OPEN_END_SECONDS : toSeconds(endMs);
         if (endSeconds > startSeconds && endSeconds >= newestSeconds - trailSeconds) {
             rings.push({ key, mode, position, startSeconds, endSeconds });
         }

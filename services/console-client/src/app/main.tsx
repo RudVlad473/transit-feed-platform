@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -5,7 +6,7 @@ import { App } from "./app";
 import "./styles.css";
 
 const container = document.getElementById("root");
-if (container === null) {
+if (isNil(container)) {
     throw new Error("index.html has no element with id root");
 }
 

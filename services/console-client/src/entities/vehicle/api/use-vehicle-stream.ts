@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { useEffect } from "react";
 
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
@@ -69,7 +70,7 @@ export const useVehicleStream = (): void => {
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_POSITION, (event) => {
             const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_POSITION, event);
-            if (message === undefined) {
+            if (isNil(message)) {
                 return;
             }
             // The type is generated from the schema; console-server is the party that validates.
@@ -79,7 +80,7 @@ export const useVehicleStream = (): void => {
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_HALT, (event) => {
             const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_HALT, event);
-            if (message !== undefined) {
+            if (!isNil(message)) {
                 pendingHalts.push(message as VehicleHaltEvent);
             }
         });

@@ -23,6 +23,16 @@ import pkg from "./package.json" with { type: "json" };
 const CONST_OBJECT_STATEMENT =
     ":has(TSAsExpression[typeAnnotation.typeName.name='const'] > ObjectExpression):not(:has(:function))";
 
+const EQUALITY = "BinaryExpression[operator=/^[!=]==?$/]";
+const NIL_COMPARISON = {
+    selector: [
+        `${EQUALITY} > Literal[raw='null']`,
+        `${EQUALITY} > Identifier[name='undefined']`,
+        `${EQUALITY}:has(> UnaryExpression[operator='typeof']) > Literal[value='undefined']`,
+    ].join(", "),
+    message: "Use isNil from es-toolkit, or !isNil, instead of comparing with null or undefined.",
+};
+
 export default defineConfig([
     // The generated contract types are regenerated, never edited, and have their own gate.
     {
@@ -197,6 +207,8 @@ export default defineConfig([
         },
     },
 
+    { files: ["**/*.{ts,tsx}"], rules: { "no-restricted-syntax": ["error", NIL_COMPARISON] } },
+
     /*
      * 11. One `as const` object per source file (X-05): each top-level statement declaring one after the
      * first is reported. Not seen: an object without `as const`, an `as const` array, an `as const` object
@@ -210,6 +222,7 @@ export default defineConfig([
         rules: {
             "no-restricted-syntax": [
                 "error",
+                NIL_COMPARISON,
                 {
                     selector: `Program > ${CONST_OBJECT_STATEMENT} ~ ${CONST_OBJECT_STATEMENT}`,
                     message:

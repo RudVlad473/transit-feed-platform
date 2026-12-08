@@ -1,3 +1,5 @@
+import { isNil } from "es-toolkit";
+
 const DEFAULT_WINDOW_MS = 5000;
 const DEFAULT_MIN_FRAMES = 30;
 const P95 = 0.95;
@@ -70,7 +72,7 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
     return {
         recordFrame: (timestampMs) => {
             windowStartMs ??= timestampMs;
-            if (previousMs !== null) {
+            if (!isNil(previousMs)) {
                 intervals.push(timestampMs - previousMs);
             }
             previousMs = timestampMs;
@@ -96,7 +98,7 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
 };
 
 const formatFigure = (value: number | null, digits: number): string =>
-    value === null ? "n/a" : `${value.toFixed(digits)} ms`;
+    isNil(value) ? "n/a" : `${value.toFixed(digits)} ms`;
 
 /** One line for the overlay and the console; n/a stands for a figure the window could not state. */
 export const formatFrameWindow = (result: FrameWindowResult): string =>

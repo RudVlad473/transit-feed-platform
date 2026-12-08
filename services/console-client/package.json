@@ -19,6 +19,7 @@
         "@deck.gl/layers": "9.4.2",
         "@deck.gl/react": "9.4.2",
         "@loaders.gl/mvt": "4.5.5",
+        "es-toolkit": "1.53.2",
         "maplibre-gl": "6.4.1",
         "react": "19.3.1",
         "react-dom": "19.3.1",

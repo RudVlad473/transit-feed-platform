@@ -438,6 +438,31 @@ describe("useVehicleStream", () => {
         expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
     });
 
+    it("publishes the vehicle that follows a position message whose JSON is null", () => {
+        renderHook(useVehicleStream);
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", "null"));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
+    });
+
+    it("draws the halt that follows a halt message whose JSON is null", () => {
+        renderHook(useVehicleStream);
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-backlog", BACKLOG_OF_THREE));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", "null"));
+        act(() => FakeEventSource.instances[0]?.emit("vehicle-halt", ARRIVAL));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
+    });
+
     it("closes the stream when the component unmounts", () => {
         const { unmount } = renderHook(useVehicleStream);
         expect(FakeEventSource.instances[0]?.closed).toBe(false);

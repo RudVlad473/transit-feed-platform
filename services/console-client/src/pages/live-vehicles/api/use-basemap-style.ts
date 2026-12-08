@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { type StyleSpecification } from "maplibre-gl";
 import { use, useDeferredValue } from "react";
 
@@ -11,7 +12,7 @@ const requests = new Map<string, Promise<BasemapStyle>>();
 
 const getStyleRequest = (styleUrl: string): Promise<BasemapStyle> => {
     const held = requests.get(styleUrl);
-    if (held !== undefined) {
+    if (!isNil(held)) {
         return held;
     }
     const request = fetchBasemapStyle(styleUrl, BASEMAP.DROPPED_LAYER_TYPES).then((style) => style ?? styleUrl);
@@ -27,5 +28,5 @@ const getStyleRequest = (styleUrl: string): Promise<BasemapStyle> => {
  */
 export const useBasemapStyle = (styleUrl: string): BasemapStyle | null => {
     const request = useDeferredValue(getStyleRequest(styleUrl), null);
-    return request === null ? null : use(request);
+    return isNil(request) ? null : use(request);
 };

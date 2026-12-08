@@ -1,3 +1,5 @@
+import { isNil } from "es-toolkit";
+
 import type { VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
@@ -52,7 +54,7 @@ const compareByKey = ([a]: readonly [string, unknown], [b]: readonly [string, un
 
 /** A point joins the previous one when it is later than it by at most project.toml's trail.max_gap_seconds. */
 const isJoinedToPrevious = (earlierSeconds: number | undefined, seconds: number): boolean => {
-    if (earlierSeconds === undefined) {
+    if (isNil(earlierSeconds)) {
         return false;
     }
     const elapsed = seconds - earlierSeconds;

@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -29,7 +30,7 @@ async function runKafkaTool(tool: string, args: string[]): Promise<{ stdout: str
 export async function readEndOffset(topic: string = RAW_TOPIC): Promise<number> {
   const { stdout, stderr } = await runKafkaTool("bin/kafka-get-offsets.sh", ["--topic", topic]);
   const offset = new RegExp(`^${topic.replaceAll(".", "\\.")}:0:(\\d+)$`, "m").exec(stdout)?.[1];
-  if (offset === undefined) {
+  if (isNil(offset)) {
     throw new Error(`no end offset of ${topic}; stdout: ${stdout} stderr: ${stderr}`);
   }
   return Number(offset);

@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { describe, expect, it } from "vitest";
 
 import { calculateMedian, calculatePercentile, createFrameWindow, formatFrameWindow } from "./frame-stats";
@@ -108,7 +109,7 @@ describe("createFrameWindow", () => {
             results.push(window.recordFrame(60_000 + step * 10));
         }
 
-        expect(results.filter((result) => result !== null)).toEqual([
+        expect(results.filter((result) => !isNil(result))).toEqual([
             { frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null },
         ]);
     });

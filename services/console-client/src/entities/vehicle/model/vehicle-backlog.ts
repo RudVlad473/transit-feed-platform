@@ -1,3 +1,5 @@
+import { isPlainObject } from "es-toolkit";
+
 import type { VehicleBacklogEvent, VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
 import { BACKLOG_KIND } from "./backlog-kind";
@@ -15,9 +17,6 @@ export type BacklogResult =
 type BacklogVehicle = VehicleBacklogEvent["vehicles"][number];
 
 type Timed = { readonly timeMs: number; readonly report: VehiclePositionEvent };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
@@ -51,7 +50,7 @@ const createReport = (
 };
 
 const extractTimedPoints = (entry: unknown): readonly Timed[] => {
-    if (!isRecord(entry)) {
+    if (!isPlainObject(entry)) {
         return [];
     }
     const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, points } = entry;
@@ -83,7 +82,7 @@ const extractTimedPoints = (entry: unknown): readonly Timed[] => {
 };
 
 const extractHalt = (entry: unknown): readonly VehicleHaltEvent[] => {
-    if (isRecord(entry)) {
+    if (isPlainObject(entry)) {
         const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, event_time: eventTime } = entry;
         const { latitude, longitude } = entry;
         if (
@@ -130,7 +129,7 @@ export const parseBacklog = (data: string): BacklogResult => {
         }
         throw error;
     }
-    if (!isRecord(value) || !Array.isArray(value.vehicles)) {
+    if (!isPlainObject(value) || !Array.isArray(value.vehicles)) {
         return { kind: BACKLOG_KIND.REJECTED, reason: "no vehicles list" };
     }
     if (!Array.isArray(value.halts)) {

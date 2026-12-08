@@ -1,4 +1,5 @@
 import { type DeckGLRef } from "@deck.gl/react";
+import { isNil } from "es-toolkit";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
@@ -78,7 +79,7 @@ export const useFrameLoop = ({
                     drawn = arrivalsMs;
                 }
                 const closed = frameWindow.recordFrame(timestamp);
-                if (closed !== null) {
+                if (!isNil(closed)) {
                     // One state update per 5 s window, so the overlay does not itself cost frames.
                     const line = formatFrameWindow(closed);
                     console.log(line);
