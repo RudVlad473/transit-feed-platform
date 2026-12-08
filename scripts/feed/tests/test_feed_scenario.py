@@ -30,8 +30,66 @@ def report(**changes: object) -> dict[str, object]:
     } | changes
 
 
+def stop_report(**changes: object) -> dict[str, object]:
+    return {
+        "kind": "stop_report",
+        "vehicle": BUS,
+        "stop_event": "arrival",
+        "stop_id": 1040129,
+        "event_seconds_before_start": 10,
+        "latitude": 60.17,
+        "longitude": 24.94,
+    } | changes
+
+
 def scenario_json(*messages: dict[str, object]) -> bytes:
     return json.dumps({"messages": messages}).encode()
+
+
+@pytest.mark.parametrize(
+    ("stop_event", "topic", "payload"),
+    [
+        pytest.param(
+            "arrival",
+            "/hfp/v2/journey/ongoing/ars/bus/9000/00101/1069/1/Emulator/00:00/0",
+            b'{"ARS":{"tst":"2026-11-25T09:59:50.000Z","lat":60.17,"long":24.94,'
+            b'"stop":1040129,"ttarr":"2026-11-25T09:59:50.000Z"}}',
+            id="arrival",
+        ),
+        pytest.param(
+            "radius_entry",
+            "/hfp/v2/journey/ongoing/arr/bus/9000/00101/1069/1/Emulator/00:00/0",
+            b'{"ARR":{"tst":"2026-11-25T09:59:50.000Z","lat":60.17,"long":24.94,'
+            b'"stop":1040129,"ttarr":"2026-11-25T09:59:50.000Z"}}',
+            id="radius-entry",
+        ),
+        pytest.param(
+            "departure",
+            "/hfp/v2/journey/ongoing/dep/bus/9000/00101/1069/1/Emulator/00:00/0",
+            b'{"DEP":{"tst":"2026-11-25T09:59:50.000Z","lat":60.17,"long":24.94,'
+            b'"stop":1040129,"ttdep":"2026-11-25T09:59:50.000Z"}}',
+            id="departure",
+        ),
+    ],
+)
+def test_render_publishes_a_stop_report_under_its_wire_event_type(
+    stop_event: str, topic: str, payload: bytes
+) -> None:
+    scenario = parse_scenario(scenario_json(stop_report(stop_event=stop_event)))
+
+    messages = render_scenario(scenario, PUBLISH_START)
+
+    assert messages == [PublishedMessage(wait_seconds=0, topic=topic, payload=payload)]
+
+
+def test_render_publishes_a_raw_payload_under_the_stop_event_it_names() -> None:
+    scenario = parse_scenario(
+        scenario_json({"kind": "raw", "vehicle": BUS, "stop_event": "departure", "payload": "x"})
+    )
+
+    (message,) = render_scenario(scenario, PUBLISH_START)
+
+    assert message.topic == "/hfp/v2/journey/ongoing/dep/bus/9000/00101/1069/1/Emulator/00:00/0"
 
 
 def test_render_stamps_a_report_before_the_publish_start() -> None:
@@ -141,6 +199,16 @@ def test_render_publishes_a_raw_payload_unchanged_under_the_vehicles_topic() -> 
             id="number-written-as-a-string",
         ),
         pytest.param([report(id="")], "id\n  String should have at least 1", id="empty-id"),
+        pytest.param(
+            [stop_report(stop_event="passing")],
+            "stop_event\n  Input should be",
+            id="unknown-stop-event",
+        ),
+        pytest.param(
+            [{name: value for name, value in stop_report().items() if name != "stop_id"}],
+            "stop_id\n  Field required",
+            id="stop-report-without-a-stop",
+        ),
     ],
 )
 def test_parse_refuses_an_invalid_scenario(

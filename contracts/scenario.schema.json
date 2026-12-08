@@ -156,6 +156,18 @@
         "vehicle": {
           "$ref": "#/$defs/Vehicle"
         },
+        "stop_event": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopEvent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The topic's event type; without it, that of a Position report."
+        },
         "payload": {
           "title": "Payload",
           "type": "string"
@@ -199,6 +211,85 @@
       "title": "Repeat",
       "type": "object"
     },
+    "StopEvent": {
+      "enum": [
+        "arrival",
+        "radius_entry",
+        "departure"
+      ],
+      "title": "StopEvent",
+      "type": "string"
+    },
+    "StopReport": {
+      "additionalProperties": false,
+      "description": "An Arrival, a Departure or a Vehicle entering a Stop's radius.",
+      "properties": {
+        "kind": {
+          "const": "stop_report",
+          "title": "Kind",
+          "type": "string"
+        },
+        "wait_seconds": {
+          "default": 0,
+          "description": "Seconds to wait before publishing the message.",
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Wait Seconds",
+          "type": "number"
+        },
+        "vehicle": {
+          "$ref": "#/$defs/Vehicle"
+        },
+        "stop_event": {
+          "$ref": "#/$defs/StopEvent"
+        },
+        "stop_id": {
+          "description": "Published as `stop`.",
+          "title": "Stop Id",
+          "type": "integer"
+        },
+        "event_seconds_before_start": {
+          "description": "Event time, as seconds before the moment the publishing starts.",
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Event Seconds Before Start",
+          "type": "number"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latitude"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Longitude"
+        }
+      },
+      "required": [
+        "kind",
+        "vehicle",
+        "stop_event",
+        "stop_id",
+        "event_seconds_before_start",
+        "latitude",
+        "longitude"
+      ],
+      "title": "StopReport",
+      "type": "object"
+    },
     "Vehicle": {
       "additionalProperties": false,
       "description": "A Vehicle's identity and Mode, as the topic carries them.",
@@ -237,13 +328,17 @@
           "mapping": {
             "position_report": "#/$defs/PositionReport",
             "raw": "#/$defs/RawMessage",
-            "repeat": "#/$defs/Repeat"
+            "repeat": "#/$defs/Repeat",
+            "stop_report": "#/$defs/StopReport"
           },
           "propertyName": "kind"
         },
         "oneOf": [
           {
             "$ref": "#/$defs/PositionReport"
+          },
+          {
+            "$ref": "#/$defs/StopReport"
           },
           {
             "$ref": "#/$defs/Repeat"

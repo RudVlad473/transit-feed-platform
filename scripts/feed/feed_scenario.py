@@ -37,8 +37,15 @@ class RawDirection(StrEnum):
 
 class MessageKind(StrEnum):
     POSITION_REPORT = "position_report"
+    STOP_REPORT = "stop_report"
     REPEAT = "repeat"
     RAW = "raw"
+
+
+class StopEvent(StrEnum):
+    ARRIVAL = "arrival"
+    RADIUS_ENTRY = "radius_entry"
+    DEPARTURE = "departure"
 
 
 class _Strict(BaseModel):
@@ -59,6 +66,16 @@ WaitSeconds = Annotated[
 ]
 
 
+EventSecondsBeforeStart = Annotated[
+    float,
+    Field(
+        ge=0,
+        le=MAX_SECONDS_BEFORE_START,
+        description="Event time, as seconds before the moment the publishing starts.",
+    ),
+]
+
+
 class PositionReport(_Strict):
     """A Position report. `id` only lets a later repeat name it and is not published."""
 
@@ -66,14 +83,7 @@ class PositionReport(_Strict):
     id: Annotated[str, Field(min_length=1)]
     wait_seconds: WaitSeconds = 0
     vehicle: Vehicle
-    event_seconds_before_start: Annotated[
-        float,
-        Field(
-            ge=0,
-            le=MAX_SECONDS_BEFORE_START,
-            description="Event time, as seconds before the moment the publishing starts.",
-        ),
-    ]
+    event_seconds_before_start: EventSecondsBeforeStart
     latitude: float | None
     longitude: float | None
     raw_delay_seconds: Annotated[
@@ -82,6 +92,19 @@ class PositionReport(_Strict):
     raw_direction: Annotated[RawDirection | None, Field(description="Published as `dir`.")] = None
     operating_contractor_id: Annotated[int | None, Field(description="Published as `oper`.")] = None
     designation: Annotated[str | None, Field(description="Published as `desi`.")] = None
+
+
+class StopReport(_Strict):
+    """An Arrival, a Departure or a Vehicle entering a Stop's radius."""
+
+    kind: Literal[MessageKind.STOP_REPORT]
+    wait_seconds: WaitSeconds = 0
+    vehicle: Vehicle
+    stop_event: StopEvent
+    stop_id: Annotated[int, Field(description="Published as `stop`.")]
+    event_seconds_before_start: EventSecondsBeforeStart
+    latitude: float | None
+    longitude: float | None
 
 
 class Repeat(_Strict):
@@ -98,10 +121,14 @@ class RawMessage(_Strict):
     kind: Literal[MessageKind.RAW]
     wait_seconds: WaitSeconds = 0
     vehicle: Vehicle
+    stop_event: Annotated[
+        StopEvent | None,
+        Field(description="The topic's event type; without it, that of a Position report."),
+    ] = None
     payload: str
 
 
-Message = Annotated[PositionReport | Repeat | RawMessage, Field(discriminator="kind")]
+Message = Annotated[PositionReport | StopReport | Repeat | RawMessage, Field(discriminator="kind")]
 
 
 class Scenario(_Strict):
@@ -130,7 +157,7 @@ class Scenario(_Strict):
                         raise ValueError(
                             f"messages[{position}]: {message.repeats!r} repeats no earlier report"
                         )
-                case RawMessage():
+                case StopReport() | RawMessage():
                     pass
                 case unreachable:
                     assert_never(unreachable)
@@ -155,12 +182,19 @@ def render_scenario(scenario: Scenario, publish_start: datetime) -> list[Publish
     for message in scenario.messages:
         match message:
             case PositionReport():
-                topic, payload = _topic(message.vehicle), _payload(message, publish_start)
+                event_type = _wire_event_type(None)
+                topic = _topic(message.vehicle, event_type)
+                payload = _payload(event_type, _position_fields(message, publish_start))
                 reports[message.id] = (topic, payload)
+            case StopReport():
+                event_type = _wire_event_type(message.stop_event)
+                topic = _topic(message.vehicle, event_type)
+                payload = _payload(event_type, _stop_fields(message, publish_start))
             case Repeat():
                 topic, payload = reports[message.repeats]
             case RawMessage():
-                topic, payload = _topic(message.vehicle), message.payload.encode()
+                topic = _topic(message.vehicle, _wire_event_type(message.stop_event))
+                payload = message.payload.encode()
             case unreachable:
                 assert_never(unreachable)
         rendered.append(PublishedMessage(message.wait_seconds, topic, payload))
@@ -171,26 +205,60 @@ def scenario_schema() -> str:
     return json.dumps(Scenario.model_json_schema(), indent=2) + "\n"
 
 
-def _topic(vehicle: Vehicle) -> str:
+def _wire_event_type(stop_event: StopEvent | None) -> str:
+    """The topic level; the payload's wrapper is the same word in capitals."""
+    match stop_event:
+        case None:
+            return "vp"
+        case StopEvent.ARRIVAL:
+            return "ars"
+        case StopEvent.RADIUS_ENTRY:
+            return "arr"
+        case StopEvent.DEPARTURE:
+            return "dep"
+        case unreachable:
+            assert_never(unreachable)
+
+
+def _topic(vehicle: Vehicle, event_type: str) -> str:
     return (
-        f"/hfp/v2/journey/ongoing/vp/{vehicle.mode}/{vehicle.operator_id}"
+        f"/hfp/v2/journey/ongoing/{event_type}/{vehicle.mode}/{vehicle.operator_id}"
         f"/{vehicle.vehicle_number}/{_UNTESTED_TOPIC_LEVELS}"
     )
 
 
-def _payload(report: PositionReport, publish_start: datetime) -> bytes:
-    event_time = publish_start.astimezone(UTC) - timedelta(
-        seconds=report.event_seconds_before_start
-    )
+def _payload(event_type: str, fields: dict[str, object]) -> bytes:
+    document = {event_type.upper(): fields}
+    return json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def _wire_instant(publish_start: datetime, seconds_before_start: float) -> str:
+    instant = publish_start.astimezone(UTC) - timedelta(seconds=seconds_before_start)
+    return instant.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _position_fields(report: PositionReport, publish_start: datetime) -> dict[str, object]:
     optional = {
         "dl": report.raw_delay_seconds,
         "oper": report.operating_contractor_id,
         "dir": report.raw_direction,
         "desi": report.designation,
     }
-    fields = {
-        "tst": event_time.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+    return {
+        "tst": _wire_instant(publish_start, report.event_seconds_before_start),
         "lat": report.latitude,
         "long": report.longitude,
     } | {name: value for name, value in optional.items() if value is not None}
-    return json.dumps({"VP": fields}, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def _stop_fields(report: StopReport, publish_start: datetime) -> dict[str, object]:
+    # The scheduled time is the Event time: a scenario's Vehicle is on schedule.
+    event_time = _wire_instant(publish_start, report.event_seconds_before_start)
+    scheduled = "ttdep" if report.stop_event is StopEvent.DEPARTURE else "ttarr"
+    return {
+        "tst": event_time,
+        "lat": report.latitude,
+        "long": report.longitude,
+        "stop": report.stop_id,
+        scheduled: event_time,
+    }

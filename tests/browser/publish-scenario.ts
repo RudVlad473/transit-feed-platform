@@ -14,6 +14,8 @@ export type Vehicle = {
   mode: "bus" | "tram" | "train" | "metro" | "ferry";
 };
 
+export type StopEvent = "arrival" | "radius_entry" | "departure";
+
 export type ScenarioMessage =
   | {
       kind: "position_report";
@@ -24,8 +26,18 @@ export type ScenarioMessage =
       latitude: number;
       longitude: number;
     }
+  | {
+      kind: "stop_report";
+      wait_seconds?: number;
+      vehicle: Vehicle;
+      stop_event: StopEvent;
+      stop_id: number;
+      event_seconds_before_start: number;
+      latitude: number;
+      longitude: number;
+    }
   | { kind: "repeat"; repeats: string }
-  | { kind: "raw"; vehicle: Vehicle; payload: string };
+  | { kind: "raw"; vehicle: Vehicle; stop_event?: StopEvent; payload: string };
 
 export type Scenario = { messages: ScenarioMessage[] };
 
@@ -65,6 +77,25 @@ export function createPositionReport(
     id,
     wait_seconds: waitSeconds,
     vehicle,
+    event_seconds_before_start: secondsBeforeStart,
+    latitude,
+    longitude,
+  };
+}
+
+export function createStopReport(
+  vehicle: Vehicle,
+  stopEvent: StopEvent,
+  stopId: number,
+  secondsBeforeStart: number,
+  latitude: number,
+  longitude: number,
+): ScenarioMessage {
+  return {
+    kind: "stop_report",
+    vehicle,
+    stop_event: stopEvent,
+    stop_id: stopId,
     event_seconds_before_start: secondsBeforeStart,
     latitude,
     longitude,
