@@ -56,6 +56,15 @@ Not decided; this todo is the decision to make one. Questions for the design:
 Evidence before design: time every case over a few runs (the list reporter already prints it), then
 group by cause of slowness.
 
+Added 2026-12-08 (user: "yeah let's add it"):
+
+- A page object for the one page, handed to tests as a Playwright fixture: locators and actions, no assertions. At
+  that date the `"Vehicle map"` region lookup was written out about nine times and the banner locator was defined in
+  both `feed-quiet.spec.ts` and `accessibility.spec.ts`. The pipeline helpers (`publish-scenario.ts`,
+  `event-log.ts`) are not part of it, and `map-trails.ts` already holds the canvas reads.
+- The `tests/browser` type check fails with 10 missing Node type errors, also on a clean commit, and no gate step
+  runs it. Fix it and add the step.
+
 ## Second part: one Prettier and ESLint base for the whole project
 
 The user (2026-12-06): "figure out a way to make prettier and eslint shared / add base versions so
