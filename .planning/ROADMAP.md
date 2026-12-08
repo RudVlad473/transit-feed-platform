@@ -393,6 +393,8 @@ Plans:
   3. The raw history holds every event, Duplicates and Late events included, with its Kafka offset.
   4. Stopping and restarting `refinement-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree.
   5. The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result.
+  6. The Spark queries are `.sql` files, as todo `2026-12-06-write-spark-queries-as-sql-files.md` records, done before the archive query is written so it is written in SQL (user, 2026-12-08).
+  7. `VehiclePositionConsumer` and `HistoryBacklogRead` are renamed for the two topics they handle, as todo `2026-12-08-rename-the-console-consumer-for-its-two-topics.md` records (user, 2026-12-08).
 **Plans**: TBD
 
 ### Phase 6: History in the UI

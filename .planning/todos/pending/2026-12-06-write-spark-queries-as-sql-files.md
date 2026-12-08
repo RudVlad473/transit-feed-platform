@@ -46,3 +46,5 @@ half that stays: no SQL inside a Python string.
    1,449,684,992 bytes peak, about 3% margin).
 6. `rushmore update`: Constitution Section 3 (the SQL rule and the sqlfluff Command) and the
    `sgconfig.yml` header; amend the "no SQL in strings" line of `03-CONTEXT.md` or note the reversal.
+
+Scheduled 2026-12-08: Phase 5 success criterion 6, before the archive query is written.

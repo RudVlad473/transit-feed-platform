@@ -15,3 +15,5 @@ what they do.
 ## Solution
 
 Rename them, with their test classes and the Constitution's references, outside a running phase 4 plan.
+
+Scheduled 2026-12-08: Phase 5 success criterion 7.
