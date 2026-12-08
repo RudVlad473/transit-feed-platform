@@ -11,7 +11,11 @@ Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go f
 The dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed.
 
 ```mermaid
-flowchart LR
+---
+config:
+  layout: elk
+---
+flowchart TB
   feed["HSL&nbsp;MQTT&nbsp;broker<br/>public&nbsp;feed<br/>publishes&nbsp;vehicle&nbsp;positions<br/>EXTERNAL"]
   user["Browser<br/>runs&nbsp;console‑client:<br/>React,&nbsp;MapLibre&nbsp;GL&nbsp;JS,&nbsp;deck.gl<br/>EXTERNAL"]
 
