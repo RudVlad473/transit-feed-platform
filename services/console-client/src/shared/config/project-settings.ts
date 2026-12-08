@@ -8,6 +8,8 @@ type ProjectSettings = {
     };
     readonly playhead: { readonly delay_seconds: number; readonly ease: number };
     readonly halt: { readonly departure_metres: number };
+    readonly vehicle: { readonly age_limit_seconds: number };
+    readonly staleness: { readonly threshold_seconds: number };
 };
 
 declare const __PROJECT_SETTINGS__: ProjectSettings;

@@ -6,6 +6,7 @@ import {
     selectArrivalsMs,
     selectHaltRings,
     selectNewestEventSeconds,
+    selectNewestIngestMs,
     selectSnapshotAtMs,
     selectTrails,
 } from "./vehicle-selectors";
@@ -104,50 +105,14 @@ describe("VehicleStore", () => {
 });
 
 describe("VehicleStore eviction", () => {
-    it("evicts a vehicle whose newest Ingest time is more than the window behind the newest of any vehicle", () => {
-        const store = createVehicleStore({ trailSeconds: 120 });
+    const reportAt = (vehicleNumber: string, eventTime: string, ingestTime: string): VehiclePositionEvent =>
+        position({ vehicle_number: vehicleNumber, event_time: eventTime, ingest_time: ingestTime });
+
+    it("keeps a vehicle whose newest Ingest time is exactly 30 s behind the newest of any vehicle", () => {
+        const store = createVehicleStore();
         const reports = [
-            position({
-                vehicle_number: "00001",
-                event_time: "2026-11-25T10:00:00Z",
-                ingest_time: "2026-11-25T10:00:00Z",
-            }),
-            position({
-                vehicle_number: "00001",
-                event_time: "2026-11-25T10:00:01Z",
-                ingest_time: "2026-11-25T10:00:00Z",
-            }),
-            position({
-                vehicle_number: "00002",
-                event_time: "2026-11-25T10:02:00Z",
-                ingest_time: "2026-11-25T10:02:01Z",
-            }),
-            position({
-                vehicle_number: "00002",
-                event_time: "2026-11-25T10:02:01Z",
-                ingest_time: "2026-11-25T10:02:01Z",
-            }),
-        ];
-
-        store.getState().receiveReports(reports, 0);
-
-        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002"]);
-        expect(selectTrails(store.getState()).map((trail) => trail.key)).toEqual(["0055/00002"]);
-    });
-
-    it("keeps a vehicle whose newest Ingest time is exactly the window behind the newest", () => {
-        const store = createVehicleStore({ trailSeconds: 120 });
-        const reports = [
-            position({
-                vehicle_number: "00001",
-                event_time: "2026-11-25T10:00:00Z",
-                ingest_time: "2026-11-25T10:00:00Z",
-            }),
-            position({
-                vehicle_number: "00002",
-                event_time: "2026-11-25T10:02:00Z",
-                ingest_time: "2026-11-25T10:02:00Z",
-            }),
+            reportAt("00001", "2026-12-07T18:00:00Z", "2026-12-07T18:00:00Z"),
+            reportAt("00002", "2026-12-07T18:00:30Z", "2026-12-07T18:00:30Z"),
         ];
 
         store.getState().receiveReports(reports, 0);
@@ -155,8 +120,95 @@ describe("VehicleStore eviction", () => {
         expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00001", "00002"]);
     });
 
+    it("evicts a vehicle with its trail and ring when its Ingest time is more than 30 s behind the newest", () => {
+        const store = createVehicleStore();
+        store.getState().receiveHalts([
+            {
+                operator_id: "0055",
+                vehicle_number: "00001",
+                mode: "tram",
+                halted: true,
+                event_time: "2026-12-07T18:00:00Z",
+                latitude: 60.1699,
+                longitude: 24.9384,
+            },
+        ]);
+        store
+            .getState()
+            .receiveReports(
+                [
+                    reportAt("00001", "2026-12-07T17:59:59Z", "2026-12-07T18:00:00Z"),
+                    reportAt("00001", "2026-12-07T18:00:00Z", "2026-12-07T18:00:00Z"),
+                    reportAt("00002", "2026-12-07T17:59:59Z", "2026-12-07T18:00:00Z"),
+                ],
+                0,
+            );
+
+        store.getState().receiveReports([reportAt("00002", "2026-12-07T18:00:00Z", "2026-12-07T18:00:30.001Z")], 1000);
+
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002"]);
+        expect(selectTrails(store.getState()).map((trail) => trail.key)).toEqual(["0055/00002"]);
+        expect(selectHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("evicts nothing by the browser clock, however long after its Ingest time a report is taken", () => {
+        const store = createVehicleStore();
+        const report = reportAt("00001", "2026-12-07T18:00:00Z", "2026-12-07T18:00:00Z");
+
+        store.getState().receiveReports([report], Date.parse("2026-12-07T19:00:00Z"));
+
+        expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00001"]);
+    });
+
+    it("keeps 180 s of the trail of a vehicle that keeps reporting, past the 30 s age limit", () => {
+        const store = createVehicleStore();
+        const reports = Array.from({ length: 19 }, (_, step) =>
+            reportAt("00001", eventTimeAtSecond(step * 10), eventTimeAtSecond(step * 10)),
+        );
+
+        store.getState().receiveReports(reports, 0);
+
+        expect(selectTrails(store.getState())[0]?.eventSeconds).toHaveLength(19);
+        expect(selectTrails(store.getState())[0]?.eventSeconds[0]).toBe(0);
+    });
+
+    it("has no newest Ingest time before any report", () => {
+        const store = createVehicleStore();
+
+        expect(selectNewestIngestMs(store.getState())).toBeNull();
+    });
+
+    it("holds the newest Ingest time of the held reports, whatever order they were taken in", () => {
+        const store = createVehicleStore();
+        const reports = [
+            reportAt("00001", "2026-12-07T18:00:00Z", "2026-12-07T18:00:30Z"),
+            reportAt("00002", "2026-12-07T18:00:01Z", "2026-12-07T18:00:10Z"),
+        ];
+
+        store.getState().receiveReports(reports, 0);
+
+        expect(selectNewestIngestMs(store.getState())).toBe(1796666430000);
+    });
+
+    it("holds no newest Ingest time when the only report's Ingest time does not parse", () => {
+        const store = createVehicleStore();
+
+        store.getState().receiveReports([position({ ingest_time: "not a time" })], 0);
+
+        expect(selectNewestIngestMs(store.getState())).toBeNull();
+    });
+
+    it("holds no newest Ingest time after a backlog with no vehicles", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([position()], 0);
+
+        store.getState().receiveBacklog([], 1000);
+
+        expect(selectNewestIngestMs(store.getState())).toBeNull();
+    });
+
     it("evicts nothing when no vehicle has reported since", () => {
-        const store = createVehicleStore({ trailSeconds: 120 });
+        const store = createVehicleStore();
 
         store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:00:00Z" })], 0);
 

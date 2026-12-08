@@ -6,7 +6,13 @@ import { parseBacklog } from "./vehicle-backlog";
 const T0 = 1795600800000;
 
 const vehicle = (vehicleNumber: string, points: readonly (readonly unknown[])[]): string =>
-    JSON.stringify({ operator_id: "0055", vehicle_number: vehicleNumber, mode: "bus", points });
+    JSON.stringify({
+        operator_id: "0055",
+        vehicle_number: vehicleNumber,
+        mode: "bus",
+        ingest_time_ms: T0 + 5000,
+        points,
+    });
 
 const backlog = (...vehicles: string[]): string => `{"vehicles":[${vehicles.join(",")}],"halts":[]}`;
 
@@ -45,11 +51,32 @@ describe("parseBacklog", () => {
                     speed_ms: null,
                     delay_seconds: null,
                     event_time: "2026-11-25T10:00:00.000Z",
-                    ingest_time: "2026-11-25T10:00:00.000Z",
+                    ingest_time: "2026-11-25T10:00:05.000Z",
                 },
             ],
             halts: [],
         });
+    });
+
+    it("gives a report the Vehicle's newest Ingest time, not the point's Event time", () => {
+        const frame = JSON.stringify({
+            vehicles: [
+                {
+                    operator_id: "0055",
+                    vehicle_number: "01216",
+                    mode: "bus",
+                    ingest_time_ms: 1796666405000,
+                    points: [[1796666400000, 60.1699, 24.9384]],
+                },
+            ],
+            halts: [],
+        });
+
+        const result = parseBacklog(frame);
+
+        expect(result.kind === "reports" && result.reports.map((r) => [r.event_time, r.ingest_time])).toEqual([
+            ["2026-12-07T18:00:00.000Z", "2026-12-07T18:00:05.000Z"],
+        ]);
     });
 
     it("orders the reports of two vehicles by time, oldest first, whatever the vehicle order of the frame", () => {
@@ -128,18 +155,27 @@ describe("parseBacklog", () => {
     });
 
     it.each([
-        ["operator_id missing", { vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
-        ["operator_id a number", { operator_id: 55, vehicle_number: "A", mode: "bus", points: [[T0, 60.1, 24.1]] }],
-        ["vehicle_number missing", { operator_id: "0055", mode: "bus", points: [[T0, 60.1, 24.1]] }],
-        [
-            "vehicle_number a number",
-            { operator_id: "0055", vehicle_number: 1, mode: "bus", points: [[T0, 60.1, 24.1]] },
-        ],
-        ["mode missing", { operator_id: "0055", vehicle_number: "A", points: [[T0, 60.1, 24.1]] }],
-        ["mode null", { operator_id: "0055", vehicle_number: "A", mode: null, points: [[T0, 60.1, 24.1]] }],
-        ["points missing", { operator_id: "0055", vehicle_number: "A", mode: "bus" }],
-        ["points an object", { operator_id: "0055", vehicle_number: "A", mode: "bus", points: {} }],
-    ])("skips a vehicle with %s", (_name, entry) => {
+        ["operator_id missing", { operator_id: undefined }],
+        ["operator_id a number", { operator_id: 55 }],
+        ["vehicle_number missing", { vehicle_number: undefined }],
+        ["vehicle_number a number", { vehicle_number: 1 }],
+        ["mode missing", { mode: undefined }],
+        ["mode null", { mode: null }],
+        ["points missing", { points: undefined }],
+        ["points an object", { points: {} }],
+        ["ingest_time_ms missing", { ingest_time_ms: undefined }],
+        ["ingest_time_ms a string", { ingest_time_ms: "1795600800000" }],
+        ["ingest_time_ms past the range of a Date", { ingest_time_ms: 8.64e15 + 1 }],
+    ])("skips a vehicle with %s", (_name, fault) => {
+        const entry = {
+            operator_id: "0055",
+            vehicle_number: "A",
+            mode: "bus",
+            ingest_time_ms: T0,
+            points: [[T0, 60.1, 24.1]],
+            ...fault,
+        };
+
         const result = parseBacklog(backlog(JSON.stringify(entry)));
 
         expect(result).toEqual({ kind: "reports", reports: [], halts: [] });

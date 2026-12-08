@@ -132,24 +132,28 @@ export const applyReports = (
     return changed ? { latest, points, firstEventMs, newestSeconds } : state;
 };
 
+/** The newest Ingest time of the held messages; null when none of them has one that parses. */
+export const getNewestIngestMs = (latest: VehicleState["latest"]): number | null => {
+    // A NaN would poison the maximum, so only finite times count.
+    const finite = [...latest.values()].map((message) => Date.parse(message.ingest_time)).filter(Number.isFinite);
+    return finite.length === 0 ? null : Math.max(...finite);
+};
+
 /**
- * Evicts vehicles silent for more than `trailSeconds`, to bound memory.
+ * Removes the vehicles whose Vehicle age is over the limit.
  *
  * Age is measured by Ingest time against the newest Ingest time in the state, not the browser clock,
  * so a dead stream keeps its last picture. A vehicle whose Ingest time does not parse is kept.
  */
-export const removeSilentVehicles = (state: VehicleState, trailSeconds: number): VehicleState => {
-    const ingestMs = new Map<string, number>();
-    for (const [key, message] of state.latest) {
-        ingestMs.set(key, Date.parse(message.ingest_time));
-    }
-    // A NaN would poison the maximum and stop every eviction, so only finite times count.
-    const finite = [...ingestMs.values()].filter(Number.isFinite);
-    if (finite.length === 0) {
+export const removeSilentVehicles = (state: VehicleState, vehicleAgeLimitSeconds: number): VehicleState => {
+    const newest = getNewestIngestMs(state.latest);
+    if (isNil(newest)) {
         return state;
     }
-    const newest = Math.max(...finite);
-    const silent = [...ingestMs].filter(([, ms]) => Number.isFinite(ms) && newest - ms > trailSeconds * 1000);
+    // A NaN difference is not over the limit, which keeps a vehicle whose time does not parse.
+    const silent = [...state.latest].filter(
+        ([, message]) => newest - Date.parse(message.ingest_time) > vehicleAgeLimitSeconds * 1000,
+    );
     if (silent.length === 0) {
         return state;
     }

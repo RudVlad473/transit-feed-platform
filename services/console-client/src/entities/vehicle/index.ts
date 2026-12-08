@@ -4,6 +4,7 @@ export {
     selectArrivalsMs,
     selectHaltRings,
     selectNewestEventSeconds,
+    selectNewestIngestMs,
     selectSnapshotAtMs,
     selectTrails,
 } from "./model/vehicle-selectors";

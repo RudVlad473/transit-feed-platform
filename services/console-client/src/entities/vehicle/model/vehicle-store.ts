@@ -8,6 +8,7 @@ import {
     applyReports,
     createTrails,
     EMPTY_STATE,
+    getNewestIngestMs,
     removeSilentVehicles,
     type TrailLimits,
     type VehicleState,
@@ -26,6 +27,8 @@ export type VehicleStore = VehicleState & {
     readonly snapshotAtMs: number;
     /** `performance.now()` of the arrival of each report of the last batch; empty for a backlog. */
     readonly arrivalsMs: readonly number[];
+    /** The newest Ingest time of the held position reports, null before any; a stop event does not move it. */
+    readonly newestIngestMs: number | null;
     readonly halts: ReadonlyMap<string, Halt>;
     /** Computed when halts or reports are taken, for the same reason as `trails`. */
     readonly haltRings: readonly HaltRing[];
@@ -75,7 +78,7 @@ const createSnapshot = (
     nowMs: number,
     arrivalsMs: readonly number[],
 ): Partial<VehicleStore> => {
-    const kept = removeSilentVehicles(state, limits.trailSeconds);
+    const kept = removeSilentVehicles(state, PROJECT_SETTINGS.vehicle.age_limit_seconds);
     const keptHalts = new Map(halts);
     for (const key of state.latest.keys()) {
         if (!kept.latest.has(key)) {
@@ -89,6 +92,7 @@ const createSnapshot = (
         haltRings: createRings(kept, keptHalts, limits),
         snapshotAtMs: nowMs,
         arrivalsMs,
+        newestIngestMs: getNewestIngestMs(kept.latest),
     };
 };
 
@@ -103,6 +107,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         trails: [],
         snapshotAtMs: 0,
         arrivalsMs: [],
+        newestIngestMs: null,
         halts: new Map(),
         haltRings: [],
         receiveHalts: (events) => {

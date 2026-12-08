@@ -57,6 +57,17 @@ max_repeat_seconds = 3
 # sample of GPS drift while standing was taken.
 departure_metres = 20
 
+[vehicle]
+# The Vehicle age at which the console takes a Vehicle off the map, measured behind the newest Ingest time of
+# any Vehicle (SERVE-08, D-08). About 3 times the longest gap between two reports of one Vehicle in one
+# sample (11.89 s, [playhead]): an assumption, to be tuned in Phase 7.
+age_limit_seconds = 30
+
+[staleness]
+# The Staleness above which the console says the data is stale (SERVE-07). Equal to the consumer-lag target:
+# an assumption, to be tuned in Phase 7.
+threshold_seconds = 10
+
 [playhead]
 # Where the trails' playhead stands against the data: the newest report time minus this many seconds, so
 # nothing is extrapolated. The user chose 3 s on 2026-11-29. From one sample, not the population: in a 26 s

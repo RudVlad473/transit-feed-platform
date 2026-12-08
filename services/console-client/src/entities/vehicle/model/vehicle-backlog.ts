@@ -20,18 +20,21 @@ type Timed = { readonly timeMs: number; readonly report: VehiclePositionEvent };
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
+// A time outside the range of a Date makes no valid instant; toISOString would throw on it.
+const isInstantMs = (value: unknown): value is number =>
+    isFiniteNumber(value) && !Number.isNaN(new Date(value).getTime());
+
 /**
- * A point of the backlog as the report it stands for. The frame holds key, mode and position
- * only, so every other field is null, as for a report that did not carry it; the point's time
- * is both Event time and Ingest time, because the server already capped it at the Ingest time.
+ * A point of the backlog as the report it stands for. The frame holds key, mode and position, so every
+ * other field is null, as for a report that did not carry it. The Ingest time is the Vehicle's newest one,
+ * which the frame gives once for all its points.
  */
 const createReport = (
-    vehicle: Pick<BacklogVehicle, "operator_id" | "vehicle_number" | "mode">,
+    vehicle: Pick<BacklogVehicle, "operator_id" | "vehicle_number" | "mode" | "ingest_time_ms">,
     timeMs: number,
     latitude: number,
     longitude: number,
 ): VehiclePositionEvent => {
-    const time = new Date(timeMs).toISOString();
     return {
         operator_id: vehicle.operator_id,
         vehicle_number: vehicle.vehicle_number,
@@ -44,8 +47,8 @@ const createReport = (
         heading_degrees: null,
         speed_ms: null,
         delay_seconds: null,
-        event_time: time,
-        ingest_time: time,
+        event_time: new Date(timeMs).toISOString(),
+        ingest_time: new Date(vehicle.ingest_time_ms).toISOString(),
     };
 };
 
@@ -54,26 +57,24 @@ const extractTimedPoints = (entry: unknown): readonly Timed[] => {
         return [];
     }
     const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, points } = entry;
+    const { ingest_time_ms: ingestTimeMs } = entry;
     if (
         typeof operatorId !== "string" ||
         typeof vehicleNumber !== "string" ||
         typeof mode !== "string" ||
+        !isInstantMs(ingestTimeMs) ||
         !Array.isArray(points)
     ) {
         return [];
     }
-    const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode };
+    const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode, ingest_time_ms: ingestTimeMs };
     const timed: Timed[] = [];
     for (const point of points as unknown[]) {
         if (!Array.isArray(point) || point.length !== 3) {
             continue;
         }
         const [timeMs, latitude, longitude] = point as unknown[];
-        if (!isFiniteNumber(timeMs) || !isFiniteNumber(latitude) || !isFiniteNumber(longitude)) {
-            continue;
-        }
-        // A time outside the range of a Date makes no valid instant; toISOString would throw on it.
-        if (Number.isNaN(new Date(timeMs).getTime())) {
+        if (!isInstantMs(timeMs) || !isFiniteNumber(latitude) || !isFiniteNumber(longitude)) {
             continue;
         }
         timed.push({ timeMs, report: createReport(vehicle, timeMs, latitude, longitude) });

@@ -44,8 +44,9 @@ class FakeEventSource {
 
 // 2026-11-25T10:00:00Z, :01 and :02 in epoch milliseconds, three steps of about 11 m northward.
 const BACKLOG_OF_THREE =
-    '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","points":' +
-    '[[1795600800000,60.1699,24.9384],[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}';
+    '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","ingest_time_ms":1795600802000,' +
+    '"points":[[1795600800000,60.1699,24.9384],[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],' +
+    '"halts":[]}';
 
 const VALID =
     '{"operator_id":"0055","vehicle_number":"01216","mode":"tram","latitude":60.1699,' +
@@ -321,8 +322,8 @@ describe("useVehicleStream", () => {
         act(() =>
             FakeEventSource.instances[0]?.emit(
                 "vehicle-backlog",
-                '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","points":' +
-                    '[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}',
+                '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","ingest_time_ms":1795600802000,' +
+                    '"points":[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}',
             ),
         );
 
