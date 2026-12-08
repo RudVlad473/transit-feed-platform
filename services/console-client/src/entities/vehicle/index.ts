@@ -1,5 +1,5 @@
 export { useVehicleStream } from "./api/use-vehicle-stream";
-export type { HaltRing } from "./model/halt-state";
+export { type HaltRing, OPEN_END_SECONDS } from "./model/halt-state";
 export {
     selectArrivalsMs,
     selectHaltRings,

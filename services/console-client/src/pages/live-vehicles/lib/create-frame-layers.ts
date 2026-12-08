@@ -1,13 +1,23 @@
-import { type VehicleTrail } from "@/entities/vehicle";
+import { type HaltRing, type VehicleTrail } from "@/entities/vehicle";
 
 import { createBuildingsLayer } from "./create-buildings-layer";
 import { createGroundLayer } from "./create-ground-layer";
+import { createHaltsLayer } from "./create-halts-layer";
 import { createTrailsLayer } from "./create-trails-layer";
 
-/** The layers at the playhead `time`: the ground, the trails, then the buildings, as in deck.gl's trips example. */
+/**
+ * The layers at the playhead `time`: the ground, the trails and the buildings as in deck.gl's trips example,
+ * with the halt rings above the trails.
+ */
 export const createFrameLayers = (
     trails: readonly VehicleTrail[],
+    haltRings: readonly HaltRing[],
     time: number,
     trailSeconds: number,
     zoom: number,
-) => [createGroundLayer(), createTrailsLayer(trails, time, trailSeconds), createBuildingsLayer(zoom)];
+) => [
+    createGroundLayer(),
+    createTrailsLayer(trails, time, trailSeconds),
+    createHaltsLayer(haltRings, time),
+    createBuildingsLayer(zoom),
+];

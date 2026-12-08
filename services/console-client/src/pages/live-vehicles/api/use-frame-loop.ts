@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
     selectArrivalsMs,
+    selectHaltRings,
     selectNewestEventSeconds,
     selectSnapshotAtMs,
     selectTrails,
@@ -64,6 +65,7 @@ export const useFrameLoop = ({
             deckRef.current?.deck?.setProps({
                 layers: createFrameLayers(
                     selectTrails(state),
+                    selectHaltRings(state),
                     playhead.at(Date.now()),
                     trailSecondsRef.current,
                     zoomRef.current,
