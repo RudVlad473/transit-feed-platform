@@ -81,6 +81,7 @@ def test_a_newer_report_that_is_too_old_leaves_the_state_unchanged() -> None:
     decision = decide(last, report(1_001_000, latitude=60.1700, ingest_ms=1_181_001), THRESHOLDS)
 
     assert decision.drop_reason == DropReason.TOO_OLD
+    assert decision.time_ms == 1_001_000
     assert decision.state == last
 
 

@@ -1,7 +1,8 @@
 # refinement-processor
 
-Reads the raw event log (`hfp.vehicle-position.v1`), leaves out a report that repeats the Vehicle's
-last kept one or that implies an impossible move, and writes the rest to the Clean event log
+Reads the raw event log (`hfp.vehicle-position.v1`), leaves out a report ingested more than 180 s
+after its Event time, one that repeats the Vehicle's last kept one or is not newer than it, and one
+that implies an impossible move, and writes the rest to the Clean event log
 (`hfp.vehicle-position.clean.v1`) under the same key. A kept report is the raw one with its Event
 time capped at its Ingest time plus 5 s and a `rule_version` field added; no other field changes.
 The rules are in `src/refinement_processor/domain/cleaning_rules.py`, the thresholds in
@@ -69,9 +70,9 @@ it while the JVM starts:
 - `/healthz/live` answers 200 while the query's last progress or idle event is at most 120 s old
   (`LIVENESS_TIMEOUT`) and the query has not stopped. It never needs data: an integration case
   reads a processor that has been published nothing and finds it ready and live.
-- `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`duplicate`,
-  `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported at 0 from
-  the start. A report is counted under exactly one reason; no dropped report is kept anywhere
+- `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`too_old`,
+  `duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported
+  at 0 from the start. A report is counted under exactly one reason; no dropped report is kept anywhere
   else. Prometheus scrapes it as the job `refinement-processor`.
 
 ## Test

@@ -38,8 +38,8 @@ max_gap_seconds = 10
 max_event_ahead_seconds = 5
 # The most a report's Ingest time may be after its Event time, in seconds; an older report is dropped from
 # the Clean event log, so a Vehicle sending buffered reports cannot skew the latency meter. The user's
-# decision of 2026-12-08; equal to [trail] seconds, past which the map shows no point. From one sample of that
-# day: one Vehicle sent 362 reports in 15 s, up to 5,130 s old.
+# decision of 2026-12-08, taken from the length of the map's trail. From one sample of that day: one Vehicle
+# sent 362 reports in 15 s, up to 5,130 s old.
 max_event_behind_seconds = 180
 # The highest speed, in m/s, that the move between two consecutive kept positions may imply; a faster move is
 # dropped as an impossible jump. A guess from one sample: in a 60 s window of the live stream 11 reports moved

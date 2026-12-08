@@ -2,7 +2,7 @@
 
 What can happen to one message between HSL's feed and the Clean event log? Read the diagram from the top: the diamonds are checked in this order, and the first exit that reaches an outcome is final. The outcomes have their own shapes: Ignored is the pill, Rejected the box with double sides, Dropped the slanted box and Kept the rounded box.
 
-Read from the code at commit `a6330da`. The ingest part is `application/accept.py`, `application/parsing/topic.py`, `application/parsing/feed_payload.py` and `application/normalize.py` of `hfp-feed-ingest`. The cleaning part is `domain/cleaning_rules.py`, `domain/drop_reason.py` and `adapters/inbound/confluent_avro.py` of `refinement-processor`. The thresholds of 5 s, 3 s, 10 s and 60 m/s are in `project.toml`; 8,192 bytes and 7,200 s are in the ingest's `settings.py`.
+Read from the code at commit `359a8c2`. The ingest part is `application/accept.py`, `application/parsing/topic.py`, `application/parsing/feed_payload.py` and `application/normalize.py` of `hfp-feed-ingest`. The cleaning part is `domain/cleaning_rules.py`, `domain/drop_reason.py` and `adapters/inbound/confluent_avro.py` of `refinement-processor`. The thresholds of 5 s, 180 s, 3 s, 10 s and 60 m/s are in `project.toml`; 8,192 bytes and 7,200 s are in the ingest's `settings.py`.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,9 @@ flowchart TD
   L --> d0{"record readable?<br/>key, raw schema id, Event time"}
   d0 -- "no: undecodable" --> D
   d0 -- yes --> c["time = Event time,<br/>capped at Ingest time + 5 s"]
-  c --> f{"the Vehicle has a<br/>last kept report?"}
+  c --> old{"Ingest time over<br/>180 s after<br/>Event time?"}
+  old -- "yes: too_old" --> D
+  old -- no --> f{"the Vehicle has a<br/>last kept report?"}
   f -- "no: keep" --> K
   f -- yes --> d1{"1. same Event time, uncapped?"}
   d1 -- "yes: duplicate" --> D
@@ -59,6 +61,7 @@ The dead-letter topic holds only messages that were expected to work and are bro
 
 In the cleaning part:
 
+- A report ingested exactly 180 s after its Event time is not too old. This check needs no last kept report, so a Vehicle's first report can be Dropped by it, and a copy that arrives after the limit counts as `too_old`, not `duplicate`. The raw log still holds the report.
 - Checks 3 to 6 compare with the position of the last kept report that had one, which need not be the last kept report. A kept report without a position leaves that position in place.
 - The Clean log record is the raw record with its Event time set to the capped time and `rule_version` added.
 - The reports of one Vehicle in one micro-batch are decided in Kafka offset order.

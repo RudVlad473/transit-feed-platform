@@ -59,7 +59,9 @@ def settings(**overrides: object) -> Settings:
 
 @pytest.mark.parametrize("port", [1, 65535])
 def test_a_health_port_at_either_end_of_the_range_is_accepted(port: int) -> None:
-    assert settings(health_port=port).health_port == port
+    loaded = settings(health_port=port)
+
+    assert loaded.health_port == port
 
 
 @pytest.mark.parametrize(
