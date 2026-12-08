@@ -278,8 +278,9 @@ Plans:
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
+  9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
 **Plans:** 18/22 plans executed in 17 waves
-Not yet planned: criterion 8. Plan it when Phase 4 resumes after 04.1, to run before 04-18 so the closing reviews cover it.
+Not yet planned: criteria 8 and 9. Plan them when Phase 4 resumes after 04.1, to run before 04-18 so the closing reviews cover them.
 
 Plans:
 **Wave 1**

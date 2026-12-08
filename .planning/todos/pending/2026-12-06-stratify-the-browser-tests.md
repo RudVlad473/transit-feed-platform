@@ -39,6 +39,9 @@ code, the live tile origin or a slow host.
 
 ## Solution
 
+Scheduled 2026-12-08: Phase 4 success criterion 9, planned when Phase 4 resumes after 04.1. Re-read the file
+list and the strata against the tree first, since 04.1 changes these specs.
+
 Not decided; this todo is the decision to make one. Questions for the design:
 
 1. Which strata exist and what separates them: needs-the-live-feed vs deterministic (test-mode
