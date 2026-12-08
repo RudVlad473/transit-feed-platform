@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
+open_count: 3
 waived_count: 1
 fixed_count: 7
-total_count: 10
-last_updated: 2026-12-08T12:59:13.953Z
+total_count: 11
+last_updated: 2026-12-08T17:48:13.868Z
 ---
 
 # Broken Windows Ledger
@@ -25,6 +25,7 @@ last_updated: 2026-12-08T12:59:13.953Z
 | 8 | 03 | unrun-verify | tests/browser/feed-properties.spec.ts |  | 03-12: Clean-log property not run against the stack, same cause as feed-burst.spec.ts | fixed |  | 2026-12-06T22:17:28.211Z | 2026-12-07T15:05:41.462Z |
 | 9 | 04 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 04-12: feed-burst.spec.ts did not pass as written (4 runs, Kafka reads and pipeline timed out on a memory-starved machine); only a copy without the log reads passed | open |  | 2026-12-08T12:59:13.799Z |  |
 | 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | open |  | 2026-12-08T12:59:13.953Z |  |
+| 11 | 04 | unrun-verify | tests/browser/accessibility.spec.ts |  | 04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier | open |  | 2026-12-08T17:48:13.868Z |  |
 
 ````json
 [
@@ -155,6 +156,19 @@ last_updated: 2026-12-08T12:59:13.953Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-08T12:59:13.953Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 11,
+    "kind": "unrun-verify",
+    "phase": "04",
+    "file": "tests/browser/accessibility.spec.ts",
+    "line": null,
+    "description": "04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T17:48:13.868Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }

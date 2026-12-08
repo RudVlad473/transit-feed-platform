@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-15-PLAN.md
-last_updated: "2026-12-08T15:10:39.365Z"
+stopped_at: Completed 04-16-PLAN.md
+last_updated: "2026-12-08T17:48:13.703Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 936e15d897041033aa521cbab401585060c2ab6e
+state_head: 47c3f1713820d188a617b72440feb28c310d3092
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 92
-  completed_plans: 87
+  completed_plans: 88
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 17 of 21
+Plan: 18 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -130,6 +130,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P13 | 28min | 2 tasks | 8 files |
 | Phase 04 P14 | 53min | 3 tasks | 28 files |
 | Phase 04 P15 | 19min | 2 tasks | 12 files |
+| Phase 04 PP16 | 155min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -266,6 +267,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-15: a report the playhead reaches before the first clock sample is not counted in the latency averages
 - [Phase 04]: 04-15: a change of tab visibility resets the latency window and skips the next live batch
 - [Phase 04]: 04-15: open, for the user: the meter counts a report however old, so one Vehicle's burst of old reports (up to 5130 s in one 90 s recording) can raise Event to screen by many seconds; choices in 04-15-SUMMARY.md
+- [Phase 04]: 04-16: the map canvas focus outline is white and drawn inside, 3px off the edge, because MapLibre overflow:hidden cuts an outer one off; the deck events root needs !important against the inline outline:none of mjolnir.js
+- [Phase 04]: 04-16: open, for the user and plan 17: the banner-down axe test did not pass on the final build (6 attempts; publishes to the test broker stalled, plan 14 banner test failed the same way); WCAG 2.2.2 has no pause control; the halt ring has no text for a screen reader
 
 ### Pending Todos
 
@@ -331,6 +334,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T15:10:30.971Z
-Stopped at: Completed 04-15-PLAN.md
+Last session: 2026-12-08T17:48:12.831Z
+Stopped at: Completed 04-16-PLAN.md
 Resume file: None

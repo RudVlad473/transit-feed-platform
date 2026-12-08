@@ -21,3 +21,7 @@ In `custom-ai-skills`, `docs/reference/architecture-presets/` now holds `hexagon
 The refinement processor caps a Position report's Event time at its Ingest time plus 5 s, but stop events do not pass through it, the ingest accepts any `tst` up to year 9999, and plan 19's `StopEventMapper` as written caps nothing. One Vehicle clock far ahead would make `HaltedVehiclesBuffer` drop every other halt at once and stop sweeping, and would ignore that Vehicle's later events until real time caught up. The fix belongs in the mapper, which has `ingest_time`. Read from the code, not reproduced. Not changed.
 
 Fixed in 04-19 (`c201981`): `StopEventMapper` caps the Event time at Ingest time plus 5 s. Its test failed before the cap and passes with it.
+
+## console-server drops Clean records for good while the Schema Registry refuses connections (found in 04-16)
+
+In one console-server log of 2026-12-08, 7 records of `hfp.vehicle-position.clean.v1` (offsets 2064190 to 2064196, 17:22:33Z to 17:22:55Z) were logged as `skipping an undecodable record`. The exception was a `RecordDeserializationException` caused by `java.net.ConnectException: Connection refused` from the registry request, so a registry outage is treated as a bad record and the consumer seeks past it. The same warning was seen at 16:18:24Z, after a cluster resume. Read from the logs, not reproduced on purpose. Not changed.
