@@ -4,8 +4,8 @@
 # the same tunnel and it outlives the command that opened it.
 #
 # ControlPersist is turned off on this connection: the netcup-hsl block of ~/.ssh/config may set it
-# for connection reuse, and OpenSSH does not count a listening forward as a client, so the tunnel
-# could end on its own while nothing uses it.
+# for connection reuse, and a listening forward does not keep such a master alive (with
+# ControlPersist=3 it was gone after 12 idle seconds), so the tunnel would end while unused.
 #
 # Tried: opening it, a second open while it is open, a socket left by a killed master, a port held by
 # the paused local cluster, closing it. Not tried: a dropped network, a server reboot, this machine's
