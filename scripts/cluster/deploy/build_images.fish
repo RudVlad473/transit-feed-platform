@@ -3,8 +3,9 @@
 #
 #   fish scripts/cluster/deploy/build_images.fish [SERVICE...]
 #
-# The gate (--images, --scan, --full), CI through it, and the integration tests build these images on
-# this machine; the nonprod cluster's images are built by Skaffold on the server (skaffold.yaml).
+# The gate (--images, --scan, --full) builds with it, on this machine and in CI, and the integration
+# tests run images it built. The nonprod cluster's images are built by Skaffold on the server
+# (skaffold.yaml), not by this script.
 #
 # With no argument it builds every image; with service names, only those. Every build context is the
 # repository root, because the services need schemas/. Run it from there. A rebuild with no change is
