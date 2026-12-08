@@ -17,6 +17,18 @@ build:
     useBuildkit: true
     concurrency: 1
   artifacts:
+    - image: localhost:5111/hfp-feed-ingest
+      context: .
+      docker:
+        dockerfile: services/hfp-feed-ingest/Dockerfile
+    - image: localhost:5111/refinement-processor
+      context: .
+      docker:
+        dockerfile: services/refinement-processor/Dockerfile
+    - image: localhost:5111/mosquitto
+      context: .
+      docker:
+        dockerfile: services/mosquitto/Dockerfile
     - image: localhost:5111/console-server
       context: .
       docker:

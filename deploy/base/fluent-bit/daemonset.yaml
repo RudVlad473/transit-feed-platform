@@ -3,7 +3,7 @@
 # The logs survive a pod deletion or a Kafka restart and are read with grep or duckdb.
 # The pod runs as uid 10001 and reads the root-owned log files through group 0. The baseline replaces
 # the pod securityContext wholesale, so `supplementalGroups: [0]` is patched in
-# deploy/overlays/local/2-platform/kustomization.yaml, not set here.
+# deploy/overlays/nonprod/2-platform/kustomization.yaml, not set here.
 # Single node only: a DaemonSet cannot template a claim, so a multi-node cluster needs one per node.
 apiVersion: apps/v1
 kind: DaemonSet

@@ -1,4 +1,4 @@
-# The broker of the test overlay (deploy/overlays/test). The build context is the repository root:
+# The broker of nonprod's services stage (deploy/overlays/nonprod/3-services). The build context is the repository root:
 #   docker build -f services/mosquitto/Dockerfile -t mosquitto:dev .
 # The five upgrades fix the HIGH findings of the pinned base.
 # TODO: .planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md - remove them when a base image with those versions or newer is pinned.

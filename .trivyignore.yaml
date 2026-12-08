@@ -8,7 +8,7 @@
 # because the library is compiled into that jar and has no file of its own to replace. Those
 # entries name `refinement-processor` in their statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
-# `1-operators.yaml` is the rendered deploy/overlays/local/1-operators (written by the gate to
+# `1-operators.yaml` is the rendered deploy/overlays/nonprod/1-operators (written by the gate to
 # build/scan/); it holds the vendored, unedited Strimzi operator manifest.
 
 misconfigurations:
@@ -71,7 +71,7 @@ misconfigurations:
   - id: KSV-01010
     paths: ["2-platform.yaml"]
     statement: >-
-      False positive, as for 3-services.yaml. The check flags the Fluent Bit setting path_key
+      False positive, as for services.yaml. The check flags the Fluent Bit setting path_key
       of fluent-bit-config as sensitive because its name holds "key"; the setting names the record
       field that carries the log file name. The ConfigMap holds no credential.
     expired_at: 2027-05-27
@@ -82,13 +82,22 @@ misconfigurations:
       trusted registries does not hold. Each reference carries a sha256 digest, which
       scripts/checks/check_image_digests.py enforces, so the content is pinned whatever the registry.
     expired_at: 2027-05-27
+  - id: KSV-0125
+    paths: ["3-services.yaml"]
+    statement: >-
+      False positive: localhost:5111 is the registry that runs beside the nonprod cluster
+      (deploy/k3d/cluster.yaml), published on the server's loopback only and not in Trivy's default
+      list of trusted registries. The five images it flags are built from this repository by
+      skaffold.yaml and pushed there.
+    expired_at: 2027-06-08
   - id: KSV-01010
-    paths: ["3-services.yaml", "test.yaml"]
+    paths: ["services.yaml", "3-services.yaml"]
     statement: >-
       False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
       sensitive; they are port numbers. The ConfigMap holds no credential, which
-      scripts/checks/check_workload_spec.py checks by name. test.yaml is the render of
-      deploy/overlays/test, which holds the same ConfigMap and raises the same false positive.
+      scripts/checks/check_workload_spec.py checks by name. services.yaml is the render of
+      deploy/overlays/services; 3-services.yaml is nonprod's render, which holds the same ConfigMap
+      and raises the same false positive.
     expired_at: 2027-05-27
   - id: DS-0026
     paths: ["**/Dockerfile"]

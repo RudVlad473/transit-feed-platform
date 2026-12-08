@@ -1,22 +1,35 @@
 # The services stage of nonprod, deployed by Skaffold (skaffold.yaml) from `cluster.fish deploy`,
-# after the platform stages and the schema registration. It names the first-party images on the
-# registry beside the cluster and lets the node pull them. The base keeps its bare names and
+# after the platform stages and the schema registration. Nonprod is permanently in test mode: the
+# ingest reads the test broker, never HSL's. It names the first-party images on the registry beside
+# the cluster and lets the node pull them. The base keeps its bare names and
 # `imagePullPolicy: Never`, so a render applied without Skaffold can never pull a same-named image
 # from Docker Hub.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform
 resources:
-  - ../../../base/console-server
+  - ../../services
+  - ../../../base/mosquitto
 components:
   - ../../../components/hardened-workload
+configMapGenerator:
+  - name: hfp-feed-ingest-config
+    behavior: merge
+    literals:
+      - TEST_ENVIRONMENT=true
 images:
+  - name: hfp-feed-ingest
+    newName: localhost:5111/hfp-feed-ingest
+  - name: refinement-processor
+    newName: localhost:5111/refinement-processor
   - name: console-server
     newName: localhost:5111/console-server
   - name: console-client
     newName: localhost:5111/console-client
+  - name: mosquitto
+    newName: localhost:5111/mosquitto
 patches:
-  # A JSON patch, not a strategic-merge one: with kustomize 5.8.3 a strategic-merge patch on this
+  # JSON patches, not strategic-merge ones: with kustomize 5.8.3 a strategic-merge patch on a hardened
   # Deployment re-emits the component's `automountServiceAccountToken: false` as the string "false",
   # which the API server refuses. The `test` operations fail the build if a container moves.
   - target:
@@ -32,6 +45,36 @@ patches:
       - op: test
         path: /spec/template/spec/containers/0/name
         value: console-server
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Deployment
+      name: hfp-feed-ingest
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: hfp-feed-ingest
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Deployment
+      name: refinement-processor
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: refinement-processor
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Deployment
+      name: mosquitto
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: mosquitto
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent

@@ -38,11 +38,12 @@ end
 
 set -g gate_failed
 
-# The overlays the cluster is built from, which must never carry test mode, and with them the test
-# overlay. `trivy config` and the remote image scan both read their render (build/scan/), so this is
-# the one place the lists are written.
-set -g real_overlays deploy/overlays/local/1-operators deploy/overlays/local/2-platform deploy/overlays/local/3-services
-set -g scan_overlays $real_overlays deploy/overlays/test
+# The real overlays, which must never carry test mode, and with them nonprod's services stage, which
+# carries it on purpose and so is a test overlay. A later prod overlay joins real_overlays.
+# `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
+# place the lists are written.
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services
+set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 
 # The spec files --browser runs, and the tests in them that must run and pass, each title copied
 # character for character from its spec.
@@ -117,15 +118,15 @@ function check_overlay --argument-names overlay
 end
 
 # Exactly one thing is reachable from outside the cluster: the console-server Service (D-04,
-# T-01-39). The platform overlay is rendered with the services overlay, and again with the test
-# overlay that takes its place in test mode, never all three (console-server would be listed twice).
+# T-01-39). The platform overlay is rendered with the services overlay, and again with nonprod's
+# services stage that builds on it, never all three (console-server would be listed twice).
 # For each pair, every Service of type NodePort or LoadBalancer, every Ingress, and every Kafka
 # listener that is not internal (Strimzi creates the Services of those itself, so they are not in
 # the render) is listed; the list must be exactly console-server.
 function check_exposed_services
-    for services in deploy/overlays/local/3-services deploy/overlays/test
+    for services in deploy/overlays/services deploy/overlays/nonprod/3-services
         set -l rendered
-        for overlay in deploy/overlays/local/2-platform $services
+        for overlay in deploy/overlays/nonprod/2-platform $services
             set -l one (kustomize build $overlay); or return 1
             if test (count $one) -eq 0
                 echo "check_exposed_services: $overlay rendered nothing" >&2
@@ -182,7 +183,7 @@ end
 
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
-    set -l rendered (kustomize build deploy/overlays/local/2-platform); or return 1
+    set -l rendered (kustomize build deploy/overlays/nonprod/2-platform); or return 1
     printf '%s\n' $rendered | uv run python scripts/checks/check_event_log_registry.py
 end
 
@@ -410,10 +411,10 @@ if test $mode = fast -o $mode = full
     step uv-lock-refinement-processor uv lock --check --project services/refinement-processor
     step python-pins uv run python scripts/checks/check_python_pins.py
     step image-digests uv run python scripts/checks/check_image_digests.py
-    step workload-operators check_overlay deploy/overlays/local/1-operators
-    step workload-platform check_overlay deploy/overlays/local/2-platform
-    step workload-services check_overlay deploy/overlays/local/3-services
-    step workload-test check_overlay deploy/overlays/test
+    step workload-operators check_overlay deploy/overlays/nonprod/1-operators
+    step workload-platform check_overlay deploy/overlays/nonprod/2-platform
+    step workload-services check_overlay deploy/overlays/services
+    step workload-nonprod-services check_overlay deploy/overlays/nonprod/3-services
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step no-test-mode-in-real-overlays check_test_mode

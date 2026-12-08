@@ -1,0 +1,13 @@
+# The services stage without test mode. The gate checks it as a real overlay, and
+# nonprod/3-services builds on it. It applies only after Kafka is ready, the topic exists and both
+# subjects are registered: the producer does not register schemas (auto.register.schemas is off) and
+# the consumer needs the topic.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-platform
+resources:
+  - ../../base/hfp-feed-ingest
+  - ../../base/refinement-processor
+  - ../../base/console-server
+components:
+  - ../../components/hardened-workload

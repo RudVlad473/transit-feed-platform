@@ -3,9 +3,8 @@
 # Run from this machine: open the tunnel, create the nonprod cluster on netcup-hsl
 # (deploy/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
-# them, register the schema subjects and let Skaffold (skaffold.yaml) build console-server and
-# console-client from the working tree on the server's Docker, push them and deploy them. It deploys
-# no other service.
+# them, register the schema subjects and let Skaffold (skaffold.yaml) build the services and the test
+# broker from the working tree on the server's Docker, push them and deploy them in test mode.
 # It holds the test-mode lock and refuses, with status 1, while that is taken.
 #
 # The context must not start with "k3d-": Skaffold takes such a context for a local cluster and
@@ -102,7 +101,7 @@ function cluster_deploy
     kubectl --context $cluster_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
     stage 4 "Strimzi operator"
-    kustomize build deploy/overlays/local/1-operators | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
+    kustomize build deploy/overlays/nonprod/1-operators | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
     set -l stage $pipestatus
     if test "$stage" != "0 0"
         echo "operator stage failed (kustomize, kubectl exit codes: $stage)" >&2
@@ -114,7 +113,7 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s
 
     stage 5 "platform"
-    kustomize build deploy/overlays/local/2-platform | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
+    kustomize build deploy/overlays/nonprod/2-platform | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
     set stage $pipestatus
     if test "$stage" != "0 0"
         echo "platform stage failed (kustomize, kubectl exit codes: $stage)" >&2
