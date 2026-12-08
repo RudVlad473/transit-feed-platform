@@ -70,6 +70,9 @@ drivers, system under test), with specs calling downwards only, so no locator or
 Start with `drivers/` (the page object, `map-trails.ts`, `publish-scenario.ts`, `event-log.ts`) and `specs/live` and
 `specs/emulator`. `dsl/` gets a file only when a second spec needs the same step. Proposed with it, not decided:
 `live` and `emulator` as Playwright projects, with no retry in `emulator` and one in `live`.
+The preset is `custom-ai-skills/docs/reference/architecture-presets/four-layer-testing/typescript.md`; cite it and
+record the departure (a spec may use a driver until a second spec needs the same step). Add the TypeScript row to the
+Constitution's test naming formula (rushmore ADR 0021).
 
 Added 2026-12-08 (user: "add it"): a TypeScript test title convention for the console client and the browser tests.
 The title is a plain sentence naming the behaviour and then the outcome, with no leading "should", for example
