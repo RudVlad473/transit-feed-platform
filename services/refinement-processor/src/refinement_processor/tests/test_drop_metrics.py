@@ -22,7 +22,7 @@ from pyspark.sql.streaming.listener import (
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.health import HealthState
 
-REASONS = ["duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]
+REASONS = ["too_old", "duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]
 
 
 def progress(**observed: dict[str, int]) -> QueryProgressEvent:
@@ -54,7 +54,7 @@ def count_of(registry: CollectorRegistry, reason: str) -> float | None:
 def test_every_reason_is_exported_at_zero_before_any_batch(
     registry: CollectorRegistry, metrics: DropMetrics
 ) -> None:
-    assert [count_of(registry, reason) for reason in REASONS] == [0.0] * 5
+    assert [count_of(registry, reason) for reason in REASONS] == [0.0] * 6
 
 
 def test_the_observed_counts_of_both_observations_are_added_per_reason(
@@ -63,11 +63,17 @@ def test_the_observed_counts_of_both_observations_are_added_per_reason(
     metrics.onQueryProgress(
         progress(
             decoding={"undecodable": 3},
-            rules={"duplicate": 1, "not_newer": 2, "same_position": 4, "impossible_jump": 5},
+            rules={
+                "too_old": 6,
+                "duplicate": 1,
+                "not_newer": 2,
+                "same_position": 4,
+                "impossible_jump": 5,
+            },
         )
     )
 
-    assert [count_of(registry, reason) for reason in REASONS] == [1.0, 2.0, 4.0, 5.0, 3.0]
+    assert [count_of(registry, reason) for reason in REASONS] == [6.0, 1.0, 2.0, 4.0, 5.0, 3.0]
 
 
 def test_counts_of_later_batches_are_added_to_the_earlier_ones(
@@ -84,7 +90,7 @@ def test_a_batch_that_observed_nothing_changes_no_count_and_is_progress(
 ) -> None:
     metrics.onQueryProgress(progress())
 
-    assert [count_of(registry, reason) for reason in REASONS] == [0.0] * 5
+    assert [count_of(registry, reason) for reason in REASONS] == [0.0] * 6
     assert health.is_ready()
 
 

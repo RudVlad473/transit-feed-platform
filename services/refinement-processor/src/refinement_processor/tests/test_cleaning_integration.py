@@ -31,7 +31,7 @@ def test_a_copy_of_a_report_is_removed_and_the_newer_report_follows(platform: Pl
         datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC),
         datetime(2026, 12, 1, 10, 0, 2, tzinfo=UTC),
     ]
-    assert [record["rule_version"] for record in records] == [1, 1]
+    assert [record["rule_version"] for record in records] == [2, 2]
     assert [record["vehicle_number"] for record in records] == ["01216", "01216"]
 
 
@@ -164,7 +164,7 @@ def test_a_kept_report_changes_nothing_but_its_rule_version(platform: Platform) 
         "heading_degrees": 90,
         "speed_ms": 10.5,
         "delay_seconds": -5,
-        "rule_version": 1,
+        "rule_version": 2,
     }
 
 

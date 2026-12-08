@@ -53,6 +53,7 @@ class _CleaningTable(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
 
     max_event_ahead_seconds: int
+    max_event_behind_seconds: int
     max_speed_ms: float
     max_repeat_seconds: int
 
@@ -79,6 +80,7 @@ def load_cleaning_thresholds(path: Path) -> CleaningThresholds:
     project = _ProjectFile.model_validate(document)
     return CleaningThresholds(
         max_event_ahead_seconds=project.cleaning.max_event_ahead_seconds,
+        max_event_behind_seconds=project.cleaning.max_event_behind_seconds,
         max_gap_seconds=project.trail.max_gap_seconds,
         max_speed_ms=project.cleaning.max_speed_ms,
         max_repeat_seconds=project.cleaning.max_repeat_seconds,

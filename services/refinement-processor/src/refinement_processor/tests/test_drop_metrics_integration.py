@@ -27,7 +27,7 @@ from refinement_processor.tests.conftest import (
 # and a slow host has taken far longer.
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
 
-REASONS = ["duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]
+REASONS = ["too_old", "duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=1.0.0; charset=utf-8"
 COUNTS_TIMEOUT_SECONDS = 30
 
@@ -85,6 +85,8 @@ def test_one_report_dropped_for_each_reason_is_counted_once_under_that_reason(
     platform.publish(vehicle, raw_report(vehicle, 12, latitude=60.1700))  # same_position
     platform.publish(vehicle, raw_report(vehicle, 13, latitude=60.1791))  # impossible_jump
     platform.send(key_of(vehicle), b"\x07these bytes are no frame at all")  # undecodable
+    # too_old: Ingest time 181 s after Event time
+    platform.publish(vehicle, raw_report(vehicle, 14, latitude=60.1701, ingest_seconds=195))
     platform.publish(vehicle, raw_report(vehicle, 30, latitude=60.1701))
     platform.recorded(vehicle, T0 + timedelta(seconds=30))
 

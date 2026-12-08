@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from refinement_processor.domain.drop_reason import DropReason
 
-RULE_VERSION = 1
+RULE_VERSION = 2
 
 MILLISECONDS_PER_SECOND = 1000
 # Metres per degree for the equirectangular approximation: the mean Earth radius times pi over 180.
@@ -20,6 +20,7 @@ METRES_PER_DEGREE = 111195
 @dataclass(frozen=True)
 class CleaningThresholds:
     max_event_ahead_seconds: int
+    max_event_behind_seconds: int
     max_gap_seconds: int
     max_speed_ms: float
     max_repeat_seconds: int
@@ -115,6 +116,10 @@ def decide(
 ) -> Decision:
     time_ms = cap_event_ms(report.event_ms, report.ingest_ms, thresholds)
     position = _position(report.latitude, report.longitude)
+
+    behind_ms = report.ingest_ms - report.event_ms
+    if behind_ms > thresholds.max_event_behind_seconds * MILLISECONDS_PER_SECOND:
+        return Decision(DropReason.TOO_OLD, time_ms, last)
 
     if last is not None:
         if report.event_ms == last.event_ms:

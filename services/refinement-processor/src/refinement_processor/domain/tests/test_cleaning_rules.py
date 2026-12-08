@@ -12,7 +12,11 @@ from refinement_processor.domain.cleaning_rules import (
 from refinement_processor.domain.drop_reason import DropReason
 
 THRESHOLDS = CleaningThresholds(
-    max_event_ahead_seconds=5, max_gap_seconds=10, max_speed_ms=60, max_repeat_seconds=3
+    max_event_ahead_seconds=5,
+    max_event_behind_seconds=180,
+    max_gap_seconds=10,
+    max_speed_ms=60,
+    max_repeat_seconds=3,
 )
 NOON_MS = 1_000_000
 LATITUDE = 60.1699
@@ -49,8 +53,41 @@ def last_kept(
     )
 
 
-def test_the_rule_version_starts_at_one() -> None:
-    assert RULE_VERSION == 1
+def test_the_rule_version_is_two() -> None:
+    assert RULE_VERSION == 2
+
+
+@pytest.mark.parametrize(
+    ("ingest_ms", "expected"),
+    [(1_180_000, None), (1_180_001, DropReason.TOO_OLD)],
+)
+def test_a_report_ingested_over_180_seconds_after_its_event_time_is_too_old(
+    ingest_ms: int, expected: DropReason | None
+) -> None:
+    decision = decide(None, report(1_000_000, ingest_ms=ingest_ms), THRESHOLDS)
+
+    assert decision.drop_reason == expected
+
+
+def test_a_too_old_first_report_gives_the_vehicle_no_state() -> None:
+    decision = decide(None, report(1_000_000, ingest_ms=1_180_001), THRESHOLDS)
+
+    assert decision.state is None
+
+
+def test_a_newer_report_that_is_too_old_leaves_the_state_unchanged() -> None:
+    last = last_kept()
+
+    decision = decide(last, report(1_001_000, latitude=60.1700, ingest_ms=1_181_001), THRESHOLDS)
+
+    assert decision.drop_reason == DropReason.TOO_OLD
+    assert decision.state == last
+
+
+def test_a_copy_of_the_last_kept_report_that_is_too_old_counts_as_too_old() -> None:
+    decision = decide(last_kept(), report(1_000_000, ingest_ms=1_180_001), THRESHOLDS)
+
+    assert decision.drop_reason == DropReason.TOO_OLD
 
 
 def test_the_first_report_of_a_vehicle_is_kept_and_becomes_its_state() -> None:

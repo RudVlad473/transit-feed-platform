@@ -13,6 +13,7 @@ max_gap_seconds = 12
 
 [cleaning]
 max_event_ahead_seconds = 7
+max_event_behind_seconds = 200
 max_speed_ms = 55
 max_repeat_seconds = 4
 """
@@ -25,7 +26,11 @@ def test_the_cleaning_table_and_the_gap_load_as_the_literal_thresholds(tmp_path:
     thresholds = load_cleaning_thresholds(path)
 
     assert thresholds == CleaningThresholds(
-        max_event_ahead_seconds=7, max_gap_seconds=12, max_speed_ms=55, max_repeat_seconds=4
+        max_event_ahead_seconds=7,
+        max_event_behind_seconds=200,
+        max_gap_seconds=12,
+        max_speed_ms=55,
+        max_repeat_seconds=4,
     )
 
 

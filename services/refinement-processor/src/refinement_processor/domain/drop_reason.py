@@ -4,6 +4,7 @@ from enum import StrEnum
 
 
 class DropReason(StrEnum):
+    TOO_OLD = "too_old"
     DUPLICATE = "duplicate"
     NOT_NEWER = "not_newer"
     SAME_POSITION = "same_position"
