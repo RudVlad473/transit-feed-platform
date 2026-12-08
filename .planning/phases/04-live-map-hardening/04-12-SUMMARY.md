@@ -113,7 +113,7 @@ status: complete
 - The raw-log and Clean-log counts of the spec were not checked. This plan changed no server code.
 - All temporary edits to `tests/browser` were reverted.
 
-**Still to do:** run `feed-burst.spec.ts` as written when the machine has free memory.
+**Later, 2026-12-08:** `feed-burst.spec.ts` passed as written on the first run (1 passed, case 1.3 min) with `1e9af0d` deployed, although swap was still full (2.0 of 2.0 GiB, 2.3 GiB available).
 
 ## Known red until plan 13
 
