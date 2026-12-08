@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04.1-04-PLAN.md
-last_updated: "2026-12-08T20:58:14.785Z"
+stopped_at: Completed 04.1-05-PLAN.md
+last_updated: "2026-12-08T21:19:15.206Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: fa16223c0b7e93d7f01df49ca10a31a02ed99f1b
+state_head: fda516bc89c0614c5995e5520f2e55749fb34914
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 92
+  completed_plans: 93
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
@@ -135,6 +135,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P02 | 18 min | 3 tasks | 5 files |
 | Phase 04.1 P03 | 20 min | 3 tasks | 7 files |
 | Phase 04.1 P04 | 15 min | 2 tasks | 13 files |
+| Phase 04.1 P05 | 16 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -282,6 +283,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: The local cluster is removed (user, 2026-12-08): one deploy path, no live vehicles anywhere until prod exists; plan 09 deletes the cluster and its data after the browser tests pass on nonprod or the user accepts the failures
 - [Phase 04.1]: The nonprod pull-policy patch is a JSON patch with test operations: a strategic-merge patch rendered a boolean as a string the API server refused
 - [Phase 04.1]: Trivy KSV-0125 on the localhost:5111 images is accepted for nonprod's services render only, expiring 2027-06-08
+- [Phase 04.1]: [04.1-05]: deploy waits up to the 300 s health limit for its warm-up report, because a deploy may have just restarted the processor
+- [Phase 04.1]: [04.1-05]: cluster.fish is deploy, run, open and close; one lock covers deploy and run, close does not take it
 
 ### Pending Todos
 
@@ -347,6 +350,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T20:58:13.444Z
-Stopped at: Completed 04.1-04-PLAN.md
+Last session: 2026-12-08T21:19:13.450Z
+Stopped at: Completed 04.1-05-PLAN.md
 Resume file: None

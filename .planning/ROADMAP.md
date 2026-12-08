@@ -346,7 +346,7 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 4/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
+**Plans:** 5/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
 
 Plans:
 **Wave 1**
@@ -362,7 +362,7 @@ Plans:
 - [x] 04.1-04-PLAN.md — every service in test mode on nonprod, the gate and CI checking nonprod's overlays, the local and test overlays gone
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04.1-05-PLAN.md — `cluster.fish run`, `open` and `close`; the deploy ends on a warm-up report; test-mode scripts deleted; CLAUDE.md and the Zed tasks name nonprod
+- [x] 04.1-05-PLAN.md — `cluster.fish run`, `open` and `close`; the deploy ends on a warm-up report; test-mode scripts deleted; CLAUDE.md and the Zed tasks name nonprod
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 04.1-06-PLAN.md — the remaining local-cluster scripts deleted, every comment naming nonprod, the widened search for old names
