@@ -31,6 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced (completed 2026-12-05)
 - [x] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser (completed 2026-12-07)
 - [ ] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
+- [ ] **Phase 04.1: Remote nonprod and test loop on the VPS**
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
@@ -337,6 +338,16 @@ Plans:
 **Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 04-21-PLAN.md — push of the final commit; CI's gate job read on it, or the user's acceptance recorded
 **UI hint**: yes
+
+### Phase 04.1: Remote nonprod and test loop on the VPS (INSERTED)
+
+**Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
+**Requirements**: TBD
+**Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 04.1 to break down)
 
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
