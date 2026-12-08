@@ -65,6 +65,12 @@ Added 2026-12-08 (user: "yeah let's add it"):
 - The `tests/browser` type check fails with 10 missing Node type errors, also on a clean commit, and no gate step
   runs it. Fix it and add the step.
 
+Decided 2026-12-08 (user: "yes let's do four layers"): Dave Farley's four layers (specs, domain language,
+drivers, system under test), with specs calling downwards only, so no locator or Kafka command appears in a spec.
+Start with `drivers/` (the page object, `map-trails.ts`, `publish-scenario.ts`, `event-log.ts`) and `specs/live` and
+`specs/emulator`. `dsl/` gets a file only when a second spec needs the same step. Proposed with it, not decided:
+`live` and `emulator` as Playwright projects, with no retry in `emulator` and one in `live`.
+
 ## Second part: one Prettier and ESLint base for the whole project
 
 The user (2026-12-06): "figure out a way to make prettier and eslint shared / add base versions so
