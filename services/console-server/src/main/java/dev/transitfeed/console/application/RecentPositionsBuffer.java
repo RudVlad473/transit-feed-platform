@@ -23,12 +23,11 @@ public final class RecentPositionsBuffer {
     private final int maxPointsPerVehicle;
     private final long minSpacingMillis;
     private final Map<VehicleIdRecord, VehicleTrailBuffer> trails = new HashMap<>();
-    private long newestSeenMillis = Long.MIN_VALUE;
-    private long nextSweepMillis = Long.MAX_VALUE;
-    private boolean anySeen;
+    private final SweepWindow sweepWindow;
 
     public RecentPositionsBuffer(Duration window, int maxPointsPerVehicle, Duration minPointSpacing) {
         this.windowMillis = window.toMillis();
+        this.sweepWindow = new SweepWindow(windowMillis);
         this.maxPointsPerVehicle = maxPointsPerVehicle;
         this.minSpacingMillis = minPointSpacing.toMillis();
     }
@@ -41,11 +40,6 @@ public final class RecentPositionsBuffer {
      */
     public void add(PositionReportRecord report) {
         long time = report.eventTime().toEpochMilli();
-        if (!anySeen) {
-            anySeen = true;
-            nextSweepMillis = time + windowMillis;
-        }
-        newestSeenMillis = Math.max(newestSeenMillis, time);
         VehicleTrailBuffer trail = trails.computeIfAbsent(report.vehicleId(), id -> new VehicleTrailBuffer(report.mode()));
         trail.ingestTimeMillis = Math.max(trail.ingestTimeMillis, report.ingestTime().toEpochMilli());
         @Nullable TrailPointRecord newest = trail.points.peekLast();
@@ -59,9 +53,9 @@ public final class RecentPositionsBuffer {
                 trail.points.removeFirst();
             }
         }
-        if (newestSeenMillis >= nextSweepMillis) {
-            sweep();
-        }
+        sweepWindow.see(time)
+                .ifPresent(oldestKept ->
+                        trails.values().removeIf(held -> held.points.getLast().timeMillis() < oldestKept));
     }
 
     /** Every Vehicle with at least one point, each with its own copy of the points; no order. */
@@ -77,11 +71,5 @@ public final class RecentPositionsBuffer {
 
     public int vehicleCount() {
         return trails.size();
-    }
-
-    private void sweep() {
-        long oldestKept = newestSeenMillis - windowMillis;
-        trails.values().removeIf(trail -> trail.points.getLast().timeMillis() < oldestKept);
-        nextSweepMillis = newestSeenMillis + windowMillis;
     }
 }

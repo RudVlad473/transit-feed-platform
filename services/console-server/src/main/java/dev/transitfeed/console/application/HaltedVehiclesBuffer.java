@@ -21,14 +21,11 @@ import org.jspecify.annotations.Nullable;
  */
 public final class HaltedVehiclesBuffer {
 
-    private final long windowMillis;
+    private final SweepWindow window;
     private final Map<VehicleIdRecord, HeldStopEventRecord> vehicles = new HashMap<>();
-    private long newestSeenMillis = Long.MIN_VALUE;
-    private long nextSweepMillis = Long.MAX_VALUE;
-    private boolean anySeen;
 
     public HaltedVehiclesBuffer(Duration window) {
-        this.windowMillis = window.toMillis();
+        this.window = new SweepWindow(window.toMillis());
     }
 
     /**
@@ -53,7 +50,8 @@ public final class HaltedVehiclesBuffer {
 
     /** A Vehicle that has sent no stop event gets no entry. */
     public void notePosition(VehicleIdRecord vehicle, Instant eventTime) {
-        long time = eventTime.toEpochMilli();        vehicles.computeIfPresent(
+        long time = eventTime.toEpochMilli();
+        vehicles.computeIfPresent(
                 vehicle,
                 (id, held) -> new HeldStopEventRecord(held.newest(), Math.max(time, held.lastHeardMillis())));
         see(time);
@@ -94,19 +92,7 @@ public final class HaltedVehiclesBuffer {
     }
 
     private void see(long time) {
-        if (!anySeen) {
-            anySeen = true;
-            nextSweepMillis = time + windowMillis;
-        }
-        newestSeenMillis = Math.max(newestSeenMillis, time);
-        if (newestSeenMillis >= nextSweepMillis) {
-            sweep();
-        }
-    }
-
-    private void sweep() {
-        long oldestKept = newestSeenMillis - windowMillis;
-        vehicles.values().removeIf(held -> held.lastHeardMillis() < oldestKept);
-        nextSweepMillis = newestSeenMillis + windowMillis;
+        window.see(time)
+                .ifPresent(oldestKept -> vehicles.values().removeIf(held -> held.lastHeardMillis() < oldestKept));
     }
 }
