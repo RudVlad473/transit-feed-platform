@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04-16-PLAN.md
-last_updated: "2026-12-08T19:32:42.476Z"
-last_activity: 2026-12-07
-last_activity_desc: Phase 04 execution started
-state_head: e0dc58cf46d2761fb22f2ae8cba1661a416d177e
+stopped_at: Completed 04.1-01-PLAN.md
+last_updated: "2026-12-08T20:00:13.874Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 04.1 execution started
+state_head: 809e8125d91749665b902f6a64dcef8c574edd34
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 88
+  completed_plans: 89
   percent: 33
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 04 — Live map hardening
+**Current focus:** Phase 04.1 — Remote nonprod and test loop on the VPS
 
 ## Current Position
 
-Phase: 04.1 (Remote nonprod and test loop on the VPS) — READY TO EXECUTE
-Plan: 1 of 11 (Phase 04 paused after 18 of its 21 plans)
+Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
+Plan: 2 of 11
 Status: Ready to execute
-Last activity: 2026-12-08 — Phase 04.1 planned
+Last activity: 2026-12-08 — Phase 04.1 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -131,6 +131,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P14 | 53min | 3 tasks | 28 files |
 | Phase 04 P15 | 19min | 2 tasks | 12 files |
 | Phase 04 PP16 | 155min | 2 tasks | 8 files |
+| Phase 04.1 P01 | 25min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -269,6 +270,9 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-15: open, for the user: the meter counts a report however old, so one Vehicle's burst of old reports (up to 5130 s in one 90 s recording) can raise Event to screen by many seconds; choices in 04-15-SUMMARY.md
 - [Phase 04]: 04-16: the map canvas focus outline is white and drawn inside, 3px off the edge, because MapLibre overflow:hidden cuts an outer one off; the deck events root needs !important against the inline outline:none of mjolnir.js
 - [Phase 04]: 04-16: open, for the user and plan 17: the banner-down axe test did not pass on the final build (6 attempts; publishes to the test broker stalled, plan 14 banner test failed the same way); WCAG 2.2.2 has no pause control; the halt ring has no text for a screen reader
+- [Phase 04.1]: Remote loop approved (the user's reply 'approved', read as option 1 on all four questions); a later prod environment carries the live feed; local-cluster wording is amended in place, ADR-tech-0017 included
+- [Phase 04.1]: registry:3.1.3 accepted with its HIGH findings as an explicit exception
+- [Phase 04.1]: The image-digest exemption covers only untagged localhost:5111 first-party names in build.artifacts of a skaffold.yaml
 
 ### Pending Todos
 
@@ -334,6 +338,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T17:48:12.831Z
-Stopped at: Completed 04-16-PLAN.md
+Last session: 2026-12-08T20:00:10.797Z
+Stopped at: Completed 04.1-01-PLAN.md
 Resume file: None
