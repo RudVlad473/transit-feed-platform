@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-10-PLAN.md
-last_updated: "2026-12-07T23:36:13.455Z"
+stopped_at: Completed 04-11-PLAN.md
+last_updated: "2026-12-08T00:08:26.886Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 0eef1e47106ba966d7cd4467a5c01ccaf2b30fc0
+state_head: 636557413fc7f729c8037357bcb0e96b150760ec
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 91
-  completed_plans: 82
+  completed_plans: 83
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 12 of 21
+Plan: 13 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -125,6 +125,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P20 | 36 min | 2 tasks | 24 files |
 | Phase 04 P19 | 27 min | 2 tasks | 11 files |
 | Phase 04 P10 | 7 min | 2 tasks | 8 files |
+| Phase 04 P11 | 29 min | 2 tasks | 25 files |
 
 ## Accumulated Context
 
@@ -250,6 +251,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-10: the texts state five Rejected reasons; the plan's sixth, the Delay bound, was removed by the user (75331c6)
 - [Phase 04]: 04-10: producer todo closed with no code change; the liveness restart stays the recovery
 - [Phase 04]: 04-10: the open items of 04-08 (ubus, robot) and 04-20 (late trains) were answered by the user in c3c9295 and 75331c6
+- [Phase 04]: 04-11: the backlog's ingest_time_ms is the largest Ingest time seen for the Vehicle; a halt without coordinates is left out of the frame
+- [Phase 04]: 04-11: GET /api/v1/server-time is a singular route, an exception to the plural-noun rule for the rushmore review
 
 ### Pending Todos
 
@@ -316,6 +319,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-07T23:36:12.665Z
-Stopped at: Completed 04-10-PLAN.md
+Last session: 2026-12-08T00:08:25.740Z
+Stopped at: Completed 04-11-PLAN.md
 Resume file: None
