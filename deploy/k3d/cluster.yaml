@@ -1,5 +1,7 @@
-# k3d cluster for the local platform (ADR 0012): one server node, Traefik and metrics-server
-# disabled, the browser reaches console-server through one mapped host port.
+# The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`: one server
+# node capped at 6 GiB, Traefik and metrics-server disabled, a registry beside it. Every published
+# port is on the server's loopback and is reached through the SSH tunnel. A change to this file takes
+# effect only when the cluster is recreated.
 # The k3s image is Kubernetes 1.35.5, inside kubectl 1.36's skew window (mise.toml) and inside
 # Strimzi 1.3.1's supported 1.32 to 1.37 (ADR 0013); it is k3d 5.9.0's default tag, pinned by digest.
 apiVersion: k3d.io/v1alpha5
@@ -11,16 +13,33 @@ agents: 0
 # Loopback only; k3d's default is not (Constitution Section 4).
 kubeAPI:
   hostIP: 127.0.0.1
+  hostPort: "6550"
 image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
 ports:
   # Loopback only: nothing else on the network can reach it. Node port 30080 is console-server's NodePort.
   - port: 127.0.0.1:18473:30080
     nodeFilters:
       - server:0
+registries:
+  create:
+    name: hsl-registry
+    # Loopback only; k3d's default is not.
+    host: 127.0.0.1
+    hostPort: "5111"
+    image: docker.io/library/registry:3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+  # Images are pushed as localhost:5111/<name>; k3d writes a mirror only for hsl-registry:<port>.
+  config: |
+    mirrors:
+      "localhost:5111":
+        endpoint:
+          - http://hsl-registry:5000
 options:
+  runtime:
+    serversMemory: 6g
   kubeconfig:
+    # The server's own kubeconfig. This machine's context hsl-nonprod is written by
+    # scripts/cluster/lifecycle/deploy.fish from `k3d kubeconfig get hsl`.
     updateDefaultKubeconfig: true
-    # Keep the developer's current kubectl context; the script names k3d-hsl on every call.
     switchCurrentContext: false
   k3s:
     extraArgs:
