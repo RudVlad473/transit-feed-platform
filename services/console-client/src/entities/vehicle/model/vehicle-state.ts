@@ -40,7 +40,7 @@ export const EMPTY_STATE: VehicleState = {
     newestSeconds: null,
 };
 
-export const getVehicleKey = (message: VehiclePositionEvent): string =>
+export const getVehicleKey = (message: Pick<VehiclePositionEvent, "operator_id" | "vehicle_number">): string =>
     `${message.operator_id}/${message.vehicle_number}`;
 
 const compareByKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => {
