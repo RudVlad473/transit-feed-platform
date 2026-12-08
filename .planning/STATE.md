@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04.1-05-PLAN.md
-last_updated: "2026-12-08T21:19:15.206Z"
+stopped_at: Completed 04.1-06-PLAN.md
+last_updated: "2026-12-08T21:27:59.760Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: fda516bc89c0614c5995e5520f2e55749fb34914
+state_head: 485dd4c94c47883196a9d46ff3d262f9de451c10
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 93
+  completed_plans: 94
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
@@ -136,6 +136,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P03 | 20 min | 3 tasks | 7 files |
 | Phase 04.1 P04 | 15 min | 2 tasks | 13 files |
 | Phase 04.1 P05 | 16 min | 2 tasks | 13 files |
+| Phase 04.1 P06 | 8 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -285,6 +286,7 @@ Recent decisions affecting current work:
 - [Phase 04.1]: Trivy KSV-0125 on the localhost:5111 images is accepted for nonprod's services render only, expiring 2027-06-08
 - [Phase 04.1]: [04.1-05]: deploy waits up to the 300 s health limit for its warm-up report, because a deploy may have just restarted the processor
 - [Phase 04.1]: [04.1-05]: cluster.fish is deploy, run, open and close; one lock covers deploy and run, close does not take it
+- [Phase 04.1]: Two comments that still say 'local cluster' stay: deploy.fish's is true until plan 09 deletes that cluster, and tunnel.fish's records what was tried
 
 ### Pending Todos
 
@@ -350,6 +352,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T21:19:13.450Z
-Stopped at: Completed 04.1-05-PLAN.md
+Last session: 2026-12-08T21:27:58.569Z
+Stopped at: Completed 04.1-06-PLAN.md
 Resume file: None
