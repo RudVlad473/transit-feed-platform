@@ -329,9 +329,12 @@ Plans:
 - [ ] 04-17-PLAN.md — the two boundary tests, `gate.fish --browser` naming seven tests, the live Rejected counter
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
+- [ ] 04-22-PLAN.md — telemetry and logging view on the diagrams, with an independent visual review of all diagrams
 
 **Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 04-21-PLAN.md — push of the final commit; CI's gate job read on it, or the user's acceptance recorded
 **UI hint**: yes
 
