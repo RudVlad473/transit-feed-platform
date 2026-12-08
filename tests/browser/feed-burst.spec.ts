@@ -13,7 +13,7 @@ import {
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
-test("@emulator a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity", async ({
+test("a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity", async ({
   page,
 }, testInfo) => {
   test.setTimeout(240_000);

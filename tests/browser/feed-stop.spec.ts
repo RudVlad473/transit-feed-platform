@@ -31,7 +31,7 @@ async function readRingSeconds(page: Page, key: string): Promise<number[]> {
   return rings.map((ring) => Math.round((ring.endSeconds - ring.startSeconds) * 1000) / 1000);
 }
 
-test("@emulator an arrival at a Stop shows a ring that the departure ends", async ({ page }, testInfo) => {
+test("an arrival at a Stop shows a ring that the departure ends", async ({ page }, testInfo) => {
   const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
   const messages = [
     createPositionReport("before", vehicle, 32, 60.17, 24.944),
@@ -50,7 +50,7 @@ test("@emulator an arrival at a Stop shows a ring that the departure ends", asyn
   expect(await readRingSeconds(page, getVehicleKey(vehicle)), "seconds of each ring").toEqual([20]);
 });
 
-test("@emulator a move of 25 m before any departure ends the ring", async ({ page }, testInfo) => {
+test("a move of 25 m before any departure ends the ring", async ({ page }, testInfo) => {
   const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
   const messages = [
     createPositionReport("before", vehicle, 32, 60.17, 24.944),
@@ -67,7 +67,7 @@ test("@emulator a move of 25 m before any departure ends the ring", async ({ pag
   expect(await readRingSeconds(page, getVehicleKey(vehicle)), "seconds of each ring").toEqual([8]);
 });
 
-test("@emulator a reload keeps the ring of a Vehicle still halted", async ({ page }, testInfo) => {
+test("a reload keeps the ring of a Vehicle still halted", async ({ page }, testInfo) => {
   const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
   const messages = [
     createPositionReport("before", vehicle, 32, 60.17, 24.944),

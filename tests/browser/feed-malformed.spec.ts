@@ -13,7 +13,7 @@ import {
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
-test("@emulator three malformed messages before a valid report leave one record of the vehicle on the event log", async ({
+test("three malformed messages before a valid report leave one record of the vehicle on the event log", async ({
   page,
 }, testInfo) => {
   test.setTimeout(240_000);

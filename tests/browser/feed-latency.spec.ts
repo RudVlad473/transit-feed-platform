@@ -25,7 +25,7 @@ const STEP_DEGREES = 0.00005;
 // Each report is published this long after its Event time: the scenario cannot date a report ahead of its start.
 const LATENESS_SECONDS = 15;
 
-test("@emulator the meter shows both latencies with the playback delay inside them", async ({ page }, testInfo) => {
+test("the meter shows both latencies with the playback delay inside them", async ({ page }, testInfo) => {
   const [vehicle] = createFreshVehicles(1) as [Vehicle];
   const messages: ScenarioMessage[] = [];
   for (let second = 0; second <= LATENESS_SECONDS; second += 1) {

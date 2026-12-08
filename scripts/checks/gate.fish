@@ -49,7 +49,7 @@ set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 # character for character from its spec.
 set -g browser_spec_files feed-burst.spec.ts
 set -g browser_required_titles \
-    "@emulator a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity"
+    "a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity"
 set -g browser_report $root/build/browser/report.json
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
@@ -381,7 +381,7 @@ function run_browser_specs
     # holds no test.
     printf '' >$browser_report; or return 1
     fish scripts/cluster/cluster.fish run -- \
-        env FEED_TEST_MODE=1 PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
+        env PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
         pnpm --dir tests/browser exec playwright test $browser_spec_files --retries=0 --reporter=list,json
 end
 

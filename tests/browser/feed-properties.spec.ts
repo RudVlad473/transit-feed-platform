@@ -65,7 +65,7 @@ async function publishAndReadTrails(
 }
 
 // The assertions inside a property are hard ones: fast-check sees a failure only when it throws.
-test("@emulator generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
+test("generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
   page,
 }, testInfo) => {
   test.setTimeout(PROPERTY_TIMEOUT_MS);
@@ -95,7 +95,7 @@ test("@emulator generated scenarios keep every copy on the raw log and one recor
   });
 });
 
-test("@emulator generated scenarios give one trail per identity on the map", async ({ page }, testInfo) => {
+test("generated scenarios give one trail per identity on the map", async ({ page }, testInfo) => {
   test.setTimeout(PROPERTY_TIMEOUT_MS);
   await openConsole(page);
 
@@ -110,7 +110,7 @@ test("@emulator generated scenarios give one trail per identity on the map", asy
   });
 });
 
-test("@emulator a generated movement gives the same trail with and without repeats", async ({ page }, testInfo) => {
+test("a generated movement gives the same trail with and without repeats", async ({ page }, testInfo) => {
   test.setTimeout(PROPERTY_TIMEOUT_MS);
   await openConsole(page);
 

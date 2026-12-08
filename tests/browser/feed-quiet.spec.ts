@@ -39,7 +39,7 @@ async function readTrailKeys(page: Page): Promise<string[]> {
   return ((await readMapTrails(page)) ?? []).map((trail) => trail.key);
 }
 
-test("@emulator the banner goes up after more than 10 s without data and the label counts the seconds", async ({
+test("the banner goes up after more than 10 s without data and the label counts the seconds", async ({
   page,
 }, testInfo) => {
   const [first, second] = createFreshVehicles(2) as [Vehicle, Vehicle];
@@ -56,7 +56,7 @@ test("@emulator the banner goes up after more than 10 s without data and the lab
   await expect(banner).toBeEmpty({ timeout: FRESH_TIMEOUT_MS });
 });
 
-test("@emulator a Vehicle repeating a frozen report leaves the map while another keeps reporting", async ({
+test("a Vehicle repeating a frozen report leaves the map while another keeps reporting", async ({
   page,
 }, testInfo) => {
   const [frozen, moving] = createFreshVehicles(2) as [Vehicle, Vehicle];
@@ -84,7 +84,7 @@ test("@emulator a Vehicle repeating a frozen report leaves the map while another
   expect(await readTrailKeys(page), "the Vehicle that kept reporting").toContain(getVehicleKey(moving));
 });
 
-test("@emulator when the whole Feed stops the map keeps the last picture", async ({ page }, testInfo) => {
+test("when the whole Feed stops the map keeps the last picture", async ({ page }, testInfo) => {
   const [one, other] = createFreshVehicles(2) as [Vehicle, Vehicle];
   const messages = [
     createPositionReport("one-1", one, 4, 60.17, 24.944, SENTINEL_WAIT_SECONDS),

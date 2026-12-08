@@ -5,13 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
-  // The @emulator specs publish to the test broker, so they run only with FEED_TEST_MODE=1, which
-  // `gate.fish --browser` sets.
-  grepInvert: process.env.FEED_TEST_MODE === "1" ? undefined : /@emulator/,
   fullyParallel: false,
   workers: 1,
-  // The data is the live HSL feed, so one retry absorbs a quiet minute or a slow tile fetch.
-  retries: 1,
   // EP-14's project-wide limits, not a case's need: the cases that set none of their own took 6 to 25 s
   // (2026-12-04 and 05).
   timeout: 180_000,

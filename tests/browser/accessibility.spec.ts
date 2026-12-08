@@ -87,7 +87,7 @@ async function expectNoViolations(page: Page, testInfo: TestInfo, name: string):
   expect(results.violations).toEqual([]);
 }
 
-test("@emulator every tab stop shows a visible focus outline", async ({ page }) => {
+test("every tab stop shows a visible focus outline", async ({ page }) => {
   await openConsole(page);
   await waitForMap(page);
 
@@ -101,7 +101,7 @@ test("@emulator every tab stop shows a visible focus outline", async ({ page }) 
 });
 
 // Its own browser: launch arguments are a worker's option, which a describe block cannot change.
-test("@emulator without WebGL 2 the page says the map is unavailable", async ({ playwright, baseURL }) => {
+test("without WebGL 2 the page says the map is unavailable", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: NO_WEBGL_ARGS });
   try {
     const context = await browser.newContext({ baseURL });
@@ -125,7 +125,7 @@ test("@emulator without WebGL 2 the page says the map is unavailable", async ({ 
   }
 });
 
-test("@emulator axe finds no violation with the Staleness banner up", async ({ page }, testInfo) => {
+test("axe finds no violation with the Staleness banner up", async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await openConsole(page);
@@ -138,7 +138,7 @@ test("@emulator axe finds no violation with the Staleness banner up", async ({ p
   expect(pageErrors).toEqual([]);
 });
 
-test("@emulator axe finds no violation with the Staleness banner down", async ({ page }, testInfo) => {
+test("axe finds no violation with the Staleness banner down", async ({ page }, testInfo) => {
   const [vehicle] = createFreshVehicles(1) as [Vehicle];
   const messages: ScenarioMessage[] = [];
   for (let second = 0; second <= FRESH_SECONDS; second += 1) {
