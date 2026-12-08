@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 04
-current_phase_name: Live map hardening
+current_phase: "04.1"
+current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
 stopped_at: Completed 04-16-PLAN.md
-last_updated: "2026-12-08T17:48:13.703Z"
+last_updated: "2026-12-08T19:32:42.476Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 47c3f1713820d188a617b72440feb28c310d3092
+state_head: e0dc58cf46d2761fb22f2ae8cba1661a416d177e
 progress:
-  total_phases: 8
+  total_phases: 9
   completed_phases: 3
-  total_plans: 92
+  total_plans: 103
   completed_plans: 88
-  percent: 38
+  percent: 33
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 04 (Live map hardening) — EXECUTING
-Plan: 18 of 21
+Phase: 04.1 (Remote nonprod and test loop on the VPS) — READY TO EXECUTE
+Plan: 1 of 11 (Phase 04 paused after 18 of its 21 plans)
 Status: Ready to execute
-Last activity: 2026-12-07 — Phase 04 execution started
+Last activity: 2026-12-08 — Phase 04.1 planned
 
-Progress: [████░░░░░░] 38%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 

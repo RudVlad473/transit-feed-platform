@@ -344,10 +344,41 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 0 plans
+**Plans:** 11 plans in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 04.1 to break down)
+**Wave 1**
+- [ ] 04.1-01-PLAN.md — approvals (Skaffold, Docker source, k3d binary, registry image, out-of-repo changes) and the user's answers on where the live feed runs and on the ADR and requirement wording; the Skaffold pin; the digest check accepting skaffold.yaml
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04.1-02-PLAN.md — server bootstrap, the capped nonprod cluster created by `cluster.fish deploy`, the tunnel, only SSH reachable from outside
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04.1-03-PLAN.md — tracer: Skaffold deploys console-server and console-client from the working tree; no restart on an unchanged tree; the local-cluster decision
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04.1-04-PLAN.md — every service in test mode on nonprod, the gate and CI checking nonprod's overlays, the local and test overlays gone
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04.1-05-PLAN.md — `cluster.fish run`, `open` and `close`; the deploy ends on a warm-up report; test-mode scripts deleted; CLAUDE.md and the Zed tasks name nonprod
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 04.1-06-PLAN.md — the remaining local-cluster scripts deleted, every comment naming nonprod, the widened search for old names
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 04.1-07-PLAN.md — saved map tiles so no spec reaches the internet; the per-case @live verdicts put to the user
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 04.1-08-PLAN.md — verdicts applied, tags and the live-feed retry gone, the suite three times on nonprod; the user settles any failure the phase did not cause
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 04.1-09-PLAN.md — the loop's numbers, a reboot of the server, the cluster todos triaged, the local cluster deleted
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 04.1-10-PLAN.md — READMEs, PERFORMANCE.md, `rushmore update`, the ADR and requirement wording and the live-environment note as the user answered, plans 04-17 and 04-18 amended
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 04.1-11-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments
 
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
