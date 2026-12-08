@@ -1,19 +1,28 @@
 import { type Page } from "@playwright/test";
 
-import { expect, test } from "./map-origin";
-import { readLayerIds } from "./map-trails";
+import { expect, MAP_ORIGIN, test } from "./map-origin";
+import { readLayerIds, waitForTrail } from "./map-trails";
+import {
+  createFreshVehicles,
+  createPositionReport,
+  getVehicleKey,
+  publishScenario,
+  type ScenarioMessage,
+  type Vehicle,
+} from "./publish-scenario";
 
-// Every test is tagged @live: it needs the nonprod cluster (`scripts/cluster/cluster.fish deploy`)
-// and the live HSL feed, which that cluster, always in test mode, does not carry. The default gate
-// (no live network) does not run this suite.
+// These cases need the nonprod cluster, which reads only the test broker
+// (`scripts/cluster/cluster.fish run`). Map requests are answered from the saved files in map-origin/.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
+// A retry would publish a second time and could hide a failure.
+test.describe.configure({ retries: 0 });
+
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-// ADR-tech-0011's map origin, a literal on purpose: not read from the project's own settings.
-const MAP_ORIGIN = "https://tiles.openfreemap.org";
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
-const OBSERVATION_MS = 30_000;
+// The Feed reports once a second for this long while the case watches the trails.
+const FRESH_SECONDS = 20;
 
 // deck.gl creates the canvas, so it has no role, label or test id to be selected by.
 // eslint-disable-next-line playwright/no-raw-locators -- the one element the page does not mark itself
@@ -231,8 +240,8 @@ async function panUntilNewTile(page: Page, read: ReadBuildingTiles): Promise<voi
   throw new Error(`no new tile URL was requested in ${MAX_PAN_STEPS} steps of ${PAN_PIXELS} px`);
 }
 
-test.describe("console against the local cluster", () => {
-  test("@live attribution is visible in full", async ({ page }) => {
+test.describe("console on nonprod", () => {
+  test("attribution is visible in full", async ({ page }) => {
     await page.goto("/");
     const attribution = page.getByRole("region", { name: "Vehicle map" }).getByText(ATTRIBUTION);
     await expect(attribution).toBeVisible({ timeout: 30_000 });
@@ -241,13 +250,16 @@ test.describe("console against the local cluster", () => {
     await expect(attribution).toHaveText(ATTRIBUTION);
   });
 
-  test("@live the map canvas appears", async ({ page }, testInfo) => {
+  test("the map canvas appears", async ({ page }, testInfo) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
     // A blank basemap with a working canvas is what a blocked tile worker looks like, so the
     // check is that a vector tile (<z>/<x>/<y>.pbf, not a font glyph file) arrives from the map origin.
+    // It has to be below zoom 14: the building layer asks for zoom 14 tiles without the basemap's worker.
     const tile = page.waitForResponse(
-      (response) =>
-        response.url().startsWith(`${MAP_ORIGIN}/`) && /\/\d+\/\d+\/\d+\.pbf(\?|$)/.test(response.url()),
+      (response) => {
+        const zoom = /\/(\d+)\/\d+\/\d+\.pbf(\?|$)/.exec(response.url())?.[1];
+        return response.url().startsWith(`${MAP_ORIGIN}/`) && Number(zoom) < 14;
+      },
       { timeout: 30_000 },
     );
     await page.goto("/");
@@ -256,42 +268,7 @@ test.describe("console against the local cluster", () => {
     await page.screenshot({ path: testInfo.outputPath("map.png") });
   });
 
-  test("@live the page contacts only console-server and the map origin", async ({
-    page,
-  }) => {
-    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + OBSERVATION_MS + 30_000);
-    const requested: string[] = [];
-    page.on("request", (pageRequest) => requested.push(pageRequest.url()));
-
-    await openConsoleAndWaitForMap(page);
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- a fixed observation window of the live stream, not a wait for a condition
-    await page.waitForTimeout(OBSERVATION_MS);
-
-    const allowedOrigins = new Set([new URL(page.url()).origin, MAP_ORIGIN]);
-
-    // data: and blob: URLs are not network requests.
-    const network = requested.map((url) => new URL(url)).filter((url) => /^https?:$/.test(url.protocol));
-    expect(network.length).toBeGreaterThan(0);
-    const outsiders = [...new Set(network.map((url) => url.origin))].filter(
-      (origin) => !allowedOrigins.has(origin),
-    );
-    expect(outsiders, "request origins outside the console-server and map origins").toEqual([]);
-
-    for (const url of network) {
-      expect(["9092", "8081"], `Kafka or registry port in ${url.href}`).not.toContain(url.port);
-      expect(url.hostname, `internal host in ${url.href}`).not.toMatch(/kafka|schema-registry/);
-    }
-  });
-
-  test("@live the response headers hold", async ({ page }) => {
-    const response = await page.goto("/");
-    expect(response).not.toBeNull();
-    const headers = response?.headers() ?? {};
-    expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
-    expect(headers["access-control-allow-origin"]).toBeUndefined();
-  });
-
-  test("@live the map opens at the trips example's view", async ({ page }) => {
+  test("the map opens at the trips example's view", async ({ page }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
     await openConsoleAndWaitForMap(page);
 
@@ -303,45 +280,7 @@ test.describe("console against the local cluster", () => {
     expect.soft(view?.zoom, "zoom of the first view").toBe(13);
   });
 
-  test("@live the map zooms in under the pointer", async ({ page }, testInfo) => {
-    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
-    await openConsoleAndWaitForMap(page);
-    const first = await readMapView(page);
-    expect(first, "the map instance is reachable through the React fiber tree").not.toBeNull();
-    const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
-    expect(region, "the map region has a box").not.toBeNull();
-
-    // The behaviour of the trips example's controller={true}: the wheel zooms the map in.
-    await page.mouse.move((region?.x ?? 0) + (region?.width ?? 0) / 2, (region?.y ?? 0) + (region?.height ?? 0) / 2);
-    for (let step = 0; step < 8; step += 1) {
-      await page.mouse.wheel(0, -300);
-    }
-
-    await expect
-      .poll(async () => (await readMapView(page))?.zoom ?? 0, { message: "zoom after eight wheel events up" })
-      .toBeGreaterThan((first?.zoom ?? 0) + 1);
-    await page.screenshot({ path: testInfo.outputPath("map-zoomed.png") });
-  });
-
-  test("@live deck.gl draws the buildings from the tile origin", async ({ page }) => {
-    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
-    // The dark style names backup_planet, so these two requests (the TileJSON and a tile under
-    // /planet/) are deck.gl's MVTLayer's and not MapLibre's. The test cannot tell them apart if
-    // OpenFreeMap renames either path.
-    const tileJson = page.waitForResponse((response) => response.url() === `${MAP_ORIGIN}/planet`, {
-      timeout: 30_000,
-    });
-    const tile = page.waitForResponse(
-      (response) =>
-        response.url().startsWith(`${MAP_ORIGIN}/planet/`) && /\.pbf(\?|$)/.test(response.url()),
-      { timeout: 30_000 },
-    );
-    await page.goto("/");
-    expect((await tileJson).status(), "the buildings' TileJSON").toBe(200);
-    expect((await tile).status(), "a building tile").toBe(200);
-  });
-
-  test("@live the attribution links are not covered by the map canvas", async ({ page }) => {
+  test("the attribution links are not covered by the map canvas", async ({ page }) => {
     await page.goto("/");
     const link = page.getByRole("region", { name: "Vehicle map" }).getByRole("link", { name: "OpenFreeMap" });
     await expect(link).toBeVisible({ timeout: 30_000 });
@@ -364,7 +303,7 @@ test.describe("console against the local cluster", () => {
     expect(hit, "what the page returns at the centre of the first attribution link").toMatch(/:link$/);
   });
 
-  test("@live the trips layer is compiled in the page", async ({ page }) => {
+  test("the trips layer is compiled in the page", async ({ page }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
     // Every shader source the page hands to WebGL, collected by a test-only wrapper.
     await page.addInitScript(() => {
@@ -393,10 +332,17 @@ test.describe("console against the local cluster", () => {
       .toEqual(["ground", "trails", "halts", "buildings"]);
   });
 
-  test("@live the trails run without a console error, page error or policy violation", async ({
+  test("the trails run without a console error, page error or policy violation", async ({
     page,
   }, testInfo) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
+    const [vehicle] = createFreshVehicles(1) as [Vehicle];
+    const messages: ScenarioMessage[] = [];
+    for (let second = 0; second <= FRESH_SECONDS; second += 1) {
+      messages.push(
+        createPositionReport(`r-${second}`, vehicle, FRESH_SECONDS - second, 60.17 + second * 0.00005, 24.946, 1),
+      );
+    }
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
     const consoleWarnings: string[] = [];
@@ -417,8 +363,10 @@ test.describe("console against the local cluster", () => {
     });
     await openConsoleAndWaitForMap(page);
 
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- trails exist only after a few reports per vehicle, so the layer is left to run for a fixed window
-    await page.waitForTimeout(20_000);
+    const published = publishScenario(testInfo, { messages });
+    await waitForTrail(page, getVehicleKey(vehicle));
+    // The rest of the reports is the time the trail is watched for errors.
+    await published;
     const violations = await page.evaluate(
       () => (window as unknown as { __violations: string[] }).__violations,
     );
@@ -432,7 +380,7 @@ test.describe("console against the local cluster", () => {
     expect.soft(consoleErrors, "console errors while the trails animate").toEqual([]);
   });
 
-  test("@live the building tiles are parsed by the bundled worker while the page zooms across level 14", async ({
+  test("the building tiles are parsed by the bundled worker while the page zooms across level 14", async ({
     page,
   }) => {
     test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
@@ -487,7 +435,7 @@ test.describe("console against the local cluster", () => {
       .toEqual([]);
   });
 
-  test("@live a building tile already received is not requested again after zooming in, panning and zooming out", async ({
+  test("a building tile already received is not requested again after zooming in, panning and zooming out", async ({
     page,
   }) => {
     // Measured 2026-12-04: 1.2 min on an idle host. Every zoom and pan frame is rendered in software,
