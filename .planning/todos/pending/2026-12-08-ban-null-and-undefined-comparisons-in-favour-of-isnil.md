@@ -22,4 +22,8 @@ definition: nothing goes in the Constitution's prose. See the rule fail on a com
 `isNil` matches both null and undefined: check each `=== null` and `=== undefined` site whose type holds both and
 tells them apart.
 
+In the same change, replace the hand-written `isRecord` in
+`services/console-client/src/entities/vehicle/model/vehicle-backlog.ts` with es-toolkit's `isPlainObject` (user,
+2026-12-08). No lint rule for this one.
+
 Run it after plan 04-12 and before 04-13, so the later plans are written under the rule.
