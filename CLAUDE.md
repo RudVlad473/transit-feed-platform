@@ -14,11 +14,11 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 - Before shipping a phase that added or swapped any of the above: run
   `rushmore update`. Don't leave it stale for the next `rushmore audit` to catch.
 
-## Local cluster
+## Nonprod cluster
 
-The cluster `hsl` is normally paused. Run anything that needs it as `fish scripts/cluster/cluster.fish run -- <command>`, deploys included; a hanging `kubectl` or console request probably means it is paused. For UAT, `cluster.fish open` holds it open until `cluster.fish close`; the hold survives a reboot.
+The cluster `hsl` runs on netcup-hsl (SSH alias), always on, permanently in test mode and capped at 6 GiB. `fish scripts/cluster/cluster.fish deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `fish scripts/cluster/cluster.fish run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `cluster.fish open` holds the tunnel and the console is at http://127.0.0.1:18473 until `cluster.fish close`.
 
-The wrapper refuses a cluster that is stopped, absent or unhealthy. In those states (including after a reboot or stop) run `fish scripts/cluster/cluster.fish up` directly, then `fish scripts/cluster/cluster.fish close`. A restart can also exceed the 300 s health limit (stage 6 took 412 s once); recover the same way.
+When `deploy` or `run` refuses (a local port held, the server unreachable, the clock off, unhealthy, the lock held), do what its message says, then rerun it.
 
 ## GSD planning
 
@@ -26,7 +26,7 @@ The wrapper refuses a cluster that is stopped, absent or unhealthy. In those sta
 
 ## Judging what the page looks like or how it performs
 
-Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result.
+Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`cluster.fish open`).
 
 ## Subagent concurrency
 

@@ -6,7 +6,7 @@
 #   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it after --full
 #   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
-#   fish scripts/checks/gate.fish --browser  deploy the cluster, run the named browser tests in test mode, and fail one that did not run
+#   fish scripts/checks/gate.fish --browser  deploy nonprod, run the named browser tests against it, and fail one that did not run
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
 # PASS or FAIL line names it, and the exit status is 1 when any step failed, so one run reports
@@ -370,14 +370,9 @@ function build_client
     pnpm --dir services/console-client run build
 end
 
-# Deploy the working tree to the cluster. `cluster.fish run` refuses an absent cluster, so only that
-# case calls `up` alone.
+# Deploy the working tree to nonprod.
 function deploy_browser_cluster
-    if k3d cluster list hsl >/dev/null 2>&1
-        fish scripts/cluster/cluster.fish run -- fish scripts/cluster/cluster.fish up
-    else
-        fish scripts/cluster/cluster.fish up
-    end
+    fish scripts/cluster/cluster.fish deploy
 end
 
 function run_browser_specs
@@ -385,9 +380,8 @@ function run_browser_specs
     # A report left by an earlier run would pass the check after a run that wrote none; an empty one
     # holds no test.
     printf '' >$browser_report; or return 1
-    fish scripts/cluster/cluster.fish run -- fish scripts/cluster/test_mode.fish run -- \
+    fish scripts/cluster/cluster.fish run -- \
         env FEED_TEST_MODE=1 PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
-        fish scripts/cluster/test_mode.fish forward -- \
         pnpm --dir tests/browser exec playwright test $browser_spec_files --retries=0 --reporter=list,json
 end
 

@@ -1,26 +1,17 @@
 // Run with `task: spawn` (alt-shift-r) and pick one by name. All are safe to run twice.
 [
   {
-    // Creates, restarts or leaves running the cluster, then prints the frontend URL.
-    "label": "Start stack",
+    // Builds the working tree on the server and deploys it to nonprod, uncommitted work included.
+    "label": "Deploy nonprod",
     "command": "fish",
-    "args": ["scripts/cluster/cluster.fish", "up"],
+    "args": ["scripts/cluster/cluster.fish", "deploy"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
   },
   {
-    // PVCs survive, the Kafka topic may not (seen emptied once, cause not confirmed); "Start stack" brings it back.
-    "label": "Stop stack",
-    "command": "fish",
-    "args": ["scripts/cluster/cluster.fish", "down"],
-    "use_new_terminal": false,
-    "allow_concurrent_runs": false,
-    "reveal": "always"
-  },
-  {
-    // Unpauses the cluster and holds it open until "Close stack".
-    "label": "Open stack",
+    // Opens the SSH tunnel to nonprod and prints the console URL; it stays open until "Close tunnel".
+    "label": "Open tunnel",
     "command": "fish",
     "args": ["scripts/cluster/cluster.fish", "open"],
     "use_new_terminal": false,
@@ -28,8 +19,8 @@
     "reveal": "always"
   },
   {
-    // Removes the hold and pauses the cluster, unless a command is still using it.
-    "label": "Close stack",
+    // Closes the tunnel. The cluster stays on; a command still using the tunnel loses it.
+    "label": "Close tunnel",
     "command": "fish",
     "args": ["scripts/cluster/cluster.fish", "close"],
     "use_new_terminal": false,

@@ -7,9 +7,10 @@ import { promisify } from "node:util";
 // The raw log keeps every message the ingest received; the Clean log keeps what the refinement processor let through.
 const RAW_TOPIC = "hfp.vehicle-position.v1";
 export const CLEAN_TOPIC = "hfp.vehicle-position.clean.v1";
+// kubectl reaches the nonprod cluster through the tunnel that `cluster.fish run` opens.
 // The tools default to a 512 MB heap, which the pod's 1 GiB limit has no room for beside the broker.
 const IN_KAFKA_POD = [
-  ...["exec", "k3d-hsl-server-0", "kubectl", "-n", "hsl-platform", "exec", "hsl-dual-0", "-c", "kafka", "--"],
+  ...["--context", "hsl-nonprod", "-n", "hsl-platform", "exec", "hsl-dual-0", "-c", "kafka", "--"],
   ...["env", "KAFKA_HEAP_OPTS=-Xmx64m"],
 ];
 // Stops a hung command; no result depends on it.
@@ -21,7 +22,7 @@ const run = promisify(execFile);
 // Both streams: kafka-get-offsets.sh was seen to exit 0 with nothing on stdout, so stderr is
 // what says why.
 async function runKafkaTool(tool: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
-  return run("docker", [...IN_KAFKA_POD, tool, "--bootstrap-server", "localhost:9092", ...args], {
+  return run("kubectl", [...IN_KAFKA_POD, tool, "--bootstrap-server", "localhost:9092", ...args], {
     timeout: HANG_LIMIT_MS,
     maxBuffer: MAX_OUTPUT_BYTES,
   });
