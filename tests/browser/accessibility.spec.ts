@@ -1,8 +1,9 @@
 import { writeFile } from "node:fs/promises";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test, type TestInfo } from "@playwright/test";
+import { type Page, type TestInfo } from "@playwright/test";
 
+import { expect, routeMapOrigin, test } from "./map-origin";
 import { openConsole, readLayerIds, waitForTrail } from "./map-trails";
 import {
   createFreshVehicles,
@@ -103,7 +104,10 @@ test("@emulator every tab stop shows a visible focus outline", async ({ page }) 
 test("@emulator without WebGL 2 the page says the map is unavailable", async ({ playwright, baseURL }) => {
   const browser = await playwright.chromium.launch({ args: NO_WEBGL_ARGS });
   try {
-    const page = await browser.newPage({ baseURL });
+    const context = await browser.newContext({ baseURL });
+    // The fixture routes the test's own context, not one of a browser launched here.
+    const unrouted = await routeMapOrigin(context, baseURL);
+    const page = await context.newPage();
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await openConsole(page);
@@ -115,6 +119,7 @@ test("@emulator without WebGL 2 the page says the map is unavailable", async ({ 
     await expect.soft(page.getByText(/^Event to screen /)).toBeVisible();
     await expect.soft(map.getByText(ATTRIBUTION)).toBeVisible();
     expect(pageErrors).toEqual([]);
+    expect(unrouted).toEqual([]);
   } finally {
     await browser.close();
   }

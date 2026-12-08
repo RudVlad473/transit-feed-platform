@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test } from "./map-origin";
 import { openConsole, waitForTrail } from "./map-trails";
 import {
   createFreshVehicles,

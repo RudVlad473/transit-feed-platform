@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./map-origin";
 import { readLayerIds } from "./map-trails";
 
 // Every test is tagged @live: it needs the nonprod cluster (`scripts/cluster/cluster.fish deploy`)

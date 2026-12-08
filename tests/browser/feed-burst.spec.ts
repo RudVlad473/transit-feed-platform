@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { CLEAN_TOPIC, readEndOffset, readKeys } from "./event-log";
+import { expect, test } from "./map-origin";
 import { openConsole, readMapTrails, waitForTrail } from "./map-trails";
 import {
   createFreshVehicles,

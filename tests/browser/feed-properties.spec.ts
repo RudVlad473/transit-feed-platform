@@ -1,7 +1,8 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { type Page, type TestInfo } from "@playwright/test";
 import fc from "fast-check";
 
 import { CLEAN_TOPIC, readEndOffset, readKeys } from "./event-log";
+import { expect, test } from "./map-origin";
 import { openConsole, readMapTrails, type DrawnTrail } from "./map-trails";
 import {
   createFreshVehicles,

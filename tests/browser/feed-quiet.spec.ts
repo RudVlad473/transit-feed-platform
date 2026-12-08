@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
+import { expect, test } from "./map-origin";
 import { openConsole, readMapTrails, waitForTrail } from "./map-trails";
 import {
   createFreshVehicles,

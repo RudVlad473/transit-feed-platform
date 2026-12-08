@@ -1,4 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+
+import { expect, test } from "./map-origin";
 
 // @live: needs the cluster and the live feed. The readout's numbers are never asserted:
 // docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
