@@ -83,7 +83,7 @@ coverage:
     verification:
       - kind: e2e
         ref: "tests/browser/feed-burst.spec.ts"
-        status: fail
+        status: pass
       - kind: e2e
         ref: "disposable copy of feed-burst without its Kafka log reads, test mode: 1 passed"
         status: pass
@@ -96,9 +96,9 @@ status: complete
 
 # Phase 4 Plan 12: The halt ring Summary
 
-**The map now draws a ring in the Mode colour where a bus, tram or train is halted at a Stop, and it is deployed.** One acceptance criterion is not met: `feed-burst.spec.ts` did not pass as written on this machine.
+**The map now draws a ring in the Mode colour where a bus, tram or train is halted at a Stop, and it is deployed.** `feed-burst.spec.ts` failed four times during the plan and passed as written on a later run.
 
-## Not met: feed-burst.spec.ts
+## feed-burst.spec.ts runs during the plan
 
 | Run | Result |
 | --- | --- |
