@@ -84,6 +84,15 @@ only Python and Java. Hold what a lint rule can hold (check the title rules of t
 plugins first), in the shared ESLint base of the second part, and do not restate a linted rule in the Constitution.
 Check the existing titles against it.
 
+Added 2026-12-08 (user: "add"), from an audit of nine sessions' throwaway scripts (12-06 to 12-08): a shared
+browser look driver and one `look` command. About 16 scratch scripts each rebuilt the same setup: a visible GPU
+window, page error collection and screenshots, and six also walked React's fiber for the deck instance, which
+`map-trails.ts` already does. A probe should then hold only what differs.
+Open, not decided: whether the `?debug=1` readout also shows playhead, camera and stop-ring positions, so that
+probes and tests read page text. It puts debug code in production, which `map-trails.ts` avoids on purpose.
+Candidates for permanent tests, existing coverage not yet checked: the playhead advancing behind the newest
+report, and a halt ring's distance from its vehicle's trail head.
+
 ## Second part: one Prettier and ESLint base for the whole project
 
 The user (2026-12-06): "figure out a way to make prettier and eslint shared / add base versions so

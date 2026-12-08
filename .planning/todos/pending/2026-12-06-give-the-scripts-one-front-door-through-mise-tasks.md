@@ -64,6 +64,11 @@ re-read items 2 to 4 and the replacement list against the tree before planning.
 6. `rushmore update`: entry points are mise tasks, a new runnable script gets a task, and a check script
    gets no test file (Section 1 row and Section 2 Command).
 
+Added 2026-12-08 (user: "add"), from an audit of nine sessions' throwaway commands: one command that reads the
+running stack, with `status` (pods, restarts, a before-and-after comparison of pod UIDs), `metric <query>`
+(Prometheus) and `stream <seconds>` (the live SSE stream), in place of hand-written `kubectl` and `curl` chains.
+Check first what an existing tool already does (code is a liability).
+
 ## Scripts an existing tool may replace
 
 The user (2026-12-06): "is there a way to simplify it to not have the script at all?" Candidates judged
