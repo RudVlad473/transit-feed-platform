@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 0
+open_count: 2
 waived_count: 1
 fixed_count: 7
-total_count: 8
-last_updated: 2026-12-07T17:25:56.154Z
+total_count: 10
+last_updated: 2026-12-08T12:59:13.953Z
 ---
 
 # Broken Windows Ledger
@@ -23,6 +23,8 @@ last_updated: 2026-12-07T17:25:56.154Z
 | 6 | 03 | unrun-verify | .planning/phases/03-refinement-processor-live-path/03-11-PLAN.md |  | 03-11 Task 2 human-check (map across a console-server restart) not done; and cluster-smoke 'the map zooms in under the pointer' failed in the full run, passed alone | fixed |  | 2026-12-06T20:21:39.850Z | 2026-12-07T17:25:56.154Z |
 | 7 | 03 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 03-12: stack specs (feed-burst, feed-properties) never ran to a result; the host ran out of memory and the cluster would not stay healthy | fixed |  | 2026-12-06T22:17:28.061Z | 2026-12-07T15:05:41.330Z |
 | 8 | 03 | unrun-verify | tests/browser/feed-properties.spec.ts |  | 03-12: Clean-log property not run against the stack, same cause as feed-burst.spec.ts | fixed |  | 2026-12-06T22:17:28.211Z | 2026-12-07T15:05:41.462Z |
+| 9 | 04 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 04-12: feed-burst.spec.ts did not pass as written (4 runs, Kafka reads and pipeline timed out on a memory-starved machine); only a copy without the log reads passed | open |  | 2026-12-08T12:59:13.799Z |  |
+| 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | open |  | 2026-12-08T12:59:13.953Z |  |
 
 ````json
 [
@@ -128,6 +130,32 @@ last_updated: 2026-12-07T17:25:56.154Z
     "reason": "",
     "recorded_at": "2026-12-06T22:17:28.211Z",
     "resolved_at": "2026-12-07T15:05:41.462Z",
+    "milestone": "v1.0"
+  },
+  {
+    "id": 9,
+    "kind": "unrun-verify",
+    "phase": "04",
+    "file": "tests/browser/feed-burst.spec.ts",
+    "line": null,
+    "description": "04-12: feed-burst.spec.ts did not pass as written (4 runs, Kafka reads and pipeline timed out on a memory-starved machine); only a copy without the log reads passed",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T12:59:13.799Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 10,
+    "kind": "deviation",
+    "phase": "04",
+    "file": "tests/browser/cluster-smoke.spec.ts",
+    "line": 387,
+    "description": "04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-08T12:59:13.953Z",
+    "resolved_at": null,
     "milestone": "v1.0"
   }
 ]

@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-11-PLAN.md
-last_updated: "2026-12-08T00:08:26.886Z"
+stopped_at: Completed 04-12-PLAN.md
+last_updated: "2026-12-08T12:59:32.525Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 636557413fc7f729c8037357bcb0e96b150760ec
+state_head: e7703206534f74cd5494c09d5e1eae43bd9eae94
 progress:
   total_phases: 8
   completed_phases: 3
-  total_plans: 91
-  completed_plans: 83
+  total_plans: 92
+  completed_plans: 84
   percent: 38
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 13 of 21
+Plan: 14 of 21
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -126,6 +126,7 @@ Progress: [████░░░░░░] 38%
 | Phase 04 P19 | 27 min | 2 tasks | 11 files |
 | Phase 04 P10 | 7 min | 2 tasks | 8 files |
 | Phase 04 P11 | 29 min | 2 tasks | 25 files |
+| Phase 04 P12 | 110min | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -253,6 +254,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-10: the open items of 04-08 (ubus, robot) and 04-20 (late trains) were answered by the user in c3c9295 and 75331c6
 - [Phase 04]: 04-11: the backlog's ingest_time_ms is the largest Ingest time seen for the Vehicle; a halt without coordinates is left out of the frame
 - [Phase 04]: 04-11: GET /api/v1/server-time is a singular route, an exception to the plural-noun rule for the rushmore review
+- [Phase 04]: 04-12: a halt ring is drawn only for a Vehicle the store holds, so a halt the backlog lists for a silent Vehicle is not drawn and plan 14's age limit covers rings
+- [Phase 04]: 04-12: the earlier of a 20 m move and the departure ends a halt, in either order of arrival; receiveHalts takes no clock, so it never moves the playhead's anchor
 
 ### Pending Todos
 
@@ -283,6 +286,7 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
+- 04-12: feed-burst.spec.ts has not passed as written since the halt ring; run it when the machine has free memory (its Kafka reads exceeded 60 s with swap full)
 
 ### Quick Tasks Completed
 
@@ -319,6 +323,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T00:08:25.740Z
-Stopped at: Completed 04-11-PLAN.md
+Last session: 2026-12-08T12:59:31.268Z
+Stopped at: Completed 04-12-PLAN.md
 Resume file: None
