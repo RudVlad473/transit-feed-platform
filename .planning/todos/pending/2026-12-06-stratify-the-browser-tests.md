@@ -71,6 +71,13 @@ Start with `drivers/` (the page object, `map-trails.ts`, `publish-scenario.ts`, 
 `specs/emulator`. `dsl/` gets a file only when a second spec needs the same step. Proposed with it, not decided:
 `live` and `emulator` as Playwright projects, with no retry in `emulator` and one in `live`.
 
+Added 2026-12-08 (user: "add it"): a TypeScript test title convention for the console client and the browser tests.
+The title is a plain sentence naming the behaviour and then the outcome, with no leading "should", for example
+`describe("halt ring")` with `it("ends when the vehicle moves more than 20 m")`. The Constitution's naming row covers
+only Python and Java. Hold what a lint rule can hold (check the title rules of the Vitest and Playwright ESLint
+plugins first), in the shared ESLint base of the second part, and do not restate a linted rule in the Constitution.
+Check the existing titles against it.
+
 ## Second part: one Prettier and ESLint base for the whole project
 
 The user (2026-12-06): "figure out a way to make prettier and eslint shared / add base versions so
