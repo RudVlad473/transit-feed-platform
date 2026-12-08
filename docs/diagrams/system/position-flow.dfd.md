@@ -24,9 +24,9 @@ flowchart TB
 
   subgraph bronze["Bronze: validated, not cleaned"]
     ingest("hfp‑feed‑ingest<br/>Python,&nbsp;paho‑mqtt,&nbsp;confluent‑kafka<br/>validates&nbsp;messages<br/>INGEST&nbsp;·&nbsp;BUILT")
-    bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>hfp.dlq.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
     stoplog[["Stop&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.stop-event.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
+    bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>hfp.dlq.v1<br/>BROKER&nbsp;·&nbsp;BUILT"]]
   end
 
   subgraph silver["Silver: cleaned once"]
