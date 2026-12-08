@@ -3,10 +3,12 @@
 #
 #   fish scripts/cluster/deploy/build_images.fish [SERVICE...]
 #
-# With no argument it builds every image, which the cluster (scripts/cluster/cluster.fish up) runs. With
-# service names it builds only those; the ingest's integration tests need mosquitto. Every build context is the repository root, because the
-# services need schemas/. Run it from there. A rebuild with no change is served from Docker's layer
-# cache.
+# The gate (--images, --scan, --full), CI through it, and the integration tests build these images on
+# this machine; the nonprod cluster's images are built by Skaffold on the server (skaffold.yaml).
+#
+# With no argument it builds every image; with service names, only those. Every build context is the
+# repository root, because the services need schemas/. Run it from there. A rebuild with no change is
+# served from Docker's layer cache.
 #
 # One line per image: the build's own output is written to build/image-<service>.log and shown only
 # when the build fails, because a task pane that scrolls a hundred lines of Docker steps hides the

@@ -116,7 +116,7 @@ export function createSentinelReports(vehicle: Vehicle): ScenarioMessage[] {
   ];
 }
 
-/** Publishes to the test broker, so it needs test mode (scripts/cluster/test_mode.fish run). */
+/** Publishes to the test broker, so it needs the broker forward that `cluster.fish run` opens. */
 export async function publishScenario(testInfo: TestInfo, scenario: Scenario): Promise<void> {
   const path = testInfo.outputPath("scenario.json");
   await mkdir(testInfo.outputDir, { recursive: true });

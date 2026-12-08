@@ -1,11 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The console is published by the one-command cluster on this host port (deploy/k3d/cluster.yaml).
+// The nonprod cluster publishes the console on this port (deploy/k3d/cluster.yaml), forwarded here
+// by the SSH tunnel.
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
-  // The @emulator specs publish to the test broker, which only test mode has;
-  // scripts/cluster/test_mode.fish run applies it and sets the variable.
+  // The @emulator specs publish to the test broker, so they run only with FEED_TEST_MODE=1, which
+  // `gate.fish --browser` sets.
   grepInvert: process.env.FEED_TEST_MODE === "1" ? undefined : /@emulator/,
   fullyParallel: false,
   workers: 1,

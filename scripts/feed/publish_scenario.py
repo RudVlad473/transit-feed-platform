@@ -9,10 +9,10 @@
     scripts/feed/publish_scenario.py SCENARIO --dry-run        # one JSON line per message
     scripts/feed/publish_scenario.py --schema                  # the scenario's JSON Schema
 
-The test broker is reached through
-`fish scripts/cluster/test_mode.fish forward -- <this command>`, with the cluster in test
-mode. The format is `contracts/scenario.schema.json`. Event times count back from the moment the
-publishing starts, once the broker has accepted the connection.
+The test broker is the nonprod cluster's, reached through
+`fish scripts/cluster/cluster.fish run -- <this command>`. The format is
+`contracts/scenario.schema.json`. Event times count back from the moment the publishing starts, once
+the broker has accepted the connection.
 
 Exit status 0 when every message is acknowledged; 1 when the scenario cannot be read or is invalid
 (nothing is published) or when publishing fails (the messages before the failure stay published);

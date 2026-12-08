@@ -2,8 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { readLayerIds } from "./map-trails";
 
-// Every test is tagged @live: it needs the one-command cluster (scripts/cluster/cluster.fish up)
-// and the live HSL feed, so the default gate (no live network) does not run this suite.
+// Every test is tagged @live: it needs the nonprod cluster (`scripts/cluster/cluster.fish deploy`)
+// and the live HSL feed, which that cluster, always in test mode, does not carry. The default gate
+// (no live network) does not run this suite.
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";

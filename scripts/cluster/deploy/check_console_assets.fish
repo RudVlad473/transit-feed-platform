@@ -20,7 +20,7 @@ or begin
     exit 2
 end
 
-# The host port the cluster publishes (deploy/k3d/cluster.yaml), as check_host_port_free reads it.
+# The host port the cluster publishes (deploy/k3d/cluster.yaml).
 set -l port (string match -rg '127\.0\.0\.1:([0-9]+):' <$root/deploy/k3d/cluster.yaml)
 if test -z "$port"
     echo "no 127.0.0.1:<port>:<nodeport> mapping found in deploy/k3d/cluster.yaml" >&2
