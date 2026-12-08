@@ -1,5 +1,6 @@
 # Register the schema subjects and check their compatibility. Source this file; it is not run. The
-# working directory is the repository root and the registry's Deployment is ready.
+# working directory is the repository root, the registry's Deployment is ready and $cluster_context
+# names its cluster.
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result. Status 0 when both succeeded.
@@ -9,7 +10,7 @@ function register_subjects --argument-names namespace
         echo "local port $registry_port is in use; the registration would talk to whatever holds it" >&2
         return 1
     end
-    kubectl --context k3d-hsl -n $namespace port-forward svc/schema-registry $registry_port:8081 >/dev/null 2>&1 &
+    kubectl --context $cluster_context -n $namespace port-forward svc/schema-registry $registry_port:8081 >/dev/null 2>&1 &
     set -l forward_pid $last_pid
     set -l registry_url http://127.0.0.1:$registry_port
     set -l registry_ready 0

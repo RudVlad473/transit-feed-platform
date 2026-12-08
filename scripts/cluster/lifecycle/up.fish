@@ -43,6 +43,8 @@ function check_host_port_free
 end
 
 function cluster_up
+    # Read by wait_or_dump and register_subjects.
+    set -g cluster_context k3d-hsl
     set -l namespace hsl-platform
     # What the platform needs without the processor, plus the processor's memory limit
     # (deploy/base/refinement-processor).

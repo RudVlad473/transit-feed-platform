@@ -1,7 +1,7 @@
 #!/usr/bin/env fish
 # The k3d cluster hsl: the local one, which is normally paused, and nonprod on netcup-hsl (`deploy`).
 #
-#   fish scripts/cluster/cluster.fish deploy                   create or start nonprod, open its tunnel
+#   fish scripts/cluster/cluster.fish deploy                   deploy the working tree to nonprod
 #   fish scripts/cluster/cluster.fish up                      create or redeploy it
 #   fish scripts/cluster/cluster.fish run -- <command> [args]  open it, run the command, close it
 #   fish scripts/cluster/cluster.fish open                     open it and hold it open
@@ -21,7 +21,7 @@ switch "$subcommand"
         ensure_tools (status filename) k3d kubectl kustomize -- $subcommand $argv
         cd $repo_root; or exit 1
     case deploy
-        ensure_tools (status filename) kubectl yq -- $subcommand $argv
+        ensure_tools (status filename) kubectl kustomize skaffold yq -- $subcommand $argv
         cd $repo_root; or exit 1
     case open close run
     case '*'

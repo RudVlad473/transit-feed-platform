@@ -1,0 +1,38 @@
+# Run only through `fish scripts/cluster/cluster.fish deploy`, which
+#   sets DOCKER_HOST on this one command: images build on the server, and the Testcontainers of
+#   `gate.fish --full` keep this machine's Docker;
+#   names the context hsl-nonprod: for a k3d-* context Skaffold imports images instead of pushing;
+#   passes a fixed run-id label: Skaffold's own changes each run and restarts every workload.
+apiVersion: skaffold/v4beta14
+kind: Config
+build:
+  insecureRegistries:
+    - localhost:5111
+  tagPolicy:
+    # A content hash of each image's inputs, so an uncommitted edit gets a new tag.
+    inputDigest: {}
+  local:
+    push: true
+    useDockerCLI: true
+    useBuildkit: true
+    concurrency: 1
+  artifacts:
+    - image: localhost:5111/console-server
+      context: .
+      docker:
+        dockerfile: services/console-server/Dockerfile
+    - image: localhost:5111/console-client
+      context: .
+      docker:
+        dockerfile: services/console-client/Dockerfile
+manifests:
+  kustomize:
+    paths:
+      - deploy/overlays/nonprod/3-services
+deploy:
+  statusCheckDeadlineSeconds: 600
+  kubectl:
+    flags:
+      apply:
+        - --server-side
+        - --force-conflicts

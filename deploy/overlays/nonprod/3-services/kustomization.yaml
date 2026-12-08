@@ -1,0 +1,37 @@
+# The services stage of nonprod, deployed by Skaffold (skaffold.yaml) from `cluster.fish deploy`,
+# after the platform stages and the schema registration. It names the first-party images on the
+# registry beside the cluster and lets the node pull them. The base keeps its bare names and
+# `imagePullPolicy: Never`, so a render applied without Skaffold can never pull a same-named image
+# from Docker Hub.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-platform
+resources:
+  - ../../../base/console-server
+components:
+  - ../../../components/hardened-workload
+images:
+  - name: console-server
+    newName: localhost:5111/console-server
+  - name: console-client
+    newName: localhost:5111/console-client
+patches:
+  # A JSON patch, not a strategic-merge one: with kustomize 5.8.3 a strategic-merge patch on this
+  # Deployment re-emits the component's `automountServiceAccountToken: false` as the string "false",
+  # which the API server refuses. The `test` operations fail the build if a container moves.
+  - target:
+      kind: Deployment
+      name: console-server
+    patch: |-
+      - op: test
+        path: /spec/template/spec/initContainers/0/name
+        value: client-assets
+      - op: replace
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: console-server
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
