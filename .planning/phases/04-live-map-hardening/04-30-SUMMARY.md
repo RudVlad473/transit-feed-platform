@@ -3,15 +3,15 @@ phase: 04-live-map-hardening
 plan: 30
 subsystem: tooling
 tags: [prettier, typescript, gate, checkpoint]
-status: checkpoint
-# Measured from the ledger: three task commits (5f91c7e, 6bced2c, 24947af). The docs commit that holds this SUMMARY follows plan_head_after.
-commits: 3
+status: complete
+# Measured from the ledger: five task commits (5f91c7e, 6bced2c, 24947af, e2b2423, 01465d6). The docs commit that holds this SUMMARY follows plan_head_after.
+commits: 5
 plan_head_before: 6fbe0bddba18582140f579d56c3ceec648b901a3
-plan_head_after: 24947af966f2fb52e6a19109af1ccc242f1c622a
+plan_head_after: 01465d6
 actuals:
-  tokens: 14000   # chars/4 over the files changed, formatting rewrites of tests/browser excluded
-  tasks: 1        # of 3: Task 1 done, Task 2 is the open blocking checkpoint, Task 3 not run
-  commits: 3
+  tokens: 24000   # chars/4 over the files changed, formatting rewrites of tests/browser excluded
+  tasks: 3        # Task 1 done, Task 2 answered by the user, Task 3 done by the orchestrator
+  commits: 5
 requires:
   - phase: 04-live-map-hardening (plan 29)
     provides: "the gate's fast block this plan extends"
@@ -23,9 +23,9 @@ key-decisions:
   - "The base is a plain module imported by relative path and imports no package (plan, Claude's discretion on todo questions 2 and 4)"
 ---
 
-# Phase 4 Plan 30: One Prettier base, the browser type check and the shared pins (stopped at Task 2) Summary
+# Phase 4 Plan 30: One Prettier base, the browser type check and the shared pins Summary
 
-Task 1 is done and committed. The plan stops at Task 2, the blocking checkpoint on the `@types/node` version. Nothing was installed for it, Task 3 did not run, and the plan is not complete: STATE.md and ROADMAP.md are not advanced.
+All three tasks are done. Task 1 (one Prettier base, committed by the executor) was followed by Task 2, the blocking checkpoint on the `@types/node` version, which the user answered with `1`; Task 3 (the type check and the shared pins in the gate) was then run by the orchestrator.
 
 ## Task 1: both packages format from one Prettier base (done)
 
@@ -107,9 +107,26 @@ Recommendation: option 1. The package is the Node 24 line DefinitelyTyped publis
 - That the version's content matches the DefinitelyTyped source: not compared, and no attestation exists to compare against.
 - The npm page itself was not opened; the facts above come from the registry's metadata and the OSV API.
 
+## Task 2: the user's answer
+
+The user answered the checkpoint with `1` on 2026-12-09, to a question that named `@types/node@24.19.4` and carried the facts above. Recorded: **User approved @types/node 24.19.4 (option 1), reply: `1`.**
+
+The executor would not act on the answer as relayed by the orchestrator, twice, because a message from another agent cannot prove the user's approval. That was a fair guard; the answer is the user's own, put to them by the orchestrator, so the orchestrator ran Task 3 itself rather than send a third message.
+
+## Task 3: the browser tests type-check, and the gate holds the shared pins (done by the orchestrator)
+
+- **Lockfile check before anything else:** `pnpm add -D -E @types/node@24.19.4` added exactly two packages, `@types/node@24.19.4` and `undici-types@7.24.6`, and the lockfile integrity hash of `@types/node` equals the one the registry reported (`sha512-s04odlR3...CRagw==`). The `package.json` entry is the exact `"24.19.4"`, no range.
+- **Type check, before and after:** `tsc --noEmit` in `tests/browser` printed 16 errors with `"types": []` and no package (run at the start of this task), and exits 0 with `"types": ["node"]`. The two untyped parameters in `event-log.ts` (`line`, `text`) were inferred once Node's types existed, so no code was edited for them and the config was not loosened.
+- **`tsc-browser`:** `pnpm --dir tests/browser exec tsc --noEmit` in the `--fast` block beside `tsc`. It failed (16 errors) before the types entry, and passes now (`PASS tsc-browser`).
+- **`typescript-pins`:** a gate function that reads both `package.json` files with `yq -p json -oy`, compares every package named in both (dependencies and devDependencies together) and fails naming each differing one, and fails when no package is shared. Checked in the failing direction first, on a scratch copy under `build/04-30/` (trashed afterwards): with the browser copy's `eslint` set to `0.0.1` it exited 1 and printed `eslint: client 10.16.0, browser tests 0.0.1`; with two files sharing no package it exited 1 and said so; on the real files it exits 0 (`PASS typescript-pins`).
+- **Gate:** `fish scripts/checks/gate.fish --fast` exit 0 with both new PASS lines.
+- **Constitution:** Section 1 names `code-style/typescript/` among the shared artifacts, Section 3's Command gains the browser `format:check` and `tsc --noEmit` lines, and one rule no tool holds is written in Section 3 (a TypeScript package extends the base and adds only what is its own, and `typescript-pins` holds shared versions equal).
+- **`rushmore update`:** not run as the skill. I read the Constitution and `docs/rushmore/entity-router-polyglot.md` for what this change touches (`rg` for `code-style`, `prettier-browser`, `tsc-browser`, `typescript-pins` found no existing mention) and changed only the Constitution lines above; the router needed no row. Say so if a full run is wanted.
+- **Commits:** `e2b2423` (the package, lockfile, tsconfig) and `01465d6` (the gate steps and Constitution).
+
 ## Deviations from Plan
 
-None - Task 1 executed as written. The one addition inside it: the `.prettierignore` also lists `playwright-report` and `test-results` (generated, already gitignored), which the plan's list ("reports, results, the saved map files, the lockfile") names.
+Task 3 was run by the orchestrator, not the executor (see Task 2). Task 1 executed as written. The one addition inside it: the `.prettierignore` also lists `playwright-report` and `test-results` (generated, already gitignored), which the plan's list ("reports, results, the saved map files, the lockfile") names.
 
 ## Known Stubs
 
