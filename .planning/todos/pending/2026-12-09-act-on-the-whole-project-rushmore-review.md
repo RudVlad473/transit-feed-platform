@@ -29,9 +29,9 @@ Start with these:
 - `scripts/server/harden.sh:38-41` (from an earlier run of the same day, not repeated in the report below):
   the firewall rollback leaves the new rules file in place, so a reboot reapplies it.
 
-The name findings are incomplete. About ten nested test classes with no role word (`EmitterCap`, `Halts`,
-`Shutdown` and others) are missing, and `scripts/feed/feed_scenario.py` is not flagged against the
-`<verb>_<noun>.py` script row.
+The name findings in the report below are incomplete. "Naming ledger findings" at the end of this file
+replaces them. That ledger judged 900 of 7387 name rows (folders, files, types and a few functions), and it
+still passes `scripts/feed/feed_scenario.py`, which does not follow the `<verb>_<noun>.py` script row.
 
 ## Solution
 
@@ -181,3 +181,74 @@ Four `general-purpose` subagents ran on `sonnet`, each with one shared brief.
 
 I merged the reports, made the spot checks above, and removed my scratch files from `/tmp` with `trash-put`.
 
+
+## Naming ledger findings (2026-12-09, run 2)
+
+One Sonnet graded 900 rows and a second Sonnet re-read 121 of them blind; where they differ, the second stands.
+
+- `deploy/overlays/services` folder `services`: 'services' names a deploy stage and not an environment; the folder holds the services overlay that nonprod builds on.
+- `scripts/checks/check_event_log_registry.py:32` function `name_of`: name_of starts with a noun and returns a document's metadata name.
+- `scripts/checks/check_event_log_registry.py:37` function `dict_of`: dict_of starts with a noun and coerces a value to a dict.
+- `scripts/checks/check_event_log_registry.py:41` function `phases_text`: phases_text starts with a noun and formats the checked phases.
+- `scripts/checks/check_event_log_registry.py:45` function `recorded_retention_ms`: recorded_retention_ms starts with a participle and reads an entry's retention.
+- `scripts/checks/check_event_log_registry.py:146` function `partitioner_literals`: partitioner_literals starts with a noun and extracts partitioner strings from source.
+- `scripts/checks/check_event_log_registry.py:207` function `main`: 'main' is not a verb of the set; Python does not require the name, and habit is no exemption.
+- `scripts/checks/check_image_digests.py:47` function `fail`: 'fail' is not in the verb set; the method appends a violation.
+- `scripts/checks/check_image_digests.py:56` function `unverifiable`: unverifiable is an adjective; the method records a reference that cannot be verified.
+- `scripts/checks/check_image_digests.py:61` function `first_party_name`: first_party_name starts with an adjective and extracts an untagged image name.
+- `scripts/checks/check_image_digests.py:97` function `scalar_text`: scalar_text starts with a noun and returns a YAML node's string.
+- `scripts/checks/check_image_digests.py:103` function `mapping_fields`: mapping_fields starts with a noun and returns a YAML mapping's fields.
+- `scripts/checks/check_image_digests.py:109` function `skaffold_artifacts`: skaffold_artifacts starts with a noun and returns the build artifacts.
+- `scripts/checks/check_image_digests.py:136` function `walk_yaml`: 'walk' is not in the verb set; the function recurses through YAML and scans containers.
+- `scripts/checks/check_image_digests.py:176` function `docker_container_calls`: docker_container_calls starts with a noun and yields DockerContainer calls.
+- `scripts/checks/check_image_digests.py:201` function `scanner_for`: scanner_for starts with a noun and picks the scanner for a path.
+- `scripts/checks/check_image_digests.py:217` function `main`: 'main' is not a verb of the set; Python does not require the name, and habit is no exemption.
+- `scripts/checks/check_python_pins.py:51` function `fail`: 'fail' is not in the verb set; the method appends a violation.
+- `scripts/checks/check_python_pins.py:54` function `floor`: floor is a noun; the method reads and caches the Python floor.
+- `scripts/checks/check_python_pins.py:78` function `read_floor`: 'read' is not in the verb set; the function parses the floor from the root pyproject.toml.
+- `scripts/checks/check_python_pins.py:110` function `string_entries`: string_entries starts with a noun and extracts the strings of a list.
+- `scripts/checks/check_python_pins.py:115` function `pyproject_dependencies`: pyproject_dependencies starts with a noun and extracts declared dependencies.
+- `scripts/checks/check_python_pins.py:149` function `comment_lines_only`: comment_lines_only starts with a noun and blanks non-comment lines.
+- `scripts/checks/check_python_pins.py:188` function `main`: 'main' is not a verb of the set; Python does not require the name, and habit is no exemption.
+- `scripts/checks/check_test_mode.py:27` function `mappings`: mappings is a noun; the function yields every mapping of a document.
+- `scripts/checks/check_test_mode.py:38` function `repository_name`: repository_name starts with a noun and extracts an image's repository name.
+- `scripts/checks/check_test_mode.py:42` function `reasons`: reasons is a noun; the function yields why a document carries test mode.
+- `scripts/checks/check_test_mode.py:57` function `main`: 'main' is not a verb of the set; Python does not require the name, and habit is no exemption.
+- `scripts/checks/check_workload_spec.py:46` function `pod_spec`: pod_spec is a noun phrase; the function extracts the pod spec.
+- `scripts/checks/check_workload_spec.py:52` function `containers_of`: containers_of starts with a noun and returns a pod's container entries.
+- `scripts/checks/check_workload_spec.py:121` function `flatten`: 'flatten' is not in the verb set; the function yields documents with List items unpacked.
+- `scripts/checks/check_workload_spec.py:129` function `main`: 'main' is not a verb of the set; Python does not require the name, and habit is no exemption.
+- `scripts/feed/feed_scenario.py:51` class `_Strict`: '_Strict' is an adjective, and the thing is the base model with strict settings.
+- `scripts/feed/measure_broker_lag.py` file `measure_broker_lag.py`: The script measures wall clock minus Event time per message, which is an age at a stage and not consumer lag.
+- `services/console-client/src/entities/vehicle/model/vehicle-selectors.ts` file `vehicle-selectors.ts`: The name is a plural of the code's kind ('selectors') for several reads of the vehicle store.
+- `services/console-client/src/pages/live-vehicles/lib/supports-webgl2.ts` file `supports-webgl2.ts`: The file is named for supportsWebgl2, and 'supports' is not a recorded verb.
+- `services/console-server/src/main/java/dev/transitfeed/console/adapter/out/stream/records/StreamItem.java:7` interface `StreamItem`: StreamItem ends in no role word; it is the closed set of things a subscriber sends.
+- `services/console-server/src/main/java/dev/transitfeed/console/application/SweepWindow.java` file `SweepWindow.java`: SweepWindow carries no role word for a package-private class that decides when a buffer sweeps.
+- `services/console-server/src/main/java/dev/transitfeed/console/application/SweepWindow.java:9` class `SweepWindow`: SweepWindow ends in no role word; it decides when a sweep is due and returns the cutoff.
+- `services/console-server/src/main/java/dev/transitfeed/console/application/VehicleTrailBuffer.java` file `VehicleTrailBuffer.java`: The file's class holds one Vehicle's points but neither bounds them nor hands out copies; RecentPositionsBuffer does both.
+- `services/console-server/src/main/java/dev/transitfeed/console/application/VehicleTrailBuffer.java:10` class `VehicleTrailBuffer`: The class holds one Vehicle's points but neither bounds them nor hands out copies; RecentPositionsBuffer does both.
+- `services/console-server/src/ruleFixtures/java/SwitchDefaultFixture.java` file `SwitchDefaultFixture.java`: SwitchDefaultFixture carries no role word for a package-private rule fixture.
+- `services/console-server/src/ruleFixtures/java/SwitchDefaultFixture.java:4` class `SwitchDefaultFixture`: SwitchDefaultFixture ends in no role word; it is the negative case for the closed-set rule.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/in/kafka/VehiclePositionConsumerIT.java:330` record `EventLog`: EventLog is a private record holding the Kafka and registry containers.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/in/kafka/VehiclePositionConsumerTest.java:148` class `FailingObserver`: FailingObserver ends in no role word; it is a StageAgeMetrics subclass that always fails.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/in/web/ServerTimeControllerTest.java:28` class `StoppedClock`: StoppedClock ends in no role word; it is a test configuration that provides a fixed Clock.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBacklogTest.java:167` class `WithABudgetSmallerThanTheBacklog`: A nested test group named for its setup ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBacklogTest.java:190` class `WithABudgetOfOneBacklogAndAHalf`: A nested test group named for its setup ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBacklogTest.java:223` class `WithABudgetEqualToTheBacklog`: A nested test group named for its setup ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBacklogTest.java:246` class `WithNothingPublished`: A nested test group named for its setup ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBacklogTest.java:290` class `OfHaltsAndIngestTimes`: A nested test group named for its topic ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBroadcasterTest.java:168` class `EmitterLifetime`: A nested test group named for its topic ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBroadcasterTest.java:192` class `EmitterCap`: A nested test group named for its topic ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBroadcasterTest.java:224` class `SendWatchdog`: A nested test group named for its topic ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamBroadcasterTest.java:261` class `Halts`: Halts is a group of tests about halts, not the glossary noun used as its own name, and ends in no role word.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamLifecycleTest.java` file `VehicleStreamLifecycleTest.java`: No unit is called VehicleStreamLifecycle; the tests drive VehicleStreamBroadcaster's never-attached and shutdown cases.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamLifecycleTest.java:20` class `VehicleStreamLifecycleTest`: No unit is called VehicleStreamLifecycle; the tests drive VehicleStreamBroadcaster's never-attached and shutdown cases.
+- `services/console-server/src/test/java/dev/transitfeed/console/adapter/out/stream/VehicleStreamLifecycleTest.java:46` class `Shutdown`: A nested test group named for its topic ends in no role word, and being a test is no exemption.
+- `services/console-server/src/test/java/dev/transitfeed/console/application/RecentPositionsBufferPropertyTest.java:83` record `Step`: Step is a private record describing one generated report relative to the previous one.
+- `services/console-server/src/test/java/dev/transitfeed/console/testsupport/PushContract.java:15` class `PushContract`: PushContract ends in no role word; it validates sent messages against the contract schemas.
+- `services/console-server/src/test/java/dev/transitfeed/console/testsupport/SamplePositions.java:9` class `SamplePositions`: SamplePositions ends in no role word; it builds sample position reports.
+- `services/console-server/src/test/java/dev/transitfeed/console/testsupport/SseTestClient.java:19` class `SseTestClient`: SseTestClient ends in no role word; it reads the SSE stream in tests.
+- `services/console-server/src/test/java/dev/transitfeed/console/testsupport/SseTestClient.java:27` record `Frame`: Frame is a record of one SSE frame.
+- `services/hfp-feed-ingest/src/hfp_feed_ingest/application/accept.py:24` class `AcceptedStop`: 'AcceptedStop' claims a Stop (a place) was accepted, and it is an accepted Arrival, Departure or radius-entry report.
+- `services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/test_ingest_message.py:23` class `Outbound`: 'Outbound' is a bare adjective, and the class records what the use case handed to its outbound ports.
+- `services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/test_tracer_one_report.py` file `test_tracer_one_report.py`: No module is called tracer_one_report; the test runs accept, normalize and to_avro on one documentation report.
