@@ -25,6 +25,8 @@ export type ScenarioMessage =
       event_seconds_before_start: number;
       latitude: number;
       longitude: number;
+      /** Published as `dl`, which is negative when the Vehicle is late. */
+      raw_delay_seconds?: number;
     }
   | {
       kind: "stop_report";
