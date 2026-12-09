@@ -8,17 +8,16 @@ from threading import Event, Thread
 from types import FrameType
 
 from prometheus_client import CollectorRegistry
-from pyspark.sql import DataFrame
 
 from refinement_processor.adapters.inbound.confluent_avro import decode_positions
 from refinement_processor.adapters.inbound.health_server import serve_health
-from refinement_processor.adapters.inbound.kafka_stream import read_raw_records
+from refinement_processor.adapters.inbound.kafka_stream import run
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
 from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
 from refinement_processor.adapters.spark_session import create_session
-from refinement_processor.application.clean_live_positions import start_cleaning
+from refinement_processor.application.clean_live_positions import clean_live_positions
 from refinement_processor.health import HealthState, health_response
 from refinement_processor.log import LogEvent, log_event
 from refinement_processor.settings import Settings, load_cleaning_thresholds
@@ -41,17 +40,16 @@ def main() -> None:
     health_server = serve_health(partial(health_response, health), registry, settings.health_port)
     Thread(target=health_server.serve_forever, daemon=True).start()
 
-    raw, clean = raw_and_clean_schemas(settings)
+    raw, clean_schema = raw_and_clean_schemas(settings)
     spark = create_session()
     spark.streams.addListener(DropMetrics(registry, health))
 
-    def read() -> DataFrame:
-        return decode_positions(read_raw_records(spark, settings), raw)
-
-    query = start_cleaning(
-        read,
-        lambda kept: write_clean_records(encode_clean_records(kept, raw, clean), settings),
-        thresholds,
+    query = run(
+        spark,
+        settings,
+        partial(decode_positions, raw=raw),
+        partial(clean_live_positions, thresholds=thresholds),
+        lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
     )
     log_event(
         LogEvent.PROCESSOR_STARTED,

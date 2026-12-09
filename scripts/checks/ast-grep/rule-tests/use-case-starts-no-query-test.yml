@@ -1,0 +1,13 @@
+id: use-case-starts-no-query
+valid:
+  - df.select("a")
+  - df.filter(F.col("a").isNull())
+  - |
+    def clean(frame: DataFrame) -> DataFrame:
+        return frame.select("key")
+invalid:
+  - |
+    def clean(frame: DataFrame) -> StreamingQuery:
+        return frame
+  - df.writeStream.start()
+  - query.awaitTermination()

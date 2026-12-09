@@ -1,0 +1,21 @@
+id: use-case-starts-no-query
+language: python
+severity: error
+message: >-
+  The processor's use case is a transform that starts and returns no query. The Kafka adapter in
+  `adapters/inbound` starts the query and calls the use case.
+files:
+  - services/refinement-processor/src/refinement_processor/application/**
+ignores:
+  - services/refinement-processor/src/refinement_processor/application/ports/**
+rule:
+  any:
+    - kind: identifier
+      regex: ^StreamingQuery$
+    - kind: call
+      has:
+        field: function
+        kind: attribute
+        has:
+          field: attribute
+          regex: ^(start|awaitTermination)$
