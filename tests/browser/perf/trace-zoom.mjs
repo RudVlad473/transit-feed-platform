@@ -131,7 +131,8 @@ for (const e of longTasks) {
     console.log(`${(e.dur / 1000).toFixed(0).padStart(7)} ms`);
 }
 
-const insideAny = (e) => longTasks.some((t) => e.tid === t.tid && e.pid === t.pid && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur);
+const insideAny = (e) =>
+    longTasks.some((t) => e.tid === t.tid && e.pid === t.pid && e.ts >= t.ts && e.ts + e.dur <= t.ts + t.dur);
 const inside = new Map();
 for (const e of events) {
     if (e.ph !== "X" || e.dur === undefined || e.dur < 3000 || longTasks.includes(e) || !insideAny(e)) {
@@ -179,7 +180,9 @@ if (longTasks.length > 0) {
     const byFunction = new Map();
     for (const [id, us] of self.entries()) {
         const frame = nodes.get(id);
-        const key = `${frame?.functionName || "(anonymous)"}  ${String(frame?.url ?? "").split("/").pop()}:${String(frame?.lineNumber ?? "?")}`;
+        const key = `${frame?.functionName || "(anonymous)"}  ${String(frame?.url ?? "")
+            .split("/")
+            .pop()}:${String(frame?.lineNumber ?? "?")}`;
         byFunction.set(key, (byFunction.get(key) ?? 0) + us / 1000);
     }
     console.log("-- V8 sampled self time inside the long tasks, summed");

@@ -15,35 +15,33 @@ const FRAME_LINE = /^frame p95 (?:\d+\.\d ms|n\/a) \| frame max (?:\d+\.\d ms|n\
 
 // A loaded console is one whose stream request was answered; the readout needs only the page's frame loop.
 async function openConsole(page: Page, path: string): Promise<void> {
-  const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
-    timeout: FIRST_LOAD_TIMEOUT_MS,
-  });
-  await page.goto(path);
-  expect((await stream).status()).toBe(200);
+    const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
+        timeout: FIRST_LOAD_TIMEOUT_MS,
+    });
+    await page.goto(path);
+    expect((await stream).status()).toBe(200);
 }
 
 function collectConsoleTexts(page: Page): string[] {
-  const texts: string[] = [];
-  page.on("console", (message) => texts.push(message.text()));
-  return texts;
+    const texts: string[] = [];
+    page.on("console", (message) => texts.push(message.text()));
+    return texts;
 }
 
 test.describe("debug readout on nonprod", () => {
-  test("?debug=1 prints one frame line per window to the console and shows it on the map", async ({
-    page,
-  }) => {
-    test.setTimeout(FIRST_LOAD_TIMEOUT_MS + WINDOW_TIMEOUT_MS + 30_000);
-    const texts = collectConsoleTexts(page);
+    test("?debug=1 prints one frame line per window to the console and shows it on the map", async ({ page }) => {
+        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + WINDOW_TIMEOUT_MS + 30_000);
+        const texts = collectConsoleTexts(page);
 
-    await openConsole(page, "/?debug=1");
+        await openConsole(page, "/?debug=1");
 
-    await expect
-      .poll(() => texts.find((text) => text.startsWith("frame p95")), {
-        message: "the first frame line of ?debug=1",
-        timeout: WINDOW_TIMEOUT_MS,
-      })
-      .toBeDefined();
-    expect(texts.find((text) => text.startsWith("frame p95"))).toMatch(FRAME_LINE);
-    await expect(page.getByText(/^frame p95 /).first()).toBeVisible();
-  });
+        await expect
+            .poll(() => texts.find((text) => text.startsWith("frame p95")), {
+                message: "the first frame line of ?debug=1",
+                timeout: WINDOW_TIMEOUT_MS,
+            })
+            .toBeDefined();
+        expect(texts.find((text) => text.startsWith("frame p95"))).toMatch(FRAME_LINE);
+        await expect(page.getByText(/^frame p95 /).first()).toBeVisible();
+    });
 });

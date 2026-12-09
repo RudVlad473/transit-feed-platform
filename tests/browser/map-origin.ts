@@ -15,23 +15,23 @@ export const MAP_ORIGIN = "https://tiles.openfreemap.org";
 const TILE_PATH = /^\/planet\/20261122_124456_pt\/\d+\/\d+\/\d+\.pbf$/;
 const SAVED_TILE = { file: "helsinki-14-9326-4742.pbf", contentType: "application/vnd.mapbox-vector-tile" };
 const SAVED_FILES = new Map([
-  ["/styles/dark", { file: "style-dark.json", contentType: "application/json" }],
-  ["/planet", { file: "planet-tilejson.json", contentType: "application/json" }],
-  ["/sprites/ofm_f384/ofm.json", { file: "sprite.json", contentType: "application/json" }],
-  ["/sprites/ofm_f384/ofm.png", { file: "sprite.png", contentType: "image/png" }],
+    ["/styles/dark", { file: "style-dark.json", contentType: "application/json" }],
+    ["/planet", { file: "planet-tilejson.json", contentType: "application/json" }],
+    ["/sprites/ofm_f384/ofm.json", { file: "sprite.json", contentType: "application/json" }],
+    ["/sprites/ofm_f384/ofm.png", { file: "sprite.png", contentType: "image/png" }],
 ]);
 
 // A listed file that is not on disk is no answer either, so the failure names the URL.
 function findSaved(url: URL) {
-  if (url.origin !== MAP_ORIGIN) {
-    return undefined;
-  }
-  const saved = TILE_PATH.test(url.pathname) ? SAVED_TILE : SAVED_FILES.get(url.pathname);
-  if (!saved) {
-    return undefined;
-  }
-  const path = fileURLToPath(new URL(`./map-origin/${saved.file}`, import.meta.url));
-  return existsSync(path) ? { path, contentType: saved.contentType } : undefined;
+    if (url.origin !== MAP_ORIGIN) {
+        return undefined;
+    }
+    const saved = TILE_PATH.test(url.pathname) ? SAVED_TILE : SAVED_FILES.get(url.pathname);
+    if (!saved) {
+        return undefined;
+    }
+    const path = fileURLToPath(new URL(`./map-origin/${saved.file}`, import.meta.url));
+    return existsSync(path) ? { path, contentType: saved.contentType } : undefined;
 }
 
 /**
@@ -39,36 +39,36 @@ function findSaved(url: URL) {
  * https request that leaves the page's origin. Returns the list the aborted URLs are added to.
  */
 export async function routeMapOrigin(context: BrowserContext, baseURL: string | undefined): Promise<string[]> {
-  const pageOrigin = new URL(String(baseURL)).origin;
-  const unrouted: string[] = [];
-  await context.route(
-    (url) => /^https?:$/.test(url.protocol) && url.origin !== pageOrigin,
-    async (route) => {
-      const url = new URL(route.request().url());
-      const saved = findSaved(url);
-      if (!saved) {
-        unrouted.push(url.href);
-        await route.abort();
-        return;
-      }
-      await route.fulfill({ ...saved, headers: { "access-control-allow-origin": "*" } });
-    },
-  );
-  return unrouted;
+    const pageOrigin = new URL(String(baseURL)).origin;
+    const unrouted: string[] = [];
+    await context.route(
+        (url) => /^https?:$/.test(url.protocol) && url.origin !== pageOrigin,
+        async (route) => {
+            const url = new URL(route.request().url());
+            const saved = findSaved(url);
+            if (!saved) {
+                unrouted.push(url.href);
+                await route.abort();
+                return;
+            }
+            await route.fulfill({ ...saved, headers: { "access-control-allow-origin": "*" } });
+        },
+    );
+    return unrouted;
 }
 
 /** Playwright's `test`, failing a test whose own context asked for anything the saved files do not hold. */
 export const test = base.extend<{ internetIsolation: void }>({
-  internetIsolation: [
-    async ({ context, baseURL }, use) => {
-      const unrouted = await routeMapOrigin(context, baseURL);
-      await use();
-      // A tile can still be on its way when the test ends and the context is closed under it.
-      await context.unrouteAll({ behavior: "ignoreErrors" });
-      expect(unrouted, "requests that left this machine's console and have no saved file").toEqual([]);
-    },
-    { auto: true },
-  ],
+    internetIsolation: [
+        async ({ context, baseURL }, use) => {
+            const unrouted = await routeMapOrigin(context, baseURL);
+            await use();
+            // A tile can still be on its way when the test ends and the context is closed under it.
+            await context.unrouteAll({ behavior: "ignoreErrors" });
+            expect(unrouted, "requests that left this machine's console and have no saved file").toEqual([]);
+        },
+        { auto: true },
+    ],
 });
 
 export { expect };
