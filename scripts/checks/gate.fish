@@ -45,11 +45,19 @@ set -g gate_failed
 set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 
-# The spec files --browser runs, and the tests in them that must run and pass, each title copied
-# character for character from its spec.
-set -g browser_spec_files feed-burst.spec.ts
+# The spec files --browser runs, and the tests in them that must run and pass (VER-09, VER-10), each title
+# copied character for character from its spec: the two boundary tests, the four accessibility tests and
+# the attribution test. Playwright runs only these (--grep over the titles), not the other smoke tests, and
+# check_browser_report.fish then fails the run when any one of them is absent, skipped or failed.
+set -g browser_spec_files boundary.spec.ts accessibility.spec.ts cluster-smoke.spec.ts
 set -g browser_required_titles \
-    "a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity"
+    "boundary: event schemas — the raw, Clean and stop-event records of a scenario decode with their registered schemas" \
+    "boundary: browser and console-server — every frame the page receives matches its contract" \
+    "every tab stop shows a visible focus outline" \
+    "without WebGL 2 the page says the map is unavailable" \
+    "axe finds no violation with the Staleness banner up" \
+    "axe finds no violation with the Staleness banner down" \
+    "attribution is visible in full"
 set -g browser_report $root/build/browser/report.json
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
@@ -380,9 +388,10 @@ function run_browser_specs
     # A report left by an earlier run would pass the check after a run that wrote none; an empty one
     # holds no test.
     printf '' >$browser_report; or return 1
+    set -l only (string join '|' (string escape --style=regex -- $browser_required_titles))
     fish scripts/cluster/cluster.fish run -- \
         env PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
-        pnpm --dir tests/browser exec playwright test $browser_spec_files --retries=0 --reporter=list,json
+        pnpm --dir tests/browser exec playwright test $browser_spec_files --grep $only --retries=0 --reporter=list,json
 end
 
 # Fast: the static checks, in the order the Constitution lists them.
