@@ -1,6 +1,14 @@
 # Register the schema subjects and check their compatibility. Source this file; it is not run. The
 # working directory is the repository root, the registry's Deployment is ready and $cluster_context
 # names its cluster.
+#
+# Why this stays a script (04-28, after 04-36's reading of the Gradle plugin
+# com.github.imflog.kafka-schema-registry-gradle-plugin 2.7.0, from its README and not run;
+# recorded answer Q4c 1, which the orchestrator gave under the user's standing instruction, not
+# the user's own reply): the plugin's tasks would replace only the HTTP calls of
+# manage_schema_registry.py. The port-forward and the retry on the registry's 500 "leader is
+# unknown" below are not part of it, and the deploy's registration would start a JVM. No plugin
+# was installed or pinned.
 
 # The registry is ClusterIP only, so the registration reaches it through a port-forward that lives
 # for these two calls and is stopped whatever their result. Status 0 when both succeeded.

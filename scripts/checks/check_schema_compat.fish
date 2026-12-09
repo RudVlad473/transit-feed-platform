@@ -7,6 +7,15 @@
 # The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the management script reads
 # itself. A working-tree schema that breaks it is refused by the registry in register-all;
 # check-compat then holds that each subject has its own recorded mode.
+#
+# Why this stays a script (04-28, after 04-36's reading of the Gradle plugin
+# com.github.imflog.kafka-schema-registry-gradle-plugin 2.7.0, from its README and not run;
+# recorded answer Q4c 1, which the orchestrator gave under the user's standing instruction, not
+# the user's own reply): the plugin tests local schemas against the registry's stored ones, but
+# the README does not mention seeding an empty registry with the schema at a git ref
+# (SCHEMA_BASELINE_REF), which is what lets this gate compare a change on a fresh registry, and
+# no plugin task reads a subject's mode back. The throwaway compose Kafka and registry are also
+# outside it. No plugin was installed or pinned.
 
 set -l root (git rev-parse --show-toplevel); or exit 2
 cd $root; or exit 2

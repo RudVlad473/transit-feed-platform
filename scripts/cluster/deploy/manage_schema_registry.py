@@ -25,6 +25,22 @@ merge base), else `HEAD`; a schema file absent from that commit has no baseline.
 
 The registry's own error body goes to standard error and the exit code is 1 on any answer that is
 not 2xx.
+
+Why this script stays (04-28, after 04-36's reading of the Gradle plugin
+`com.github.imflog.kafka-schema-registry-gradle-plugin` 2.7.0, from its README on the default
+branch and not at 2.7.0, and not run; recorded answer Q4c 1, which the orchestrator gave under the
+user's standing instruction, not the user's own reply). The plugin registers a schema file from a
+local path, sets a subject's compatibility level and tests local schemas against the registry's
+stored ones, which is what `register` and the registry calls of `check-compat` do. It does not
+cover the subject list, which comes from `contracts/event-log.json` (the plugin takes a Groovy or
+Kotlin list, so the JSON would be read in the Gradle script or the list repeated); the read-back
+that each subject's own mode equals the record, which no plugin task does; or seeding an empty
+registry with the schema at a git ref (`SCHEMA_BASELINE_REF`), which the README does not mention.
+Those three would stay in a script, so the plugin would replace only the HTTP calls. It is
+published on the Gradle Plugin Portal with `.md5` and `.sha1` files and no signature, and this
+repository locks dependencies (`gradle.lockfile`) without Gradle dependency verification, so a
+pinned checksum would mean adopting a mechanism it does not use. No plugin was installed or
+pinned.
 """
 
 import argparse
