@@ -2,7 +2,7 @@
 
 Which component, technology and protocol carries each step of the position flow in [`docs/diagrams/domain/position-flow.dfd.md`](../domain/position-flow.dfd.md)?
 
-This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
+This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The group "Telemetry and logs" adds what Prometheus scrapes from the services and where Fluent Bit writes the container logs, so this one diagram shows everything `deploy/` runs; it carries no position data and is described in [Telemetry and logs](#telemetry-and-logs) below. The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
 The History lake holds only raw positions; it is drawn in Silver, beside the one service that writes and reads it. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It does three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly. The live cleaning query reads `hfp.vehicle-position.v1`, drops a repeated or impossible report, or one ingested more than 180 s after its Event time, and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic.
 
@@ -16,6 +16,10 @@ flowchart TB
   user["Browser<br/>runs&nbsp;console‑client:<br/>React,&nbsp;MapLibre&nbsp;GL&nbsp;JS,&nbsp;deck.gl<br/>EXTERNAL"]
 
   serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
+
+  kubelet["kubelet<br/>cAdvisor&nbsp;endpoint&nbsp;of&nbsp;the&nbsp;node<br/>EXTERNAL"]
+  nodelogs["Container&nbsp;log&nbsp;files<br/>written&nbsp;by&nbsp;the&nbsp;container&nbsp;runtime&nbsp;on&nbsp;the&nbsp;node<br/>EXTERNAL"]
+  reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
 
   subgraph testonly["Test only"]
     scenario("scripts/feed/publish_scenario.py<br/>Python,&nbsp;paho‑mqtt<br/>publishes&nbsp;a&nbsp;scenario<br/>TEST&nbsp;ONLY")
@@ -33,6 +37,13 @@ flowchart TB
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
     lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions<br/>STORE")]
+  end
+
+  subgraph telemetry["Telemetry and logs: readings of the platform, not of the vehicles"]
+    prom("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>COLLECTOR")
+    tsdb[("Readings<br/>Prometheus&nbsp;time‑series&nbsp;store,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB<br/>STORE")]
+    fb("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files<br/>COLLECTOR")
+    logfiles[("Log&nbsp;lines<br/>JSON&nbsp;lines,&nbsp;PVC&nbsp;fluent‑bit‑logs<br/>100&nbsp;MB&nbsp;a&nbsp;file,&nbsp;about&nbsp;2.1&nbsp;GB&nbsp;in&nbsp;all<br/>STORE")]
   end
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
@@ -56,12 +67,31 @@ flowchart TB
   scenario -. "scripted positions, test only<br/>[MQTT]" .-> testfeed
   testfeed -. "positions, test only<br/>[MQTT]" .-> ingest
 
+  serve -- "stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> prom
+  clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
+  ingest -- "rejected_total, ignored_total, ignored_mode_total<br/>[HTTP, every 15 s]" --> prom
+  kubelet -- "CPU, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
+  prom -- "readings and the recorded ratio<br/>[local disk]" --> tsdb
+  tsdb -- "answer to a query<br/>[HTTP API, through the Kubernetes API server]" --> reader
+
+  nodelogs -- "lines, Fluent Bit's own excluded<br/>[file tail]" --> fb
+  fb -- "one JSON object a line<br/>[file]" --> logfiles
+  logfiles -- "copied files<br/>[tar over SSH]" --> reader
+
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
   linkStyle 14,15 stroke-dasharray: 5 5,opacity: 0.6
 ```
 
 The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
+
+## Telemetry and logs
+
+The group "Telemetry and logs" is what the platform says about itself, deployed in the namespace `hsl-platform` by `deploy/base/prometheus` and `deploy/base/fluent-bit` (the `nonprod/2-platform` overlay brings them up). It carries no position data.
+
+Prometheus pulls readings; it scrapes four jobs and itself. Each job keeps only the series named on its arrow, so nothing else is stored. The three services are scraped through a ClusterIP Service of a private metrics port (`console-server-metrics:8081`, `refinement-processor-metrics:8080`, `hfp-feed-ingest-metrics:8080`). The cAdvisor job is the only one without a Service: Prometheus finds the node by Kubernetes discovery and sends its own ServiceAccount token, which the kubelet requires. Prometheus also scrapes its own process (`process_resident_memory_bytes`, every 15 s, kept whole), which is not drawn as a loop. Every 15 s it evaluates one recorded rule, `hsl:report_reached_console_within_5s:ratio_1h`: the share of reports that reached `console-server` within 5 s of Ingest time over a rolling hour, computed from `ingest_to_console_seconds`. Readings are kept for 7 days or 1700 MB, whichever comes first. There is no Grafana, and Prometheus has no Service outside the cluster, so a reader queries its HTTP API through the Kubernetes API server.
+
+Fluent Bit tails the container log files of every `hsl-platform` container (Kafka, the Schema Registry, the test broker and Prometheus as well as the three services; its own are excluded) and writes them as one JSON object per line into rotated files on its own volume. Rotation is by size only (100 MB a file, about 2.1 GB in all), so how many days that holds is not enforced. A reader copies the files off the node and reads them with `duckdb` or `grep`.
 
 ## Changing a cleaning rule
 
