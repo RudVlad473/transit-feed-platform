@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-24-PLAN.md
-last_updated: "2026-12-09T18:09:18.147Z"
+stopped_at: 04-36 awaiting the user's decision (Q1 to Q10)
+last_updated: "2026-12-09T18:32:09.208Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 000df0a2bd927d304fd1536726a97756f47f5218
+state_head: a3e8fa41d969e4e60bb7352567695ce8ee8d7c1c
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 103
+  completed_plans: 104
   percent: 33
 ---
 
@@ -374,6 +374,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:09:16.707Z
-Stopped at: Completed 04-24-PLAN.md
-Resume file: None
+Last session: 2026-12-09T18:32:08.063Z
+Stopped at: 04-36 awaiting the user's decision (Q1 to Q10)
+Resume file: .planning/phases/04-live-map-hardening/04-36-SUMMARY.md

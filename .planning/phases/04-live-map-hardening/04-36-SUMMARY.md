@@ -4,6 +4,10 @@ plan: 36
 subsystem: tooling
 tags: [mise, scripts, trials, decision]
 status: awaiting-decision
+# Measured at the checkpoint: two commits (dc5ceff, a3e8fa4); the commit that holds this line is the third.
+commits: 2
+plan_head_before: fea150a1d3eda31067f490074c451b91a872ed5f
+plan_head_after: a3e8fa41d969e4e60bb7352567695ce8ee8d7c1c
 requires:
   - phase: 04-live-map-hardening (plan 24)
     provides: "the inventory and the one-off verdicts"
@@ -198,4 +202,167 @@ Parallel did not beat serial here: one step is 90% of the time, so the trio meas
 
 ## New tools
 
-<!-- gsd:write-continue -->
+Nothing below was installed or downloaded: the facts were read from GitHub release metadata (`gh api`), the aqua registry file, the Gradle plugin portal's file listing and each tool's own docs, on 2026-12-09. Release dates are all more than 7 days old. "Not trialled" means the tool was not run, so coverage comes from its documentation and is a claim, not a measurement.
+
+### Q4a: `check_workload_spec.py` (166 lines, rules W1 to W7) and kube-linter
+
+| Fact | Value |
+|------|-------|
+| Artifact and version | kube-linter **v0.8.3**, `kube-linter-linux` (raw binary, 49,426,594 bytes) |
+| Source | aqua registry id `stackrox/kube-linter` (a `github_release`; the v0.8.3 entry takes the raw `kube-linter-{{.OS}}` asset), upstream `github.com/stackrox/kube-linter` |
+| Licence | Apache-2.0 (GitHub's licence field) |
+| Release date | 2026-03-10 (v0.8.1 2025-12-19; v0.8.0 2025-12-17 has no assets and aqua marks it `no_asset`) |
+| Checksum or signature | release asset digest `sha256:618d299a3e2839c8ca9d86fce0db617be0fba41f0fecbbbfb7fbf1c04299fae1` for `kube-linter-linux`; a cosign bundle `kube-linter-linux.sigstore.json` (`sha256:6aa9eafa...a652e8`) is published, and the aqua entry verifies it with the project's `kubelinter-cosign.pub` |
+| Rules covered by its own docs (`docs/generated/checks.md` at v0.8.3) | W1 resources: `unset-cpu-requirements` and `unset-memory-requirements`, on by default, but their default parameters read `requirementsType: request` for CPU and `limit` for memory, so "requests and limits for both" needs a custom check config. W2 probes: `no-readiness-probe`, `no-liveness-probe` (**off by default**; whether init containers are skipped is not stated in the page read). W4 credentials: `env-var-secret`, default name regex `(?i).*secret.*` with a non-empty value, narrower than the script's `PASSWORD\|PASSWD\|SECRET\|TOKEN\|API_KEY\|...` (the regex is a parameter) |
+| Rules not covered | W3 Strimzi `KafkaNodePool` and `Kafka` resources (no Kafka CR check in the page); W5 a committed `Secret` with `data` or `stringData`; W6 a PEM header in a ConfigMap value; W7 the "found no workload" exit |
+
+A consequence the trials turned up for any option: the **already pinned** Trivy 0.76.2, which `check_trivy_config` runs over the rendered overlays, fired `KSV-0011` (CPU not limited), `KSV-0015` (CPU requests), `KSV-0016` (memory requests) and `KSV-0018` (memory not limited) on a container with no `resources`, and `KSV-01010` on the ConfigMap that held a PEM block in a `key.pem` entry (which part of that rule fired was not isolated). Over a container with full resources the four resource ids were absent. The other IDs fired were security-context ones (`KSV-0001`, `-0003`, `-0004`, `-0012`, `-0014`, `-0020`, `-0021`, `-0030`, `-0104`, `-0106`, `-0110`, `-0118`), which the repository's hardening component answers in the real overlays. Trivy gave no ID for the missing probes, the literal `DB_PASSWORD` env value or the committed `Secret`. So W1 is already enforced twice and W6 possibly so, and the script's own probe, env-credential and Secret rules are the ones nothing pinned covers. Untested: init containers, Jobs and CronJobs under Trivy, and the Strimzi resources. The scratch run was `trivy config --severity LOW,MEDIUM,HIGH,CRITICAL` over `build/04-36/wl` and `wl-good`, against `check_workload_spec.py --file` (bad: exit 1 with 6 lines for the 6 violations; good: exit 0).
+
+Polaris and conftest-with-a-policy (the plan's other two names) were not looked up beyond conftest below: a Rego policy over the same YAML could express all of W1 to W7, at the price of re-writing the script's rules in a second language, which moves the logic and does not remove it.
+
+### Q4b: `check_event_log_registry.py` (249 lines), only if Task 1's rules 7 to 9 matter: conftest
+
+| Fact | Value |
+|------|-------|
+| Artifact and version | conftest **v0.71.1**, `conftest_0.71.1_Linux_x86_64.tar.gz` (`sha256:c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985`) |
+| Source | aqua registry id `open-policy-agent/conftest` (`github_release`, asset `conftest_{{trimV .Version}}_{{.OS}}_{{.Arch}}.tar.gz`), upstream `github.com/open-policy-agent/conftest` |
+| Licence | Apache 2.0 (the `LICENSE` file's text; GitHub's field reads NOASSERTION) |
+| Release date | 2026-10-06 (v0.71.0 2026-09-30) |
+| Checksum or signature | `checksums.txt` (`sha256:5e5d7e2c0e88b3437cb659a921e0b88e997e4e0a49d01be52a9569136f01dbf9`, sha256 list the aqua entry checks) and GitHub artifact attestations from `open-policy-agent/conftest/.github/workflows/release.yaml`; per-archive SBOMs are published |
+| Rules covered by its own docs | its parsers are CODEOWNERS, CUE, CycloneDX, Dockerfile, EDN, `.env`, HCL, HOCON, ignore files, INI, Jenkins/Groovy, JSON, Jsonnet, nginx, properties, SPDX, TextProto, TOML, VCL, XML, YAML; `--combine` joins several files into one `input`. So rules 1 to 6 and 10 of the event-log script fit a Rego policy over the rendered YAML plus `contracts/event-log.json` |
+| Rules not covered | rule 7 (a string in a Python dict literal: Python source is not a parser), rule 8 (a file exists), rule 9 (the no-topic exit): the three rules that yq cannot hold either |
+
+Not trialled. One side fact: the Dockerfile parser means conftest could read `FROM` lines, the reference kind that ast-grep cannot, so a conftest policy is a possible home for that part of `check_image_digests.py`; no policy was written, so this is a reading of its parser list only.
+
+### Q4c: `manage_schema_registry.py` (307 lines), `registry_subjects.fish` (44) and `check_schema_compat.fish` (83): a Schema Registry Gradle plugin
+
+| Fact | Value |
+|------|-------|
+| Artifact and version | `com.github.imflog.kafka-schema-registry-gradle-plugin` **2.7.0** (Maven coordinates `com.github.imflog:kafka-schema-registry-gradle-plugin:2.7.0`; `…-2.7.0.jar`) |
+| Source | Gradle Plugin Portal (`https://plugins.gradle.org/m2/com/github/imflog/kafka-schema-registry-gradle-plugin/2.7.0/`), upstream `github.com/ImFlog/schema-registry-plugin`; it is not on Maven Central (the `repo1.maven.org` listing returned nothing). Its README's setup adds the Confluent Maven repository (`packages.confluent.io/maven/`) to plugin resolution; `services/console-server/build.gradle.kts` declares it today for `io.confluent` only, so a plugin setup would add a second use of that repository |
+| Licence | Apache-2.0 (GitHub's licence field) |
+| Release date | 2026-09-11 (jar `last-modified` 2026-09-11 16:41 GMT; v2.6.0 2026-09-01) |
+| Checksum or signature | the portal lists only `.md5` and `.sha1` beside each file (jar `sha1` `2b945ca4b392f1b568e059d3fee08ebe761e3d0b`); no `.asc` and no `.sha256` is listed. The repository has `gradle.lockfile` (dependency locking) and no `gradle/verification-metadata.xml`, so a pinned checksum would also mean adopting Gradle dependency verification, a mechanism this repository does not use |
+| Rules covered by its README (master branch; not read at v2.7.0) | register a subject's schema file from a local path (`register`); set a subject's compatibility level (`config`); test local schemas against the registry's stored schemas (`compatibility`); `url` and basic auth settings. Idempotent re-registration is the registry's own behaviour, not the plugin's |
+| Rules not covered | the subject list comes from `contracts/event-log.json` (phases 1, 3, 4, each subject's own `compatibility` or the default): the plugin takes a Groovy or Kotlin list, so the JSON would be read in the Gradle script (logic in Gradle) or the list repeated; `check-compat`'s "each subject has its own mode equal to the record, a global default fails" (no task reads a mode back); seeding an empty registry with the schema **at a git ref** (`SCHEMA_BASELINE_REF`, as `check_schema_compat.fish` does) before comparing, which the README does not mention; the port-forward and the 500 "leader unknown" retry of `registry_subjects.fish`; the throwaway compose Kafka and registry of the gate |
+
+Not trialled. The plugin would replace the script's HTTP calls to the registry; the record reader, the mode comparison and the baseline logic would stay in a script, and the deploy's registration would start a JVM.
+
+### Not offered in Q4
+
+`dc-avro` (the CLI of dataclasses-avroschema's `cli` extra) was not looked up; its replacement is only the 8-line render call, so Group 2 keeps `generate_python_models.py`. ast-grep, yq, git and `uv lock --check` are already pinned (or built in) and need no approval; a Dockerfile grammar for ast-grep (a custom language) was not looked up and would be a new artifact.
+
+## Decision table (Task 3, blocking-human checkpoint)
+
+Status: **awaiting the user's answers**. Nothing below was answered for the user: no option was taken on their behalf, and no tool is approved. "Use my best judgment" means option 1 of each question, except Q4, where it means keep. A new tool counts as approved only by a reply that names option 2 for that sub-question, naming the tool and version. When the user answers, the answers go in this section verbatim with each chosen option's text, and plans 04-25 to 04-29 and 04-35 read them.
+
+Q8 is not asked: plan 04-24 marked none of its four one-offs "ask". The thinnest keep is `scripts/feed/capture_hfp_at.fish` (04-24 says so itself); it stays unless the user says otherwise.
+
+### Q1 Cluster verbs
+
+Evidence: `cluster.fish` prints `deploy | run -- <command> | open | close`; Constitution Section 6: "Nonprod is never paused: there is no command that stops it", so the pause and unpause the todo asked for no longer exist, and `open`/`close` act on the tunnel only.
+
+1. **Keep `deploy`, `run`, `open`, `close`**: the mise descriptions say "tunnel"; nothing is renamed (recommended).
+2. **Rename `open` and `close`** to names the user gives: plan 04-35 repoints every caller and doc.
+
+### Q2 `scripts/checks/tests/test_clean_schema_fields.py`
+
+Evidence: the file (34 lines) reads `schemas/VehiclePosition.avsc` and `schemas/CleanVehiclePosition.avsc` and asserts the Clean fields start with the raw fields in order by name, type and default, and add exactly one field, `rule_version`, an int with no default. It tests two schema files, no check script.
+
+1. **Move it into refinement-processor's unit tests**: it pins the Clean schema the processor writes (recommended).
+2. **Delete it** with the check tests.
+3. **Replace it with a gate step**: one `yq` comparison of the two schema files (the prefix comparison is a yq expression of the kind in Group 1; the "exactly one added field" rule too).
+
+### Q3 `check_python_pins.py`
+
+Trial: of six violating inputs, `uv lock --check` failed two (a `>=` pin and a drifted `requires-python`), and only while the lock had not been regenerated; after `uv lock` it passed both, and it passed the PEP 723 block with `requests>=2.0` and the pyproject with no `uv.lock` beside it. The script failed all six. Six scripts carry a PEP 723 block today. Whether `name==version` in a manifest is still wanted is the user's policy; if it is, nothing else enforces it.
+
+1. **Keep the script as it is**: the only check that holds every `==` pin, the Python floor against ruff's `target-version`, PEP 723 blocks and the no-lock case (recommended).
+2. **Trim it to what `uv lock --check` misses**: drops the pyproject dependency scan and the no-lock rule and keeps the pin regex, the PEP 723 parser and the floor mirror, which is most of the script; a `>=` in a pyproject then passes once the lock is regenerated.
+3. **Delete the script and its step**, relying on `uv lock --check`: the floor mirror, the PEP 723 pins and every `>=` the lock satisfies go unchecked.
+
+### Q4 New tools (one sub-question each; no answer, `recommended` and "use my best judgment" all mean option 1)
+
+Facts for each are in "New tools" above. Common to all three: nothing was installed or run; coverage is from the tool's docs.
+
+**Q4a `check_workload_spec.py`**: kube-linter v0.8.3 (2026-03-10, Apache-2.0, sha256 `618d299a...299fae1`, cosign bundle published) covers cpu/memory requirements (default parameters do not require both requests and limits for each), probes (off by default) and `env-var-secret` (name regex `.*secret.*`), and does not cover the Strimzi resources, a committed `Secret`, a PEM header, or the empty-input exit. The pinned Trivy already reports the four cpu/memory request and limit IDs (`KSV-0011`, `-0015`, `-0016`, `-0018`) in the gate.
+
+1. **Keep the script**: its header will name kube-linter, Trivy and conftest as considered; kube-linter leaves 4 of its 7 rules uncovered, so the script would stay either way (default; recommended).
+2. **Approve kube-linter 0.8.3**: plan 04-27 or 04-28 pins exactly that; the script then loses the resource, probe and env rules only after a trial with a custom check config, and keeps Strimzi, Secret and PEM.
+
+**Q4b `check_event_log_registry.py`**: conftest v0.71.1 (2026-10-06, Apache 2.0, `checksums.txt` sha256 and GitHub attestations) would hold rules 1 to 6 and 10 in Rego, not rules 7 to 9 (Python source, file existence, the empty-input exit); yq alone (pinned) holds the same seven.
+
+1. **Keep the script**: a replacement leaves three rules for another mechanism and adds a second language (default; recommended).
+2. **Approve conftest 0.71.1**: plan 04-27 or 04-28 pins exactly that; a policy replaces rules 1 to 6 and 10 and the script keeps 7 to 9.
+
+**Q4c `manage_schema_registry.py` with `registry_subjects.fish` and `check_schema_compat.fish`**: the Gradle plugin `com.github.imflog.kafka-schema-registry-gradle-plugin` 2.7.0 (2026-09-11, Apache-2.0, plugin portal, only `.md5` and `.sha1` published, no signature) registers schemas, sets compatibility levels and tests compatibility against the registry; it has no baseline-at-a-git-ref, no read-back of a subject's mode, no record-file input, and would add a second use of the Confluent repository and a checksum mechanism (Gradle dependency verification) this repository does not use.
+
+1. **Keep the scripts**: their header names the plugin considered (default; recommended).
+2. **Approve the Gradle plugin 2.7.0**: plan 04-27 or 04-28 pins exactly that and the Gradle build gains a plugin; the baseline-ref seeding, the mode comparison and the port-forward retry stay in a script.
+
+### Q5 The gate
+
+Trial: a default `mise run` stopped at the first failure (exit 3, the 3 s sibling killed); with two failing dependencies it named only the first; `-c` named both but ran the dependent's body after a failed dependency. `gate.fish` runs every step and names every failure. Three real static steps took 14.1 to 17.5 s in parallel and 14.7 to 15.0 s serial (eslint is 15 s of the 16.4 s sum), so no parallel gain was measured. The host has 4 CPUs and 8 GB, 4 GB available.
+
+1. **One mise task per gate mode, each calling `gate.fish`**: the todo's item 1 keeps logic in scripts, CI keeps one command, a run still reports every failure, and parallel integration tests would exceed this host's memory (recommended).
+2. **The gate's steps as mise tasks** with `gate:fast` and `gate:full` depending on them: this rewrites `gate.fish`, both workflows and Constitution Section 5 and needs its own plan, every caller would need `-c` to report every failure, and nothing measured here shows a speed gain; choosing it ends this batch at 04-35, which stops before its first task and returns to the user, who inserts that plan.
+
+### Q6 The ast-grep rule tests (`scripts/checks/ast-grep/rule-tests/`, five files)
+
+No trial was run on this: whether they catch a rule that stopped matching was not measured here.
+
+1. **Keep them**, run by `ast-grep test` inside the `sql-strings` step: they catch a rule that stopped matching, which no other step does (recommended). The Group 1 ast-grep trial found two rules that matched wrongly until a `stopBy: end` was added, which is the kind of error a rule test pins.
+2. **Delete them** with item 5.
+
+### Q7 `check_console_assets.fish`
+
+Trial (four runs against nonprod): exit 0 on an unchanged tree; exit 1 after a bundle-changing edit with no deploy; exit 0 after `cluster.fish deploy` of that edit; exit 0 after reverting and deploying again. The deploy tags each image by a hash of its inputs and `skaffold run` waits for the rollout, and no run left a stale bundle after a deploy. Not shown: a failed or skipped deploy, and the browser keeping the old HTML (the script cannot see that either).
+
+1. **Delete it** (the deploy makes a stale bundle impossible in every case tried; the script's header dates the incident it was written for to 2026-11-29, before the Skaffold deploy, which `mise.toml` records as approved 2026-12-08) (recommended).
+2. **Keep it and give it a mise task** (`nonprod:console-assets`), for the case of a deploy that did not run.
+
+### Q9 The pre-commit hook
+
+1. **Leave the hook unchanged**: it keeps running `fish scripts/checks/gate.fish --fast`, so a commit from an editor or GUI without mise activated runs exactly as today (recommended).
+2. **The hook runs `mise run gate:fast` when mise is on PATH**, and the current command when it is not, so no commit is blocked by a missing mise (this needs Q5 option 2's `gate:fast` task, or a Q5 option 1 task of the same name).
+
+### Q10 The Skaffold task
+
+Evidence: `nonprod:deploy` runs the whole `cluster.fish deploy`, whose services stage is `skaffold run`. Stage times: plan 04-24's no-change deploy was 56 s with a 19 s services stage; this plan's deploy of a changed console client was 99 s with a 65 s services stage (34 s outside it). A services-only command would save the other stages: about 37 s on a no-change tree, about 34 s on a changed one.
+
+1. **`nonprod:deploy` is the Skaffold task**: `skaffold.yaml` is to run only inside the deploy, which sets its Docker host, context and run-id label and waits for the warm-up (recommended).
+2. **Also add a services-only deploy**: plan 04-35 adds a `cluster.fish` subcommand that runs the services stage and the warm-up check, with its task, saving about 34 to 37 s per deploy; the preceding stages (operators, platform, schema subjects) would not run, so a change outside the services would not be deployed by it.
+
+### Reply format
+
+`recommended` (every Q at option 1, Q4 as keep), or one answer per question, such as `Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 1, Q9 1, Q10 1`. Plans 04-25 to 04-29 and 04-35 do not start from this plan's output until the answers are recorded here.
+
+## Deviations from Plan
+
+None to the plan's tasks, with three additions made inside the trials' scope:
+
+- **Added trial (Trivy for Q4a).** The plan lists kube-linter, Polaris or conftest as the replacement for `check_workload_spec.py`; the already pinned Trivy was also run over one violating and one clean manifest, since it is in the gate and the plan allows trials of pinned tools. It changed Q4a's evidence, not its options.
+- **The cluster was touched.** The Group 2 run of `check_console_assets.fish` needed a bundle that differs from the cluster's, so `services/console-client/src/app/main.tsx` got one `console.info(...)` line (never committed), was deployed to nonprod, reverted with `git checkout -- <that file>` and deployed again. nonprod ended on the committed tree (the check printed `match` after the second deploy) and `git status` was clean.
+- **A scratch run of `uv lock` regenerated a scratch lock** in `build/04-36/uv/` (offline), never the repository's `uv.lock`; the folder was deleted with `trash-put` (`test -d build/04-36` exits 1).
+
+## Known Stubs
+
+None.
+
+## Threat Flags
+
+None. No tool or package was installed or pinned (T-04-36, T-04-SC): the new-tool facts came from registry and release metadata; the only fetch of artifact content was the docs pages of kube-linter and conftest and the plugin's README. The one `uv run --with` call used the two packages the lock already holds (`dataclasses-avroschema==0.71.3`, `fastavro==1.13.1`) in an ephemeral environment.
+
+## Not checked
+
+- Group 1: a tracked file deleted from the working tree under the `git ls-files` replacement; a mixed-case `Test_Environment` under the yq expression; the yq expression's output when a manifest holds a `kind: List`.
+- No new tool was run: kube-linter, conftest, the Gradle plugin and `dc-avro` coverage is from docs (kube-linter's checks page at v0.8.3; conftest's docs and README at the default branch; the plugin's README at the default branch, not v2.7.0).
+- Rule-by-rule coverage for the event-log script (the 10-row table) is a reading, not a run.
+- The mise trial used 2026.10.3 against docs of 2026.10.7; `mise` 2026.12.5 is available. A `-c` run that executes a dependent's body was seen only with an echo body.
+- The timing of the three static steps measures one step (eslint); nothing was measured for `gate.fish --fast` as a whole or for the integration tests in parallel.
+- The Q6 claim that the rule tests catch a stopped rule was not tested.
+
+## Self-Check (at the checkpoint)
+
+- FOUND: commits `dc5ceff` and `a3e8fa4` (ancestors of HEAD); `build/04-36` absent; `git status --porcelain` listed only this SUMMARY, under `.planning/`.
+- The plan is not complete: Task 3 waits for the user's answers, so STATE.md, ROADMAP.md and the requirements were not advanced.
