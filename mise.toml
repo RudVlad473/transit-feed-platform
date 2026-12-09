@@ -31,3 +31,8 @@ promtool = "3.16.0"
 # mikefarah's yq v4 (not apt's python yq): gate.fish reads the rendered manifests with it for
 # the exposed-services and remote-image steps. Approved 2026-12-01 (review finding WR-05).
 yq = "4.54.1"
+
+# The tasks are the front door: every script a person runs gets one, and helpers and gate steps get none.
+[tasks."nonprod:deploy"]
+description = "Deploy the working tree to nonprod through Skaffold (scripts/cluster/cluster.fish deploy)"
+run = "fish scripts/cluster/cluster.fish deploy"
