@@ -139,7 +139,10 @@ Requested by the user after the review: put the "Silver" and "Telemetry and logs
 `console-server` scrape from Prometheus to the service (a node sits one rank below every node with an arrow into it, and `console-server`
 is below Silver). The other three scrapes keep the direction of the data, so one arrow is drawn against it; the page says so and how to undo it.
 Later the same day the user saw the two boxes still did not share a top and bottom edge, so two invisible boxes (`padS`, `padT`) were added to stretch
-them to the same extent, and the node "Every hsl-platform container" with two arrows (to the log files and to the kubelet) was added at the user's request
+them to the same extent. The user's viewer (Zed) drew `padS` as a visible green rectangle, which merman's PNG hides; a second independent review
+recommended levelling with real nodes, and the spacers were removed: Prometheus and Fluent Bit became one collector-and-store box each (the separate
+"Readings" and "Log lines" boxes are gone, the volumes are named in the boxes), and the kubelet and container log files moved inside the group.
+Silver and Telemetry then share a top and bottom edge in the render (2451x2047 px). The node "Every hsl-platform container" with two arrows (to the log files and to the kubelet) was added at the user's request
 (the kubelet and the log files had no arrow into them). The render is then 3137x2105 px; it was checked by reading the rendered image.
 The render went from 2077x2540 px to 2329x2140 px with fewer crossings in the step before that; findings 1 and 2 above were judged on the earlier layout and are not re-judged.
 

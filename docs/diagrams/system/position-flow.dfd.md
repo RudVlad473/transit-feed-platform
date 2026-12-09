@@ -17,8 +17,6 @@ flowchart TB
 
   serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
 
-  kubelet["kubelet<br/>cAdvisor&nbsp;endpoint&nbsp;of&nbsp;the&nbsp;node<br/>EXTERNAL"]
-  nodelogs["Container&nbsp;log&nbsp;files<br/>written&nbsp;by&nbsp;the&nbsp;container&nbsp;runtime&nbsp;on&nbsp;the&nbsp;node<br/>EXTERNAL"]
   reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
 
   subgraph testonly["Test only"]
@@ -37,15 +35,13 @@ flowchart TB
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
     lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions<br/>STORE")]
-    padS["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]
   end
 
-  subgraph telemetry["Telemetry and logs: readings of the platform, not of the vehicles"]
-    padT["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]
-    prom("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>COLLECTOR")
-    tsdb[("Readings<br/>Prometheus&nbsp;time‑series&nbsp;store,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB<br/>STORE")]
-    fb("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files<br/>COLLECTOR")
-    logfiles[("Log&nbsp;lines<br/>JSON&nbsp;lines,&nbsp;PVC&nbsp;fluent‑bit‑logs<br/>100&nbsp;MB&nbsp;a&nbsp;file,&nbsp;about&nbsp;2.1&nbsp;GB&nbsp;in&nbsp;all<br/>STORE")]
+  subgraph telemetry["Telemetry and logs: readings of the node and its containers, not of the vehicles"]
+    kubelet["kubelet<br/>cAdvisor&nbsp;endpoint&nbsp;of&nbsp;the&nbsp;node<br/>EXTERNAL"]
+    nodelogs["Container&nbsp;log&nbsp;files<br/>written&nbsp;by&nbsp;the&nbsp;container&nbsp;runtime&nbsp;on&nbsp;the&nbsp;node<br/>EXTERNAL"]
+    prom[("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>keeps&nbsp;7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
+    fb[("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files&nbsp;into&nbsp;JSON&nbsp;lines,&nbsp;PVC&nbsp;fluent‑bit‑logs<br/>100&nbsp;MB&nbsp;a&nbsp;file,&nbsp;about&nbsp;2.1&nbsp;GB&nbsp;in&nbsp;all<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
   end
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
@@ -73,23 +69,14 @@ flowchart TB
   clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
   ingest -- "rejected_total, ignored_total, ignored_mode_total<br/>[HTTP, every 15 s]" --> prom
   kubelet -- "CPU use, CPU limits, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
-  prom -- "readings and the recorded ratio<br/>[local disk]" --> tsdb
-  tsdb -- "answer to a query<br/>[HTTP API, through the Kubernetes API server]" --> reader
+  prom -- "answer to a query<br/>[HTTP API, through the Kubernetes API server]" --> reader
 
   nodelogs -- "lines, Fluent Bit's own excluded<br/>[file tail]" --> fb
-  fb -- "one JSON object a line<br/>[file]" --> logfiles
-  logfiles -- "copied files<br/>[tar over SSH]" --> reader
+  fb -- "copied files<br/>[tar over SSH]" --> reader
 
   pods["Every&nbsp;hsl-platform&nbsp;container<br/>services,&nbsp;Kafka,&nbsp;Schema&nbsp;Registry,&nbsp;test&nbsp;broker,&nbsp;Prometheus<br/>PLATFORM"]
   pods -- "stdout and stderr<br/>[container runtime]" --> nodelogs
   pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
-
-  %% padS and padT are invisible boxes: they stretch "Silver" and "Telemetry and logs" to the same top and bottom edge.
-  %% The two ~~~ links are invisible and come last, so the dashed test-only links keep indices 14 and 15 below.
-  lake ~~~ padS
-  padT ~~~ prom
-  classDef ghost fill:transparent,stroke:transparent,color:transparent
-  class padS,padT ghost
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
@@ -100,7 +87,7 @@ The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` ove
 
 ## Telemetry and logs
 
-The group "Telemetry and logs" is what the platform says about itself, deployed in the namespace `hsl-platform` by `deploy/base/prometheus` and `deploy/base/fluent-bit` (the `nonprod/2-platform` overlay brings them up). It carries no position data.
+The group "Telemetry and logs" is what the platform says about itself, deployed in the namespace `hsl-platform` by `deploy/base/prometheus` and `deploy/base/fluent-bit` (the `nonprod/2-platform` overlay brings them up). It carries no position data. Prometheus and Fluent Bit are each one box that collects and stores, with its volume named in it, so there is no separate box for the readings or the log lines. The kubelet and the container log files sit inside the group because they belong to the node and only these two read them.
 
 The box "Every hsl-platform container" stands for all of them: the container runtime writes each one's output to the node's log files, and the kubelet's cAdvisor reports each one's CPU and memory, so one box with two arrows replaces an arrow per container.
 
