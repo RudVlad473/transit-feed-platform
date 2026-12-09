@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-27-PLAN.md
-last_updated: "2026-12-09T19:02:46.300Z"
+stopped_at: Completed 04-28-PLAN.md
+last_updated: "2026-12-09T19:07:44.482Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 1c702eba316251c8882618049852c9a84fe8e092
+state_head: e9a1628572b5e039d0887fef9110d744c13ef2af
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 107
+  completed_plans: 108
   percent: 33
 ---
 
@@ -150,6 +150,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P25 | 25min | 2 tasks | 5 files |
 | Phase 04 P26 | about 1h | 3 tasks | 9 files |
 | Phase 04 P27 | 12min | 1 tasks | 2 files |
+| Phase 4 P28 | 3min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -317,6 +318,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-26: repo_tree.py replaced by gate.fish repo_files (git ls-files, six excludes written once); the pin and digest checks take paths as arguments and stay
 - [Phase 04]: 04-26: check_test_mode.py replaced by one yq expression in gate.fish; check_python_pins, check_image_digests, generate_python_models, check_console_assets kept with header notes
 - [Phase 04]: 04-27: the not-approved branch was taken; check_workload_spec.py and check_event_log_registry.py keep their scripts with a header naming kube-linter, Trivy and conftest as considered (no pin, no mise.toml change)
+- [Phase 4]: 04-28: not-approved branch taken (Q4c 1): header notes on the three registry scripts naming the Gradle plugin 2.7.0, no plugin pinned, no Gradle or mise.toml change
 
 ### Pending Todos
 
@@ -384,6 +386,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T19:02:45.092Z
-Stopped at: Completed 04-27-PLAN.md
+Last session: 2026-12-09T19:07:43.281Z
+Stopped at: Completed 04-28-PLAN.md
 Resume file: None
