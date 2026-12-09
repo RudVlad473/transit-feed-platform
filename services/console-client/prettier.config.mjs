@@ -1,4 +1,4 @@
-import base from "../../code-style/typescript/prettier-base.mjs";
+import base from "../../shared/base/prettier.ts";
 
 export default {
     ...base,

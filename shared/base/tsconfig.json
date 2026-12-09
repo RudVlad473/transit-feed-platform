@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "erasableSyntaxOnly": true,
+        "types": [],
+        "paths": {
+            "prettier": ["../../tests/browser/node_modules/prettier/index.d.ts"],
+            "eslint": ["../../tests/browser/node_modules/eslint/lib/types/index.d.ts"],
+            "typescript-eslint": ["../../tests/browser/node_modules/typescript-eslint/dist/index.d.ts"]
+        }
+    },
+    "include": ["*.ts"]
+}
