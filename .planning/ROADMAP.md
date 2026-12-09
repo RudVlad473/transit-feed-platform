@@ -279,8 +279,9 @@ Plans:
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
+  10. `refinement-processor`'s Kafka adapter in `adapters/inbound/` drives the use case: the use case is a pure transform, the adapter owns the query and takes the use case and the outbound port as arguments, and `__main__` only wires, as todo `2026-12-09-make-refinement-processors-kafka-adapter-drive-the-use-case.md` records (user, 2026-12-09).
 **Plans:** 20/22 plans executed in 17 waves
-Not yet planned: criteria 8 and 9. Plan them when Phase 4 resumes after 04.1, to run before 04-18 so the closing reviews cover them.
+Not yet planned: criteria 8, 9 and 10. Plan them when Phase 4 resumes after 04.1, to run before 04-18 so the closing reviews cover them.
 
 Plans:
 **Wave 1**

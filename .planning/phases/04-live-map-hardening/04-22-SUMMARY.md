@@ -135,9 +135,10 @@ Run by the orchestrator through a fresh subagent that rendered all three diagram
 | 9 | kubelet arrow label omitted the CPU limits it keeps | fixed |
 | 10 | "about 2.1 GB" is 21 files | no change needed: arithmetic is correct |
 
-Requested by the user after the review and not done: put the "Silver" and "Telemetry and logs" groups on one horizontal level. With Mermaid's layout
-a node sits one rank below every node that has an arrow into it, and `console-server` (below Silver) has an arrow into Prometheus, so the group cannot rise to
-Silver's level while the arrows keep the direction of the data.
+Requested by the user after the review: put the "Silver" and "Telemetry and logs" groups on one horizontal level. Done by drawing the
+`console-server` scrape from Prometheus to the service (a node sits one rank below every node with an arrow into it, and `console-server`
+is below Silver). The other three scrapes keep the direction of the data, so one arrow is drawn against it; the page says so and how to undo it.
+The render went from 2077x2540 px to 2329x2140 px with fewer crossings; findings 1 and 2 above were judged on the earlier layout and are not re-judged.
 
 ## Self-Check: PASSED
 

@@ -67,7 +67,7 @@ flowchart TB
   scenario -. "scripted positions, test only<br/>[MQTT]" .-> testfeed
   testfeed -. "positions, test only<br/>[MQTT]" .-> ingest
 
-  serve -- "stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> prom
+  prom -- "scrape: stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> serve
   clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
   ingest -- "rejected_total, ignored_total, ignored_mode_total<br/>[HTTP, every 15 s]" --> prom
   kubelet -- "CPU use, CPU limits, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
@@ -88,6 +88,8 @@ The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` ove
 ## Telemetry and logs
 
 The group "Telemetry and logs" is what the platform says about itself, deployed in the namespace `hsl-platform` by `deploy/base/prometheus` and `deploy/base/fluent-bit` (the `nonprod/2-platform` overlay brings them up). It carries no position data.
+
+One arrow is drawn against the data: the scrape of `console-server` points from Prometheus to the service, and the series come back on the same HTTP connection. The other three scrapes are drawn in the direction of the data. The mixed direction is deliberate: the layout puts a node one level below every node with an arrow into it, and with the `console-server` arrow pointing into Prometheus the group "Telemetry and logs" could not sit level with "Silver" (user request, 2026-12-09). To restore one direction, point it back and the group drops below `console-server`.
 
 Prometheus pulls readings; it scrapes four jobs and itself. Each job keeps only the series named on its arrow, so nothing else is stored. The three services are scraped through a ClusterIP Service of a private metrics port (`console-server-metrics:8081`, `refinement-processor-metrics:8080`, `hfp-feed-ingest-metrics:8080`). The cAdvisor job is the only one without a Service: Prometheus finds the node by Kubernetes discovery and sends its own ServiceAccount token, which the kubelet requires. Prometheus also scrapes its own process (`process_resident_memory_bytes`, every 15 s, kept whole), which is not drawn as a loop. Every 15 s it evaluates one recorded rule, `hsl:report_reached_console_within_5s:ratio_1h`: the share of reports that reached `console-server` within 5 s of Ingest time over a rolling hour, computed from `ingest_to_console_seconds`. Readings are kept for 7 days or 1700 MB, whichever comes first. There is no Grafana, and Prometheus has no Service outside the cluster, so a reader queries its HTTP API through the Kubernetes API server.
 
