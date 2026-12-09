@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Completed 04.1-08-PLAN.md
-last_updated: "2026-12-08T23:50:07.322Z"
+stopped_at: Completed 04.1-09-PLAN.md
+last_updated: "2026-12-09T13:41:43.478Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 8b5d4ce2ca3d822549cc2e675305bb51a86817a0
+state_head: a1aa6013d45dd621f2c37b1535a7526a3b12fabc
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 96
+  completed_plans: 97
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Ready to execute
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
@@ -139,6 +139,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P06 | 8 min | 2 tasks | 13 files |
 | Phase 04.1 P07 | 40 min | 2 tasks | 16 files |
 | Phase 04.1 P08 | 100 min | 3 tasks | 12 files |
+| Phase 04.1 P09 | 45 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -292,6 +293,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: [04.1-07]: The user approved the @live verdicts (2026-12-08): cases 3, 4, 6, 7 and 14 are deleted and 9 move, case 2 with a tightened assertion and case 10 publishing its own reports; plan 08 carries it out
 - [Phase 04.1]: [04.1-08]: Carried failures: none, so plan 09 deletes the local cluster; the browser suite runs as two invocations split by spec file, since one hits the 15-minute limit
 - [Phase 04.1]: [04.1-08]: one suite run lost the SSH tunnel (this machine's public address changed, an inference from the server log) and failed 5 tests; not fixed, such a run is started again
+- [Phase 04.1]: [04.1-09]: A reboot of netcup-hsl leaves only port 22 reachable but loses Kafka's emptyDir (end offset 3018 to 0) and the schema subjects; the first cluster.fish run after it failed its 300 s wait and nonprod was healthy 16 min after the boot, after one cluster.fish deploy. No bootstrap.sh fix, so no repeat reboot
+- [Phase 04.1]: [04.1-09]: The local k3d cluster is deleted and k3d is unpinned from mise.toml; the todos of 2026-12-01, 2026-12-03 and 2026-12-07 stay open with the reboot's readings
 
 ### Pending Todos
 
@@ -357,6 +360,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T23:50:06.297Z
-Stopped at: Completed 04.1-08-PLAN.md
+Last session: 2026-12-09T13:41:42.538Z
+Stopped at: Completed 04.1-09-PLAN.md
 Resume file: None

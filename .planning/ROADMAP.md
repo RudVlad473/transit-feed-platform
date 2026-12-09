@@ -347,7 +347,7 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 8/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
+**Plans:** 9/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
 
 Plans:
 **Wave 1**
@@ -375,7 +375,7 @@ Plans:
 - [x] 04.1-08-PLAN.md — verdicts applied, tags and the live-feed retry gone, the suite three times on nonprod; the user settles any failure the phase did not cause
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 04.1-09-PLAN.md — the loop's numbers, a reboot of the server, the cluster todos triaged, the local cluster deleted
+- [x] 04.1-09-PLAN.md — the loop's numbers, a reboot of the server, the cluster todos triaged, the local cluster deleted
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 04.1-10-PLAN.md — READMEs, PERFORMANCE.md, `rushmore update`, the ADR and requirement wording and the live-environment note as the user answered, plans 04-17 and 04-18 amended
