@@ -48,3 +48,8 @@ run = "fish scripts/cluster/cluster.fish metric"
 [tasks."nonprod:stream"]
 description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
 run = "fish scripts/cluster/cluster.fish stream"
+
+# The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
+[tasks."dev:logged"]
+description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"
+run = "fish scripts/dev/run_logged.fish"
