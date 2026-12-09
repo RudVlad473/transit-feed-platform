@@ -2,7 +2,8 @@
 """Fail when a container image reference in the repository has no @sha256 digest.
 
 Exit 0 when every reference is digest-pinned, 1 on any violation, 2 when fewer references than
---min-refs were found (a scan that found nothing proves nothing). Reads only repository files.
+--min-refs were found (a scan that found nothing proves nothing). Reads only the repository files
+named as arguments (gate.fish's `repo_files` lists them).
 
 A reference the script cannot resolve to one literal (a `FROM ${BASE}`, a Testcontainers call
 with a variable) is a violation, not a pass: the gate cannot see through it.
@@ -11,6 +12,14 @@ Only images this repository builds are exempt (their base images are checked in 
 in a YAML container whose `imagePullPolicy` is `Never`, as a Testcontainers literal that an
 integration test runs, or as an untagged `localhost:5111/<name>` in the `build.artifacts` list of
 a file named `skaffold.yaml`, which Skaffold itself builds and tags.
+
+Why this script stays whole (04-26, after 04-36's trial of ast-grep 0.45.3, the pinned tool that
+reads code by structure): ast-grep holds the YAML `image:` key, the `skaffold.yaml` exemption and
+the Java and Python literals, one rule each, but it has no Dockerfile grammar (`dockerfile is not
+supported!`, exit 2), cannot match the `_IMAGE`/`_IMAGES` block-scalar lines of the Strimzi
+operator (a per-line rule needs a negative lookahead, which its regex engine refuses), and has
+no found-nothing guard or unparsable-file report. hadolint, also pinned, has no digest rule. A
+split check, rules for three kinds and this script for two, is two places to read for one rule.
 """
 
 import argparse
@@ -22,7 +31,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
-from repo_tree import iter_files
 
 DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
 FIRST_PARTY_YAML = frozenset(
@@ -218,10 +226,11 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path())
     parser.add_argument("--min-refs", type=int, default=1)
+    parser.add_argument("paths", type=Path, nargs="*")
     arguments = parser.parse_args(argv)
 
     scan = Scan(arguments.root)
-    for path in iter_files(arguments.root):
+    for path in arguments.paths:
         scanner = scanner_for(path)
         if scanner is None:
             continue

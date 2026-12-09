@@ -76,6 +76,16 @@ function dockerfiles
     git ls-files --cached --others --exclude-standard -- '*Dockerfile'
 end
 
+# The files the repository check scripts read as arguments: tracked and not-yet-added files, no ignored
+# file, and none under a planning, documentation, dependency or build directory (the planning notes and
+# the documentation quote violating examples on purpose; the rest is tool output). A tracked file
+# deleted from the working tree is dropped, since a reader would fail on it.
+function repo_files
+    for file in (git ls-files --cached --others --exclude-standard -- . ':(exclude,glob)**/.planning/**' ':(exclude,glob)**/docs/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/.git/**' ':(exclude,glob)**/build/**' ':(exclude,glob)**/.venv/**')
+        test -f $file; and echo $file
+    end
+end
+
 # A source file an ignore rule hides is never committed, and the build passes here while a clone
 # cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal `port/out` package).
 function check_no_ignored_source
@@ -438,8 +448,8 @@ if test $mode = fast -o $mode = full
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
     step uv-lock-refinement-processor uv lock --check --project services/refinement-processor
-    step python-pins uv run python scripts/checks/check_python_pins.py
-    step image-digests uv run python scripts/checks/check_image_digests.py
+    step python-pins uv run python scripts/checks/check_python_pins.py (repo_files)
+    step image-digests uv run python scripts/checks/check_image_digests.py (repo_files)
     step workload-operators check_overlay deploy/overlays/nonprod/1-operators
     step workload-platform check_overlay deploy/overlays/nonprod/2-platform
     step workload-services check_overlay deploy/overlays/services
