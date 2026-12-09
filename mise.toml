@@ -36,3 +36,7 @@ yq = "4.54.1"
 [tasks."nonprod:deploy"]
 description = "Deploy the working tree to nonprod through Skaffold (scripts/cluster/cluster.fish deploy)"
 run = "fish scripts/cluster/cluster.fish deploy"
+
+[tasks."nonprod:status"]
+description = "List nonprod's pods with readiness, restarts and UID, and what was replaced or restarted since the last status (scripts/cluster/cluster.fish status)"
+run = "fish scripts/cluster/cluster.fish status"
