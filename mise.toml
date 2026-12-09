@@ -53,3 +53,18 @@ run = "fish scripts/cluster/cluster.fish stream"
 [tasks."dev:logged"]
 description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"
 run = "fish scripts/dev/run_logged.fish"
+
+[tasks."dev:diagram"]
+description = "Render every mermaid block of a Markdown file to PNG under build/diagrams/<file name>/ and print each PNG's absolute path: mise run dev:diagram <file> (merman-cli, no script)"
+usage = 'arg "<file>" help="Markdown file with mermaid blocks, a path read from the repository root"'
+shell = "fish -c"
+run = '''
+set -l out build/diagrams/(path basename -E $usage_file)
+merman-cli batch $usage_file --output-dir $out -f png; or exit $status
+set -l pngs $out/*.png
+if test (count $pngs) -eq 0
+    echo "dev:diagram: no mermaid block in $usage_file" >&2
+    exit 1
+end
+printf '%s\n' $PWD/$pngs
+'''
