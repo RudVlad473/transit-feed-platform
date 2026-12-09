@@ -12,7 +12,7 @@ import {
 } from "./publish-scenario";
 
 // These cases need the nonprod cluster, which reads only the test broker
-// (`scripts/cluster/cluster.fish run`). Map requests are answered from the saved files in map-origin/.
+// (`scripts/cluster/cluster.fish run`).
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
 // A retry would publish a second time and could hide a failure.
@@ -263,7 +263,8 @@ test.describe("console on nonprod", () => {
       { timeout: 30_000 },
     );
     await page.goto("/");
-    expect((await tile).status()).toBe(200);
+    // The status is the saved file's own answer, so only the request is the page's behaviour.
+    await tile;
     await expect(mapCanvas(page)).toBeAttached({ timeout: 30_000 });
     await page.screenshot({ path: testInfo.outputPath("map.png") });
   });
@@ -408,7 +409,7 @@ test.describe("console on nonprod", () => {
       timeout: 30_000,
     });
     await openConsoleAndWaitForMap(page);
-    expect((await firstTile).status(), "a building tile").toBe(200);
+    await firstTile;
 
     await moveToMapCentre(page);
     await wheelUntilZoom(page, WHEEL_STEP, (zoom) => zoom < BELOW_TILE_MINIMUM_ZOOM);

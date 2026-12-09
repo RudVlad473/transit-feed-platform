@@ -2,8 +2,7 @@ import { type Page } from "@playwright/test";
 
 import { expect, test } from "./map-origin";
 
-// Needs the nonprod cluster, which reads only the test broker; map requests are answered from the saved
-// files in map-origin/. The readout's numbers are never asserted:
+// Needs the nonprod cluster, which reads only the test broker. The readout's numbers are never asserted:
 // docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
 
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
