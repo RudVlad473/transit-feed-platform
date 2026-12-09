@@ -280,8 +280,8 @@ Plans:
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
   10. `refinement-processor`'s Kafka adapter in `adapters/inbound/` drives the use case: the use case is a pure transform, the adapter owns the query and takes the use case and the outbound port as arguments, and `__main__` only wires, as todo `2026-12-09-make-refinement-processors-kafka-adapter-drive-the-use-case.md` records (user, 2026-12-09).
-**Plans:** 20/35 plans executed in 31 waves
-Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-35, in waves 17 to 29, so they run before 04-18 and its closing reviews cover them.
+**Plans:** 20/37 plans executed in 33 waves
+Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-37, in waves 17 to 31 (ids 04-36 and 04-37 came from the plan checker's revision and run in waves 19 and 28), so they run before 04-18 and its closing reviews cover them.
 
 Plans:
 **Wave 1**
@@ -340,45 +340,51 @@ Plans:
 - [ ] 04-23-PLAN.md — criterion 10: refinement-processor's Kafka adapter drives the use case; a gate rule seen failing on the old shape
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 04-24-PLAN.md — criterion 8: `mise run nonprod:deploy` (the Skaffold deploy), the script inventory and trials, the user's answers on what the todo leaves open
+- [ ] 04-24-PLAN.md — criterion 8: `mise run nonprod:deploy` (the Skaffold deploy), the script inventory and the one-off verdicts
 
 **Wave 19** *(blocked on Wave 18 completion)*
-- [ ] 04-25-PLAN.md — criterion 8: the check-script tests and the finished one-offs deleted
+- [ ] 04-36-PLAN.md — criterion 8: trials of the replacement candidates, new-tool facts, the user's answers Q1 to Q10
 
 **Wave 20** *(blocked on Wave 19 completion)*
-- [ ] 04-26-PLAN.md — criterion 8: check scripts swapped for tools already pinned, or kept with what was tried
+- [ ] 04-25-PLAN.md — criterion 8: the check-script tests and the finished one-offs deleted
 
 **Wave 21** *(blocked on Wave 20 completion)*
-- [ ] 04-27-PLAN.md — criterion 8: the manifest checks on a new tool, as the user approved
+- [ ] 04-26-PLAN.md — criterion 8: check scripts swapped for tools already pinned, or kept with what was tried
 
 **Wave 22** *(blocked on Wave 21 completion)*
-- [ ] 04-28-PLAN.md — criterion 8: the schema registry scripts on a Gradle plugin, as the user approved
+- [ ] 04-27-PLAN.md — criterion 8: the manifest checks on a new tool, only on the user's named approval
 
 **Wave 23** *(blocked on Wave 22 completion)*
-- [ ] 04-29-PLAN.md — criterion 8: `cluster.fish status`, `metric` and `stream`, read-only
+- [ ] 04-28-PLAN.md — criterion 8: the schema registry scripts on a Gradle plugin, only on the user's named approval
 
 **Wave 24** *(blocked on Wave 23 completion)*
-- [ ] 04-30-PLAN.md — criterion 9: one Prettier base, the browser tests' type check gated, shared pins held equal
+- [ ] 04-29-PLAN.md — criterion 8: `cluster.fish status`, `metric` and `stream`, read-only
 
 **Wave 25** *(blocked on Wave 24 completion)*
-- [ ] 04-31-PLAN.md — criterion 9: one ESLint base, the browser tests on the strict tiers, the test title rule
+- [ ] 04-30-PLAN.md — criterion 9: one Prettier base, the browser tests' type check gated, shared pins held equal
 
 **Wave 26** *(blocked on Wave 25 completion)*
-- [ ] 04-32-PLAN.md — criterion 9: four-layer folders, strata from three timed runs as Playwright projects
+- [ ] 04-31-PLAN.md — criterion 9: one ESLint base, the browser tests on the strict tiers, the test title rule
 
 **Wave 27** *(blocked on Wave 26 completion)*
-- [ ] 04-33-PLAN.md — criterion 9: the page object as a fixture, no page call in a spec, the layer lint rules
+- [ ] 04-32-PLAN.md — criterion 9: the browser tests moved into four-layer folders, the same 27 titles
 
 **Wave 28** *(blocked on Wave 27 completion)*
-- [ ] 04-34-PLAN.md — criterion 9: the look driver and `look` command, the perf scripts as probes
+- [ ] 04-37-PLAN.md — criterion 9: strata from three timed runs as Playwright projects; docs, plan 04-18 and mise tasks name them
 
 **Wave 29** *(blocked on Wave 28 completion)*
-- [ ] 04-35-PLAN.md — criterion 8: every script a person runs is a mise task; the hook and Zed through mise; the todo closed
+- [ ] 04-33-PLAN.md — criterion 9: the page object as a fixture, no page call in a spec, the layer lint rules
 
 **Wave 30** *(blocked on Wave 29 completion)*
-- [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
+- [ ] 04-34-PLAN.md — criterion 9: the look driver and `look` command, the perf scripts as probes
 
 **Wave 31** *(blocked on Wave 30 completion)*
+- [ ] 04-35-PLAN.md — criterion 8: every script a person runs is a mise task, checked against the inventory; the todo closed
+
+**Wave 32** *(blocked on Wave 31 completion)*
+- [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
+
+**Wave 33** *(blocked on Wave 32 completion)*
 - [ ] 04-21-PLAN.md — push of the final commit; CI's gate job read on it, or the user's acceptance recorded
 **UI hint**: yes
 
