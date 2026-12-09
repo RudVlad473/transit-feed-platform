@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-25-PLAN.md
-last_updated: "2026-12-09T18:40:59.354Z"
+stopped_at: Completed 04-26-PLAN.md
+last_updated: "2026-12-09T18:58:46.961Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 384b8de8ea13362a70bd27f66caa63878cd47cbb
+state_head: b311fcfe117e1db360e8f377b9ebbcce568bda02
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 105
+  completed_plans: 106
   percent: 33
 ---
 
@@ -148,6 +148,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P24 | 25min | 2 tasks | 2 files |
 | Phase 04 P36 | 25 min | 3 tasks | 1 files |
 | Phase 04 P25 | 25min | 2 tasks | 5 files |
+| Phase 04 P26 | about 1h | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -312,6 +313,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-36: answers Q1 1, Q2 1, Q3 1, Q4a-c 1, Q5 1, Q6 1, Q7 2, Q9 1, Q10 1 were recorded by the orchestrator under the user's standing instruction of 2026-12-09, not given by the user; revisable before 04-25 to 04-35 act
 - [Phase 04]: 04-36: no new tool approved (kube-linter 0.8.3, conftest 0.71.1, Schema Registry Gradle plugin 2.7.0 stay uninstalled); 04-27 and 04-28 write header notes only; check_console_assets.fish is kept with task nonprod:console-assets
 - [Phase 04]: 04-25: the check tests are deleted; a check is proven by one violating and one clean run recorded in the SUMMARY of the plan that writes or changes it; Q2 1 moved the Clean schema test into the processor suite; Q6 1 kept the ast-grep rule tests
+- [Phase 04]: 04-26: repo_tree.py replaced by gate.fish repo_files (git ls-files, six excludes written once); the pin and digest checks take paths as arguments and stay
+- [Phase 04]: 04-26: check_test_mode.py replaced by one yq expression in gate.fish; check_python_pins, check_image_digests, generate_python_models, check_console_assets kept with header notes
 
 ### Pending Todos
 
@@ -379,6 +382,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:40:58.228Z
-Stopped at: Completed 04-25-PLAN.md
+Last session: 2026-12-09T18:58:45.810Z
+Stopped at: Completed 04-26-PLAN.md
 Resume file: None
