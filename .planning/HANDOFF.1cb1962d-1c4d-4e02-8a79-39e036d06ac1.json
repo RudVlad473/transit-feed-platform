@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-10T00:45:00+01:00",
+  "session_id": "1cb1962d-1c4d-4e02-8a79-39e036d06ac1",
+  "role": null,
+  "role_id": null,
+  "phase": "4",
+  "phase_name": "live-map-hardening",
+  "phase_dir": ".planning/phases/04-live-map-hardening",
+  "plan": 37,
+  "task": 0,
+  "total_tasks": 0,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "04.1", "name": "Phase 04.1 plans 09, 10, 11 executed; verification status human_needed (04.1-VERIFICATION.md, 04.1-UAT.md with 5 pending items)", "status": "done", "commit": "45ccff0"},
+    {"id": "04-17", "name": "boundary tests against nonprod, gate --browser names 7 tests", "status": "done", "commit": "add0544"},
+    {"id": "04-22", "name": "telemetry in the main DFD, Silver and Telemetry level, cursor arrow (diagram work)", "status": "done", "commit": "decee68"},
+    {"id": "04-23", "name": "refinement-processor Kafka adapter drives the use case (criterion 10)", "status": "done", "commit": "5c61d9f"},
+    {"id": "04-24", "name": "nonprod:deploy mise task and the script inventory", "status": "done", "commit": "fea150a"},
+    {"id": "04-25", "name": "check-script tests deleted, Clean schema test moved", "status": "done", "commit": "e73cd6a"},
+    {"id": "04-26", "name": "check_test_mode.py and repo_tree.py swapped, header notes on kept scripts", "status": "done", "commit": "f9ce64a"},
+    {"id": "04-27", "name": "header notes on manifest checks (not-approved branch)", "status": "done", "commit": "8cda1b5"},
+    {"id": "04-28", "name": "header notes on schema-registry scripts (not-approved branch)", "status": "done", "commit": "b4b99c3"},
+    {"id": "04-29", "name": "cluster.fish status, metric, stream", "status": "done", "commit": "6fbe0bd"},
+    {"id": "04-30", "name": "shared Prettier base, @types/node 24.19.4 approved by the user, tsc-browser and typescript-pins gate steps", "status": "done", "commit": "5952ac2"},
+    {"id": "04-31", "name": "shared ESLint base in shared/base/ (TypeScript files), tests/browser lint clean", "status": "done", "commit": "32af407"},
+    {"id": "04-32", "name": "tests/browser in specs/, dsl/, drivers/", "status": "done", "commit": "d13afdc"},
+    {"id": "261209-wlt", "name": "quick task: mise run dev:logged and dev:diagram", "status": "done", "commit": "bc8ad29"}
+  ],
+  "remaining_tasks": [
+    {"id": "04-37", "name": "timed runs, Playwright projects, docs, 04-18 commands, mise tasks (BLOCKED by packet loss to the server, nothing committed)", "status": "blocked"},
+    {"id": "04-33", "name": "page object as a fixture; layer lint rules", "status": "not_started"},
+    {"id": "04-34", "name": "shared look driver; perf scripts move to tests/browser/drivers/perf (user: move it)", "status": "not_started"},
+    {"id": "04-35", "name": "every script a person runs is a mise task; todo 2026-12-06 closes", "status": "not_started"},
+    {"id": "04-18", "name": "phase close: everything once, /review-tests Full, /rushmore review, /review-comments", "status": "not_started"},
+    {"id": "04-21", "name": "push the phase's commits (needs the user's authorization with the commit count) and read CI", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Packet loss between this machine and netcup-hsl: 10 to 45 percent over the night (ping to the server about 26 percent lost, ping to 1.1.1.1 0 percent). Timed nonprod runs are unusable while it lasts; plan 04-37 needs three clean timed runs.", "type": "external", "workaround": "Check `ping -c 20 62.83.180.214`; resume 04-37 when loss is under 2 percent. Option 2 (proceed on one clean run plus run 2 invocation a) breaks the plan's method; option 3 is to look at the host's network at netcup."},
+    {"description": "Schema registry restarts: 4 restarts at the last status read (1 at 04-17). The boundary event-schemas case dies on a kubectl exec into the registry (exit 137 in 04-32, 240 s timeouts in 04-31). Cause unproven (Kubernetes says Error, not OOMKilled); the packet loss is a second candidate.", "type": "technical", "workaround": "A decision on raising the registry's 512 Mi memory limit is open; the file is owned by no current plan."}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Phase 04.1 UAT: five items in .planning/phases/04.1-remote-nonprod-and-test-loop-on-the-vps/04.1-UAT.md (D3 reboot recovery verdict; the six open items of 04.1-11-SUMMARY; confirm that 'approved' meant option 1 on Q1 to Q4 of 04.1-01; run the live suites once; pod UIDs unchanged across a no-edit deploy). Run /gsd-verify-work 04.1 to mark the phase complete.", "context": "04.1 verification is human_needed; STATE.md still points at 04.1 for that reason", "blocking": false},
+    {"action": "04-36's answers Q1 to Q10 were taken by the orchestrator under the standing instruction to continue without asking (Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 2, Q9 1, Q10 1). Revise before they matter if you disagree; no new tool is approved.", "context": "recorded in 04-36-SUMMARY.md as the orchestrator's answers", "blocking": false},
+    {"action": "Authorize the push in plan 04-21 (it states the commit count first)", "context": "outward action; never pushed so far", "blocking": true},
+    {"action": "Run /consolidate-learnings to promote two tickets from the probe audit (wait rule for subagent briefs; Read instead of sed -n) into the global tier", "context": "~/.claude/learnings-inbox/, promotion needs the user's approval of the exact diff", "blocking": false},
+    {"action": "Decide whether to raise the schema registry's memory limit, and read the browser-test timings once 04-37 has them (todo 2026-12-09-shorten-the-slowest-browser-tests-after-the-timed-runs.md)", "context": "see blockers", "blocking": false},
+    {"action": "VER-09 and VER-10 were marked complete in REQUIREMENTS.md by 04-32 because the gate passed on its second run (the first failed on the boundary case); confirm that stands", "context": "04-32-SUMMARY open items", "blocking": false},
+    {"action": "The two skipped diagram-review findings and the other 04.1 code review warnings are open (04.1-REVIEW-DISPOSITION.md), including WR-02 (a string match on an empty list reads stdin)", "context": "advisory", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Shared TypeScript options live in shared/base/ as TypeScript files (prettier.ts, eslint.ts, tsconfig.json), not code-style/", "rationale": "user direction 2026-12-09", "phase": "4"},
+    {"decision": "The Kafka adapter in adapters/inbound drives the use case; the use case is a pure transform", "rationale": "user wanted a stricter hexagonal shape; done in 04-23", "phase": "4"},
+    {"decision": "Main DFD: Telemetry level with Silver, no spacer boxes; stores merged into Prometheus and Fluent Bit boxes; one cursor arrow replaces range request and range response; the console-server scrape arrow points against the data", "rationale": "user requests and an independent diagram review", "phase": "4"},
+    {"decision": "No parallel Playwright workers now; decide after 04-37's timings (shorten the slowest tests first)", "rationale": "shared Kafka topics, one cluster lock, 6 GiB cap", "phase": "4"},
+    {"decision": "perf/ moves to tests/browser/drivers/perf inside plan 04-34", "rationale": "user: 'move it'", "phase": "4"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Check the link (`ping -c 20 62.83.180.214`). If loss is under 2 percent, resume plan 04-37 (executor gets the known-issues note in this handoff); else wait. Then run 04-33, 04-34, 04-35 in order, then 04-18; stop at 04-21 for the user's push authorization.",
+  "context_notes": "Phase 4 has 37 plans, 31 done by SUMMARY count. Run plans sequentially, one subagent at a time (two at most), on main, commit only each plan's paths. A stopped agent cannot be resumed: start a fresh executor with a brief that carries the state. An executor will not act on a package approval relayed by another agent; do package steps in the orchestrator or have the user type the approval to the session. Use the existing commands rather than new probes: `mise run dev:logged <name> -- <cmd>`, `mise run dev:diagram <file>`, `cluster.fish status|metric|stream`. Do not run two sessions in one working tree: the pre-commit hook runs the whole gate and an index lock blocks the second committer."
+}

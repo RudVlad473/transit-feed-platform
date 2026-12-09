@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-32-PLAN.md
-last_updated: "2026-12-09T22:27:56.041Z"
+stopped_at: "Paused at Phase 4, plan 04-37 blocked by packet loss to the server: ping the server first, then run 04-37, 04-33, 04-34, 04-35, 04-18; 04-21 push needs the user"
+last_updated: "2026-12-09T23:26:32.329Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: fd57d1663535f0f24e370a54d016f01caf6ed7c1
+state_head: bc8ad29af98b7f0a4f6cd6c78c8fcef05ced8fd4
 progress:
   total_phases: 9
   completed_phases: 3
@@ -395,6 +395,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:27:54.511Z
-Stopped at: Completed 04-32-PLAN.md
+Last session: 2026-12-09T23:26:30.254Z
+Stopped at: Paused at Phase 4, plan 04-37 blocked by packet loss to the server: ping the server first, then run 04-37, 04-33, 04-34, 04-35, 04-18; 04-21 push needs the user
 Resume file: None
