@@ -13,8 +13,10 @@ import {
     type Vehicle,
 } from "./publish-scenario";
 
-// What the page does when data stops (SERVE-06 to SERVE-08, D-08): the Staleness banner after more than
-// 10 s by Ingest time, and a Vehicle off the map once it is more than 30 s behind the newest one.
+/*
+ * What the page does when data stops (SERVE-06 to SERVE-08, D-08): the Staleness banner after more than
+ * 10 s by Ingest time, and a Vehicle off the map once it is more than 30 s behind the newest one.
+ */
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
@@ -30,14 +32,13 @@ const STEP_DEGREES = 0.00005;
 // The trail slider's <output> has the status role too; its text is the trail's seconds.
 const locateBanner = (page: Page) => page.getByRole("status").filter({ hasNotText: /^\d+ s$/ });
 
-async function readLabelSeconds(page: Page): Promise<number> {
+const readLabelSeconds = async (page: Page): Promise<number> => {
     const text = await page.getByText(LABEL).textContent();
     return Number(LABEL.exec(text ?? "")?.[1]);
-}
+};
 
-async function readTrailKeys(page: Page): Promise<string[]> {
-    return ((await readMapTrails(page)) ?? []).map((trail) => trail.key);
-}
+const readTrailKeys = async (page: Page): Promise<string[]> =>
+    ((await readMapTrails(page)) ?? []).map((trail) => trail.key);
 
 test("the banner goes up after more than 10 s without data and the label counts the seconds", async ({
     page,
@@ -66,7 +67,7 @@ test("a Vehicle repeating a frozen report leaves the map while another keeps rep
     for (let second = 0; second <= seconds; second += 1) {
         messages.push(
             createPositionReport(
-                `moving-${second}`,
+                `moving-${String(second)}`,
                 moving,
                 seconds - second,
                 60.17 + second * STEP_DEGREES,

@@ -48,8 +48,10 @@ const readFocus = (page: Page) =>
             ["input[type=range]", "trail slider"],
         ];
         const name = names.find(([selector]) => element.matches(selector))?.[1];
-        // An ancestor that hides its overflow cuts off an outline reaching past it, and the computed style
-        // stays the same. Not seen here: an outline covered by something drawn over it.
+        /*
+         * An ancestor that hides its overflow cuts off an outline reaching past it, and the computed style
+         * stays the same. Not seen here: an outline covered by something drawn over it.
+         */
         const box = element.getBoundingClientRect();
         const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
         let isOutlineClipped = false;
@@ -71,14 +73,14 @@ const readFocus = (page: Page) =>
         };
     });
 
-async function expectNoViolations(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+const expectNoViolations = async (page: Page, testInfo: TestInfo, name: string): Promise<void> => {
     const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     // A file and not a body: the list reporter keeps no body of a passing test, and `incomplete` is read by hand.
     const path = testInfo.outputPath(`${name}.json`);
     await writeFile(path, JSON.stringify(results, null, 2));
     await testInfo.attach(name, { path, contentType: "application/json" });
     expect(results.violations).toEqual([]);
-}
+};
 
 test("every tab stop shows a visible focus outline", async ({ page }) => {
     await openConsole(page);
@@ -136,7 +138,14 @@ test("axe finds no violation with the Staleness banner down", async ({ page }, t
     const messages: ScenarioMessage[] = [];
     for (let second = 0; second <= FRESH_SECONDS; second += 1) {
         messages.push(
-            createPositionReport(`r-${second}`, vehicle, FRESH_SECONDS - second, 60.17 + second * 0.00005, 24.946, 1),
+            createPositionReport(
+                `r-${String(second)}`,
+                vehicle,
+                FRESH_SECONDS - second,
+                60.17 + second * 0.00005,
+                24.946,
+                1,
+            ),
         );
     }
     const pageErrors: string[] = [];

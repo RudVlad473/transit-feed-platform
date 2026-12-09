@@ -9,8 +9,10 @@ import {
     type Vehicle,
 } from "./publish-scenario";
 
-// The latency meter (SERVE-11, SERVE-12, D-10 to D-12): Event time to screen and Ingest time to screen,
-// both with the 3 s playback delay inside them.
+/*
+ * The latency meter (SERVE-11, SERVE-12, D-10 to D-12): Event time to screen and Ingest time to screen,
+ * both with the 3 s playback delay inside them.
+ */
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
@@ -30,7 +32,7 @@ test("the meter shows both latencies with the playback delay inside them", async
     for (let second = 0; second <= LATENESS_SECONDS; second += 1) {
         messages.push(
             createPositionReport(
-                `moving-${second}`,
+                `moving-${String(second)}`,
                 vehicle,
                 LATENESS_SECONDS - second,
                 60.17 + second * STEP_DEGREES,

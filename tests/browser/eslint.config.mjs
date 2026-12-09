@@ -1,31 +1,43 @@
-/* Lints the browser specs with the Playwright plugin. The rest of the TypeScript preset (Prettier, arrow-only
- * functions) belongs to services/console-client and is not applied to this separate project. */
+/*
+ * Lints the browser specs on the project's shared TypeScript rules (shared/base/eslint.ts, the same base the
+ * console client extends) and adds the Playwright plugin. The perf scripts in perf/ are plain JavaScript run
+ * by node, so, like the config files, they get only the base's untyped rules.
+ */
+import stylistic from "@stylistic/eslint-plugin";
 import { defineConfig } from "eslint/config";
+import checkFile from "eslint-plugin-check-file";
+import importX from "eslint-plugin-import-x";
 import playwright from "eslint-plugin-playwright";
+import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import tseslint from "typescript-eslint";
 
-const EQUALITY = "BinaryExpression[operator=/^[!=]==?$/]";
-const NIL_COMPARISON = {
-    selector: [
-        `${EQUALITY} > Literal[raw='null']`,
-        `${EQUALITY} > Identifier[name='undefined']`,
-        `${EQUALITY}:has(> UnaryExpression[operator='typeof']) > Literal[value='undefined']`,
-    ].join(", "),
-    message: "Use isNil from es-toolkit, or !isNil, instead of comparing with null or undefined.",
-};
+import { eslintBase } from "../../shared/base/eslint.ts";
 
 export default defineConfig([
     { ignores: ["playwright-report/**", "test-results/**"] },
-    ...tseslint.configs.recommended,
-    { rules: { curly: ["error", "all"] } },
-    { files: ["**/*.ts"], rules: { "no-restricted-syntax": ["error", NIL_COMPARISON] } },
+
+    ...eslintBase({
+        tseslint,
+        importX,
+        stylistic,
+        preferArrowFunctions,
+        checkFile,
+        tsconfigRootDir: import.meta.dirname,
+        allowDefaultProject: ["*.config.mjs", "perf/*.mjs"],
+        untypedFiles: ["*.config.mjs", "perf/*.mjs"],
+        sourceGlob: "**/*.{ts,mjs}",
+        folderGlob: "**/",
+    }),
+
     {
         ...playwright.configs["flat/recommended"],
         files: ["*.spec.ts"],
         rules: {
             ...playwright.configs["flat/recommended"].rules,
-            // A CSS or class selector breaks without a word when the markup changes: it did on 2026-11-29,
-            // when the Tailwind change removed the class names the smoke spec selected by.
+            /*
+             * A CSS or class selector breaks without a word when the markup changes: it did on 2026-11-29,
+             * when the Tailwind change removed the class names the smoke spec selected by.
+             */
             "playwright/no-raw-locators": "error",
         },
     },

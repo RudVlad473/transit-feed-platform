@@ -11,9 +11,11 @@ import {
     type Vehicle,
 } from "./publish-scenario";
 
-// These cases need the nonprod cluster, which reads only the test broker
-// (`scripts/cluster/cluster.fish run`).
-// Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
+/*
+ * These cases need the nonprod cluster, which reads only the test broker
+ * (`scripts/cluster/cluster.fish run`).
+ * Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
+ */
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
@@ -28,29 +30,33 @@ const FRESH_SECONDS = 20;
 // eslint-disable-next-line playwright/no-raw-locators -- the one element the page does not mark itself
 const mapCanvas = (page: Page) => page.getByRole("region", { name: "Vehicle map" }).locator("canvas").first();
 
-// The page has no vehicle table to read data arrival from, so a loaded console is one whose stream
-// request was answered and whose map canvas exists. That the stream carries vehicles is not seen here.
-async function openConsoleAndWaitForMap(page: Page): Promise<void> {
+/*
+ * The page has no vehicle table to read data arrival from, so a loaded console is one whose stream
+ * request was answered and whose map canvas exists. That the stream carries vehicles is not seen here.
+ */
+const openConsoleAndWaitForMap = async (page: Page): Promise<void> => {
     const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
         timeout: FIRST_LOAD_TIMEOUT_MS,
     });
     await page.goto("/");
     expect((await stream).status()).toBe(200);
     await expect(mapCanvas(page)).toBeAttached({ timeout: 30_000 });
-}
+};
 
-interface ReactFiber {
+type ReactFiber = {
     child?: ReactFiber | null;
     sibling?: ReactFiber | null;
     return?: ReactFiber | null;
     memoizedProps?: { value?: { map?: { getPitch?: () => number; getZoom?: () => number } } } | null;
-}
+};
 
-// The map instance, without production code to expose it: react-map-gl puts it in a context value
-// held by the fiber tree under the container element, which is read here through React's own
-// property on the DOM node.
-async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } | null> {
-    return page.evaluate(() => {
+/*
+ * The map instance, without production code to expose it: react-map-gl puts it in a context value
+ * held by the fiber tree under the container element, which is read here through React's own
+ * property on the DOM node.
+ */
+const readMapView = async (page: Page): Promise<{ pitch: number; zoom: number } | null> =>
+    page.evaluate(() => {
         const container = document.querySelector(".maplibregl-map");
         const key = container ? Object.keys(container).find((name) => name.startsWith("__reactFiber$")) : undefined;
         if (!container || !key) {
@@ -72,11 +78,12 @@ async function readMapView(page: Page): Promise<{ pitch: number; zoom: number } 
         }
         return null;
     });
-}
 
-// The building layer selects tiles from viewport zoom 12.5 upward (tile zoom is round(zoom + zoomOffset 1),
-// and the layer's minZoom is 14: getTileIndices in @deck.gl/geo-layers), so a walk below 12.5 loads no
-// tile and a walk to 15 is past tile level 14, the only level the layer asks for.
+/*
+ * The building layer selects tiles from viewport zoom 12.5 upward (tile zoom is round(zoom + zoomOffset 1),
+ * and the layer's minZoom is 14: getTileIndices in @deck.gl/geo-layers), so a walk below 12.5 loads no
+ * tile and a walk to 15 is past tile level 14, the only level the layer asks for.
+ */
 const BELOW_TILE_MINIMUM_ZOOM = 12.5;
 const PAST_LEVEL_14_ZOOM = 15;
 const MAX_WHEEL_STEPS = 60;
@@ -94,13 +101,20 @@ const isBundledMvtWorker = (workerUrl: string, pageOrigin: string): boolean => {
 };
 
 // Two animation frames let the controller apply the last pointer event before the view is read.
-async function afterTwoAnimationFrames(page: Page): Promise<void> {
+const afterTwoAnimationFrames = async (page: Page): Promise<void> => {
     await page.evaluate(
-        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+        () =>
+            new Promise<void>((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                        resolve();
+                    }),
+                ),
+            ),
     );
-}
+};
 
-async function wheelUntilZoom(page: Page, deltaY: number, done: (zoom: number) => boolean): Promise<void> {
+const wheelUntilZoom = async (page: Page, deltaY: number, done: (zoom: number) => boolean): Promise<void> => {
     let zoom = Number.NaN;
     for (let step = 0; step < MAX_WHEEL_STEPS; step += 1) {
         await afterTwoAnimationFrames(page);
@@ -110,17 +124,19 @@ async function wheelUntilZoom(page: Page, deltaY: number, done: (zoom: number) =
         }
         await page.mouse.wheel(0, deltaY);
     }
-    throw new Error(`the zoom did not reach its target in ${MAX_WHEEL_STEPS} wheel steps; last zoom read ${zoom}`);
-}
+    throw new Error(
+        `the zoom did not reach its target in ${String(MAX_WHEEL_STEPS)} wheel steps; last zoom read ${String(zoom)}`,
+    );
+};
 
-async function moveToMapCentre(page: Page): Promise<void> {
+const moveToMapCentre = async (page: Page): Promise<void> => {
     const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
     expect(region, "the map region has a box").not.toBeNull();
     await page.mouse.move((region?.x ?? 0) + (region?.width ?? 0) / 2, (region?.y ?? 0) + (region?.height ?? 0) / 2);
-}
+};
 
 // Passes when the count has not changed between two polls, so a request still to be made has had time to appear.
-async function waitUntilTileRequestsAreQuiet(count: () => number | Promise<number>): Promise<void> {
+const waitUntilTileRequestsAreQuiet = async (count: () => number | Promise<number>): Promise<void> => {
     let previous = -1;
     await expect
         .poll(
@@ -133,42 +149,50 @@ async function waitUntilTileRequestsAreQuiet(count: () => number | Promise<numbe
             { message: "building tile requests stopped", intervals: [TILE_POLL_INTERVAL_MS], timeout: 60_000 },
         )
         .toBe(true);
-}
+};
 
-// The window of viewport zoom where the layer has its fewest and still some tiles: 12.5 is the lowest
-// zoom that selects any (see above), and the map is left within 0.4 of it.
+/*
+ * The window of viewport zoom where the layer has its fewest and still some tiles: 12.5 is the lowest
+ * zoom that selects any (see above), and the map is left within 0.4 of it.
+ */
 const TILE_WINDOW_TOP_ZOOM = 12.9;
 const FINE_WHEEL_STEP = 20;
 // Zoom 16 selects about 4 tiles, so deck.gl's default cache cap (5 times the selection) is about 20.
 const ZOOMED_IN_ZOOM = 16;
-// At zoom 16 a tile covers about 2000 px, and the wide view at zoom 12.5 has already asked for every
-// tile within several tiles of the centre, so a new URL needs a long pan. It is one drag held down and
-// moved on past the window's edge, not a drag per step: headless Chromium renders in software and every
-// mouse event costs a frame (measured 2026-12-04: 290 s with a 14-event drag per 1000 px).
+/*
+ * At zoom 16 a tile covers about 2000 px, and the wide view at zoom 12.5 has already asked for every
+ * tile within several tiles of the centre, so a new URL needs a long pan. It is one drag held down and
+ * moved on past the window's edge, not a drag per step: headless Chromium renders in software and every
+ * mouse event costs a frame (measured 2026-12-04: 290 s with a 14-event drag per 1000 px).
+ */
 const PAN_PIXELS = 1000;
 const MAX_PAN_STEPS = 24;
 // The controller takes the first move as the start of the drag, so its distance does not pan.
 const DRAG_START_PIXELS = 10;
-// A wheel notch this large zooms by almost one level, the most one event can, so a long zoom takes
-// about 4 frames where WHEEL_STEP takes about 7.
+/*
+ * A wheel notch this large zooms by almost one level, the most one event can, so a long zoom takes
+ * about 4 frames where WHEEL_STEP takes about 7.
+ */
 const LONG_WHEEL_STEP = 300;
 
 type FetchEvent = readonly [kind: "request" | "response" | "failed", url: string];
 
-// What the page's own thread asked the map origin for, under the layer's tile path: a request for a
-// URL whose response has already arrived is a refetch (a request aborted before its response is not
-// one). The count is taken from window.fetch, not from Playwright's request events: those also carry
-// the fetches of workers, and the basemap's MapLibre worker reads the same tile URLs, with a cache of
-// its own that says nothing about the building layer's.
-async function watchBuildingTiles(page: Page, origin: string) {
+/*
+ * What the page's own thread asked the map origin for, under the layer's tile path: a request for a
+ * URL whose response has already arrived is a refetch (a request aborted before its response is not
+ * one). The count is taken from window.fetch, not from Playwright's request events: those also carry
+ * the fetches of workers, and the basemap's MapLibre worker reads the same tile URLs, with a cache of
+ * its own that says nothing about the building layer's.
+ */
+const watchBuildingTiles = async (page: Page, origin: string) => {
     await page.addInitScript(() => {
         const events: FetchEvent[] = [];
         (window as unknown as { __fetchEvents: FetchEvent[] }).__fetchEvents = events;
-        const original = window.fetch;
+        const original = window.fetch.bind(window);
         window.fetch = (input, init) => {
             const url = input instanceof Request ? input.url : new URL(input, location.href).href;
             events.push(["request", url]);
-            const response = original.call(window, input, init);
+            const response = original(input, init);
             response.then(
                 () => events.push(["response", url]),
                 () => events.push(["failed", url]),
@@ -197,7 +221,7 @@ async function watchBuildingTiles(page: Page, origin: string) {
         }
         return { requestCount, pending, distinctRequested: requested.size, completedCount: completed.size, refetched };
     };
-}
+};
 
 type ReadBuildingTiles = Awaited<ReturnType<typeof watchBuildingTiles>>;
 
@@ -207,12 +231,12 @@ const settledRequestCount = (read: ReadBuildingTiles) => async (): Promise<numbe
     return tiles.pending === 0 ? tiles.requestCount : Number.NaN;
 };
 
-async function zoomIntoTileWindow(page: Page, zoomOutStep = WHEEL_STEP): Promise<void> {
+const zoomIntoTileWindow = async (page: Page, zoomOutStep = WHEEL_STEP): Promise<void> => {
     await wheelUntilZoom(page, zoomOutStep, (zoom) => zoom <= TILE_WINDOW_TOP_ZOOM);
     await wheelUntilZoom(page, -FINE_WHEEL_STEP, (zoom) => zoom >= BELOW_TILE_MINIMUM_ZOOM);
-}
+};
 
-async function panUntilNewTile(page: Page, read: ReadBuildingTiles): Promise<void> {
+const panUntilNewTile = async (page: Page, read: ReadBuildingTiles): Promise<void> => {
     const region = await page.getByRole("region", { name: "Vehicle map" }).boundingBox();
     expect(region, "the map region has a box").not.toBeNull();
     const centreX = (region?.x ?? 0) + (region?.width ?? 0) / 2;
@@ -231,24 +255,28 @@ async function panUntilNewTile(page: Page, read: ReadBuildingTiles): Promise<voi
             return;
         }
     }
-    throw new Error(`no new tile URL was requested in ${MAX_PAN_STEPS} steps of ${PAN_PIXELS} px`);
-}
+    throw new Error(`no new tile URL was requested in ${String(MAX_PAN_STEPS)} steps of ${String(PAN_PIXELS)} px`);
+};
 
 test.describe("console on nonprod", () => {
     test("attribution is visible in full", async ({ page }) => {
         await page.goto("/");
         const attribution = page.getByRole("region", { name: "Vehicle map" }).getByText(ATTRIBUTION);
         await expect(attribution).toBeVisible({ timeout: 30_000 });
-        // toHaveText normalises whitespace, so the three links and their spaces compare as one line.
-        // The full text is shown as text, not behind a button.
+        /*
+         * toHaveText normalises whitespace, so the three links and their spaces compare as one line.
+         * The full text is shown as text, not behind a button.
+         */
         await expect(attribution).toHaveText(ATTRIBUTION);
     });
 
     test("the map canvas appears", async ({ page }, testInfo) => {
         test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
-        // A blank basemap with a working canvas is what a blocked tile worker looks like, so the
-        // check is that a vector tile (<z>/<x>/<y>.pbf, not a font glyph file) arrives from the map origin.
-        // It has to be below zoom 14: the building layer asks for zoom 14 tiles without the basemap's worker.
+        /*
+         * A blank basemap with a working canvas is what a blocked tile worker looks like, so the
+         * check is that a vector tile (<z>/<x>/<y>.pbf, not a font glyph file) arrives from the map origin.
+         * It has to be below zoom 14: the building layer asks for zoom 14 tiles without the basemap's worker.
+         */
         const tile = page.waitForResponse(
             (response) => {
                 const zoom = /\/(\d+)\/\d+\/\d+\.pbf(\?|$)/.exec(response.url())?.[1];
@@ -279,8 +307,10 @@ test.describe("console on nonprod", () => {
         await page.goto("/");
         const link = page.getByRole("region", { name: "Vehicle map" }).getByRole("link", { name: "OpenFreeMap" });
         await expect(link).toBeVisible({ timeout: 30_000 });
-        // The element at the link's centre must be the link or inside it: a canvas laid over the
-        // attribution (the deck.gl canvas above the map's controls) would be returned instead.
+        /*
+         * The element at the link's centre must be the link or inside it: a canvas laid over the
+         * attribution (the deck.gl canvas above the map's controls) would be returned instead.
+         */
         const box = await link.boundingBox();
         expect(box, "the first attribution link has a box").not.toBeNull();
         const hit = await page.evaluate(
@@ -305,10 +335,11 @@ test.describe("console on nonprod", () => {
             const sources: string[] = [];
             (window as unknown as { __shaderSources: string[] }).__shaderSources = sources;
             for (const context of [WebGL2RenderingContext, WebGLRenderingContext]) {
-                const original = context.prototype.shaderSource;
+                // Read through Reflect: it is called below with the context as `this`, so a direct read is an unbound method.
+                const original = Reflect.get(context.prototype, "shaderSource");
                 context.prototype.shaderSource = function (shader: WebGLShader, source: string) {
                     sources.push(source);
-                    return original.call(this, shader, source);
+                    original.call(this, shader, source);
                 };
             }
         });
@@ -316,8 +347,10 @@ test.describe("console on nonprod", () => {
 
         const sources = await page.evaluate(() => (window as unknown as { __shaderSources: string[] }).__shaderSources);
 
-        // The uniform block TripsLayer's shaders read (@deck.gl/geo-layers 9.4.2). It proves the layer
-        // exists in the shipped bundle and initialises, not that a trail is visible or fades.
+        /*
+         * The uniform block TripsLayer's shaders read (@deck.gl/geo-layers 9.4.2). It proves the layer
+         * exists in the shipped bundle and initialises, not that a trail is visible or fades.
+         */
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
         // The example draws no head marker. The halt ring (D-06) is the one marker layer the page adds.
         await expect
@@ -332,7 +365,7 @@ test.describe("console on nonprod", () => {
         for (let second = 0; second <= FRESH_SECONDS; second += 1) {
             messages.push(
                 createPositionReport(
-                    `r-${second}`,
+                    `r-${String(second)}`,
                     vehicle,
                     FRESH_SECONDS - second,
                     60.17 + second * 0.00005,
@@ -434,9 +467,11 @@ test.describe("console on nonprod", () => {
     test("a building tile already received is not requested again after zooming in, panning and zooming out", async ({
         page,
     }) => {
-        // Measured 2026-12-04: 1.2 min on an idle host. Every zoom and pan frame is rendered in software,
-        // and the same steps took 8.4 min before they were shortened, on a host busy with other work, so
-        // the limit leaves about four times the idle figure.
+        /*
+         * Measured 2026-12-04: 1.2 min on an idle host. Every zoom and pan frame is rendered in software,
+         * and the same steps took 8.4 min before they were shortened, on a host busy with other work, so
+         * the limit leaves about four times the idle figure.
+         */
         test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
         const read = await watchBuildingTiles(page, MAP_ORIGIN);
         const quiet = () => waitUntilTileRequestsAreQuiet(settledRequestCount(read));
@@ -457,6 +492,6 @@ test.describe("console on nonprod", () => {
         const { refetched } = await read();
 
         expect(completedBeforeZoomingOut, "tiles received before the second zoom out").toBeGreaterThan(0);
-        expect(refetched, `${refetched.length} tile URLs requested again after their response`).toEqual([]);
+        expect(refetched, `${String(refetched.length)} tile URLs requested again after their response`).toEqual([]);
     });
 });

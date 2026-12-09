@@ -6,3 +6,7 @@ overrides:
     cross-spawn: 7.1.1
     # GHSA-3924-r96c-gp9w, fixed in 11.0.10
     "minimatch@11.0.9": 11.0.10
+    # Not an advisory: the version services/console-client locks. A fresh resolution picked 4.14.7, a
+    # version no lockfile of the repository holds, and the import-x plugins this package takes from the
+    # client are approved with the client's locked tree.
+    get-tsconfig: 4.14.3

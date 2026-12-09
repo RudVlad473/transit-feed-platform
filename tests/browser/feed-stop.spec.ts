@@ -13,23 +13,24 @@ import {
     type Vehicle,
 } from "./publish-scenario";
 
-// The halt ring (D-05, D-06): from an Arrival until the Departure, or until a report more than 20 m from
-// where the Vehicle arrived. A step of 0.00005 degrees of latitude is about 6 m, one of 0.000225 about 25 m.
+/*
+ * The halt ring (D-05, D-06): from an Arrival until the Departure, or until a report more than 20 m from
+ * where the Vehicle arrived. A step of 0.00005 degrees of latitude is about 6 m, one of 0.000225 about 25 m.
+ */
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const STOP_ID = 1040129;
 
-async function readRingsOf(page: Page, key: string) {
-    return ((await readHaltRings(page)) ?? []).filter((ring) => ring.key === key);
-}
+const readRingsOf = async (page: Page, key: string) =>
+    ((await readHaltRings(page)) ?? []).filter((ring) => ring.key === key);
 
 /** How long each ring of the vehicle lasts, to the millisecond the Event times carry. */
-async function readRingSeconds(page: Page, key: string): Promise<number[]> {
+const readRingSeconds = async (page: Page, key: string): Promise<number[]> => {
     const rings = await readRingsOf(page, key);
     return rings.map((ring) => Math.round((ring.endSeconds - ring.startSeconds) * 1000) / 1000);
-}
+};
 
 test("an arrival at a Stop shows a ring that the departure ends", async ({ page }, testInfo) => {
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
@@ -73,8 +74,10 @@ test("a reload keeps the ring of a Vehicle still halted", async ({ page }, testI
         createPositionReport("before", vehicle, 32, 60.17, 24.944),
         createStopReport(vehicle, "arrival", STOP_ID, 30, 60.17, 24.944),
         createPositionReport("standing", vehicle, 26, 60.17005, 24.944),
-        // Not createSentinelReports: the backlog keeps a Vehicle's points at least 3 s apart, and the sentinel
-        // has to have a trail of two points after the reload too.
+        /*
+         * Not createSentinelReports: the backlog keeps a Vehicle's points at least 3 s apart, and the sentinel
+         * has to have a trail of two points after the reload too.
+         */
         createPositionReport("sentinel-1", sentinel, 4, 60.17, 24.946, SENTINEL_WAIT_SECONDS),
         createPositionReport("sentinel-2", sentinel, 0, 60.17045, 24.946),
     ];

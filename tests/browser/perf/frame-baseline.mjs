@@ -1,7 +1,9 @@
-// Frame-time baseline for the console page on the real GPU. Run: node perf/frame-baseline.mjs
-// Chromium with Mesa's d3d12 driver. Chromium's default on this host is software rendering
-// (SwiftShader), whose frame times mean nothing, so the run refuses to measure unless the WebGL
-// renderer string names the NVIDIA GPU.
+/*
+ * Frame-time baseline for the console page on the real GPU. Run: node perf/frame-baseline.mjs
+ * Chromium with Mesa's d3d12 driver. Chromium's default on this host is software rendering
+ * (SwiftShader), whose frame times mean nothing, so the run refuses to measure unless the WebGL
+ * renderer string names the NVIDIA GPU.
+ */
 import { chromium } from "@playwright/test";
 
 const URL = process.env.CONSOLE_URL ?? "http://127.0.0.1:18473/?metrics";
@@ -13,24 +15,30 @@ const args = [
     "--disable-gpu-sandbox",
     "--enable-gpu-rasterization",
 ];
-// Forcing Mesa's d3d12 driver is what lets Chromium reach the GPU through WSL2's /dev/dxg; without
-// it Mesa picks llvmpipe. A window opens, because headless understates the lag; HEADLESS=1 opts out.
+/*
+ * Forcing Mesa's d3d12 driver is what lets Chromium reach the GPU through WSL2's /dev/dxg; without
+ * it Mesa picks llvmpipe. A window opens, because headless understates the lag; HEADLESS=1 opts out.
+ */
 process.env.GALLIUM_DRIVER = "d3d12";
 process.env.LD_LIBRARY_PATH = `/usr/lib/wsl/lib:${process.env.LD_LIBRARY_PATH ?? ""}`;
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS === "1", args });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
-// STYLE_EXPERIMENT rewrites the OpenFreeMap style in flight, to see which of its layers costs frame time:
-// drop-<type> drops that layer type (symbol, line, fill, fill-extrusion), bare-map keeps only its background layer.
+/*
+ * STYLE_EXPERIMENT rewrites the OpenFreeMap style in flight, to see which of its layers costs frame time:
+ * drop-<type> drops that layer type (symbol, line, fill, fill-extrusion), bare-map keeps only its background layer.
+ */
 const experiment = process.env.STYLE_EXPERIMENT;
 if (experiment !== undefined) {
     await page.route("**/styles/*", async (route) => {
         const response = await route.fetch();
         const style = await response.json();
         const before = style.layers.length;
-        // drop-ids:<a>,<b> drops the layers whose id starts with any listed prefix.
-        // drop-types:<a>,<b> drops every layer of those types.
+        /*
+         * drop-ids:<a>,<b> drops the layers whose id starts with any listed prefix.
+         * drop-types:<a>,<b> drops every layer of those types.
+         */
         const prefixes = experiment.startsWith("drop-ids:") ? experiment.slice(9).split(",") : [];
         const types = experiment.startsWith("drop-types:") ? experiment.slice(11).split(",") : [];
         style.layers = style.layers.filter((layer) => {

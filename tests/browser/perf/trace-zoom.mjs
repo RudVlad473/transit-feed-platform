@@ -1,11 +1,14 @@
-// Where the zoom cycle's time goes: a Chromium trace of the zoom, summed by thread and event name, with
-// the long main-thread tasks named. Run from the repository root: node tests/browser/perf/trace-zoom.mjs
-// Headed by default (HEADLESS=1 for headless), on the real GPU as frame-baseline.mjs; same refusal.
-// Variables: DEEP=1 zooms in past the opening view first (where the 3D buildings stand out); WARM_PASS=1 runs
-// the sequence once untraced first, so a first-use cost such as a shader compile is not in the trace;
-// LONG_MS (default 50) is the shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace.
-import { chromium } from "@playwright/test";
+/*
+ * Where the zoom cycle's time goes: a Chromium trace of the zoom, summed by thread and event name, with
+ * the long main-thread tasks named. Run from the repository root: node tests/browser/perf/trace-zoom.mjs
+ * Headed by default (HEADLESS=1 for headless), on the real GPU as frame-baseline.mjs; same refusal.
+ * Variables: DEEP=1 zooms in past the opening view first (where the 3D buildings stand out); WARM_PASS=1 runs
+ * the sequence once untraced first, so a first-use cost such as a shader compile is not in the trace;
+ * LONG_MS (default 50) is the shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace.
+ */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+import { chromium } from "@playwright/test";
 
 const PAGE_URL = process.env.CONSOLE_URL ?? "http://127.0.0.1:18473/";
 process.env.GALLIUM_DRIVER = "d3d12";
@@ -21,8 +24,10 @@ const args = [
 
 const browser = await chromium.launch({ headless: process.env.HEADLESS === "1", args });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-// DIST_DIR=<folder> serves a build of the console from that folder in place of the deployed one (for
-// instance an unminified build, so the functions in a trace have names); every other request goes through.
+/*
+ * DIST_DIR=<folder> serves a build of the console from that folder in place of the deployed one (for
+ * instance an unminified build, so the functions in a trace have names); every other request goes through.
+ */
 if (process.env.DIST_DIR !== undefined) {
     const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
     await page.route(`${new URL(PAGE_URL).origin}/**`, async (route) => {
@@ -113,8 +118,10 @@ for (const e of events) {
     totals.set(key, entry);
 }
 
-// The long main-thread tasks: what a hitch is made of. A task is a whole slice of the thread's work, so
-// everything nested in it (script calls, GL calls, garbage collection) is attributed to it.
+/*
+ * The long main-thread tasks: what a hitch is made of. A task is a whole slice of the thread's work, so
+ * everything nested in it (script calls, GL calls, garbage collection) is attributed to it.
+ */
 const longMs = Number(process.env.LONG_MS ?? 50);
 const longTasks = events
     .filter(

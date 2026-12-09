@@ -1,4 +1,5 @@
 import { type Page, type TestInfo } from "@playwright/test";
+import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
 import { CLEAN_TOPIC, readEndOffset, readKeys } from "./event-log";
@@ -24,25 +25,27 @@ const PROPERTY_TIMEOUT_MS = 600_000;
 const SENTINEL_TIMEOUT_MS = 60_000;
 
 // Every test prints its seed. FAST_CHECK_SEED draws the same scenarios again; the vehicle numbers are new.
-async function checkGeneratedScenarios(property: (scenario: GeneratedScenario) => Promise<void>): Promise<void> {
+const checkGeneratedScenarios = async (property: (scenario: GeneratedScenario) => Promise<void>): Promise<void> => {
     const seed = Number(process.env.FAST_CHECK_SEED ?? Date.now() % 2 ** 31);
     if (!Number.isInteger(seed)) {
-        throw new Error(`FAST_CHECK_SEED is not an integer: ${process.env.FAST_CHECK_SEED}`);
+        throw new Error(`FAST_CHECK_SEED is not an integer: ${String(process.env.FAST_CHECK_SEED)}`);
     }
-    console.log(`fast-check seed ${seed}; replay with FAST_CHECK_SEED=${seed}`);
+    console.log(`fast-check seed ${String(seed)}; replay with FAST_CHECK_SEED=${String(seed)}`);
     await fc.assert(fc.asyncProperty(scenarioArbitrary, property), { seed, numRuns: RUNS, endOnFailure: true });
-}
+};
 
-// Publishes the messages and then a two-report sentinel, and returns the map's trails once the sentinel's
-// is among them: one partition and one consumer, so everything published before it has been processed.
-// The sentinel is found by a longitude of its own and not by its key, so that a defect in the page's keys
-// reaches the assertion about them instead of ending in this wait.
-async function publishAndReadTrails(
+/*
+ * Publishes the messages and then a two-report sentinel, and returns the map's trails once the sentinel's
+ * is among them: one partition and one consumer, so everything published before it has been processed.
+ * The sentinel is found by a longitude of its own and not by its key, so that a defect in the page's keys
+ * reaches the assertion about them instead of ending in this wait.
+ */
+const publishAndReadTrails = async (
     page: Page,
     testInfo: TestInfo,
     messages: ScenarioMessage[],
     sentinel: Vehicle,
-): Promise<DrawnTrail[]> {
+): Promise<DrawnTrail[]> => {
     const longitude = 24.95 + Number(sentinel.vehicle_number) * 1e-7;
     await publishScenario(testInfo, {
         messages: [
@@ -58,11 +61,14 @@ async function publishAndReadTrails(
                 trails = (await readMapTrails(page)) ?? [];
                 return trails.some((trail) => trail.path.some(([drawn]) => Math.abs(drawn - longitude) < 1e-9));
             },
-            { message: `the sentinel's trail at longitude ${longitude} on the map`, timeout: SENTINEL_TIMEOUT_MS },
+            {
+                message: `the sentinel's trail at longitude ${String(longitude)} on the map`,
+                timeout: SENTINEL_TIMEOUT_MS,
+            },
         )
         .toBe(true);
     return trails;
-}
+};
 
 // The assertions inside a property are hard ones: fast-check sees a failure only when it throws.
 test("generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
@@ -127,7 +133,10 @@ test("a generated movement gives the same trail with and without repeats", async
                 .filter((trail) => trail.key === getVehicleKey(vehicle))
                 .map(({ path, eventSeconds }) => ({ path, eventSeconds }));
         for (const [movement, vehicle] of plain.entries()) {
-            const withRepeats = repeated[movement] as Vehicle;
+            const withRepeats = repeated[movement];
+            if (isNil(withRepeats)) {
+                throw new Error(`no vehicle with repeats for movement ${String(movement)}`);
+            }
             const without = getRuns(vehicle);
             expect(without, `trails of ${getVehicleKey(vehicle)}, sent without repeats`).toHaveLength(1);
             expect(getRuns(withRepeats), `trails of ${getVehicleKey(withRepeats)}, sent with repeats`).toEqual(without);

@@ -1,9 +1,12 @@
+import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
 import { createPositionReport, getVehicleKey, type ScenarioMessage, type Vehicle } from "./publish-scenario";
 
-// Generated scenarios: one to three movements of two to four reports, with repeats. A drawn value holds no
-// identity, so that a replayed seed does not publish under the vehicle numbers of the run it replays.
+/*
+ * Generated scenarios: one to three movements of two to four reports, with repeats. A drawn value holds no
+ * identity, so that a replayed seed does not publish under the vehicle numbers of the run it replays.
+ */
 
 /** One message in publish order: report `report` of movement `movement`. The second and later time it is a repeat. */
 export type Send = { movement: number; report: number };
@@ -52,9 +55,11 @@ const createMovementsArbitrary = (minReports: number): fc.Arbitrary<DrawnMovemen
 
 type ForcedRepeat = { movement: number; report: number; after: number };
 
-// The two repeats every scenario holds. One is sent directly after its report. The other, in the first
-// movement, is sent after a later report that is not the last, so a newer report still follows it.
-function chooseForcedRepeats(movements: DrawnMovement[], picks: [number, number, number, number]): ForcedRepeat[] {
+/*
+ * The two repeats every scenario holds. One is sent directly after its report. The other, in the first
+ * movement, is sent after a later report that is not the last, so a newer report still follows it.
+ */
+const chooseForcedRepeats = (movements: DrawnMovement[], picks: [number, number, number, number]): ForcedRepeat[] => {
     const [movementPick, reportPick, latePick, afterPick] = picks;
     const reportsOfFirst = movements[0]?.priorities.length ?? MIN_REPORTS_FOR_LATE_REPEAT;
     const late = latePick % (reportsOfFirst - 2);
@@ -65,17 +70,20 @@ function chooseForcedRepeats(movements: DrawnMovement[], picks: [number, number,
         { movement: 0, report: late, after },
         { movement, report, after: report },
     ];
-}
+};
 
 // A report and everything sent after it, before the movement's next report: its own repeats first.
-function createBlocks(drawn: DrawnMovement, movement: number, forced: ForcedRepeat[]): Send[][] {
+const createBlocks = (drawn: DrawnMovement, movement: number, forced: ForcedRepeat[]): Send[][] => {
     const blocks: Send[][] = drawn.priorities.map((_, report) => [{ movement, report }]);
     for (const [report, drawnAfter] of drawn.repeatsAfter.entries()) {
         const forcedAfter = forced
             .filter((repeat) => repeat.movement === movement && repeat.report === report)
             .map((repeat) => repeat.after);
         for (const after of [...forcedAfter, ...drawnAfter.slice(0, MAX_REPEATS - forcedAfter.length)]) {
-            const block = blocks[after] as Send[];
+            const block = blocks[after];
+            if (isNil(block)) {
+                throw new Error(`no block after report ${String(after)} of movement ${String(movement)}`);
+            }
             if (after === report) {
                 block.splice(1, 0, { movement, report });
             } else {
@@ -84,10 +92,10 @@ function createBlocks(drawn: DrawnMovement, movement: number, forced: ForcedRepe
         }
     }
     return blocks;
-}
+};
 
 // Merges the movements' blocks by priority, each movement's own blocks staying in their order.
-function createSends(movements: DrawnMovement[], forced: ForcedRepeat[]): Send[] {
+const createSends = (movements: DrawnMovement[], forced: ForcedRepeat[]): Send[] => {
     const queues = movements.map((drawn, movement) =>
         createBlocks(drawn, movement, forced).map((sends, report) => ({
             sends,
@@ -102,7 +110,7 @@ function createSends(movements: DrawnMovement[], forced: ForcedRepeat[]): Send[]
         sends.push(...(next.shift()?.sends ?? []));
     }
     return sends;
-}
+};
 
 export const scenarioArbitrary: fc.Arbitrary<GeneratedScenario> = fc
     .record({
@@ -123,14 +131,17 @@ export const removeRepeats = (sends: Send[]): Send[] =>
     );
 
 /** The scenario's messages, movement `n` published as `vehicles[n]`. */
-export function createMessages(sends: Send[], vehicles: Vehicle[]): ScenarioMessage[] {
+export const createMessages = (sends: Send[], vehicles: Vehicle[]): ScenarioMessage[] => {
     const reportCounts = vehicles.map(
         (_, movement) => new Set(sends.filter((send) => send.movement === movement).map((send) => send.report)).size,
     );
     const sent = new Set<string>();
     return sends.map(({ movement, report }) => {
-        const vehicle = vehicles[movement] as Vehicle;
-        const id = `${getVehicleKey(vehicle)}-${report}`;
+        const vehicle = vehicles[movement];
+        if (isNil(vehicle)) {
+            throw new Error(`no vehicle for movement ${String(movement)}`);
+        }
+        const id = `${getVehicleKey(vehicle)}-${String(report)}`;
         if (sent.has(id)) {
             return { kind: "repeat", repeats: id };
         }
@@ -144,4 +155,4 @@ export function createMessages(sends: Send[], vehicles: Vehicle[]): ScenarioMess
             FIRST_LONGITUDE + LONGITUDE_BETWEEN_MOVEMENTS * movement,
         );
     });
-}
+};

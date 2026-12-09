@@ -18,22 +18,24 @@ export type DrawnHaltRing = {
     endSeconds: number;
 };
 
-interface DeckLayer {
+type DeckLayer = {
     id?: string;
     props: { data?: unknown };
-}
+};
 
-interface ReactFiber {
+type ReactFiber = {
     return?: ReactFiber | null;
     ref?: { current?: { deck?: { props?: { layers?: (DeckLayer | null)[] } } } | null } | null;
-}
+};
 
-// The deck instance, without production code to expose it: the map's container sits inside the
-// DeckGL component, whose ref handle is on a fiber further up React's tree, reached through React's
-// own property on the DOM node. Without a layer id the ids of all layers are read, in drawing order.
-// Null when the instance or the named layer is not reachable.
-async function readDeck(page: Page, layerId?: string): Promise<unknown> {
-    return page.evaluate((id) => {
+/*
+ * The deck instance, without production code to expose it: the map's container sits inside the
+ * DeckGL component, whose ref handle is on a fiber further up React's tree, reached through React's
+ * own property on the DOM node. Without a layer id the ids of all layers are read, in drawing order.
+ * Null when the instance or the named layer is not reachable.
+ */
+const readDeck = async (page: Page, layerId?: string): Promise<unknown> =>
+    page.evaluate((id) => {
         const container = document.querySelector(".maplibregl-map");
         const property = container
             ? Object.keys(container).find((name) => name.startsWith("__reactFiber$"))
@@ -54,37 +56,36 @@ async function readDeck(page: Page, layerId?: string): Promise<unknown> {
         }
         return layers.find((candidate) => candidate?.id === id)?.props.data ?? null;
     }, layerId);
-}
 
 export const readLayerIds = async (page: Page): Promise<string[] | null> => (await readDeck(page)) as string[] | null;
 
 const readLayerData = async <Item>(page: Page, layerId: string): Promise<Item[] | null> =>
     (await readDeck(page, layerId)) as Item[] | null;
 
-export async function readMapTrails(page: Page): Promise<DrawnTrail[] | null> {
+export const readMapTrails = async (page: Page): Promise<DrawnTrail[] | null> => {
     const trails = await readLayerData<DrawnTrail>(page, "trails");
-    return trails && trails.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds }));
-}
+    return trails?.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds })) ?? null;
+};
 
-export async function readHaltRings(page: Page): Promise<DrawnHaltRing[] | null> {
+export const readHaltRings = async (page: Page): Promise<DrawnHaltRing[] | null> => {
     const rings = await readLayerData<DrawnHaltRing>(page, "halts");
-    return rings && rings.map(({ key, startSeconds, endSeconds }) => ({ key, startSeconds, endSeconds }));
-}
+    return rings?.map(({ key, startSeconds, endSeconds }) => ({ key, startSeconds, endSeconds })) ?? null;
+};
 
 /** Opens the console and returns once its stream request was answered. */
-export async function openConsole(page: Page): Promise<void> {
+export const openConsole = async (page: Page): Promise<void> => {
     const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
         timeout: FIRST_LOAD_TIMEOUT_MS,
     });
     await page.goto("/");
     expect((await stream).status()).toBe(200);
-}
+};
 
-export async function waitForTrail(page: Page, key: string): Promise<void> {
+export const waitForTrail = async (page: Page, key: string): Promise<void> => {
     await expect
         .poll(async () => (await readMapTrails(page))?.some((trail) => trail.key === key) ?? false, {
             message: `a trail of ${key} on the map`,
             timeout: TRAIL_TIMEOUT_MS,
         })
         .toBe(true);
-}
+};

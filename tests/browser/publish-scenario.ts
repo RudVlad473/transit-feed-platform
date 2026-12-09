@@ -6,8 +6,10 @@ import { promisify } from "node:util";
 
 import { type TestInfo } from "@playwright/test";
 
-// The browser tests' side of the feed emulator. The types are the part of
-// contracts/scenario.schema.json that these tests write; the publisher validates the whole format.
+/*
+ * The browser tests' side of the feed emulator. The types are the part of
+ * contracts/scenario.schema.json that these tests write; the publisher validates the whole format.
+ */
 export type Vehicle = {
     operator_id: string;
     vehicle_number: string;
@@ -49,9 +51,11 @@ const HANG_LIMIT_MS = 120_000;
 
 const run = promisify(execFile);
 
-// Operator 9000 is the test range. A report stays in the event log and the backlog after its run,
-// so each run takes vehicle numbers of its own. Number 00000 is the cluster's warm-up.
-export function createFreshVehicles(count: number): Vehicle[] {
+/*
+ * Operator 9000 is the test range. A report stays in the event log and the backlog after its run,
+ * so each run takes vehicle numbers of its own. Number 00000 is the cluster's warm-up.
+ */
+export const createFreshVehicles = (count: number): Vehicle[] => {
     const numbers = new Set<number>();
     while (numbers.size < count) {
         numbers.add(randomInt(1, 100_000));
@@ -61,67 +65,65 @@ export function createFreshVehicles(count: number): Vehicle[] {
         vehicle_number: String(number).padStart(5, "0"),
         mode: "bus",
     }));
-}
+};
 
 /** The identity as the event log's key and the map's trail key write it. */
 export const getVehicleKey = (vehicle: Vehicle): string => `${vehicle.operator_id}/${vehicle.vehicle_number}`;
 
-export function createPositionReport(
+export const createPositionReport = (
     id: string,
     vehicle: Vehicle,
     secondsBeforeStart: number,
     latitude: number,
     longitude: number,
     waitSeconds = 0,
-): ScenarioMessage {
-    return {
-        kind: "position_report",
-        id,
-        wait_seconds: waitSeconds,
-        vehicle,
-        event_seconds_before_start: secondsBeforeStart,
-        latitude,
-        longitude,
-    };
-}
+): ScenarioMessage => ({
+    kind: "position_report",
+    id,
+    wait_seconds: waitSeconds,
+    vehicle,
+    event_seconds_before_start: secondsBeforeStart,
+    latitude,
+    longitude,
+});
 
-export function createStopReport(
+export const createStopReport = (
     vehicle: Vehicle,
     stopEvent: StopEvent,
     stopId: number,
     secondsBeforeStart: number,
     latitude: number,
     longitude: number,
-): ScenarioMessage {
-    return {
-        kind: "stop_report",
-        vehicle,
-        stop_event: stopEvent,
-        stop_id: stopId,
-        event_seconds_before_start: secondsBeforeStart,
-        latitude,
-        longitude,
-    };
-}
+): ScenarioMessage => ({
+    kind: "stop_report",
+    vehicle,
+    stop_event: stopEvent,
+    stop_id: stopId,
+    event_seconds_before_start: secondsBeforeStart,
+    latitude,
+    longitude,
+});
 
-// The processor groups each micro-batch by Vehicle, so across Vehicles its output order is not the publish
-// order inside a batch. A sentinel published this long after the batch before it is in a later batch, and
-// once its trail is on the map everything published before it has been processed.
+/*
+ * The processor groups each micro-batch by Vehicle, so across Vehicles its output order is not the publish
+ * order inside a batch. A sentinel published this long after the batch before it is in a later batch, and
+ * once its trail is on the map everything published before it has been processed.
+ */
 export const SENTINEL_WAIT_SECONDS = 5;
 
-// Two reports that join into a trail. Published last: the topic has one partition and one consumer,
-// so once this vehicle's trail is on the map, every message published before it has been processed.
-export function createSentinelReports(vehicle: Vehicle): ScenarioMessage[] {
-    return [
-        createPositionReport("sentinel-1", vehicle, 2, 60.17, 24.946, SENTINEL_WAIT_SECONDS),
-        createPositionReport("sentinel-2", vehicle, 0, 60.17045, 24.946),
-    ];
-}
+/*
+ * Two reports that join into a trail. Published last: the topic has one partition and one consumer,
+ * so once this vehicle's trail is on the map, every message published before it has been processed.
+ */
+export const createSentinelReports = (vehicle: Vehicle): ScenarioMessage[] => [
+    createPositionReport("sentinel-1", vehicle, 2, 60.17, 24.946, SENTINEL_WAIT_SECONDS),
+    createPositionReport("sentinel-2", vehicle, 0, 60.17045, 24.946),
+];
 
 /** Publishes to the test broker, so it needs the broker forward that `cluster.fish run` opens. */
-export async function publishScenario(testInfo: TestInfo, scenario: Scenario): Promise<void> {
+export const publishScenario = async (testInfo: TestInfo, scenario: Scenario): Promise<void> => {
     const path = testInfo.outputPath("scenario.json");
     await mkdir(testInfo.outputDir, { recursive: true });
     await writeFile(path, JSON.stringify(scenario, null, 2));
     await run("uv", ["run", "--script", PUBLISHER, path], { timeout: HANG_LIMIT_MS });
-}
+};

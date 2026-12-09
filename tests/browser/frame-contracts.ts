@@ -1,11 +1,14 @@
-// Node's ESM resolution wants the file extension on a path inside a package.
-import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
-import addFormats from "ajv-formats";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// The push-stream and server-time contracts, as the console-server publishes them. The JSON Schema files
-// in contracts/ are the single source (ADR-tech-0017); nothing here restates a field.
+// Node's ESM resolution wants the file extension on a path inside a package.
+import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+
+/*
+ * The push-stream and server-time contracts, as the console-server publishes them. The JSON Schema files
+ * in contracts/ are the single source (ADR-tech-0017); nothing here restates a field.
+ */
 const CONTRACTS = fileURLToPath(new URL("../../contracts/", import.meta.url));
 
 // The SSE event names of contracts/*-event.schema.json, each with the file that describes its data line.
@@ -38,7 +41,7 @@ export type Frame = { name: string; data: string };
 export type ServerTimeAnswer = { status: number; text: string };
 
 /** Each frame and answer that breaks its contract, as one line of text with the frame's own text. */
-export function findContractFailures(frames: Frame[], answers: ServerTimeAnswer[]): string[] {
+export const findContractFailures = (frames: Frame[], answers: ServerTimeAnswer[]): string[] => {
     const failures: string[] = [];
     for (const { name, data } of frames) {
         if (!isFrameName(name)) {
@@ -52,8 +55,10 @@ export function findContractFailures(frames: Frame[], answers: ServerTimeAnswer[
     }
     for (const { status, text } of answers) {
         if (status !== 200 || !serverTimeValidator(JSON.parse(text))) {
-            failures.push(`server-time: status ${status}, ${JSON.stringify(serverTimeValidator.errors)} in ${text}`);
+            failures.push(
+                `server-time: status ${String(status)}, ${JSON.stringify(serverTimeValidator.errors)} in ${text}`,
+            );
         }
     }
     return failures;
-}
+};

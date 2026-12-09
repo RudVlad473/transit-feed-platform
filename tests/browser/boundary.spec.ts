@@ -22,8 +22,10 @@ import {
     type Vehicle,
 } from "./publish-scenario";
 
-// The two boundary tests of ADR-tech-0017, each against the real other side in the nonprod cluster:
-// the event schemas (the topics and the registry) and the browser with console-server.
+/*
+ * The two boundary tests of ADR-tech-0017, each against the real other side in the nonprod cluster:
+ * the event schemas (the topics and the registry) and the browser with console-server.
+ */
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
@@ -31,15 +33,16 @@ test.describe.configure({ retries: 0 });
 const STOP_ID = 1040129;
 const NOT_JSON = "this is not json";
 
-// An Avro long, as the console consumer prints it, is digits and nothing else; a float would read 1.7e12
-// or carry a fraction, and parses to the same number in JavaScript.
+/*
+ * An Avro long, as the console consumer prints it, is digits and nothing else; a float would read 1.7e12
+ * or carry a fraction, and parses to the same number in JavaScript.
+ */
 const writesInteger = (record: DecodedRecord, field: string): boolean =>
     new RegExp(`"${field}":\\d+[,}]`).test(record.text);
 
 const recordsOf = (records: DecodedRecord[], vehicle: Vehicle): DecodedRecord[] =>
     records.filter(
-        ({ value }) =>
-            value["operator_id"] === vehicle.operator_id && value["vehicle_number"] === vehicle.vehicle_number,
+        ({ value }) => value.operator_id === vehicle.operator_id && value.vehicle_number === vehicle.vehicle_number,
     );
 
 test("boundary: event schemas — the raw, Clean and stop-event records of a scenario decode with their registered schemas", async ({
@@ -73,12 +76,13 @@ test("boundary: event schemas — the raw, Clean and stop-event records of a sce
     await publishScenario(testInfo, { messages });
     await waitForTrail(page, getVehicleKey(sentinel));
 
-    const [rawEnd, cleanEnd, stopEnd, dlqEnd] = await Promise.all(topics.map((topic) => readEndOffset(topic)));
+    const ends = await Promise.all(topics.map((topic) => readEndOffset(topic)));
+    const [rawEnd, cleanEnd, stopEnd, dlqEnd] = ends as [number, number, number, number];
     const [rawStart, cleanStart, stopStart, dlqStart] = starts as [number, number, number, number];
-    const raw = recordsOf(await readDecodedValues(RAW_TOPIC, rawStart, rawEnd as number), vehicle);
-    const clean = recordsOf(await readDecodedValues(CLEAN_TOPIC, cleanStart, cleanEnd as number), vehicle);
-    const stops = recordsOf(await readDecodedValues(STOP_EVENT_TOPIC, stopStart, stopEnd as number), vehicle);
-    const dead = (await readRecordsWithHeaders(DLQ_TOPIC, dlqStart, dlqEnd as number)).filter(
+    const raw = recordsOf(await readDecodedValues(RAW_TOPIC, rawStart, rawEnd), vehicle);
+    const clean = recordsOf(await readDecodedValues(CLEAN_TOPIC, cleanStart, cleanEnd), vehicle);
+    const stops = recordsOf(await readDecodedValues(STOP_EVENT_TOPIC, stopStart, stopEnd), vehicle);
+    const dead = (await readRecordsWithHeaders(DLQ_TOPIC, dlqStart, dlqEnd)).filter(
         (record) => record.key === getVehicleKey(vehicle),
     );
 
@@ -94,7 +98,7 @@ test("boundary: event schemas — the raw, Clean and stop-event records of a sce
     });
     // A report with no `dl` has an unknown delay, which is null and never 0.
     expect(
-        raw.map((record) => record.value["delay_seconds"]),
+        raw.map((record) => record.value.delay_seconds),
         "delay_seconds of each report",
     ).toEqual([45, null, null]);
     for (const record of raw) {
@@ -105,9 +109,9 @@ test("boundary: event schemas — the raw, Clean and stop-event records of a sce
     // The Clean log: the same fields and the version of the rules that cleaned them.
     expect(clean.length, "Clean records of the vehicle").toBeGreaterThanOrEqual(1);
     for (const record of clean) {
-        expect(Number.isInteger(record.value["rule_version"]), `rule_version of ${record.text}`).toBe(true);
-        expect(record.value["rule_version"], "rule_version").toBeGreaterThanOrEqual(1);
-        expect(record.value["operator_id"]).toBe("9000");
+        expect(Number.isInteger(record.value.rule_version), `rule_version of ${record.text}`).toBe(true);
+        expect(record.value.rule_version, "rule_version").toBeGreaterThanOrEqual(1);
+        expect(record.value.operator_id).toBe("9000");
         expect(writesInteger(record, "event_time"), `event_time of ${record.text}`).toBe(true);
         expect(writesInteger(record, "ingest_time"), `ingest_time of ${record.text}`).toBe(true);
     }
@@ -115,23 +119,23 @@ test("boundary: event schemas — the raw, Clean and stop-event records of a sce
 
     // The stop-event log: the arrival, then the departure 20 s later by the Vehicle's own clock.
     expect(
-        stops.map((record) => record.value["event_type"]),
+        stops.map((record) => record.value.event_type),
         "event types in log order",
     ).toEqual(["ARS", "DEP"]);
-    expect(stops.map((record) => record.value["stop_id"])).toEqual(["1040129", "1040129"]);
+    expect(stops.map((record) => record.value.stop_id)).toEqual(["1040129", "1040129"]);
     for (const record of stops) {
         expect(writesInteger(record, "event_time"), `event_time of ${record.text}`).toBe(true);
         expect(writesInteger(record, "ingest_time"), `ingest_time of ${record.text}`).toBe(true);
     }
     const [arrival, departure] = stops as [DecodedRecord, DecodedRecord];
-    expect((departure.value["event_time"] as number) - (arrival.value["event_time"] as number), "ms between them").toBe(
+    expect((departure.value.event_time as number) - (arrival.value.event_time as number), "ms between them").toBe(
         20_000,
     );
 
     // The dead-letter log: the message that is not JSON, as the bytes it arrived in, with the reason.
     expect(dead, "dead letters of the vehicle").toHaveLength(1);
     expect(dead[0]?.value).toBe(NOT_JSON);
-    expect(dead[0]?.headers["reason"]).toBe("json_decode_error");
+    expect(dead[0]?.headers.reason).toBe("json_decode_error");
 });
 
 const SERVER_TIME_PATH = "/api/v1/server-time";
