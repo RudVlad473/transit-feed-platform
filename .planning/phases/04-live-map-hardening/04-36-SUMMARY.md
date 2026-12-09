@@ -3,18 +3,26 @@ phase: 04-live-map-hardening
 plan: 36
 subsystem: tooling
 tags: [mise, scripts, trials, decision]
-status: awaiting-decision
-# Measured at the checkpoint: two commits (dc5ceff, a3e8fa4); the commit that holds this line is the third.
-commits: 2
+status: complete
+# Measured: three work commits (dc5ceff, a3e8fa4, 59134a1); the final docs commit that holds the state files follows plan_head_after, as in 04-24.
+commits: 3
 plan_head_before: fea150a1d3eda31067f490074c451b91a872ed5f
-plan_head_after: a3e8fa41d969e4e60bb7352567695ce8ee8d7c1c
+plan_head_after: 59134a1fb97f3dc119caaf828f52cb653fc6d811
+actuals:
+  tokens: 11500   # chars/4 over the files changed (the SUMMARY, 45,123 chars, and a 14-line STATE.md edit)
+  tasks: 3
+  commits: 3
 requires:
   - phase: 04-live-map-hardening (plan 24)
     provides: "the inventory and the one-off verdicts"
 provides:
   - "trials of the pinned-tool candidates of the todo's replacement list"
   - "facts for each new-tool candidate (not installed)"
-  - "the decision table Q1 to Q10 for plans 04-25 to 04-29 and 04-35"
+  - "the decision table Q1 to Q10 with the answers the orchestrator recorded under the user's standing instruction (not the user's own answers), read by plans 04-25 to 04-29 and 04-35"
+affects: [04-25, 04-26, 04-27, 04-28, 04-35]
+key-decisions:
+  - "Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 2, Q9 1, Q10 1, recorded by the orchestrator; Q7 2 keeps check_console_assets.fish with a nonprod:console-assets task"
+  - "No new tool approved: kube-linter, conftest and the Schema Registry Gradle plugin stay uninstalled; 04-27 and 04-28 write header notes only"
 ---
 
 # Phase 4 Plan 36: Trials of the script replacements and the decision table Summary
@@ -254,7 +262,40 @@ Not trialled. The plugin would replace the script's HTTP calls to the registry; 
 
 ## Decision table (Task 3, blocking-human checkpoint)
 
-Status: **awaiting the user's answers**. Nothing below was answered for the user: no option was taken on their behalf, and no tool is approved. "Use my best judgment" means option 1 of each question, except Q4, where it means keep. A new tool counts as approved only by a reply that names option 2 for that sub-question, naming the tool and version. When the user answers, the answers go in this section verbatim with each chosen option's text, and plans 04-25 to 04-29 and 04-35 read them.
+Status: **checkpoint resolved by the orchestrator, not by the user.** The executor stopped here with the questions below and answered none of them. The answers in the next block were then given by the orchestrator, and the block states their provenance.
+
+### Answers recorded
+
+**Provenance, stated plainly: these are not the user's own answers.** The user gave a standing instruction on 2026-12-09, "continue autonomously after this phase is done and continue phase 4, dont ask me for permission". Under it the orchestrator took option 1 on each question, except Q7, where it chose option 2 because the trial did not test a failed or skipped deploy or the browser holding old HTML, and the 04.1 verifier used the script. The orchestrator relayed them as `Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 2, Q9 1, Q10 1`. They are revisable by the user before plans 04-25 to 04-35 act on them. Q8 was not asked.
+
+| Question | Answer | Chosen option's text |
+|----------|--------|----------------------|
+| Q1 Cluster verbs | 1 | **Keep `deploy`, `run`, `open`, `close`**: the mise descriptions say "tunnel"; nothing is renamed |
+| Q2 `test_clean_schema_fields.py` | 1 | **Move it into refinement-processor's unit tests**: it pins the Clean schema the processor writes |
+| Q3 `check_python_pins.py` | 1 | **Keep the script as it is**: the only check that holds every `==` pin, the Python floor against ruff's `target-version`, PEP 723 blocks and the no-lock case |
+| Q4a `check_workload_spec.py` | 1 | **Keep the script**: its header will name kube-linter, Trivy and conftest as considered |
+| Q4b `check_event_log_registry.py` | 1 | **Keep the script**: a replacement leaves three rules for another mechanism and adds a second language |
+| Q4c schema registry scripts | 1 | **Keep the scripts**: their header names the plugin considered |
+| Q5 The gate | 1 | **One mise task per gate mode, each calling `gate.fish`** |
+| Q6 ast-grep rule tests | 1 | **Keep them**, run by `ast-grep test` inside the `sql-strings` step |
+| Q7 `check_console_assets.fish` | 2 | **Keep it and give it a mise task** (`nonprod:console-assets`), for the case of a deploy that did not run |
+| Q8 | not asked | plan 04-24 marked none of its one-offs "ask" |
+| Q9 The pre-commit hook | 1 | **Leave the hook unchanged**: it keeps running `fish scripts/checks/gate.fish --fast` |
+| Q10 The Skaffold task | 1 | **`nonprod:deploy` is the Skaffold task** |
+
+**No tool is approved.** Q4a, Q4b and Q4c are all option 1, so kube-linter 0.8.3, conftest 0.71.1 and the Schema Registry Gradle plugin 2.7.0 stay uninstalled and unpinned. There is also no named per-tool, per-version approval from the user's own reply, which plans 04-27 and 04-28 require for a pin; both therefore take their "not approved" branch (header notes only). Q7 option 2 departs from this table's recommendation (option 1, delete); the reason is the orchestrator's, quoted above, and the table's own evidence (no failed or skipped deploy tried, browser-held HTML not visible to the script) is consistent with it.
+
+What each downstream plan now does or skips, read from the plan files:
+
+- **04-25** (check tests and one-offs): Q2 1 moves `test_clean_schema_fields.py` into `services/refinement-processor/src/refinement_processor/tests/` (and must show it failing on a renamed field of a scratch schema), then `scripts/checks/tests/` goes whole; Q6 1 leaves the five ast-grep rule tests, `testConfigs` and `ast-grep test` in the `sql-strings` step untouched; no one-off is deleted (04-24 kept all four and Q8 was not asked).
+- **04-26** (pinned-tool swaps): swaps `check_test_mode.py` for the yq expression of Group 1 and deletes the script; keeps `check_python_pins.py` whole (Q3 1), with a header note naming `uv lock --check` as tried; leaves `check_image_digests.py` whole, since ast-grep cannot hold the Dockerfile `FROM` or the `_IMAGES` block scalars and a split check is two places to read; leaves `check_event_log_registry.py` to 04-27 (rules 7 to 9 are not yq-expressible); keeps `generate_python_models.py` (the locked library has no command line) with a header note; keeps `check_console_assets.fish` (Q7 2), so `PERFORMANCE.md` line 389 is not rewritten; `repo_tree.py` is the one row the trial supports swapping (see open points).
+- **04-27 and 04-28** (new tools): no pin, no `mise.toml` change, no Gradle change; each writes only the header notes on `check_workload_spec.py`, `check_event_log_registry.py`, `manage_schema_registry.py`, `registry_subjects.fish` and `check_schema_compat.fish`, naming what was tried.
+- **04-29 and 04-30 to 04-34**: nothing in these answers changes them.
+- **04-35** (front door): Q5 1 makes one mise task per gate mode, each calling `gate.fish`, so its "stop first" branch for Q5 option 2 does not apply; Q9 1 leaves `.githooks/pre-commit` as is; Q1 1 keeps the four cluster verbs; Q10 1 adds no services-only subcommand; Q7 2 makes it create `nonprod:console-assets`.
+
+### The questions as put to the executor's checkpoint
+
+The block below is the table the executor stopped with, kept as the record of what each answer was an answer to.
 
 Q8 is not asked: plan 04-24 marked none of its four one-offs "ask". The thinnest keep is `scripts/feed/capture_hfp_at.fish` (04-24 says so itself); it stays unless the user says otherwise.
 
@@ -335,7 +376,7 @@ Evidence: `nonprod:deploy` runs the whole `cluster.fish deploy`, whose services 
 
 ### Reply format
 
-`recommended` (every Q at option 1, Q4 as keep), or one answer per question, such as `Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 1, Q9 1, Q10 1`. Plans 04-25 to 04-29 and 04-35 do not start from this plan's output until the answers are recorded here.
+The executor asked for `recommended` (every Q at option 1, Q4 as keep), or one answer per question such as `Q1 1, Q2 1, Q3 1, Q4a 1, Q4b 1, Q4c 1, Q5 1, Q6 1, Q7 1, Q9 1, Q10 1`. The answers received are recorded above, with their provenance.
 
 ## Deviations from Plan
 
@@ -362,7 +403,16 @@ None. No tool or package was installed or pinned (T-04-36, T-04-SC): the new-too
 - The timing of the three static steps measures one step (eslint); nothing was measured for `gate.fish --fast` as a whole or for the integration tests in parallel.
 - The Q6 claim that the rule tests catch a stopped rule was not tested.
 
-## Self-Check (at the checkpoint)
+## Open points
 
-- FOUND: commits `dc5ceff` and `a3e8fa4` (ancestors of HEAD); `build/04-36` absent; `git status --porcelain` listed only this SUMMARY, under `.planning/`.
-- The plan is not complete: Task 3 waits for the user's answers, so STATE.md, ROADMAP.md and the requirements were not advanced.
+- **The answers are the orchestrator's, not the user's.** They stand until the user revises them; plans 04-25 to 04-35 act on them as recorded. No tool approval from the user exists: if the user wants a tool, a reply naming option 2 with the tool and version is still needed, and 04-27 or 04-28 must be re-run.
+- **`repo_tree.py` swap.** The trial supports replacing it with `git ls-files --cached --others --exclude-standard` and six excludes, but its two callers (`check_python_pins.py`, `check_image_digests.py`) both stay under these answers, so the swap trades a 16-line module for a subprocess call in each. Whether 04-26 does it is left to that plan's judgement.
+- **Q7 2 reverses the trial's lean.** The script is kept; its task name `nonprod:console-assets` comes from 04-24's inventory.
+- **04-24's open points still stand**: the four kept one-offs have no mise task, `build:images` is outside the name scheme, and `server:*` tasks need a host argument.
+- **Not tested**: failed or skipped deploys and browser-held HTML for Q7; the Q6 rule tests; the not-checked list above.
+
+## Self-Check: PASSED
+
+- FOUND: commits `dc5ceff`, `a3e8fa4`, `59134a1` (ancestors of HEAD); `build/04-36` absent (`test -d` exits 1); at the checkpoint `git status --porcelain` listed only files under `.planning/`.
+- Plan verifications: `grep -c "exit"` of this SUMMARY is above 0, `grep -c "^## New tools"` prints 1; every candidate of the three groups has a row with its command and exit status, except `check_event_log_registry.py`, which the plan asks for as a reading (its rows carry no command).
+- No tool or package was installed or pinned; no script was deleted or swapped.
