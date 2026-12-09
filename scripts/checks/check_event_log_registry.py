@@ -7,6 +7,17 @@ partitioner are recorded once. Exit 0 when clean, 1 on any violation, 2 when the
 KafkaTopic (a scan that found nothing proves nothing). One output line per violation.
 
 A topic cannot be added or changed without a recorded decision.
+
+Why this script stays (04-27, after 04-36's reading of conftest v0.71.1, from its docs and not
+run, and of `yq`; recorded answer Q4b 1, which the orchestrator gave under the user's standing
+instruction, not the user's own reply): the topic-name pattern, the record lookup, the checked
+phases, the partitions, retention and timestamp type, the null-field and created-by checks, the
+`auto.create.topics.enable` setting and the `kind: List` flattening fit yq queries or a Rego
+policy. Three rules do not fit either: the partitioner string in the dict literals of
+`event_log.py` (Python source), the schema file of each subject existing (a file lookup) and the
+exit 2 on an input with no KafkaTopic. A replacement would leave those three for another
+mechanism and add a second language. The yq reading was not run. No new tool was installed or
+pinned.
 """
 
 import argparse
