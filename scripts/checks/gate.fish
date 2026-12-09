@@ -444,6 +444,7 @@ if test $mode = fast -o $mode = full
     step eslint pnpm --dir services/console-client run lint
     step prettier pnpm --dir services/console-client run format:check
     step eslint-browser pnpm --dir tests/browser run lint
+    step prettier-browser pnpm --dir tests/browser run format:check
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
