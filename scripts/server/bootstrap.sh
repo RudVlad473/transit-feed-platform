@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Installs what the nonprod cluster needs on a server that harden.sh has locked down: Docker Engine
-# from Docker's apt repository, its published ports bound to loopback by default, and k3d. Versions,
-# key and checksum are pinned here; changing one is a new approval.
+# Install what the nonprod cluster needs on a server that harden.sh has locked down. Versions, key and
+# checksum are pinned here; changing one is a new approval.
 # Bash, not fish: a fresh server has no fish. Run from the repo root: ssh <host> bash -s < scripts/server/bootstrap.sh
 # Safe to run again.
 set -euo pipefail

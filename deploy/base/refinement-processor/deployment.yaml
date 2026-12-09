@@ -1,7 +1,4 @@
-# refinement-processor: the raw event log in, the Clean event log out. The image is built
-# from this repository, by Skaffold for nonprod, whose overlay deploy/overlays/nonprod/3-services
-# points it at the cluster's registry. Here it stays a bare name with imagePullPolicy Never, so a
-# render applied without that overlay never pulls a same-named public image. Its base images are
+# refinement-processor: the raw event log in, the Clean event log out. Its base images are
 # digest-pinned in its Dockerfile.
 apiVersion: apps/v1
 kind: Deployment

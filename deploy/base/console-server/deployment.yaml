@@ -1,9 +1,6 @@
 # console-server: the page and the event stream, the platform's one public surface.
 # console-client is not a pod: its image holds only built assets and runs as the init container below,
-# since a separate web server would be a second public surface. Images are built from this repository,
-# by Skaffold for nonprod, whose overlay deploy/overlays/nonprod/3-services points them at the
-# cluster's registry. Here they stay bare names with imagePullPolicy Never, so a render applied
-# without that overlay never pulls a same-named public image.
+# since a separate web server would be a second public surface.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -8,8 +8,8 @@
 # because the library is compiled into that jar and has no file of its own to replace. Those
 # entries name `refinement-processor` in their statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
-# `1-operators.yaml` is the rendered deploy/overlays/nonprod/1-operators (written by the gate to
-# build/scan/); it holds the vendored, unedited Strimzi operator manifest.
+# `1-operators.yaml` is the rendered operators overlay (written by the gate to build/scan/); it holds
+# the vendored, unedited Strimzi operator manifest.
 
 misconfigurations:
   - id: KSV-0041

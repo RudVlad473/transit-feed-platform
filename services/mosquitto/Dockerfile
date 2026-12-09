@@ -1,6 +1,6 @@
-# The broker of nonprod's services stage (deploy/overlays/nonprod/3-services). The build context is the repository root:
+# The broker of nonprod's services stage. The build context is the repository root:
 #   docker build -f services/mosquitto/Dockerfile -t mosquitto:dev .
-# The five upgrades fix the HIGH findings of the pinned base.
+# The package upgrades fix the HIGH findings of the pinned base.
 # TODO: .planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md - remove them when a base image with those versions or newer is pinned.
 FROM eclipse-mosquitto:2.0.23@sha256:6a332cc7a8dbe011cbc076180cbb76b37c6f0f55809682ea08e7980ef0112ad9
 

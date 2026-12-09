@@ -1,9 +1,8 @@
-# The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`: one server
-# node capped at 6 GiB, Traefik and metrics-server disabled, a registry beside it. Every published
-# port is on the server's loopback and is reached through the SSH tunnel. A change to this file takes
-# effect only when the cluster is recreated.
-# The k3s image is Kubernetes 1.35.5, inside kubectl 1.36's skew window (mise.toml) and inside
-# Strimzi 1.3.1's supported 1.32 to 1.37 (ADR 0013); it is k3d 5.9.0's default tag, pinned by digest.
+# The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`. Every
+# published port is on the server's loopback and is reached through the SSH tunnel. A change to this
+# file takes effect only when the cluster is recreated.
+# The k3s image's Kubernetes minor stays inside kubectl's skew window (mise.toml) and Strimzi's
+# supported range (ADR 0013); it is k3d's default tag, pinned by digest.
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:

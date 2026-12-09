@@ -1,5 +1,5 @@
-# The stand-in for HSL's broker, applied only by deploy/overlays/nonprod/3-services. It takes
-# anonymous publishers, so it has no node port and never belongs to the real overlays.
+# The stand-in for HSL's broker. It takes anonymous publishers, so it has no node port and never
+# belongs to a real overlay.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
