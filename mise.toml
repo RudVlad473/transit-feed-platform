@@ -40,3 +40,11 @@ run = "fish scripts/cluster/cluster.fish deploy"
 [tasks."nonprod:status"]
 description = "List nonprod's pods with readiness, restarts and UID, and what was replaced or restarted since the last status (scripts/cluster/cluster.fish status)"
 run = "fish scripts/cluster/cluster.fish status"
+
+[tasks."nonprod:metric"]
+description = "One Prometheus instant query against nonprod, one line per series: mise run nonprod:metric '<query>' (scripts/cluster/cluster.fish metric)"
+run = "fish scripts/cluster/cluster.fish metric"
+
+[tasks."nonprod:stream"]
+description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
+run = "fish scripts/cluster/cluster.fish stream"

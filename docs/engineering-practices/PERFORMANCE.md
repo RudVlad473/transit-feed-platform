@@ -400,14 +400,17 @@ frame readout in the page. What each reading is, how to read it and what it does
 measured with them are in `.planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md`. Prometheus has no
 Service outside the cluster, so every query goes through the API server's service proxy.
 
-**Prometheus.** From the repository root, with the tunnel to nonprod open (`fish scripts/cluster/cluster.fish open`),
-in fish (`mise exec --` puts `kubectl` on the path; the query is URL-encoded by `jq`):
+**Prometheus.** From the repository root, one instant query is one command, which opens the tunnel itself and takes
+no lock (it reads through the API server's service proxy, URL-encodes the query and prints one line per series,
+`{label="value",...} value`; it exits 1 when the query matches no series or Prometheus refuses it):
 
 ```fish
-function q
-    mise exec -- kubectl --context hsl-nonprod get --raw "/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query="(jq -rn --arg q $argv[1] '$q|@uri') | jq -c '.data.result[] | {m: .metric, v: .value[1]}'
-end
+fish scripts/cluster/cluster.fish metric '<query>'     # or: mise run nonprod:metric '<query>'
 ```
+
+`cluster.fish status` lists the pods with readiness, restarts and UID and names the pods replaced or restarted since
+the previous `status`, and `cluster.fish stream <seconds>` prints the console's live stream for that long and counts
+its events; neither takes the cluster lock.
 
 Each query below returned a series on 2026-12-01 against the then-local cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
 
