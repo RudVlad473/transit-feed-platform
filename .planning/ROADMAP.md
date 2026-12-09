@@ -280,7 +280,7 @@ Plans:
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
   10. `refinement-processor`'s Kafka adapter in `adapters/inbound/` drives the use case: the use case is a pure transform, the adapter owns the query and takes the use case and the outbound port as arguments, and `__main__` only wires, as todo `2026-12-09-make-refinement-processors-kafka-adapter-drive-the-use-case.md` records (user, 2026-12-09).
-**Plans:** 29/37 plans executed in 33 waves
+**Plans:** 30/37 plans executed in 33 waves
 Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-37, in waves 17 to 31 (ids 04-36 and 04-37 came from the plan checker's revision and run in waves 19 and 28), so they run before 04-18 and its closing reviews cover them.
 
 Plans:
@@ -364,7 +364,7 @@ Plans:
 - [x] 04-30-PLAN.md — criterion 9: one Prettier base, the browser tests' type check gated, shared pins held equal
 
 **Wave 26** *(blocked on Wave 25 completion)*
-- [ ] 04-31-PLAN.md — criterion 9: one ESLint base, the browser tests on the strict tiers, the test title rule
+- [x] 04-31-PLAN.md — criterion 9: one ESLint base, the browser tests on the strict tiers, the test title rule
 
 **Wave 27** *(blocked on Wave 26 completion)*
 - [ ] 04-32-PLAN.md — criterion 9: the browser tests moved into four-layer folders, the same 27 titles
@@ -479,7 +479,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 29/37 | In Progress | - |
+| 4. Live map hardening | v1.0 | 30/37 | In Progress | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
