@@ -84,7 +84,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
 
 ### Platform and delivery (PLAT)
 
-- [x] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command.
+- [x] **PLAT-01**: One command creates the local k3d cluster (Traefik and metrics-server disabled) and deploys the platform's workloads from manifests in the repository; the browser reaches `console-server` through a mapped port (ingress is deferred). Each later phase adds its workloads to the same command. (Amended 2026-12-09, user's answer of 2026-12-08 at the plan 04.1-01 checkpoint: the one command, `fish scripts/cluster/cluster.fish deploy`, now deploys to the nonprod k3d cluster on netcup-hsl, and the browser reaches `console-server` through the SSH tunnel at `127.0.0.1:18473`; ADR-tech-0012.)
   *Src: ADR-tech-0012; HLA-Dev (Delivery); PROTO-Accept; CTX-6 Known Constraints (the whole platform runs as Kubernetes workloads, user-imposed).*
 - [x] **PLAT-02**: Kafka 4.3.2 (KRaft) is deployed by the Strimzi operator 1.3.1 as one `KafkaNodePool` with the controller and broker roles and replication factor 1 everywhere, including internal topics. The cluster, Kafka version and Strimzi version are pinned together before the first topic exists (Strimzi 1.3.1 supports Kafka only up to 4.3.2; Kafka 4.3.0 is never used); the `version` field of the Strimzi `Kafka` resource is the enforcement.
   *Src: ADR-tech-0001; ADR-tech-0013; CTX-2 (Versions and pins); CTX-4 (Prerequisites).*
@@ -243,9 +243,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: HLA-Dev (Verification); CTX-5 (C-025).*
 - [ ] **VER-08**: The Java stream logic is mutation-tested with PIT and the Python ingest logic with `mutmut`, as scheduled CI jobs; the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the local cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
+- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the nonprod cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07; "local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
   *Src: CTX-3 (Testing: traceability); ADR-tech-0017; HLA-Bound.*
-- [ ] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the local cluster, a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
+- [ ] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
   *Src: CTX-3 (Accessibility); CTX-5 (C-028, C-038).*
 
 ### Spikes and measurement (SPIKE, TUNE)

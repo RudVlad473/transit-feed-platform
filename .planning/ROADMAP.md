@@ -266,14 +266,14 @@ Plans:
 **UI hint**: no
 
 ### Phase 4: Live map hardening
-**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run against the local cluster through `gate.fish --browser`, by hand and not in CI.
+**Goal**: The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run against the nonprod cluster through `gate.fish --browser`, by hand and not in CI ("local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012).
 **Depends on**: Phase 3
 **Requirements**: ING-02, ING-04, SERVE-06, SERVE-07, SERVE-08, SERVE-09, SERVE-11, SERVE-12, VER-09, VER-10
 **Success Criteria** (what must be TRUE):
   1. Publishing one message of each of the Feed's 18 event types leaves only `vp` in the raw event log and `arr`, `ars` and `dep` in the stop-event log; the other 14 are not subscribed and none is in `hfp.dlq.v1`; a payload with a decode error or a missing wrapper lands in `hfp.dlq.v1` with its reason; a Delay out of bounds is recorded as unknown and the report is kept.
   2. Stopping the Feed raises the Staleness banner after the Ingest-time threshold (10 s, an assumption), and the page shows a "last data N s ago" label.
   3. A Vehicle that keeps repeating a frozen report leaves the map after the Vehicle age limit (30 s, an assumption) instead of showing as live.
-  4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the local cluster, the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
+  4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09), the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
   5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with `gate.fish --browser` naming them and failing if one is skipped.
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.

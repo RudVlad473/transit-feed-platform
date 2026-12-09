@@ -1,6 +1,6 @@
 # Run the platform on Kubernetes using k3d with Traefik and metrics-server disabled
 
-Status: accepted 2026-11-23. Source proposition: P-013 (C-013).
+Status: accepted 2026-11-23, amended 2026-12-09. Source proposition: P-013 (C-013).
 
 ## Decision Drivers
 
@@ -23,6 +23,7 @@ Status: accepted 2026-11-23. Source proposition: P-013 (C-013).
 - The Kubernetes version is whatever k3s ships at 1.32 or newer.
 - Unwind trigger: measured idle memory on this host is above the budget (spike C-022): switch to kind with the same manifests.
 - Exit cost: manifests are plain Kubernetes; switching distribution changes cluster creation and image loading commands. Estimated hours.
+- 2026-12-09, amended in place (user's answer of 2026-12-08 at the plan 04.1-01 checkpoint, as `04.1-01-SUMMARY.md` records it; the file keeps its name because links point to it): the k3d cluster no longer runs on the WSL2 host. It runs on the nonprod server netcup-hsl, always on and in test mode, capped at 6 GiB, with every published port on the server's loopback, reached from this machine through an SSH tunnel. This machine deploys to it with Skaffold, with the images built on the server's Docker and pushed to a registry beside the cluster. k3d, the k3s image and the Kustomize overlays stay. The drivers above that name "one WSL2 host of about 8 GB" are the context the cluster left, and this amendment does not weigh the options again. The unwind trigger now reads: measured idle memory of the node is above its 6 GiB cap, then switch to kind with the same manifests. It has not fired on what was measured (plan 04.1-09, 2026-12-09: the node held 4.385 to 4.518 GiB over five idle samples taken in four minutes, which is not a day). The exit cost is unchanged, and now also covers the server bootstrap in `scripts/server/bootstrap.sh`, which installs k3d.
 
 Sources:
 - https://webcodingcenter.com/kubernetes/local-kubernetes-clusters-compared--resource-footprints-on-a-four-cpu-host.html — fetched 2026-11-23 (independent, own measurements).
