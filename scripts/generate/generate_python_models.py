@@ -17,6 +17,15 @@ After writing, the script loads the written file and compares the schema each mo
 itself with the .avsc it came from (field names, types, nullability, defaults, logical types and
 docs, as parsed by fastavro). It exits 1 on any difference, so a generator that stops being
 faithful to a schema fails here and not at the first message.
+
+Why this script stays (04-26, after 04-36's trial of the library's own command line): the locked
+dataclasses-avroschema 0.71.3 has no command line; it lives in the separate package `dc-avro`,
+behind the `cli` extra, which uv.lock does not hold. The locked library's `render_files` call
+produced a file identical to events.py once this script's header line and trailing-whitespace
+strip were applied, so the render is the only part a command line could take over (about 8 of
+these lines). The header, the whitespace strip, the empty __init__.py and the faithfulness check
+have no library equivalent (check_schema_regen.fish runs this script, so the regen diff does not
+replace the faithfulness check, it only runs it).
 """
 
 import importlib.util

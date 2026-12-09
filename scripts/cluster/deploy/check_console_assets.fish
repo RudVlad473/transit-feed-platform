@@ -8,6 +8,11 @@
 # Exit 0 and one line: the names match. Exit 1, naming both sets: they differ. Exit 2: the check
 # did not run (the cluster does not answer, the page names no bundle, or the build failed); a check
 # that did not run is not a pass. It takes no argument and rebuilds only services/console-client/dist.
+#
+# Why this script stays (04-26, after 04-36's trial; user answer Q7): `cluster.fish deploy` already
+# tags each image by Skaffold's inputDigest and waits for the rollout, and in the four runs of the
+# trial a deploy left no stale bundle. The trial did not try a deploy that failed or was skipped,
+# and this check is what shows the cluster still serves an old bundle in that case.
 
 if test (count $argv) -ne 0
     echo "usage: check_console_assets.fish (no argument)" >&2
