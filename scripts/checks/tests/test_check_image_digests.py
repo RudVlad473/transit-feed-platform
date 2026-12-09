@@ -239,9 +239,59 @@ spec:
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 1
-    assert "deploy/operator.yaml:13:" in result.stdout
+    assert (
+        "deploy/operator.yaml:13: quay.io/strimzi/kafka:0.52.0-kafka-4.3.2 has no @sha256 digest"
+        in result.stdout
+    )
     assert "deploy/operator.yaml:12:" not in result.stdout
     assert "checked 3 references" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("header", "content", "line"),
+    [
+        pytest.param(
+            "|",
+            f"quay.io/strimzi/kafka@{DIGEST}\n\n      quay.io/strimzi/kafka:latest\n",
+            6,
+            id="literal",
+        ),
+        pytest.param(">", "quay.io/strimzi/kafka:latest\n", 4, id="folded"),
+    ],
+)
+def test_block_scalar_images_value_reports_the_line_of_the_entry(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree, header: str, content: str, line: int
+) -> None:
+    manifest = f"env:\n  - name: STRIMZI_KAFKA_IMAGES\n    value: {header}\n      {content}"
+    write_tree(tmp_path, {"deploy/env.yaml": manifest})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 1, result.stdout
+    assert (
+        f"deploy/env.yaml:{line}: quay.io/strimzi/kafka:latest has no @sha256 digest"
+        in result.stdout
+    )
+
+
+def test_environment_value_not_named_for_an_image_is_not_checked(
+    tmp_path: Path, run_check: RunCheck, write_tree: WriteTree
+) -> None:
+    manifest = f"""\
+spec:
+  containers:
+    - name: app
+      image: ubuntu@{DIGEST}
+      env:
+        - name: LOG_LEVEL
+          value: debug
+"""
+    write_tree(tmp_path, {"deploy/pod.yaml": manifest})
+
+    result = run_check(SCRIPT, "--root", str(tmp_path))
+
+    assert result.returncode == 0, result.stdout
+    assert "checked 1 references" in result.stdout
 
 
 def test_single_image_environment_value_without_digest_fails(
@@ -268,8 +318,7 @@ def test_unparseable_yaml_fails_instead_of_hiding_references(
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 1
-    assert "deploy/broken.yaml" in result.stdout
-    assert "cannot parse" in result.stdout
+    assert "deploy/broken.yaml:1: cannot parse YAML" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -300,12 +349,13 @@ def test_testcontainers_java_digest_literals_pass(
 ) -> None:
     source = f'a = DockerImageName.parse("apache/kafka:4.3.2@{DIGEST}");\n'
     write_tree(tmp_path, {"console-server/src/test/kotlin/T.kt": source.replace(";", "")})
+    write_tree(tmp_path, {"console-server/build.gradle.kts": source.replace(";", "")})
     write_tree(tmp_path, {"console-server/src/test/java/T.java": source})
 
     result = run_check(SCRIPT, "--root", str(tmp_path))
 
     assert result.returncode == 0, result.stdout
-    assert "checked 2 references" in result.stdout
+    assert "checked 3 references" in result.stdout
 
 
 @pytest.mark.parametrize(
