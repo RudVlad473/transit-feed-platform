@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-36-PLAN.md
-last_updated: "2026-12-09T18:34:39.098Z"
+stopped_at: Completed 04-25-PLAN.md
+last_updated: "2026-12-09T18:40:59.354Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 59134a1fb97f3dc119caaf828f52cb653fc6d811
+state_head: 384b8de8ea13362a70bd27f66caa63878cd47cbb
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 104
+  completed_plans: 105
   percent: 33
 ---
 
@@ -147,6 +147,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 4 P23 | 35min | 2 tasks | 10 files |
 | Phase 04 P24 | 25min | 2 tasks | 2 files |
 | Phase 04 P36 | 25 min | 3 tasks | 1 files |
+| Phase 04 P25 | 25min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -310,6 +311,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-24: nonprod:deploy runs the whole cluster.fish deploy, not Skaffold alone; all four one-offs of the mise front-door todo kept for 04-36 to confirm
 - [Phase 04]: 04-36: answers Q1 1, Q2 1, Q3 1, Q4a-c 1, Q5 1, Q6 1, Q7 2, Q9 1, Q10 1 were recorded by the orchestrator under the user's standing instruction of 2026-12-09, not given by the user; revisable before 04-25 to 04-35 act
 - [Phase 04]: 04-36: no new tool approved (kube-linter 0.8.3, conftest 0.71.1, Schema Registry Gradle plugin 2.7.0 stay uninstalled); 04-27 and 04-28 write header notes only; check_console_assets.fish is kept with task nonprod:console-assets
+- [Phase 04]: 04-25: the check tests are deleted; a check is proven by one violating and one clean run recorded in the SUMMARY of the plan that writes or changes it; Q2 1 moved the Clean schema test into the processor suite; Q6 1 kept the ast-grep rule tests
 
 ### Pending Todos
 
@@ -377,6 +379,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:34:37.948Z
-Stopped at: Completed 04-36-PLAN.md
+Last session: 2026-12-09T18:40:58.228Z
+Stopped at: Completed 04-25-PLAN.md
 Resume file: None
