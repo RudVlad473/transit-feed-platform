@@ -19,7 +19,7 @@ import testingLibrary from "eslint-plugin-testing-library";
 import zustandRules from "eslint-plugin-zustand-rules";
 import tseslint from "typescript-eslint";
 
-import { eslintBase, NIL_COMPARISON } from "../../shared/base/eslint.ts";
+import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
 import pkg from "./package.json" with { type: "json" };
 
 // A top-level statement that declares an `as const` object holding no function.
@@ -112,6 +112,11 @@ export default defineConfig([
      */
     ...zustandRules.configs["flat/recommended"].map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
     { ...vitest.configs.recommended, files: ["src/**/*.test.{ts,tsx}"] },
+    {
+        name: "project/client/test-titles",
+        files: ["src/**/*.test.{ts,tsx}"],
+        rules: { "vitest/valid-title": ["error", TEST_TITLE_OPTIONS] },
+    },
     { ...testingLibrary.configs["flat/react"], files: ["src/**/*.test.{ts,tsx}"] },
     // 9. An effect that only derives state from props or state belongs in render.
     { ...youMightNotNeedAnEffect.configs.recommended, files: ["src/**/*.{ts,tsx}"] },

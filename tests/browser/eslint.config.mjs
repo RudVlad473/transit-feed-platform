@@ -11,7 +11,7 @@ import playwright from "eslint-plugin-playwright";
 import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import tseslint from "typescript-eslint";
 
-import { eslintBase } from "../../shared/base/eslint.ts";
+import { eslintBase, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
 
 export default defineConfig([
     { ignores: ["playwright-report/**", "test-results/**"] },
@@ -39,6 +39,7 @@ export default defineConfig([
              * when the Tailwind change removed the class names the smoke spec selected by.
              */
             "playwright/no-raw-locators": "error",
+            "playwright/valid-title": ["error", TEST_TITLE_OPTIONS],
         },
     },
 ]);

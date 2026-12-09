@@ -26,6 +26,19 @@ export const NIL_COMPARISON = {
 };
 
 /*
+ * The part of the test title convention a lint can hold (docs/engineering-practices/CONSTITUTION.md, Test case
+ * name): a title is a plain sentence naming the behaviour and then the outcome, so it does not open with
+ * "should". `vitest/valid-title` and `playwright/valid-title` take the same option, and both already fail an
+ * empty title. `disallowedWords` is not used: it matches a whole word anywhere in the title.
+ */
+export const TEST_TITLE_OPTIONS = {
+    mustNotMatch: [
+        "^[Ss]hould\\b",
+        'A test title names the behaviour and then the outcome; it does not open with "should".',
+    ] as [string, string],
+};
+
+/*
  * `allowDefaultProject` lists the files the project service lints without a tsconfig, `untypedFiles` the files
  * that get no type-aware rule (tooling scripts, where a synthetic default project only adds noise).
  * `sourceGlob` and `folderGlob` name the files and folders held to kebab-case.
