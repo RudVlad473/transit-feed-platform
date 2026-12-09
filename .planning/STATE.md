@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
-status: executing
-stopped_at: Completed 04.1-10-PLAN.md
-last_updated: "2026-12-09T13:59:08.558Z"
+status: verifying
+stopped_at: Completed 04.1-11-PLAN.md
+last_updated: "2026-12-09T15:44:07.409Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 353bee411237536d1ae56634ba4b213d48e31b75
+state_head: 4ebd9c26ab11e44896ab0abc814b622022d0ef6a
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 98
+  completed_plans: 99
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
 Plan: 11 of 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-08 — Phase 04.1 execution started
 
 Progress: [███░░░░░░░] 33%
@@ -141,6 +141,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P08 | 100 min | 3 tasks | 12 files |
 | Phase 04.1 P09 | 45 min | 2 tasks | 5 files |
 | Phase 04.1 P10 | 90min | 3 tasks | 16 files |
+| Phase 04.1 P11 | 103 min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -297,6 +298,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: [04.1-09]: A reboot of netcup-hsl leaves only port 22 reachable but loses Kafka's emptyDir (end offset 3018 to 0) and the schema subjects; the first cluster.fish run after it failed its 300 s wait and nonprod was healthy 16 min after the boot, after one cluster.fish deploy. No bootstrap.sh fix, so no repeat reboot
 - [Phase 04.1]: [04.1-09]: The local k3d cluster is deleted and k3d is unpinned from mise.toml; the todos of 2026-12-01, 2026-12-03 and 2026-12-07 stay open with the reboot's readings
 - [Phase 04.1]: Plan 10: Q1 and Q3 applied as option 1 from the recorded reading of the user's 'approved'; ADR-tech-0017 amended too; the browser suite is two invocations in the Constitution
+- [Phase 04.1]: check_image_digests: ten surviving mutants were test gaps and are pinned; four are judged equivalent
+- [Phase 04.1]: The 200 status of a tile the saved map files answer is not asserted: it is the route's own answer (X-02)
 
 ### Pending Todos
 
@@ -326,6 +329,7 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
+- 04.1-11: /review-comments diff scans stop on tests/browser/map-origin/*.pbf (no rule for the file type); it needs a linguist-generated attribute the user approves or a code-inventory rule
 
 ### Quick Tasks Completed
 
@@ -362,6 +366,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:59:07.664Z
-Stopped at: Completed 04.1-10-PLAN.md
+Last session: 2026-12-09T15:43:57.112Z
+Stopped at: Completed 04.1-11-PLAN.md
 Resume file: None

@@ -347,7 +347,7 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 10/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
+**Plans:** 11/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
 
 Plans:
 **Wave 1**
@@ -381,7 +381,7 @@ Plans:
 - [x] 04.1-10-PLAN.md — READMEs, PERFORMANCE.md, `rushmore update`, the ADR and requirement wording and the live-environment note as the user answered, plans 04-17 and 04-18 amended
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 04.1-11-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments
+- [x] 04.1-11-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments
 
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
