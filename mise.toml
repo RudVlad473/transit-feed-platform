@@ -1,8 +1,8 @@
-# Command line tools the project's local cluster, build and checks need, pinned exactly.
+# Command line tools the deploy to the nonprod cluster, the builds and the checks need, pinned exactly.
+# k3d is not here: it runs only on the nonprod server, pinned by SHA-256 in scripts/server/bootstrap.sh.
 # java, node, python and uv are not here: the user-level mise config owns them and the
 # Dockerfiles pin their own runtimes by image digest.
 [tools]
-k3d = "5.9.0"
 # Builds the first-party images on the nonprod server's Docker and deploys them
 # (`scripts/cluster/cluster.fish deploy`). Approved by the user 2026-12-08, aqua backend.
 skaffold = "2.25.0"

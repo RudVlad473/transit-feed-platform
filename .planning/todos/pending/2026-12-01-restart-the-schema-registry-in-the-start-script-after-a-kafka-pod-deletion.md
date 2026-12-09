@@ -4,8 +4,8 @@ title: Restart the Schema Registry in the start script after a Kafka pod deletio
 area: cluster
 severity: minor
 files:
-  - scripts/cluster/up_cluster.fish
-  - scripts/cluster/manage_schema_registry.py
+  - scripts/cluster/lifecycle/deploy.fish
+  - scripts/cluster/deploy/registry_subjects.fish
   - docs/engineering-practices/CONSTITUTION.md
 ---
 
@@ -21,6 +21,16 @@ re-creates the topic at start), run the script again, which then registered both
 
 The loop also wrote 100 MB of log in a minute to the Fluent Bit files (a rotated file of 100 MB in the log
 volume), which is the quickest way to spend the logs' 2.1 GB cap.
+
+2026-12-09, on nonprod (phase 04.1 plan 09): the trigger stays, because nonprod keeps Kafka on an emptyDir as well.
+A reboot of netcup-hsl recreated `hsl-dual-0` about 5 min 30 s after the boot and the end offset of
+`hfp.vehicle-position.v1` went from 3018 to 0, so `_schemas` was empty too. This run did not show the stuck
+registry of the Problem text: the registry pod was recreated with the node and came up on its own (it waited in
+`Init:0/1` on `wait-for-kafka`). What it showed instead was `hfp-feed-ingest` and `refinement-processor` in
+CrashLoopBackOff on `Subject 'hfp.vehicle-position.v1-value' not found (HTTP 404, SR code 40401)` until
+`cluster.fish deploy` registered the subjects again. That deploy registered all four subjects without a hand step,
+then failed at its services stage (Skaffold's status check, both pods still in back-off); the pods were ready within
+6 min without help. Readings and commands: `04.1-09-SUMMARY.md`, "Reboot".
 
 ## Solution
 

@@ -4,8 +4,8 @@ title: Make the first cluster start after a stop succeed and check the emptied t
 area: cluster
 severity: minor
 files:
-  - scripts/cluster/up_cluster.fish
-  - scripts/cluster/down_cluster.fish
+  - scripts/cluster/lifecycle/deploy.fish
+  - scripts/cluster/lifecycle/run.fish
   - deploy/base/hfp-feed-ingest/deployment.yaml
 ---
 
@@ -19,6 +19,16 @@ Seen once, 2026-12-03, after `down_cluster.fish`
    and the 300 s rollout wait timed out. A second run passed ("up in 28 s").
 2. The topic `hfp.vehicle-position.v1` seemed emptied: end offset about 7,991,663 before the stop,
    43,540 after.
+
+2026-12-09, on nonprod (phase 04.1 plan 09): the one stop and start nonprod has is a reboot of netcup-hsl, and it
+shows both items again. (1) The first `cluster.fish run -- true` after the reboot failed: `cluster hsl is not
+healthy after 300 s (console answered: yes, its stream: no event in the last probe)`; at that point
+`hfp-feed-ingest` and `refinement-processor` were in CrashLoopBackOff (5 restarts each) on a missing Schema
+Registry subject, `hsl-entity-operator` was not ready and the registry was in `Init:0/1`. All pods were ready within
+16 min of the boot, after one `cluster.fish deploy`, which itself failed at its services stage on the pods'
+back-off. (2) The end offset went from 3018 to 0: Kafka's emptyDir did not survive the reboot, and the pod was
+recreated about 5 min 30 s after the boot. Both inferences of the Solution are confirmed in kind, the second
+(emptyDir lost) for certain. Readings and commands: `04.1-09-SUMMARY.md`, "Reboot".
 
 ## Solution
 

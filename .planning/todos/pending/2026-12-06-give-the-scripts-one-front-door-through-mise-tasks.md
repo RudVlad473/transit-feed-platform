@@ -6,7 +6,6 @@ severity: maintainability
 files:
   - mise.toml
   - scripts/cluster/cluster.fish
-  - scripts/cluster/test_mode.fish
   - scripts/checks/gate.fish
   - scripts/cluster/deploy/build_images.fish
   - scripts/feed
