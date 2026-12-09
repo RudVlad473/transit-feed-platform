@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-26-PLAN.md
-last_updated: "2026-12-09T18:58:46.961Z"
+stopped_at: Completed 04-27-PLAN.md
+last_updated: "2026-12-09T19:02:46.300Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: b311fcfe117e1db360e8f377b9ebbcce568bda02
+state_head: 1c702eba316251c8882618049852c9a84fe8e092
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 106
+  completed_plans: 107
   percent: 33
 ---
 
@@ -149,6 +149,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P36 | 25 min | 3 tasks | 1 files |
 | Phase 04 P25 | 25min | 2 tasks | 5 files |
 | Phase 04 P26 | about 1h | 3 tasks | 9 files |
+| Phase 04 P27 | 12min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -315,6 +316,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-25: the check tests are deleted; a check is proven by one violating and one clean run recorded in the SUMMARY of the plan that writes or changes it; Q2 1 moved the Clean schema test into the processor suite; Q6 1 kept the ast-grep rule tests
 - [Phase 04]: 04-26: repo_tree.py replaced by gate.fish repo_files (git ls-files, six excludes written once); the pin and digest checks take paths as arguments and stay
 - [Phase 04]: 04-26: check_test_mode.py replaced by one yq expression in gate.fish; check_python_pins, check_image_digests, generate_python_models, check_console_assets kept with header notes
+- [Phase 04]: 04-27: the not-approved branch was taken; check_workload_spec.py and check_event_log_registry.py keep their scripts with a header naming kube-linter, Trivy and conftest as considered (no pin, no mise.toml change)
 
 ### Pending Todos
 
@@ -382,6 +384,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:58:45.810Z
-Stopped at: Completed 04-26-PLAN.md
+Last session: 2026-12-09T19:02:45.092Z
+Stopped at: Completed 04-27-PLAN.md
 Resume file: None
