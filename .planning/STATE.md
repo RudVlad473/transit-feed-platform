@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-31-PLAN.md
-last_updated: "2026-12-09T21:43:18.856Z"
+stopped_at: Completed 04-32-PLAN.md
+last_updated: "2026-12-09T22:27:56.041Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: bda904f24a99c9c850820a15ff4546649c7397d4
+state_head: fd57d1663535f0f24e370a54d016f01caf6ed7c1
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 111
+  completed_plans: 112
   percent: 33
 ---
 
@@ -153,6 +153,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 4 P28 | 3min | 1 tasks | 3 files |
 | Phase 04 P29 | 50min | 2 tasks | 5 files |
 | Phase 4 P31 | n/a (resumed after a stop) | 3 tasks | 33 files |
+| Phase 04 P32 | 100min | 2 tasks | 40 files |
 
 ## Accumulated Context
 
@@ -324,6 +325,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-29: status compares pods with the previous reading by UID; a replaced Deployment pod shows as new and the old one as gone; the three readings take no lock
 - [Phase 4]: 04-31: shared ESLint and Prettier options live in shared/base/ as TypeScript files (user, 2026-12-09), not code-style/typescript/
 - [Phase 4]: 04-31: test titles are held by one mustNotMatch value (TEST_TITLE_OPTIONS) given to vitest/valid-title and playwright/valid-title; disallowedWords rejected as it matches a word anywhere
+- [Phase 04]: 04-32: scenario-arbitrary.ts is in dsl/ (test data); the five protocol files are in drivers/; the old paths were removed in a follow-up commit because a pathspec commit left the staged deletions out
 
 ### Pending Todos
 
@@ -392,6 +394,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:43:17.253Z
-Stopped at: Completed 04-31-PLAN.md
+Last session: 2026-12-09T22:27:54.511Z
+Stopped at: Completed 04-32-PLAN.md
 Resume file: None

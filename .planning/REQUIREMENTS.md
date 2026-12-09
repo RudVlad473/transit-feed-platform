@@ -243,9 +243,9 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: HLA-Dev (Verification); CTX-5 (C-025).*
 - [ ] **VER-08**: The Java stream logic is mutation-tested with PIT and the Python ingest logic with `mutmut`, as scheduled CI jobs; the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted.
   *Src: CTX-3 (Test rigor).*
-- [ ] **VER-09**: Each boundary contract that exists has one test against the real other side running in the nonprod cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07; "local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
+- [x] **VER-09**: Each boundary contract that exists has one test against the real other side running in the nonprod cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07; "local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
   *Src: CTX-3 (Testing: traceability); ADR-tech-0017; HLA-Bound.*
-- [ ] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
+- [x] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
   *Src: CTX-3 (Accessibility); CTX-5 (C-028, C-038).*
 
 ### Spikes and measurement (SPIKE, TUNE)
@@ -418,8 +418,8 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-06 | Phase 1 | Complete |
 | VER-07 | Descoped | Descoped |
 | VER-08 | Descoped | Descoped |
-| VER-09 | Phase 4 | Pending |
-| VER-10 | Phase 4 | Pending |
+| VER-09 | Phase 4 | Complete |
+| VER-10 | Phase 4 | Complete |
 | VER-11 | Phase 2 | Complete |
 | VER-12 | Phase 2 | Complete |
 | VER-13 | Phase 2 | Complete |
