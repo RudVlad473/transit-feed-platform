@@ -4,7 +4,7 @@ Which component, technology and protocol carries each step of the position flow 
 
 This is that diagram with a component, a technology and a protocol put on every box and arrow. The layers and the order of the stores are the same, and "Check and write events" is `hfp-feed-ingest`. `?` marks what is still open, and Gold is left out for the same reason as in the domain diagram. Component names, technologies and ADRs: [`docs/adr/tech/`](../../adr/tech/). The group "Telemetry and logs" adds what Prometheus scrapes from the services and where Fluent Bit writes the container logs, so this one diagram shows everything `deploy/` runs; it carries no position data and is described in [Telemetry and logs](#telemetry-and-logs) below. The scope here is the current one: the live processor, timetable data, marts and Airflow of the earlier design are out of scope for now.
 
-The History lake holds only raw positions; it is drawn in Silver, beside the one service that writes and reads it. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It does three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and on request it reads a range of the lake, cleans it and hands it to `console-server` for the playback cursor. `console-server` never reads the lake directly. The live cleaning query reads `hfp.vehicle-position.v1`, drops a repeated or impossible report, or one ingested more than 180 s after its Event time, and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic.
+The History lake holds only raw positions; it is drawn in Silver, beside the one service that writes and reads it. Nothing stores cleaned positions for the long term: Silver is the Clean event log, and a cleaned history is computed on request. One service, `refinement-processor`, a PySpark application, is the only place the cleaning rules run. It does three jobs: a streaming query archives the raw positions to the lake (about once a minute), a second, independent streaming query cleans the live stream into the Clean event log, and when the playback cursor is moved it reads the lake, cleans the positions at the chosen moment in time and hands them to `console-server`. `console-server` never reads the lake directly. The live cleaning query reads `hfp.vehicle-position.v1`, drops a repeated or impossible report, or one ingested more than 180 s after its Event time, and writes the rest to `hfp.vehicle-position.clean.v1`, and `console-server` serves the live map and the reconnect backlog from that topic.
 
 Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go from the ingest to `hfp.stop-event.v1` and from there straight to `console-server`, with no cleaning. What can happen to each message on the way, Ignored, Rejected or Dropped included, is in [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
 
@@ -56,8 +56,7 @@ flowchart TB
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
-  serve -- "range request<br/>[?]" --> clean
-  clean -- "clean positions for the range<br/>[?]" --> serve
+  clean -- "clean positions at a given moment in time (cursor)<br/>[?]" --> serve
 
   serve -- "map<br/>[SSE / HTTP]" --> user
   user -- "time cursor<br/>[HTTP]" --> serve
@@ -80,7 +79,7 @@ flowchart TB
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 14,15 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 13,14 stroke-dasharray: 5 5,opacity: 0.6
 ```
 
 The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
@@ -99,7 +98,7 @@ Fluent Bit tails the container log files of every `hsl-platform` container (Kafk
 
 ## Changing a cleaning rule
 
-There is no cleaned history to rebuild, because none is stored. A rule change applies to the live path when the streaming job restarts with the new code. Playback takes it on the next range request, since that request cleans raw rows with the current rule.
+There is no cleaned history to rebuild, because none is stored. A rule change applies to the live path when the streaming job restarts with the new code. Playback takes it on the next cursor request, since that request cleans raw rows with the current rule.
 
 ## Measured for the live cleaning query
 
@@ -108,6 +107,6 @@ There is no cleaned history to rebuild, because none is stored. A rule change ap
 ## Open in this design
 
 - **How the processor hands a cleaned range to `console-server`** (the two arrows marked `?`): a Kafka topic per request, a small HTTP or gRPC service in front of the processor, or Spark Connect. Each has a cost on a host with about 3 GB free, and none is measured.
-- **Cursor latency.** A range request makes a Spark job read Iceberg and clean the rows while the streaming query keeps running. How long it takes, and whether the memory holds, is unmeasured.
+- **Cursor latency.** A cursor request makes a Spark job read Iceberg and clean the rows while the streaming query keeps running. How long it takes, and whether the memory holds, is unmeasured.
 - **The bronze window.** How far back the cursor can reach is the size of the lake's window.
 - **Buffered tracks in playback.** The live rules drop a report ingested more than 180 s after its Event time. Playback cleans with the same rules, so it would leave out a track that was sent from a buffer but is real; whether it applies that rule is not decided.
