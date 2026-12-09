@@ -141,6 +141,42 @@ end
 # For each pair, every Service of type NodePort or LoadBalancer, every Ingress, and every Kafka
 # listener that is not internal (Strimzi creates the Services of those itself, so they are not in
 # the render) is listed; the list must be exactly console-server.
+# The two TypeScript packages keep one version of every package they both name. With two arguments the
+# files are the client's and the browser tests' package.json; with none, the real ones.
+function check_typescript_pins
+    set -l client services/console-client/package.json
+    set -l browser tests/browser/package.json
+    if test (count $argv) -eq 2
+        set client $argv[1]
+        set browser $argv[2]
+    end
+    set -l pins '((.dependencies // {}) + (.devDependencies // {})) | to_entries | .[] | .key + " " + .value'
+    set -l client_pins (yq -p json -oy -r $pins $client); or return 1
+    set -l browser_pins (yq -p json -oy -r $pins $browser); or return 1
+    set -l shared 0
+    set -l differing
+    for client_pin in $client_pins
+        set -l client_parts (string split ' ' -- $client_pin)
+        for browser_pin in $browser_pins
+            set -l browser_parts (string split ' ' -- $browser_pin)
+            if test "$client_parts[1]" = "$browser_parts[1]"
+                set shared (math $shared + 1)
+                if test "$client_parts[2]" != "$browser_parts[2]"
+                    set -a differing "$client_parts[1]: client $client_parts[2], browser tests $browser_parts[2]"
+                end
+            end
+        end
+    end
+    if test $shared -eq 0
+        echo "check_typescript_pins: $client and $browser name no package in common, so nothing was compared" >&2
+        return 1
+    end
+    if test (count $differing) -gt 0
+        printf 'check_typescript_pins: %s\n' $differing >&2
+        return 1
+    end
+end
+
 function check_exposed_services
     for services in deploy/overlays/services deploy/overlays/nonprod/3-services
         set -l rendered
@@ -445,6 +481,8 @@ if test $mode = fast -o $mode = full
     step prettier pnpm --dir services/console-client run format:check
     step eslint-browser pnpm --dir tests/browser run lint
     step prettier-browser pnpm --dir tests/browser run format:check
+    step tsc-browser pnpm --dir tests/browser exec tsc --noEmit
+    step typescript-pins check_typescript_pins
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
