@@ -1,0 +1,6 @@
+node_modules
+playwright-report
+test-results
+# Saved copies of the map origin's files; their text belongs to the origin.
+map-origin
+pnpm-lock.yaml
