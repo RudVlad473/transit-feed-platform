@@ -132,4 +132,70 @@ So `uv lock --check` catches a specifier change only until someone runs `uv lock
 
 Rules 1 to 6 and 10 fit queries of the style above (and carry its five traps); rules 7 to 9 do not, so a yq-only replacement leaves three rules for the gate or a conftest policy. That is the new-tool trigger of Q4b, and nothing here shows that conftest would hold rules 7 and 8 either (a Rego policy reads JSON and YAML, not Python source).
 
+### Group 2: generators and deploy helpers
+
+#### `generate_python_models.py` (87 lines) against dataclasses-avroschema's own command line: the locked version has none; the render step alone is replaceable
+
+```text
+uv run --no-project --with dataclasses-avroschema==0.71.3 --with fastavro==1.13.1 python -I -c "<entry points>"
+  version 0.71.3, entry points: []   Provides-Extra: cli, faker, faust, pydantic
+  Requires-Dist: dc-avro (>=0.6.4) ; extra == "cli"         (dc-avro and typer are not in uv.lock)
+ModelGenerator.render_files(sorted schemas/*.avsc)   exit 0   (prints a deprecation warning: use `render` with a generator)
+  after the script's header line and trailing-whitespace strip: byte-identical to the committed events.py (True; diff exit 0)
+```
+
+- The CLI is the separate package `dc-avro`, reachable only through the `cli` extra, so trying it means installing two packages that the lock does not hold; **not trialled** (this plan installs nothing). Its documented purpose is the same `render_files` call, which was run through the locked library and matches the committed file.
+- What the CLI would not replace: the script's header and whitespace normalisation (the output must be a pure function of the schemas for `check_schema_regen.fish`), the empty `__init__.py`, and the faithfulness check (`unfaithful_records`: each model's own schema, parsed by fastavro, against its `.avsc`), which has no library equivalent.
+- Verdict: **keep.** A CLI saves about the 8 lines that call `ModelGenerator`; the other ~70 lines stay or move into the gate. `dc-avro` was not looked up for release date or checksum, so it is not offered in Q4.
+
+#### `stages.fish` (54 lines): keep
+
+`rg` shows `scripts/cluster/lifecycle/deploy.fish:83` runs `for part in stages registry_subjects` (sourcing both) and `:180` calls `finish_stages`. Still needed; nothing to trial.
+
+#### `check_console_assets.fish` (62 lines): the deploy kept the bundle in step in every case tried
+
+`skaffold.yaml` tags each image by `inputDigest` (a content hash of its inputs, so an edit gets a new tag and a rollout) and `skaffold run` returns after `Deployments stabilized`. The check was run four times, each as `cluster.fish run -- fish scripts/cluster/deploy/check_console_assets.fish`:
+
+| # | State | Deploy | Check exit | Last line |
+|---|-------|--------|------------|-----------|
+| 1 | tree at HEAD, cluster as plan 04-24 left it | none | 0 | `match: the cluster serves index-BCiWFE5t.css index-CyYNIcx-.js` |
+| 2 | one `console.info(...)` added to `services/console-client/src/app/main.tsx` | none | **1** | `differ: the cluster serves ... index-CyYNIcx-.js; the build has ... index-BJ3OxWXM.js` |
+| 3 | the same edit | `cluster.fish deploy`, exit 0, 99 s, `Deployments stabilized in 21.779 seconds` | 0 | `match: ... index-BJ3OxWXM.js` |
+| 4 | the edit reverted with `git checkout -- <file>` | `cluster.fish deploy`, exit 0, 77 s, `Deployments stabilized in 26.203 seconds` | 0 | `match: ... index-CyYNIcx-.js` |
+
+The check does catch a stale bundle (run 2), and a deploy removed the difference both ways (runs 3 and 4). Not shown: that a stale bundle is impossible in general (a deploy that fails or is skipped, a registry that serves an old tag), and the browser keeping the old HTML, which was half of the 2026-11-29 incident and which the check cannot see because it fetches with `Cache-Control: no-cache`. The cluster ends at the committed tree (run 4), and `git status` showed a clean tree after the revert. The nonprod cluster was deployed twice by this trial.
+
+### Group 3: the gate as mise tasks
+
+Context7 (`/jdx/mise`, docs of v2026.10.7, the closest to the installed 2026.10.3): tasks with no path between them run in parallel up to `--jobs`; a task starts only after its `depends` succeed; "a failed task stops the run, so its dependents do not start, unless you pass `--continue-on-error`".
+
+A scratch `build/04-36/mise/mise.toml` held a task `t:gate` that `depends` on `t:ok-a` (2 s), `t:fail-b` (2 s, exit 3) and `t:ok-c` (3 s), and a `t:gate2` over `ok-a`, `fail-b` and `fail-d` (1 s, exit 4):
+
+| Run | Exit | What it reported |
+|-----|------|------------------|
+| `mise run t:gate` | 3 | stopped at 2.02 s with `[t:fail-b] ERROR task failed`; `t:ok-c` (3 s) was cut short, `c-done` never printed |
+| `mise run -c t:gate` | 3 | ran to 3.02 s, listed `1 task(s) failed: [t:fail-b] exited with status 3`, **and ran the body of `t:gate`** (`gate-body-ran`) although a dependency had failed |
+| `mise run t:gate2` (two failing) | 4 | reported only `t:fail-d`, the first to fail; `t:fail-b`'s failure was never printed |
+| `mise run -c t:gate2` | 4 | `ERROR 2 task(s) failed:` and both named, `d` and `b` |
+
+So a default `mise run` reports the first failure only; to report every failure, as `gate.fish` does today (`step` records each failing name and ends with `gate: <mode> failed: <names>`), every call (hook, workflows, a person) must pass `-c`, and the exit status is that of one failing task, not 1. A `-c` run also runs a dependent's body after a failed dependency, harmless for an empty `gate:fast` and wrong for any task that does work.
+
+Wall time, three real static steps of `gate.fish --fast` (`ruff check .`, `tsc --noEmit`, `eslint` of the console client; warm caches; the mise `jobs` setting reads 8 on a 4-CPU host with 8 GB, 4 GB available):
+
+| Step | Alone |
+|------|-------|
+| `ruff check .` | 0.2 s |
+| `tsc --noEmit` | 1.2 s |
+| `eslint` | 15.0 s |
+
+```text
+mise run -j 1 s:all   15.0 s, 14.7 s   (serial)
+mise run    s:all     14.1 s, 17.5 s   (default parallel)
+mise run -j 3 s:all   14.6 s
+```
+
+Parallel did not beat serial here: one step is 90% of the time, so the trio measures that step. No parallel gain was measured for the whole `--fast`; the full gate's integration steps were not run in parallel (the plan names several GB at once as the reason; this host's 4 GB of available memory is the measured fact behind it).
+
+## New tools
+
 <!-- gsd:write-continue -->
