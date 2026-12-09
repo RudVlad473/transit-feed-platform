@@ -61,7 +61,7 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 | Ingest | Python, `paho-mqtt`, `confluent-kafka` | Plain client libraries; every dependency pinned as `name==version` |
 | Gateway | Spring Boot 4.2.0, `SseEmitter` on virtual threads | One-way push to browsers with a bounded pool and heartbeats |
 | Console | React, MapLibre GL JS, deck.gl | A tilted map over 3D buildings that deck.gl draws from OpenFreeMap's vector tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, drawn with deck.gl and running 3 s behind the newest report; the browser talks only to the gateway |
-| Runtime | k3d | The whole platform starts from manifests in the repository |
+| Runtime | k3d on a rented server, deployed with Skaffold from this machine | The whole platform deploys from manifests in the repository; this machine cannot run the cluster beside the tests |
 | Tooling | mise, uv, Gradle, pnpm, ruff, mypy, gitleaks | Pinned, and enforced by one gate |
 | Processing | PySpark Structured Streaming, `refinement-processor` | One cleaning rule for the live map and the history cursor (Kappa architecture); the live cleaning query is built (spike SPIKE-06: PASS), the archive query and range requests are not |
 | History | Iceberg on SeaweedFS | Every position kept raw (Bronze); the cursor reads it through the cleaning stage; not built yet. How the stage hands a cleaned range to the console is still open |

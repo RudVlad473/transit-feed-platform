@@ -11,6 +11,10 @@ headed, WSL2 on Windows, GTX 1660 Ti through Mesa's d3d12 driver (renderer strin
 `ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce GTX 1660 Ti), OpenGL 4.6)`), 1280 x 800, the console served
 by the local k3d cluster with the live HSL feed. This is not the user's Windows browser (open question PQ-3).
 
+Those conditions describe every number dated before 2026-12-09. The local cluster no longer exists: since phase 04.1 the
+cluster is the nonprod one on the rented server netcup-hsl, permanently in test mode, so it has no live HSL feed. A
+number recorded here keeps the environment it ran on, and "Where the live measurements can run" says where a new one can.
+
 ## Decisions in force
 
 | Date | Decision | Where | How to undo it |
@@ -316,8 +320,10 @@ change was made (the handoff of 2026-11-29 and the commit messages); the decisio
 
 ## How to measure
 
-From the repository root, with the cluster up (`fish scripts/cluster/cluster.fish up`) and the console at
-`http://127.0.0.1:18473`. The command is named in Constitution Section 2; everything else about it is here.
+From the repository root, with the console at `http://127.0.0.1:18473`: `fish scripts/cluster/cluster.fish open`
+opens the SSH tunnel to the nonprod cluster and holds it until `cluster.fish close`. The command is named in
+Constitution Section 2; everything else about it is here. Nonprod has no live vehicles (see "Where the live
+measurements can run"), so the live-motion phases of the command have nothing to move there.
 
 **The command.** `node tests/browser/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
 and the Chromium of `tests/browser`'s Playwright install, and sets `GALLIUM_DRIVER=d3d12` and
@@ -378,10 +384,10 @@ layers); then the code that renders the map. For a lag that happens on every zoo
 read the library's source for what happens on the way in. For staggered motion, the data first.
 
 **Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
-cluster: `docker build -f services/console-client/Dockerfile -t console-client:dev .`, `k3d image import
-console-client:dev -c hsl`, `kubectl --context k3d-hsl -n hsl-platform rollout restart deploy/console-server`,
-`rollout status`, then `fish scripts/cluster/deploy/check_console_assets.fish` to confirm the served bundle is the built
-one.
+cluster: `fish scripts/cluster/cluster.fish deploy` builds the working tree's images on the server, pushes them to the
+registry beside the cluster and rolls the services out, uncommitted edits included; then
+`fish scripts/cluster/deploy/check_console_assets.fish` confirms the served bundle is the built one (it needs the tunnel
+to be open).
 
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser
 uses ANGLE on Direct3D directly, so an absolute number here is evidence for a comparison between two builds,
@@ -394,16 +400,16 @@ frame readout in the page. What each reading is, how to read it and what it does
 measured with them are in `.planning/phases/01.1-observability-floor/01.1-MEASUREMENTS.md`. Prometheus has no
 Service outside the cluster, so every query goes through the API server's service proxy.
 
-**Prometheus.** From the repository root, with the cluster up, in fish (`mise exec --` puts `kubectl` on the path;
-the query is URL-encoded by `jq`):
+**Prometheus.** From the repository root, with the tunnel to nonprod open (`fish scripts/cluster/cluster.fish open`),
+in fish (`mise exec --` puts `kubectl` on the path; the query is URL-encoded by `jq`):
 
 ```fish
 function q
-    mise exec -- kubectl get --raw "/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query="(jq -rn --arg q $argv[1] '$q|@uri') | jq -c '.data.result[] | {m: .metric, v: .value[1]}'
+    mise exec -- kubectl --context hsl-nonprod get --raw "/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query="(jq -rn --arg q $argv[1] '$q|@uri') | jq -c '.data.result[] | {m: .metric, v: .value[1]}'
 end
 ```
 
-Each query below returned a series on 2026-12-01 against the running cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
+Each query below returned a series on 2026-12-01 against the then-local cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
 
 | Reading | Query | What it is |
 | --- | --- | --- |
@@ -442,12 +448,13 @@ no data and not as a rising value, and no threshold on it can fire.
 
 **The log files.** Fluent Bit writes the `hsl-platform` containers' lines to `container.log` and its rotated
 siblings in the `logs` directory of the PVC `fluent-bit-logs`, which k3d keeps on the node under
-`/var/lib/rancher/k3s/storage/`. Copy that directory into a scratch directory in the repository (`build/` is
-git-ignored) and read it with `duckdb`; remove the copy afterwards:
+`/var/lib/rancher/k3s/storage/`. On nonprod the node is the container `k3d-hsl-server-0` on netcup-hsl, so the
+directory is streamed out with `tar` over SSH into a scratch directory in the repository (`build/` is git-ignored;
+run on 2026-12-09: exit 0, one rotated file of 100 MB) and read with `duckdb`; remove the copy afterwards:
 
 ```fish
-set pvc (docker exec k3d-hsl-server-0 sh -c 'ls -d /var/lib/rancher/k3s/storage/*_hsl-platform_fluent-bit-logs')
-mkdir -p build/obs-probe; and docker cp k3d-hsl-server-0:$pvc/logs build/obs-probe/
+set pvc (ssh netcup-hsl "docker exec k3d-hsl-server-0 sh -c 'ls -d /var/lib/rancher/k3s/storage/*_hsl-platform_fluent-bit-logs'")
+mkdir -p build/obs-probe; and ssh netcup-hsl "docker exec k3d-hsl-server-0 tar -C $pvc -cf - logs" | tar -C build/obs-probe -xf -
 duckdb -c "select count(*) as n, min(time), max(time) from read_json_auto('build/obs-probe/logs/container.log*', ignore_errors=true) where filename like '%hsl-dual-0_hsl-platform%' and time < '2026-12-01T14:39:59Z'"
 trash-put build/obs-probe
 ```
@@ -468,9 +475,12 @@ newest report by design. Nothing is sent to the server. On 2026-12-01 one headle
 not a result. The numbers of the readout are a measurement for the person reading them, never a pass criterion: a
 frame time depends on the GPU, the host load and the tab. So `tests/browser/debug-readout.spec.ts` checks only that the
 line appears with `?debug=1` and has the documented shape (`n/a` is accepted), and that it does not appear without;
-it is tagged `@live`, and the default gate (no live network) does not run it.
+it runs on nonprod with the rest of the browser suite (`fish scripts/cluster/cluster.fish run -- pnpm --dir
+tests/browser exec playwright test`), and `gate.fish --browser` does not name it.
 
-**The ingest's cost per report.** `python3 -I scripts/feed/measure_ingest_threads.py 300 10` divides the ingest
+**The ingest's cost per report.** (Taken on the local cluster's live feed; the script reads the host's `/proc`, so it runs
+on the host the cluster runs on, against a live feed, which nonprod does not carry.)
+`python3 -I scripts/feed/measure_ingest_threads.py 300 10` divides the ingest
 cgroup's CPU cores by the reports per second counted on the stream, over 10 s windows with at least 100 reports per
 second. Median 0.362 ms per report before the phase's workloads were deployed (12:31 to 12:36Z) and 0.329 ms after
 (14:22 to 14:27Z), each from 29 windows. The two medians are indicative, one run each (D-07): the feed's rate and the host's load
@@ -518,3 +528,56 @@ bytes (`max_over_time`, 15 min), the cluster's node 4.27 GiB, 1.9 GB of the host
 - OBS-04 stops at console-server's receipt, not at the browser.
 - Grafana is not deployed, and its memory has no figure.
 - Prometheus's memory is one reading at an hour and one at 3 hours of uptime on this host with this phase's workloads (`01.1-MEASUREMENTS.md`, "Memory gate"); it says nothing about the total with Spark, SeaweedFS and DuckDB (Phase 5, SPIKE-04).
+
+## The nonprod loop (2026-12-09)
+
+What the loop of phase 04.1 costs, from plan 09 (`.planning/phases/04.1-remote-nonprod-and-test-loop-on-the-vps/04.1-09-SUMMARY.md`,
+"Numbers", with the logs it names). Conditions: the nonprod cluster `hsl` on netcup-hsl (8 cores, 15,998 MB; the k3d node
+container capped at 6 GiB), in test mode, the working tree at `8e9a9df`, clean. The idle figures are five samples a minute apart
+(13:06 to 13:10 UTC), four minutes of one afternoon and not a day; each deploy time is one run.
+
+Idle, from `ssh netcup-hsl "docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}'"` and
+`ssh netcup-hsl "free -m; cat /proc/loadavg"`:
+
+| Reading | Value |
+| --- | --- |
+| Node container memory (of the 6 GiB cap) | 4.385 to 4.518 GiB |
+| Node container CPU (a percentage of one core) | 16.22 to 32.68 %, which is 2 to 4 % of the server's eight cores |
+| Server memory used, available | 5,011 to 5,149 MB, 10,848 to 10,987 MB |
+| Load average, 1 minute | 0.45 to 0.80 |
+| `refinement-processor` restarts, over the samples | 0 (and 0 since its start at 2026-12-08T20:54:26Z) |
+
+Nonprod needs no pause command on these samples: the load never passed 0.80.
+
+`/usr/bin/time -f '%e s' fish scripts/cluster/cluster.fish deploy`:
+
+| Deploy | Total | Services stage (build on the server, push, deploy) |
+| --- | --- | --- |
+| no change | 48.9 s and 46.2 s | 15 s (second run) |
+| a one-line text edit in `staleness-banner.tsx` (console-client) | 85.6 s | 54 s |
+| a one-line log-string edit in `VehiclePositionConsumer.java` (console-server) | 161.3 s | 129 s |
+| the revert of that edit, its image already in the registry | 64.3 s | 34 s |
+
+The console-server deploy also carried the revert of the console-client edit. A no-change deploy took 25 to 27 s in plan 03,
+before it waited on the test broker and registered the schema subjects.
+
+Space: `ssh netcup-hsl 'docker exec hsl-registry du -sh /var/lib/registry; docker system df; df -h /'` read 878.6 MB in the
+registry (five repositories), 8.618 GB of build cache (6.016 GB reclaimable) and 23 GB used of 314 GB on `/`. This machine's
+clock ran 0.3 to 0.7 s behind the server's (`cluster.fish run` refuses past 2 s).
+
+A reboot of the server: the cluster is healthy again after about 16 minutes and one `cluster.fish deploy`, and Kafka's data and
+the schema subjects are gone (the topic's end offset went from 3,018 to 0). One reboot is one sample; the Constitution's
+Section 6 and the todos of 2026-12-01, 2026-12-03 and 2026-12-07 hold the rest.
+
+## Where the live measurements can run
+
+Nonprod is permanently in test mode: its ingest reads the test broker and never HSL's, so it carries no live vehicles. The
+measurements that need them are the frame time with live motion (`frame-baseline.mjs`, "How to measure"), the ingest's cost per
+report (`scripts/feed/measure_ingest_threads.py`, which also reads the host's `/proc`, so it runs on the host the cluster runs on),
+the processor's lag and memory against the target ("Reading the processor against the target"), and later SPIKE-03, TUNE-01 and
+ACC-02.
+
+The user's answer of 2026-12-08, as `04.1-01-SUMMARY.md` records it (the single word "approved", read by the orchestrator as option
+1 of the question; no correction had reached the executor): a later prod environment carries the live feed, so these measurements
+wait for it. Until then the earlier readings stay the ones taken on the local cluster. The todo
+`.planning/todos/pending/2026-12-09-live-hsl-vehicles-need-the-prod-environment.md` lists the work this holds back.

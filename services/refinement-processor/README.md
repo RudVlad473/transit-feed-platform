@@ -35,7 +35,7 @@ the use case builds the DataFrame query. Reading and writing a stream stay in th
 
 ## Run
 
-In the local cluster, from the repository root: `fish scripts/cluster/cluster.fish up`. By hand, the
+In the nonprod cluster, from the repository root: `fish scripts/cluster/cluster.fish deploy`. By hand, the
 image is built from the repository root and needs a Kafka broker and a Schema Registry that already
 holds the subjects `<topic>-value` of both topics: the processor never registers a schema.
 

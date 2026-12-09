@@ -18,10 +18,11 @@ payload as received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`
 
 ## Run
 
-In the local cluster, with the rest of the platform, from the repository root:
+In the nonprod cluster, with the rest of the platform, from the repository root (nonprod is always in test mode,
+so the ingest reads the test broker, never HSL's):
 
 ```bash
-fish scripts/cluster/cluster.fish up
+fish scripts/cluster/cluster.fish deploy
 ```
 
 By hand, from the repository root (the default `SCHEMA_PATH` is relative to it). This needs a Kafka
@@ -84,7 +85,7 @@ uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no
 ```
 
 The path from the feed to the map, through the built images, is covered by the browser specs in
-`tests/browser`, which run against the local cluster.
+`tests/browser`, which run against the nonprod cluster.
 
 ## Layout
 
