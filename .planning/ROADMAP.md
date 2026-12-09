@@ -279,7 +279,7 @@ Plans:
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
-**Plans:** 18/22 plans executed in 17 waves
+**Plans:** 19/22 plans executed in 17 waves
 Not yet planned: criteria 8 and 9. Plan them when Phase 4 resumes after 04.1, to run before 04-18 so the closing reviews cover them.
 
 Plans:
@@ -330,7 +330,7 @@ Plans:
 - [x] 04-16-PLAN.md — accessibility: visible focus, no-WebGL2 message, axe with the banner up and down, manual keyboard pass
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 04-17-PLAN.md — the two boundary tests, `gate.fish --browser` naming seven tests, the live Rejected counter
+- [x] 04-17-PLAN.md — the two boundary tests, `gate.fish --browser` naming seven tests, the live Rejected counter
 
 **Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 04-22-PLAN.md — telemetry and logging view on the diagrams, with an independent visual review of all diagrams
@@ -433,7 +433,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 18/22 | In Progress | - |
+| 4. Live map hardening | v1.0 | 19/22 | In Progress | - |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

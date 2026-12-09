@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04.1-11-PLAN.md
-last_updated: "2026-12-09T15:44:07.409Z"
+stopped_at: Completed 04-17-PLAN.md
+last_updated: "2026-12-09T16:37:29.035Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: 4ebd9c26ab11e44896ab0abc814b622022d0ef6a
+state_head: 4e27f0a6fe1064fb743b54bda14e288487932695
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 103
-  completed_plans: 99
+  completed_plans: 100
   percent: 33
 ---
 
@@ -142,6 +142,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04.1 P09 | 45 min | 2 tasks | 5 files |
 | Phase 04.1 P10 | 90min | 3 tasks | 16 files |
 | Phase 04.1 P11 | 103 min | 2 tasks | 12 files |
+| Phase 04 P17 | 45 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -300,6 +301,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: Plan 10: Q1 and Q3 applied as option 1 from the recorded reading of the user's 'approved'; ADR-tech-0017 amended too; the browser suite is two invocations in the Constitution
 - [Phase 04.1]: check_image_digests: ten surviving mutants were test gaps and are pinned; four are judged equivalent
 - [Phase 04.1]: The 200 status of a tile the saved map files answer is not asserted: it is the route's own answer (X-02)
+- [Phase 04]: 04-17: the event-schema boundary test decodes with kafka-avro-console-consumer in the schema-registry pod, so the registry's schemas are the ones checked and no Avro package is added
+- [Phase 04]: 04-17: gate.fish --browser runs Playwright under a --grep of the seven escaped titles and fails on any absent, skipped or failed one
 
 ### Pending Todos
 
@@ -330,6 +333,7 @@ Recent decisions affecting current work:
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - 04.1-11: /review-comments diff scans stop on tests/browser/map-origin/*.pbf (no rule for the file type); it needs a linguist-generated attribute the user approves or a code-inventory rule
+- 04-17: schema-registry restarted once (exit 137, 16:10:44Z on 2026-12-09) while a probe ran kafka-avro-console-consumer in its container; cause unproven (reason Error, not OOMKilled); needs a user choice, see 04-17-SUMMARY.md Findings 1
 
 ### Quick Tasks Completed
 
@@ -366,6 +370,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T15:43:57.112Z
-Stopped at: Completed 04.1-11-PLAN.md
+Last session: 2026-12-09T16:37:27.862Z
+Stopped at: Completed 04-17-PLAN.md
 Resume file: None
