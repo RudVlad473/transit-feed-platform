@@ -118,6 +118,27 @@ None.
 
 None. Documentation only.
 
+## Independent review (task 2)
+
+Run by the orchestrator through a fresh subagent that rendered all three diagrams with `merman-cli` and read the images
+(2026-12-09). The telemetry group matched `deploy/base/prometheus` and `deploy/base/fluent-bit` on every checked point.
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | `system/position-flow.dfd.md` renders 2077x2540 px; at 800 px the text is about 6 px (blocking readability) | open: the user's instruction is one main DFD, so the telemetry group was not split out; the reviewer's fallback (drop the `kubelet`, `nodelogs` and `Reader` boxes, name them in arrow labels) is not applied |
+| 2 | The three service-to-Prometheus edges are the longest and cross others | open, same cause as 1 |
+| 3 | Labels on the ingest's Bronze edges overlap | fixed: shortened to "invalid" and "valid stops: Avro" |
+| 4 | `hfp-feed-ingest` and neighbours use U+2011 hyphens, so a text search misses the node text | open: not changed, because the non-breaking hyphen may be deliberate; check before replacing |
+| 5 | No legend for the double-sided Kafka topic shape | fixed: one sentence on the page |
+| 6 | `ingest-and-cleaning-rules.md` renders 1379x4096 px, unreadable at 800 px | open: the reviewer suggests splitting it into an ingest and a cleaning diagram |
+| 7 | "checked" against "validated" in the Bronze title; Kafka nodes name their technology unevenly | open |
+| 9 | kubelet arrow label omitted the CPU limits it keeps | fixed |
+| 10 | "about 2.1 GB" is 21 files | no change needed: arithmetic is correct |
+
+Requested by the user after the review and not done: put the "Silver" and "Telemetry and logs" groups on one horizontal level. With Mermaid's layout
+a node sits one rank below every node that has an arrow into it, and `console-server` (below Silver) has an arrow into Prometheus, so the group cannot rise to
+Silver's level while the arrows keep the direction of the data.
+
 ## Self-Check: PASSED
 
 - `docs/diagrams/system/position-flow.dfd.md` exists; `docs/diagrams/system/telemetry-flow.dfd.md` does not (deliberate).

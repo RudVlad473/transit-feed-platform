@@ -8,7 +8,7 @@ The History lake holds only raw positions; it is drawn in Silver, beside the one
 
 Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go from the ingest to `hfp.stop-event.v1` and from there straight to `console-server`, with no cleaning. What can happen to each message on the way, Ignored, Rejected or Dropped included, is in [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
 
-The dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed.
+The dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed. A box with double sides is a Kafka topic, and a cylinder is a store that is not Kafka.
 
 ```mermaid
 flowchart TB
@@ -47,9 +47,9 @@ flowchart TB
   end
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
-  ingest -- "invalid: dead-letter<br/>[Kafka protocol]" --> bad
+  ingest -- "invalid<br/>[Kafka protocol]" --> bad
   ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
-  ingest -- "valid stop reports: Avro<br/>[Kafka protocol]" --> stoplog
+  ingest -- "valid stops: Avro<br/>[Kafka protocol]" --> stoplog
   stoplog -- "stop events<br/>[Kafka protocol]" --> serve
 
   log -- "positions<br/>[Kafka protocol]" --> clean
@@ -70,7 +70,7 @@ flowchart TB
   serve -- "stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> prom
   clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
   ingest -- "rejected_total, ignored_total, ignored_mode_total<br/>[HTTP, every 15 s]" --> prom
-  kubelet -- "CPU, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
+  kubelet -- "CPU use, CPU limits, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
   prom -- "readings and the recorded ratio<br/>[local disk]" --> tsdb
   tsdb -- "answer to a query<br/>[HTTP API, through the Kubernetes API server]" --> reader
 
