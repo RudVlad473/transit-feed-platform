@@ -175,7 +175,14 @@ function check_service_accounts
     end
 end
 
-# No real overlay may carry the ingest's test mode or the test broker (EMU-02).
+# No real overlay may carry the ingest's test mode or the test broker (EMU-02). Test mode is the
+# ingest's TEST_ENVIRONMENT setting, as a ConfigMap key or an env entry (compared whatever its case,
+# because the ingest reads it that way), and the broker it then connects to: an object named or
+# labelled mosquitto, or a mosquitto image. yq exits 0 on a finding, so the step fails on any output,
+# and on a render that holds no Kubernetes object, because a scan that found nothing proves nothing.
+# Four yq traps shaped the expression: each branch is parenthesised, since a comma binds tighter than
+# a pipe; a name list is compared with test("^(a|b)$"), since `. == "a" or . == "b"` matched
+# nothing; `-f` is not a file flag; and the finding is proven only by a violating input.
 function check_test_mode
     set -l rendered
     for overlay in $real_overlays
@@ -186,7 +193,26 @@ function check_test_mode
         end
         set -a rendered $one ---
     end
-    printf '%s\n' $rendered | uv run python scripts/checks/check_test_mode.py
+    set -l objects (printf '%s\n' $rendered | yq -N -r 'select(.kind != null) | .kind'); or return 1
+    if test (count $objects) -eq 0
+        echo "check_test_mode: the render holds no Kubernetes object, so nothing was checked" >&2
+        return 1
+    end
+    set -l found (printf '%s\n' $rendered | yq -N -r '
+        select(.kind != null) | (
+            (select(((.metadata.name // "") | test("mosquitto")) or ((.metadata.labels // {}) | to_entries | map(select(.value == "mosquitto")) | length > 0))
+                | .kind + "/" + (.metadata.name // "<unnamed>") + ": is named or labelled as the test broker"),
+            (select(.kind == "ConfigMap" and ((.data // {}) | keys | map(select(upcase == "TEST_ENVIRONMENT")) | length > 0))
+                | .kind + "/" + (.metadata.name // "<unnamed>") + ": data sets TEST_ENVIRONMENT"),
+            (select([.. | select(tag == "!!map" and has("env")) | .env | select(tag == "!!seq") | .[] | select((.name // "") | upcase == "TEST_ENVIRONMENT")] | length > 0)
+                | .kind + "/" + (.metadata.name // "<unnamed>") + ": env sets TEST_ENVIRONMENT"),
+            (select([.. | select(tag == "!!map" and has("image")) | .image | select(tag == "!!str") | select(sub("@.*"; "") | sub(".*/"; "") | sub(":.*"; "") | test("^(eclipse-)?mosquitto$"))] | length > 0)
+                | .kind + "/" + (.metadata.name // "<unnamed>") + ": runs the test broker\'s image")
+        )'); or return 1
+    if test (count $found) -gt 0
+        printf '%s\n' $found
+        return 1
+    end
 end
 
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
