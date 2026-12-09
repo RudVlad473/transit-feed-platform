@@ -37,9 +37,11 @@ flowchart TB
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
     lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions<br/>STORE")]
+    padS["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]
   end
 
   subgraph telemetry["Telemetry and logs: readings of the platform, not of the vehicles"]
+    padT["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]
     prom("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>COLLECTOR")
     tsdb[("Readings<br/>Prometheus&nbsp;time‑series&nbsp;store,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB<br/>STORE")]
     fb("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files<br/>COLLECTOR")
@@ -78,6 +80,17 @@ flowchart TB
   fb -- "one JSON object a line<br/>[file]" --> logfiles
   logfiles -- "copied files<br/>[tar over SSH]" --> reader
 
+  pods["Every&nbsp;hsl-platform&nbsp;container<br/>services,&nbsp;Kafka,&nbsp;Schema&nbsp;Registry,&nbsp;test&nbsp;broker,&nbsp;Prometheus<br/>PLATFORM"]
+  pods -- "stdout and stderr<br/>[container runtime]" --> nodelogs
+  pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
+
+  %% padS and padT are invisible boxes: they stretch "Silver" and "Telemetry and logs" to the same top and bottom edge.
+  %% The two ~~~ links are invisible and come last, so the dashed test-only links keep indices 14 and 15 below.
+  lake ~~~ padS
+  padT ~~~ prom
+  classDef ghost fill:transparent,stroke:transparent,color:transparent
+  class padS,padT ghost
+
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
   linkStyle 14,15 stroke-dasharray: 5 5,opacity: 0.6
@@ -88,6 +101,8 @@ The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` ove
 ## Telemetry and logs
 
 The group "Telemetry and logs" is what the platform says about itself, deployed in the namespace `hsl-platform` by `deploy/base/prometheus` and `deploy/base/fluent-bit` (the `nonprod/2-platform` overlay brings them up). It carries no position data.
+
+The box "Every hsl-platform container" stands for all of them: the container runtime writes each one's output to the node's log files, and the kubelet's cAdvisor reports each one's CPU and memory, so one box with two arrows replaces an arrow per container.
 
 One arrow is drawn against the data: the scrape of `console-server` points from Prometheus to the service, and the series come back on the same HTTP connection. The other three scrapes are drawn in the direction of the data. The mixed direction is deliberate: the layout puts a node one level below every node with an arrow into it, and with the `console-server` arrow pointing into Prometheus the group "Telemetry and logs" could not sit level with "Silver" (user request, 2026-12-09). To restore one direction, point it back and the group drops below `console-server`.
 
