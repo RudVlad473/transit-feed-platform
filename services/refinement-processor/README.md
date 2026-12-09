@@ -15,20 +15,22 @@ it. A record that is no readable frame of the raw schema is skipped and the quer
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the stateful
-operator), `application` (the use case and its ports) and `adapters`. Dependencies point inward, and
-`__main__.py` builds the adapters and hands them to the use case.
+operator), `application` (the use case and its ports) and `adapters`. Dependencies point inward.
+`__main__.py` builds the use case, the decoder and the writer and hands them to
+`adapters/inbound/kafka_stream`, which drives the use case.
 
 Inbound is what the processor consumes as its work and what it is asked, outbound what it produces
 and what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
-- `adapters/inbound/`: `kafka_stream` (reads the raw topic), `confluent_avro` (decodes) and
+- `adapters/inbound/`: `kafka_stream` (the driver: it builds the raw topic's source, calls the use
+  case and the writer it is given and starts the query), `confluent_avro` (decodes) and
   `health_server` (answers the probes and the scrape).
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
   `drop_metrics` and `schema_registry` (looks up the registered schemas).
 - `adapters/spark_session.py`: the session factory, shared setup that belongs to neither side.
-- `application/ports/inbound.py` holds `ReadPositions`, `application/ports/outbound.py` holds
-  `WritePositions`.
+- `application/ports/inbound.py` holds `CleanPositions` (the use case's signature, which the Kafka
+  adapter is given), `application/ports/outbound.py` holds `WritePositions`.
 
 One departure from a core free of libraries: `application/` imports PySpark, deliberately, because
 the use case builds the DataFrame query. Reading and writing a stream stay in the adapters.

@@ -40,7 +40,7 @@ A single file for a polyglot project: the cache stamp is the framework list abov
 - Python use case: `normalize` is a conversion and has its own Boundary-In row.
 - React component and hook: `services/console-client/src/` is laid out in Feature-Sliced Design (Constitution Section 1).
 - Java port and Spring service: the layout follows `docs/reference/architecture-presets/web-backend-java-spring-boot.md` in `custom-ai-skills`.
-- Python port: the processor's ports are `ReadPositions` and `WritePositions`, aliases over a PySpark `DataFrame` and `StreamingQuery`, so `refinement_processor.application` imports `pyspark` (phase 3, D-16); the stream's own input and output stay in `adapters`, held by the `ast-grep` rule `no-stream-io-in-core`.
+- Python port: the processor's ports are `CleanPositions` (the use case's signature, which its Kafka adapter is given) and `WritePositions`, aliases over a PySpark `DataFrame` and `StreamingQuery`, so `refinement_processor.application` imports `pyspark` (phase 3, D-16); the stream's own input and output stay in `adapters`, held by the `ast-grep` rule `no-stream-io-in-core`.
 
 ## Role: Boundary-In
 

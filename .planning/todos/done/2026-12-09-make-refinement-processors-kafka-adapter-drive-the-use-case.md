@@ -64,3 +64,28 @@ Open when planned (not decided):
 
 Tests: pin the new call direction with a test that fails on the old shape (an application module that starts a query, or
 an inbound adapter that returns a frame without calling `clean`), and run it against the unchanged code first.
+
+## Closed 2026-12-09 (plan 04-23)
+
+Done in commit `268a0de`: the use case is `clean_live_positions(frame, thresholds) -> DataFrame`, the Kafka
+adapter's `run` drives it, `__main__` only wires, and the ast-grep rule `use-case-starts-no-query` holds the
+direction. The rule reported `application/clean_live_positions.py` (the `StreamingQuery` import and return type) on
+the unchanged tree and reports nothing now. Its second shape (an adapter that returns a frame without calling
+`clean`) is not pinned by a rule; `run` takes `clean` as an argument, and that was not tested by removing it.
+
+Two departures from the text above, both forced by the tree:
+
+- `run` takes the decoder: `run(spark, settings, decode, clean, write)`. The import-linter contract "adapters are
+  independent" forbids the Kafka adapter importing `confluent_avro`, so `__main__` builds
+  `partial(decode_positions, raw=raw)`.
+- `WritePositions` still returns the started query (Spark starts a streaming query on its writer), so `run` returns
+  what `write` returns and `__main__` keeps the SIGTERM wait and `stop`.
+
+The open items:
+
+- DropMetrics: stays in `__main__`, `spark.streams.addListener(...)` on the session's query manager before `run`; it
+  never attached to a query object.
+- Constitution and README: rewritten in plan 04-23, task 2; `rushmore update` found only Section 1 affected.
+- PySpark in the core: unchanged (phase 4 D-14).
+- Effort: no test called the old functions, so no test moved; the integration tests were the net for the refactor.
+- `hfp-feed-ingest`: its inbound adapter already drives its use case; nothing to change.
