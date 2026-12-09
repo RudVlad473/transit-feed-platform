@@ -8,8 +8,8 @@
 # ControlPersist=3 it was gone after 12 idle seconds), so the tunnel would end while unused.
 #
 # Tried: opening it, a second open while it is open, a socket left by a killed master, a port held by
-# the paused local cluster, closing it. Not tried: a dropped network, a server reboot, this machine's
-# sleep.
+# the paused local cluster (since deleted), closing it, a server reboot (2026-12-09: the old master was
+# gone and the next open made a new one). Not tried: a dropped network, this machine's sleep.
 
 set -g cluster_host netcup-hsl
 set -g cluster_tunnel_ports 18473 6550 5111

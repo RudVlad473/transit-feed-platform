@@ -16,7 +16,7 @@
 # another broker, a warm-up that never arrives at the end of a deploy.
 
 # Write the server's client credentials into this machine's kubeconfig, entry by entry. The fetched
-# file names its entries k3d-hsl, which are the local cluster's names here, so it is never merged.
+# file names its entries k3d-hsl, while the context here is hsl-nonprod, so it is never merged.
 # $scratch receives the client key; the caller empties it.
 function _write_nonprod_context --argument-names scratch
     ssh $cluster_host 'k3d kubeconfig get hsl' >$scratch/kubeconfig; or return 1
