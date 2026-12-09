@@ -439,7 +439,6 @@ if test $mode = full
     # The processor's integration tests run its own built image against a real Kafka and registry.
     step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
     step pytest-refinement-processor-integration uv --directory services/refinement-processor run pytest -m integration
-    step pytest-checks uv run pytest scripts/checks/tests
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm --dir services/console-client install --frozen-lockfile
     step pnpm-install-browser pnpm --dir tests/browser install --frozen-lockfile

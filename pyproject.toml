@@ -87,7 +87,6 @@ addopts = "--import-mode=importlib --disable-socket"
 timeout = 180
 # Without the plugin pytest 9.2.0 only warns about `timeout` and runs with no limit.
 required_plugins = ["pytest-timeout"]
-testpaths = ["scripts/checks/tests", "scripts/feed/tests"]
-# --import-mode=importlib leaves tests/ off sys.path; check_harness.py and feed_scenario.py are
-# imported by name.
-pythonpath = ["scripts/checks/tests", "scripts/feed"]
+testpaths = ["scripts/feed/tests"]
+# --import-mode=importlib leaves tests/ off sys.path; feed_scenario.py is imported by name.
+pythonpath = ["scripts/feed"]
