@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  * by the SSH tunnel.
  */
 export default defineConfig({
-    testDir: ".",
+    testDir: "specs",
     testMatch: "*.spec.ts",
     fullyParallel: false,
     workers: 1,

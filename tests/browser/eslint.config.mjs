@@ -31,7 +31,7 @@ export default defineConfig([
 
     {
         ...playwright.configs["flat/recommended"],
-        files: ["*.spec.ts"],
+        files: ["specs/**/*.spec.ts"],
         rules: {
             ...playwright.configs["flat/recommended"].rules,
             /*
