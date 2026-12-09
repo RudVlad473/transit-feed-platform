@@ -3,7 +3,40 @@ phase: 04-live-map-hardening
 plan: 24
 subsystem: tooling
 tags: [mise, skaffold, scripts, inventory]
-status: in-progress
+
+requires:
+  - phase: 04-live-map-hardening (plan 23)
+    provides: "the tree at 5c61d9f"
+provides:
+  - "mise task nonprod:deploy: cluster.fish deploy (Skaffold is its services stage) with the pinned tools on PATH"
+  - "the inventory of the 34 runnable files under scripts/ and tests/browser/perf/ with class, callers and future mise task, read by plan 04-35's check"
+  - "the verdicts of the four one-offs of todo item 4 (all keep), each with its quoted record"
+affects: [04-25, 04-35, 04-36]
+
+actuals:
+  tokens: 9500
+  tasks: 2
+  commits: 3
+plan_head_before: 5c61d9f7ab98b92d939e00b89f5415adbfce1c4e
+plan_head_after: 000df0a2bd927d304fd1536726a97756f47f5218
+
+tech-stack:
+  added: []
+  patterns:
+    - "A mise task is a thin [tasks.\"scope:verb\"] table whose run line calls the script; the logic stays in the script"
+
+key-files:
+  created:
+    - .planning/phases/04-live-map-hardening/04-24-SUMMARY.md
+  modified:
+    - mise.toml
+
+key-decisions:
+  - "nonprod:deploy runs the whole cluster.fish deploy and not Skaffold alone, as the plan reads the user's 2026-12-08 request; the Skaffold-only reading goes to 04-36 Q10"
+  - "All four one-offs of todo item 4 are kept, none deleted, none marked ask"
+
+requirements-completed: []
+status: complete
 ---
 
 # Phase 4 Plan 24: The front door's first task and the script inventory Summary
@@ -127,4 +160,21 @@ Nothing below is decided here; each carries what happens if nobody decides.
 
 None. The plan's "What changed" section had one correction: `scripts/checks/tests/` holds 9 files (the plan said 8), at the stated 2,239 lines. No script was deleted or swapped, and no file other than `mise.toml` and this SUMMARY was changed.
 
-<!-- gsd:write-continue -->
+## Known Stubs
+
+None.
+
+## Threat Flags
+
+None. The task runs the existing deploy over the existing SSH tunnel, from `mise.toml`'s pinned tools (T-04-35 holds: `mise run` puts the `[tools]` on PATH); nothing was installed (T-04-SC).
+
+## Not checked
+
+- `mise run nonprod:deploy` was run once, against a no-change tree, so the stage table is that of a deploy with warm caches (a changed service takes longer, per 04.1-09's table).
+- The tools-on-PATH claim rests on mise's documented behaviour and the deploy succeeding; the run did not compare PATH with and without `mise run`, and `ensure_tools` in `command_line.fish` would have masked a missing pin by re-running under `mise exec`.
+- Callers come from a search by file name; a caller that builds a path from parts (as `deploy.fish` does for `stages` and `registry_subjects`) was found only for the four module names searched by hand.
+
+## Self-Check: PASSED
+
+- FOUND: `mise.toml` (one `tasks."nonprod:deploy"`), this SUMMARY, commits `5e46c74`, `70a292e`, `000df0a`.
+- The inventory has 34 rows, the same set of paths as `git ls-files`, 6 fields per row, classes 10 / 10 / 8 / 4 / 2.

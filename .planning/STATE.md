@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
-stopped_at: Completed 04-23-PLAN.md
-last_updated: "2026-12-09T18:02:28.137Z"
+stopped_at: Completed 04-24-PLAN.md
+last_updated: "2026-12-09T18:09:18.147Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 04.1 execution started
-state_head: e058fa03108b5c45393ce7a5616965c39983309d
+state_head: 000df0a2bd927d304fd1536726a97756f47f5218
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 102
+  completed_plans: 103
   percent: 33
 ---
 
@@ -145,6 +145,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P17 | 45 min | 2 tasks | 5 files |
 | Phase 04 P22 | 40min | 1 tasks | 2 files |
 | Phase 4 P23 | 35min | 2 tasks | 10 files |
+| Phase 04 P24 | 25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -305,6 +306,7 @@ Recent decisions affecting current work:
 - [Phase 04.1]: The 200 status of a tile the saved map files answer is not asserted: it is the route's own answer (X-02)
 - [Phase 04]: 04-17: the event-schema boundary test decodes with kafka-avro-console-consumer in the schema-registry pod, so the registry's schemas are the ones checked and no Avro package is added
 - [Phase 04]: 04-17: gate.fish --browser runs Playwright under a --grep of the seven escaped titles and fails on any absent, skipped or failed one
+- [Phase 04]: 04-24: nonprod:deploy runs the whole cluster.fish deploy, not Skaffold alone; all four one-offs of the mise front-door todo kept for 04-36 to confirm
 
 ### Pending Todos
 
@@ -372,6 +374,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:02:27.089Z
-Stopped at: Completed 04-23-PLAN.md
+Last session: 2026-12-09T18:09:16.707Z
+Stopped at: Completed 04-24-PLAN.md
 Resume file: None
