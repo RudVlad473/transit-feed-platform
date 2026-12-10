@@ -2,6 +2,7 @@
 created: 2026-12-10T00:00:00.000Z
 title: "refactor: group the live-vehicles page by purpose instead of one lib folder"
 area: ui
+resolves_phase: 4.2
 severity: maintainability
 files:
   - services/console-client/src/pages/live-vehicles/

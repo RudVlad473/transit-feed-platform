@@ -2,6 +2,7 @@
 created: 2026-12-06T00:00:00.000Z
 title: Write Spark queries as .sql files instead of the DataFrame API
 area: refinement-processor
+resolves_phase: 4.2
 severity: maintainability
 files:
   - services/refinement-processor/src/refinement_processor/adapters/confluent_avro.py
@@ -47,4 +48,4 @@ half that stays: no SQL inside a Python string.
 6. `rushmore update`: Constitution Section 3 (the SQL rule and the sqlfluff Command) and the
    `sgconfig.yml` header; amend the "no SQL in strings" line of `03-CONTEXT.md` or note the reversal.
 
-Scheduled 2026-12-08: Phase 5 success criterion 6, before the archive query is written.
+Scheduled 2026-12-10: Phase 4.2 success criterion 3, before the archive query is written (was Phase 5 criterion 6).

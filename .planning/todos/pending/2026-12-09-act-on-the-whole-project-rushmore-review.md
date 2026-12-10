@@ -2,6 +2,7 @@
 created: 2026-12-09T00:00:00.000Z
 title: Act on the whole-project rushmore review
 area: quality
+resolves_phase: 4.2
 severity: major
 files:
   - services/console-server/Dockerfile

@@ -32,6 +32,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser (completed 2026-12-07)
 - [x] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic (completed 2026-12-10)
 - [ ] **Phase 04.1: Remote nonprod and test loop on the VPS**
+- [ ] **Phase 04.2: Refactoring and shared TypeScript config**
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
@@ -432,6 +433,24 @@ Plans:
 **Wave 11** *(blocked on Wave 10 completion)*
 - [x] 04.1-11-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments
 
+### Phase 04.2: Refactoring and shared TypeScript config (INSERTED)
+
+**Goal:** The refactors and cleanup actions scattered across todos, phase reviews and deferred items are done in one place, before Phase 5 builds on the processor and Phase 6 on the live page. Behaviour does not change (user, 2026-12-10).
+**Requirements**: TBD
+**Depends on:** Phase 4
+**Success Criteria** (what must be TRUE):
+  1. Prettier, ESLint and TypeScript config are shared the way each tool documents it, and `services/console-client` and `tests/browser` both consume it that way (user, 2026-12-10: "properly implementing shared prettier eslint and tsconfig according to idiomatic approaches for these technologies"). The approach is read from each tool's current docs in research. Found 2026-12-10: neither package's `tsconfig.json` `extends` `shared/base/tsconfig.json`, both repeat its options; `shared/base/tsconfig.json` reaches into `tests/browser/node_modules` through `paths`; `shared/base/eslint.ts` takes its plugins as arguments because it has no `node_modules`; each package imports the shared files by relative path.
+  2. `pages/live-vehicles` is grouped by purpose instead of one `lib` folder, as todo `2026-12-10-refactor-group-the-live-vehicles-page-by-purpose.md` records.
+  3. The Spark queries are `.sql` files, as todo `2026-12-06-write-spark-queries-as-sql-files.md` records (moved from Phase 5 criterion 6; still before the archive query is written).
+  4. `VehiclePositionConsumer` and `HistoryBacklogRead` are renamed for the two topics they handle, as todo `2026-12-08-rename-the-console-consumer-for-its-two-topics.md` records (moved from Phase 5 criterion 7).
+  5. Every finding of todo `2026-12-09-act-on-the-whole-project-rushmore-review.md`, naming ledger included, is verified against the code and then fixed or declined with a reason.
+  6. The open structural findings of Phase 1's review (`01-REVIEW.md`: WR-07, WR-15, WR-16, WR-17, IN-15, IN-16) are verified and then fixed or declined with a reason.
+  7. The documents name the architecture preset files where they are now (`04-live-map-hardening/deferred-items.md`, "The documents cite preset files that have moved").
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 04.2 to break down)
+
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
 **Depends on**: Phase 3 (the archive is a second streaming query of `refinement-processor`)
@@ -442,8 +461,8 @@ Plans:
   3. The raw history holds every event, Duplicates and Late events included, with its Kafka offset.
   4. Stopping and restarting `refinement-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree.
   5. The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result.
-  6. The Spark queries are `.sql` files, as todo `2026-12-06-write-spark-queries-as-sql-files.md` records, done before the archive query is written so it is written in SQL (user, 2026-12-08).
-  7. `VehiclePositionConsumer` and `HistoryBacklogRead` are renamed for the two topics they handle, as todo `2026-12-08-rename-the-console-consumer-for-its-two-topics.md` records (user, 2026-12-08).
+  6. Moved to Phase 4.2 criterion 3 (2026-12-10): the Spark queries as `.sql` files.
+  7. Moved to Phase 4.2 criterion 4 (2026-12-10): the consumer rename.
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).

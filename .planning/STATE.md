@@ -6,16 +6,16 @@ current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: verifying
 stopped_at: Phase 04 complete, ready to verify Phase 04.1
-last_updated: "2026-12-10T20:24:53.593Z"
+last_updated: "2026-12-10T21:10:39.686Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 complete, transitioned to Phase 04.1
-state_head: 7d82b1a5eeecb49db49e12443d97b8f6cdff35b8
+state_head: 78cae028596fceb9f7d0c25f58dc3897aa8eb509
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 4
   total_plans: 119
   completed_plans: 119
-  percent: 44
+  percent: 40
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: 11
 Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Phase 04 complete, transitioned to Phase 04.1
 
-Progress: [████░░░░░░] 44%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
@@ -358,7 +358,6 @@ Recent decisions affecting current work:
 - [2026-12-06] [refinement-processor] Write Spark queries as .sql files instead of the DataFrame API — [todo file](.planning/todos/pending/2026-12-06-write-spark-queries-as-sql-files.md)
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
 - [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
-- [2026-12-07] [ui] Refactor the console's vehicle store and stream (phase 4) — [todo file](.planning/todos/pending/2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md)
 - [2026-12-09] [tests] Shorten the slowest browser tests once plan 04-37's timed runs exist — [todo file](.planning/todos/pending/2026-12-09-shorten-the-slowest-browser-tests-after-the-timed-runs.md)
 - [2026-12-10] [tests] Decide what the debug readout shows, and test a halt ring's distance from its vehicle's trail head — [todo file](.planning/todos/pending/2026-12-10-decide-the-debug-readout-and-test-the-halt-ring-distance.md)
 
@@ -396,6 +395,7 @@ Recent decisions affecting current work:
 - Phase 2 edited: 2026-11-27 user descoped to a live map plus history in the UI: phases 2-5 rewritten, 6-8 removed, 30 requirements Descoped (see REQUIREMENTS.md)
 - Phase 01.1 inserted after Phase 1: Observability floor: per-stage Staleness, ingest saturation, restart-proof evidence, client-side frame readout (user decision 2026-11-30)
 - 2026-12-03: phases 2-5 re-planned as 2-7 (feed emulator and test restructure, refinement processor, then hardening, history, history UI, acceptance); see `.planning/v1.0-replan-design.md`. Phase numbers in older entries are the old ones.
+- Phase 4.2 inserted after Phase 4: Refactoring and shared TypeScript config
 
 ## Deferred Items
 
