@@ -32,7 +32,7 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 
 ## Testing: traceability
 
-- Each of the three boundary contracts has one test against the real other side running in the local cluster, not a mock: browser and `console-server`, the event schemas, and the marts and `console-server`. Enforcement: `gate.fish --browser`, run by hand and not in CI, names the tests and fails if one is skipped.
+- Each of the three boundary contracts is tested against the real thing on its other side, not a mock (ADR-tech-0017, amended 2026-12-10; EP-16). Browser and `console-server`: one test against the real server in the nonprod cluster. Enforcement: `gate.fish --browser`, run by hand and not in CI, names the test and fails if it is skipped. The event schemas, and the marts and `console-server`: the tests of the services on each side, against the real Kafka, Schema Registry or store. Enforcement: `gate.fish --full`, which CI runs.
 
 ## Test rigor
 

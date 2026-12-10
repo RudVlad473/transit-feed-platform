@@ -2,7 +2,7 @@
 
 Rules for this project that a linter cannot fully enforce, read by a reviewer that did not write the code. The reviewer reads the preset first, then this file, and applies both.
 
-Preset: `/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`, rules `EP-01` to `EP-15`. All fifteen apply, with the overrides below. The preset's per-rule detail files are in its `references/` folder.
+Preset: `/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`, rules `EP-01` to `EP-16`. All sixteen apply, with the overrides below (`EP-16`, end-to-end tests stay outside the system, added on the user's request of 2026-12-10). The preset's per-rule detail files are in its `references/` folder.
 
 The mechanical half of a rule lives in the tool's config and is not restated here or in `docs/engineering-practices/CONSTITUTION.md`.
 

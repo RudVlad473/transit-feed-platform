@@ -34,3 +34,5 @@ The case reads the topics by `kubectl exec` of a second JVM (`env KAFKA_HEAP_OPT
 - Twice in the Schema Registry (limit 512 MiB, 500m CPU, running `kafka-avro-console-consumer`): the registry failed its liveness probe (`context deadline exceeded`) and the kubelet killed it, at 12:46:24Z and 13:22:04Z; restarts 4 to 6. The kernel logged no memory kill around either. Why it stopped answering is not established; the second JVM taking its CPU or memory is a guess.
 
 Not changed: plan 04-37 was told to change no case and no limit. Options seen, none tried: run the console tools in a pod of their own, or raise the two limits.
+
+Closed by plan 04-38 on 2026-12-10: the case and every other browser read of Kafka are deleted, and the services' tests assert what they asserted (EP-16). No memory limit changed. Why the Schema Registry stopped answering was never established.

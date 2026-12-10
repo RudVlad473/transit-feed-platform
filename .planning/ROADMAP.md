@@ -274,7 +274,7 @@ Plans:
   2. Stopping the Feed raises the Staleness banner after the Ingest-time threshold (10 s, an assumption), and the page shows a "last data N s ago" label.
   3. A Vehicle that keeps repeating a frozen report leaves the map after the Vehicle age limit (30 s, an assumption) instead of showing as live.
   4. Every control is keyboard operable with a visible focus; axe through Playwright passes against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09), the manual keyboard pass is done, and a Playwright assertion finds the attribution element.
-  5. The boundary tests (browser and `console-server`, event schemas) run against the real other side in the cluster, with `gate.fish --browser` naming them and failing if one is skipped.
+  5. Each boundary is tested against the real thing on its other side. Browser and `console-server`: a test against the real server in the cluster, which `gate.fish --browser` names and fails if it is skipped. The event schemas: the integration tests of the services that write and read the topics, against a real Kafka and Schema Registry, run by `gate.fish --full` (reworded 2026-12-10, EP-16; was both boundary tests in the cluster, named by `gate.fish --browser`).
   6. The page shows an average latency meter: when a report is displayed on the frontend minus when its event occurred, averaged. It also shows the average from when the platform received the event (`ingest_time`) to its display (SERVE-12).
   7. The console's vehicle store and stream are refactored as the user's review asks (todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md`): selectors apart from state, the stream as a hook, no props drilling of the snapshot.
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
@@ -454,7 +454,7 @@ Plans:
   1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
   2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
   3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
-  4. A boundary test between `console-server` and the real `refinement-processor` passes, and `gate.fish --browser` names it with the other boundary tests and fails if one is skipped.
+  4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
 **Plans**: TBD
 **UI hint**: yes
 

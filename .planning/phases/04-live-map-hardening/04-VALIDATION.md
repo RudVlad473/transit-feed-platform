@@ -16,7 +16,7 @@ The test framework, commands, requirement-to-test map and sampling rate are in `
 ## Wave 0 Requirements
 
 - [ ] Package approval for the axe and ajv packages.
-- [ ] `tests/browser/boundary.spec.ts`, `tests/browser/accessibility.spec.ts` (titles tagged `@live` or `@emulator`).
+- [ ] `tests/browser/boundary.spec.ts`, `tests/browser/accessibility.spec.ts` (titles tagged `@live` or `@emulator`). 2026-12-10: the event-schema half of the boundary spec moved to the services' tests in plan 04-38 (EP-16).
 - [ ] Console tests for staleness, latency window, halt state, clock sample.
 - [ ] Server tests for the stop-event mapper, halted state, server-time controller.
 - [ ] Scenario model support for stop reports.

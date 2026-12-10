@@ -143,7 +143,7 @@ Path prefixes:
 - EP-11 ? | `RP/tests/test_cleaning_integration.py:21,76,92,111` re-checks branches the pure tests cover.
 - EP-12 | `B/map-trails.ts:73` (page loading in a trail reader), `RP/adapters/outbound/drop_metrics.py:23-50` (counters and health), `SC/cluster/lifecycle/state.fish`, `SC/cluster/deploy/stages.fish:12-54`. ? `use-frame-loop.ts:39-133`, `check_workload_spec.py`, `load_recorded_hfp.py`.
 - EP-13, related constants not grouped: `VehiclePositionConsumer.java:51-55`, `StageAgeMetrics.java:28-31`; `frame-stats.ts:3-4`, `trail-playhead.ts:12,14`, `trail-control.tsx:3-4`, `cluster-smoke.spec.ts:82-83,145,152-158`, `scenario-arbitrary.ts:13-27`; `HI/settings.py:28-29`, `RP/settings.py:21-25`, `clean_live_positions.py:18-19`; `feed_scenario.py:18-19`, `publish_scenario.py:35-36`, `manage_schema_registry.py:46-47`, `analyse_report_capture.py:37-43`. ? `HI/settings.py:24-25`, `RP/settings.py:30-31`, `vehicle_cleaning_processor.py:34-36`, `RP/tests/conftest.py:45-46`.
-- EP-15 | raised timeouts with no measured duration: `cluster-smoke.spec.ts:254,272,307,338,386`, `debug-readout.spec.ts:36`, `feed-burst.spec.ts:19`, `feed-malformed.spec.ts:19`, `feed-properties.spec.ts:71,99,114`.
+- EP-15 | raised timeouts with no measured duration: `cluster-smoke.spec.ts:254,272,307,338,386`, `debug-readout.spec.ts:36`, `feed-burst.spec.ts:19`, `feed-malformed.spec.ts:19`, `feed-properties.spec.ts:71,99,114`. (2026-12-10: plan 04-38 deleted `feed-malformed.spec.ts` and removed the raised limits of the burst and property specs.)
 
 ### Coverage
 - **Clean:** X-02, EP-09. No finding for EP-05 (judged only in console-server and client) or EP-07 (cleanup of Playwright output and `tmp_path` retention not verified).

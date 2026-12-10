@@ -243,7 +243,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: HLA-Dev (Verification); CTX-5 (C-025).*
 - [ ] **VER-08**: The Java stream logic is mutation-tested with PIT and the Python ingest logic with `mutmut`, as scheduled CI jobs; the dedup, grace-period and delay-bound conditions each have a test that fails when the condition is inverted or the check deleted.
   *Src: CTX-3 (Test rigor).*
-- [x] **VER-09**: Each boundary contract that exists has one test against the real other side running in the nonprod cluster, not a mock, and `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07; "local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), names the tests and fails if one is skipped. Release 1 has two such boundaries: browser and `console-server`, and the event schemas. The third (summary tables and `console-server`) arrives with PLAN-05.
+- [x] **VER-09**: Each boundary contract that exists is tested against the real thing on its other side, not a mock. Browser and `console-server`: one test against the real server in the nonprod cluster, which `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07; "local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), names and fails if it is skipped. The event schemas: the services that write and read the topics test them in their own integration tests against a real Kafka and Schema Registry, run by `gate.fish --full`. Release 1 has these two boundaries. The third (summary tables and `console-server`) arrives with PLAN-05. Reworded 2026-12-10 (EP-16; was one test against the cluster for each boundary, both named by `gate.fish --browser`), on the user's decision: "testing internals of a system from e2e test is a bad practice, we should remove these tests from e2e / internals should be tested by a service".
   *Src: CTX-3 (Testing: traceability); ADR-tech-0017; HLA-Bound.*
 - [x] **VER-10**: Accessibility is checked by `gate.fish --browser`, run by hand and not in CI (reworded 2026-12-07), with axe through Playwright against the nonprod cluster ("local cluster" became "nonprod cluster" 2026-12-09, ADR-tech-0012), a manual keyboard pass runs before a release, and a Playwright assertion checks the attribution element.
   *Src: CTX-3 (Accessibility); CTX-5 (C-028, C-038).*
@@ -318,7 +318,7 @@ Several depend on spike results that do not exist yet; they stay `OPEN` until SP
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
 - [ ] **PLAN-04**: A cell or segment with too little data is shown as "not enough data", never coloured.
   *Src: HLA-Correct; HLA-Obs (Interaction).*
-- [ ] **PLAN-05**: The `refinement-processor` and `console-server` boundary has a test against the real processor and history store (reworded 2026-12-03), and the `gate.fish --browser` list from VER-09 names it with the other boundary tests and fails if one is skipped. Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
+- [ ] **PLAN-05**: The `refinement-processor` and `console-server` boundary has a test against the real processor and history store (reworded 2026-12-03), in the tests of one of the two services, run by `gate.fish --full`. The `gate.fish --browser` list does not name it, because the boundary is inside the system (reworded 2026-12-10, EP-16). Reworded 2026-11-27 (was a JDBC test against PostgreSQL).
   *Src: ADR-tech-0017; CTX-3 (Testing: traceability).*
 
 ## Deferred (tracked, not in the roadmap)

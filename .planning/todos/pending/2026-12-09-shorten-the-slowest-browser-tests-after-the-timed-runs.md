@@ -29,3 +29,5 @@ Decided 2026-12-09 (user: "use best judgment", taking the advice given): do not 
 4. Only if many medium tests dominate: parallel workers inside a group whose specs isolate their data (their own vehicle ids, filtering by key), after a test that runs two of them together and fails if they interfere.
 
 Open: which of 2 or 4 applies is decided by the timings, which do not exist yet.
+
+2026-12-10: plan 04-38 removed the browser tests' Kafka reads and with them the slowest cases, so the concern above about shared topic offsets no longer applies.
