@@ -20,3 +20,9 @@ restarted by its liveness probe.
 
 That the test's second JVM inside the registry container causes the restarts is a guess, not shown. A separate pod
 may not stop the broker's OOM.
+
+## Closed 2026-12-10 (moved into plan 04-38)
+
+Plan `04-38-PLAN.md` of Phase 4 holds this decision and evidence, and 04-18 depends on it. The work itself is not done
+until 04-38 has run. The plan also records what was read about the guess while planning: both containers reached their
+memory limits while a tool ran in them.
