@@ -49,6 +49,31 @@ run = "fish scripts/cluster/cluster.fish metric"
 description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
 run = "fish scripts/cluster/cluster.fish stream"
 
+# One gate: task per mode of scripts/checks/gate.fish. The pre-commit hook and the workflows call the script itself.
+[tasks."gate:fast"]
+description = "Static checks of the repository: lint, types, pins, manifests, secrets and the config scan; the pre-commit hook runs the same (scripts/checks/gate.fish --fast)"
+run = "fish scripts/checks/gate.fish --fast"
+
+[tasks."gate:full"]
+description = "gate:fast plus the test suites, the builds, the schema regen and compatibility checks, and the lockfile and tree scans (scripts/checks/gate.fish --full)"
+run = "fish scripts/checks/gate.fish --full"
+
+[tasks."gate:images"]
+description = "Build the repository's images and scan them for vulnerabilities and secrets (scripts/checks/gate.fish --images)"
+run = "fish scripts/checks/gate.fish --images"
+
+[tasks."gate:scan"]
+description = "The supply-chain scans alone: lockfiles, tree, built images and remote images (scripts/checks/gate.fish --scan)"
+run = "fish scripts/checks/gate.fish --scan"
+
+[tasks."gate:remote-images"]
+description = "Scan the third-party images the rendered overlays run; needs network (scripts/checks/gate.fish --remote-images)"
+run = "fish scripts/checks/gate.fish --remote-images"
+
+[tasks."gate:browser"]
+description = "Deploy the working tree to nonprod, run the named browser tests against it, and fail one that did not run (scripts/checks/gate.fish --browser)"
+run = "fish scripts/checks/gate.fish --browser"
+
 # One browser: task per Playwright project of tests/browser/playwright.config.ts, each run against nonprod.
 [tasks."browser:page-load"]
 description = "Browser cases that only open the page, against nonprod (Playwright project page-load)"
