@@ -3,8 +3,8 @@
   {
     // Builds the working tree on the server and deploys it to nonprod, uncommitted work included.
     "label": "Deploy nonprod",
-    "command": "fish",
-    "args": ["scripts/cluster/cluster.fish", "deploy"],
+    "command": "mise",
+    "args": ["run", "nonprod:deploy"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
@@ -12,8 +12,8 @@
   {
     // Opens the SSH tunnel to nonprod and prints the console URL; it stays open until "Close tunnel".
     "label": "Open tunnel",
-    "command": "fish",
-    "args": ["scripts/cluster/cluster.fish", "open"],
+    "command": "mise",
+    "args": ["run", "nonprod:open"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"
@@ -21,8 +21,8 @@
   {
     // Closes the tunnel. The cluster stays on; a command still using the tunnel loses it.
     "label": "Close tunnel",
-    "command": "fish",
-    "args": ["scripts/cluster/cluster.fish", "close"],
+    "command": "mise",
+    "args": ["run", "nonprod:close"],
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always"

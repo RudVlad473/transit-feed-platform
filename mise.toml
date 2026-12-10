@@ -37,6 +37,24 @@ yq = "4.54.1"
 description = "Deploy the working tree to nonprod through Skaffold (scripts/cluster/cluster.fish deploy)"
 run = "fish scripts/cluster/cluster.fish deploy"
 
+# mise drops the `--` that follows the task name, so the run line writes its own; dir keeps the caller's directory.
+[tasks."nonprod:run"]
+description = "Run a command against nonprod, with the test broker at 127.0.0.1:18883: mise run nonprod:run -- <command> [args] (scripts/cluster/cluster.fish run)"
+dir = "{{cwd}}"
+run = 'fish "{{config_root}}/scripts/cluster/cluster.fish" run --'
+
+[tasks."nonprod:open"]
+description = "Open the SSH tunnel to nonprod, leave it open and print the console URL (scripts/cluster/cluster.fish open)"
+run = "fish scripts/cluster/cluster.fish open"
+
+[tasks."nonprod:close"]
+description = "Close the SSH tunnel to nonprod; the cluster stays on (scripts/cluster/cluster.fish close)"
+run = "fish scripts/cluster/cluster.fish close"
+
+[tasks."nonprod:console-assets"]
+description = "Check that nonprod serves the console bundle a build of the working tree produces (scripts/cluster/deploy/check_console_assets.fish)"
+run = "fish scripts/cluster/cluster.fish run -- fish scripts/cluster/deploy/check_console_assets.fish"
+
 [tasks."nonprod:status"]
 description = "List nonprod's pods with readiness, restarts and UID, and what was replaced or restarted since the last status (scripts/cluster/cluster.fish status)"
 run = "fish scripts/cluster/cluster.fish status"
@@ -108,6 +126,38 @@ run = "mise run look tests/browser/drivers/perf/frame-baseline.mjs"
 [tasks."perf:trace-zoom"]
 description = "Where the zoom's time goes, from a Chromium trace on this host's GPU, against nonprod (tests/browser/drivers/perf/trace-zoom.mjs; variables in PERFORMANCE.md)"
 run = "mise run look tests/browser/drivers/perf/trace-zoom.mjs"
+
+# Paths given to these tasks are read from the repository root.
+[tasks."build:images"]
+description = "Build the first-party images on this machine, all of them or those named: mise run build:images [service...] (scripts/cluster/deploy/build_images.fish)"
+run = "fish scripts/cluster/deploy/build_images.fish"
+
+[tasks."generate:python-models"]
+description = "Regenerate the Python event models from the Avro schemas in schemas/ (scripts/generate/generate_python_models.py)"
+run = "uv run --script scripts/generate/generate_python_models.py"
+
+[tasks."feed:publish"]
+description = "Publish a scenario to nonprod's test broker: mise run feed:publish <scenario.json> (scripts/feed/publish_scenario.py)"
+run = "fish scripts/cluster/cluster.fish run -- uv run --script scripts/feed/publish_scenario.py"
+
+[tasks."feed:sample"]
+description = "Print messages from HSL's public HFP feed: mise run feed:sample [-t vp] [-n 5] [-s 10] [-o file.jsonl] (scripts/feed/sample_hfp.py)"
+run = "uv run --script scripts/feed/sample_hfp.py"
+
+[tasks."feed:load-recorded"]
+description = "Load generator: send a recorded HFP file into a Kafka topic, which it deletes and recreates, or read it back for lag: mise run feed:load-recorded produce|consume <options> (scripts/feed/load_recorded_hfp.py)"
+run = "uv run --script scripts/feed/load_recorded_hfp.py"
+
+# The server: tasks change a server over SSH. They are for a fresh one, in this order.
+[tasks."server:harden"]
+description = "Changes a server, run once on a fresh one: key-only SSH, SSH-only firewall that reverts after 3 minutes unless its timer is stopped, security updates, swap (scripts/server/harden.sh)"
+usage = 'arg "<host>" help="SSH alias of the fresh server"'
+run = 'ssh "$usage_host" bash -s < scripts/server/harden.sh'
+
+[tasks."server:bootstrap"]
+description = "Changes a server, run once on a fresh one after server:harden: install what the nonprod cluster needs, at pinned versions (scripts/server/bootstrap.sh)"
+usage = 'arg "<host>" help="SSH alias of the hardened server"'
+run = 'ssh "$usage_host" bash -s < scripts/server/bootstrap.sh'
 
 # The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
 [tasks."dev:logged"]
