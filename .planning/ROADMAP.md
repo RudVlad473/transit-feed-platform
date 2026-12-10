@@ -446,6 +446,9 @@ Plans:
   5. Every finding of todo `2026-12-09-act-on-the-whole-project-rushmore-review.md`, naming ledger included, is verified against the code and then fixed or declined with a reason.
   6. The open structural findings of Phase 1's review (`01-REVIEW.md`: WR-07, WR-15, WR-16, WR-17, IN-15, IN-16) are verified and then fixed or declined with a reason.
   7. The documents name the architecture preset files where they are now (`04-live-map-hardening/deferred-items.md`, "The documents cite preset files that have moved").
+  8. `refinement-processor`'s domain imports no Spark or schema-registry type, and an import-linter contract fails when it does (user, 2026-12-10). Known from the rushmore review: `domain/registered_schema.py`, `domain/vehicle_cleaning_processor.py`, and departures from the preset that the service README does not state.
+  9. `hfp-feed-ingest` and `console-server` are each audited against the hexagonal preset (`custom-ai-skills/docs/reference/architecture-presets/hexagonal/`), and each finding is fixed or declined with a reason (user, 2026-12-10: "audit both ingest and console server for hexagonal architecture idiomacy and do refactoring accordingly"). The rushmore review's findings are a starting list, not the audit: `adapter/{in,out}` against the preset's `inbound`/`outbound`, use-case steps sequenced in `VehicleStreamBroadcaster`, the `Clock` port on the inbound side, `prometheus_client` missing from the ingest's import contract.
+  10. `tests/browser` has a better stratification inside its four layers: more modular `specs/`, `dsl/` and `drivers/`, and names that pass a `rushmore review` (user, 2026-12-10). The four layers themselves exist since plan 04-34 (done todo `2026-12-06-stratify-the-browser-tests.md`). Today `drivers/` is one flat folder of map, page, feed and perf code, and `specs/` is split by how long a case takes.
 **Plans:** 0 plans
 
 Plans:
