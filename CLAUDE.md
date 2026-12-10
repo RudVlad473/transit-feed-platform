@@ -32,8 +32,6 @@ Use a visible browser window, never a headless one: headless understates the lag
 
 Run at most 2 subagents at a time; this machine has limited resources. A wave with more plans runs 2 at a time, starting the next plan as one finishes. This overrides the workflow's default fan-out when `parallelization` is true.
 
-`parallelization` is `false` for Phase 4 only (user, 2026-12-07: two plans of a wave share one working tree). When Phase 4 closes, set it back to `true` and delete this paragraph.
-
 ## Test tasks
 
 - An expected value is a literal or a spec value, never read from the fixture or the harness (`X-02` in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`).

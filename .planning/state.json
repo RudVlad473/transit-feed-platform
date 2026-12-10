@@ -21,7 +21,7 @@
     {
       "number": "4",
       "name": "Live map hardening",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "5",
@@ -41,8 +41,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 5 of 9 · 33% · executing"
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 6 of 9 · 44% · ready to verify"
   },
-  "updated_at": "2026-12-10T17:52:14.781Z"
+  "updated_at": "2026-12-10T20:24:53.621Z"
 }

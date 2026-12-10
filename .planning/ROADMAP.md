@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 01.1: Observability floor** (INSERTED) - The developer can read each stage's Staleness, the ingest pod's saturation and the browser's frame time from one place, and the readings survive a restart (completed 2026-12-01)
 - [x] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced (completed 2026-12-05)
 - [x] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser (completed 2026-12-07)
-- [ ] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic
+- [x] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic (completed 2026-12-10)
 - [ ] **Phase 04.1: Remote nonprod and test loop on the VPS**
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
@@ -280,7 +280,7 @@ Plans:
   8. `mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done (user, 2026-12-08).
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
   10. `refinement-processor`'s Kafka adapter in `adapters/inbound/` drives the use case: the use case is a pure transform, the adapter owns the query and takes the use case and the outbound port as arguments, and `__main__` only wires, as todo `2026-12-09-make-refinement-processors-kafka-adapter-drive-the-use-case.md` records (user, 2026-12-09).
-**Plans:** 38/38 plans executed in 34 waves
+**Plans:** 38/38 plans complete in 34 waves
 Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-37, in waves 17 to 31 (ids 04-36 and 04-37 came from the plan checker's revision and run in waves 19 and 28), so they run before 04-18 and its closing reviews cover them. Plan 04-38 was rewritten 2026-12-10 on the user's decision that a service's internals are tested by that service, not from the browser tests (EP-16); it runs in wave 32, before 04-18.
 
 Plans:
@@ -487,7 +487,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 1. Thin path | v1.0 | 28/27 | Complete    | 2026-12-03 |
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
-| 4. Live map hardening | v1.0 | 38/38 | In Progress | - |
+| 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
