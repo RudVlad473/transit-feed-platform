@@ -446,6 +446,7 @@ Plans:
   7. `VehiclePositionConsumer` and `HistoryBacklogRead` are renamed for the two topics they handle, as todo `2026-12-08-rename-the-console-consumer-for-its-two-topics.md` records (user, 2026-12-08).
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
+  10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
 **Plans**: TBD
 
 ### Phase 6: History in the UI

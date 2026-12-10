@@ -1,8 +1,8 @@
 ---
 phase: 04-live-map-hardening
 verified: 2026-12-10T18:48:13Z
-status: human_needed
-score: 9/10 must-haves verified
+status: passed
+score: 10/10 must-haves verified
 covered_files:
   - .planning/phases/04-live-map-hardening/04-01-PLAN.md
   - .planning/phases/04-live-map-hardening/04-01-SUMMARY.md
@@ -585,7 +585,18 @@ By the user, on nonprod through the tunnel, with test vehicles.
 | 2, staleness banner after the feed stops: appears, readable, covers neither the slider nor the legend, the age counts up | passed | "1" (the "All good" option) |
 | 3, halt ring, restyled during this check and then given a fade in and out | passed | "looks good" |
 
-Items 4 to 10 are open.
+| 4, the ingest and cleaning rules diagram, redrawn during this check | passed | "perfect, approved" |
+
+Closed by the user's approval of the proposed handling ("perfect, approved"), 2026-12-10:
+
+| Item | Handling |
+|------|----------|
+| 5, no pause control (WCAG 2.2.2) | todo `2026-12-10-add-a-pause-control-for-the-moving-trails.md` |
+| 6, halt state has no screen-reader carrier | accepted |
+| 7, latency average leaves out reports before the first clock sync and the first batch after a hidden tab | accepted |
+| 8, stale data never shown as live | accepted on this report's reading of the code |
+| 9, halt-ring browser cases never seen failing | accepted |
+| 10, `console-server` drops good records while the Schema Registry refuses connections | Phase 5, success criterion 10 |
 
 ### Gaps Summary
 
