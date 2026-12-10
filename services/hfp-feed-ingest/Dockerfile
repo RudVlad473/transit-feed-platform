@@ -24,13 +24,19 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 # dependencies come from the build stage's virtual environment.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
 # CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3, CVE-2026-124851 in libzstd1
-# 1.5.4+dfsg2-5+deb12u1 and CVE-2026-85091 in zlib1g 1:1.2.13.dfsg-1+deb12u1; the base image's digest
-# holds none of them yet. Remove this layer when a base image with those versions or newer is pinned.
+# 1.5.4+dfsg2-5+deb12u1, CVE-2026-85091 in zlib1g 1:1.2.13.dfsg-1+deb12u1, CVE-2026-136270 in glibc
+# 2.36-9+deb12u15 and CVE-2026-53613 in util-linux 2.38.1-5+deb12u4; the base image's digest holds
+# none of them yet. Remove this layer when a base image with those versions or newer is pinned.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
         libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
         libzstd1=1.5.4+dfsg2-5+deb12u1 zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+        libc6=2.36-9+deb12u15 libc-bin=2.36-9+deb12u15 \
+        bsdutils=1:2.38.1-5+deb12u4 util-linux=2.38.1-5+deb12u4 \
+        util-linux-extra=2.38.1-5+deb12u4 mount=2.38.1-5+deb12u4 \
+        libblkid1=2.38.1-5+deb12u4 libmount1=2.38.1-5+deb12u4 \
+        libsmartcols1=2.38.1-5+deb12u4 libuuid1=2.38.1-5+deb12u4 \
     && apt-get install -y --no-install-recommends apt-utils=2.6.2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

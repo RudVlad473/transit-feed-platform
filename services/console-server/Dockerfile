@@ -11,6 +11,13 @@ COPY services/console-server/ services/console-server/
 RUN ./gradlew :console-server:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5
+# CVE-2026-136270 is fixed in Ubuntu's glibc 2.35-0ubuntu3.19, which neither this digest nor the tag's
+# newest one holds (read 2026-12-10).
+# TODO: .planning/todos/pending/2026-12-10-remove-the-image-package-upgrades-once-the-bases-have-them.md - remove this layer when a base image with that version or newer is pinned.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc6=2.35-0ubuntu3.19 libc-bin=2.35-0ubuntu3.19 locales=2.35-0ubuntu3.19 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /workspace/services/console-server/build/libs/console-server-0.0.1-SNAPSHOT.jar /app/console-server.jar
 USER 10001:10001
 EXPOSE 8080
