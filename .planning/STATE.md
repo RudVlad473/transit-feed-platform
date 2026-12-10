@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-37-PLAN.md
-last_updated: "2026-12-10T13:47:16.363Z"
+stopped_at: Completed 04-33-PLAN.md
+last_updated: "2026-12-10T14:38:18.509Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 execution started
-state_head: 0a844e0aa78fffa20bd2266a28db760e9a9b53aa
+state_head: 40bcd8fa3581bb2b0a4021a752f32253593e7e75
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 113
+  completed_plans: 114
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 19 of 37
+Plan: 20 of 37
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 04 execution started
 
@@ -155,6 +155,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 4 P31 | n/a (resumed after a stop) | 3 tasks | 33 files |
 | Phase 04 P32 | 100min | 2 tasks | 40 files |
 | Phase 04 P37 | 76 min | 2 tasks | 26 files |
+| Phase 04 PP33 | 45min | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -329,6 +330,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-32: scenario-arbitrary.ts is in dsl/ (test data); the five protocol files are in drivers/; the old paths were removed in a follow-up commit because a pathspec commit left the staged deletions out
 - [Phase 04]: 04-37: the browser suite is five Playwright projects by cause of duration (page-load, scenario-map, scenario-log, property, building-tiles), one folder and one invocation each
 - [Phase 04]: 04-37: the boundary event-schemas failures (broker OOMKilled, registry liveness kill during the test's kubectl exec) are recorded in deferred-items.md, not fixed; no case or limit changed
+- [Phase 04]: 04-33: every browser spec takes test from tests/browser/fixtures.ts and calls nothing on page or request; ConsolePage.open returns the stream status and the dsl asserts it; ESLint holds the layer crossings
+- [Phase 04]: 04-33: open, for the user: Page (ConsolePage) is in the Constitution role words as unapproved
 
 ### Pending Todos
 
@@ -398,6 +401,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T13:47:15.125Z
-Stopped at: Completed 04-37-PLAN.md
+Last session: 2026-12-10T14:38:17.410Z
+Stopped at: Completed 04-33-PLAN.md
 Resume file: None
