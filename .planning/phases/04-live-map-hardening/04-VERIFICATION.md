@@ -1,6 +1,6 @@
 ---
 phase: 04-live-map-hardening
-verified: 2026-12-10T18:48:13Z
+verified: 2026-12-10T20:13:55Z
 status: passed
 score: 10/10 must-haves verified
 covered_files:
@@ -99,6 +99,7 @@ covered_files:
   - deploy/overlays/nonprod/2-platform/kustomization.yaml
   - deploy/overlays/nonprod/3-services/kustomization.yaml
   - deploy/overlays/services/kustomization.yaml
+  - docs/diagrams/system/ingest-and-cleaning-rules.md
   - mise.toml
   - project.toml
   - schemas/StopEvent.avsc
@@ -159,11 +160,13 @@ covered_files:
   - services/console-client/src/pages/live-vehicles/api/use-server-clock-sync.ts
   - services/console-client/src/pages/live-vehicles/config/clock-sync.ts
   - services/console-client/src/pages/live-vehicles/config/halt-style.ts
+  - services/console-client/src/pages/live-vehicles/config/trail-style.ts
   - services/console-client/src/pages/live-vehicles/lib/clock-offset.test.ts
   - services/console-client/src/pages/live-vehicles/lib/clock-offset.ts
   - services/console-client/src/pages/live-vehicles/lib/create-frame-layers.test.ts
   - services/console-client/src/pages/live-vehicles/lib/create-frame-layers.ts
   - services/console-client/src/pages/live-vehicles/lib/create-halts-layer.ts
+  - services/console-client/src/pages/live-vehicles/lib/create-trails-layer.ts
   - services/console-client/src/pages/live-vehicles/lib/feed-state.ts
   - services/console-client/src/pages/live-vehicles/lib/frame-stats.test.ts
   - services/console-client/src/pages/live-vehicles/lib/frame-stats.ts
@@ -173,6 +176,7 @@ covered_files:
   - services/console-client/src/pages/live-vehicles/lib/staleness.ts
   - services/console-client/src/pages/live-vehicles/lib/supports-webgl2.test.ts
   - services/console-client/src/pages/live-vehicles/lib/supports-webgl2.ts
+  - services/console-client/src/pages/live-vehicles/lib/trail-colour.ts
   - services/console-client/src/pages/live-vehicles/lib/trail-playhead.ts
   - services/console-client/src/pages/live-vehicles/model/latency-store.ts
   - services/console-client/src/pages/live-vehicles/model/server-clock-store.test.ts
@@ -362,87 +366,87 @@ covered_files:
   - tests/browser/specs/scenario-map/feed-stop.spec.ts
   - tests/browser/specs/scenario-map/trail-errors.spec.ts
   - tests/browser/tsconfig.json
-covered_digest: "v4:sha256:4f27b00c5d2f87ede99fb3501d54b3cfc53d0ff43e292556575e1fe3ec648710"
-behavior_unverified: 1
+covered_digest: "v4:sha256:c8e372c59f63d6e3bcce747ed5ca2357eb40ed138c5fbeef45340c2d29b5f107"
+behavior_unverified: 0
 overrides_applied: 1
 overrides:
   - must_have: "`mise tasks ls` lists every script a person runs"
     reason: "analyse_report_capture.py, capture_hfp_at.fish, measure_broker_lag.py and measure_ingest_threads.py in scripts/feed/ are one-off measurement scripts, run by path as the Constitution records"
     accepted_by: "RudVlad473"
     accepted_at: "2026-12-10T19:00:00Z"
+re_verification:
+  previous_status: passed
+  previous_score: 10/10
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 decision_coverage:
   honored: 15
   total: 15
   not_honored: []
 gaps: []
-behavior_unverified_items:
-  - truth: "Every control is keyboard operable (SC4, SERVE-09)"
-    test: "Keyboard only: pan and zoom the map with the arrows, = and -, move the trail slider with the arrows, open an attribution link with Enter"
-    expected: "Each control does its action"
-    why_human: "The browser suite asserts a visible focus outline on six tab stops, not that any control acts on a key. The one operability pass (plan 16) used driver-sent keys."
-human_verification:
-  - test: "In a visible browser window (WSLg; say it is not the user's own browser), open http://127.0.0.1:18473 with the cluster open, put the mouse aside and use only the keyboard: Tab through every stop, use the arrow keys and = and - on the map, move the trail slider with the arrow keys, follow an attribution link with Enter; then watch the moving trails for 30 s"
-    expected: "Every stop shows a visible outline that the deck canvas does not hide; the map pans and zooms from the keyboard; the slider moves; the link opens. Record the result, and record that the trails move continuously with no pause control (WCAG 2.2.2, Pause, Stop, Hide), as a gap the user decides on"
-    why_human: "The manual keyboard pass is required by VER-10, and whether an outline is visible over the map is judged by eye (VALIDATION.md manual-only row)"
-  - test: "In a visible browser window (WSLg; not the user's own browser) open http://127.0.0.1:18473 with the cluster open on the live feed, then pause the ingest (`kubectl --context k3d-hsl -n hsl-platform scale deploy/hfp-feed-ingest --replicas=0`, restored to 1 afterwards)"
-    expected: "The header shows `Last data N s ago` counting up; after about 10 s the banner appears over the top of the map without covering the trail slider or the legend; the trails stay; after scaling back the banner goes and the count drops to a few seconds"
-    why_human: "Placement and readability of the label and banner over the map are Claude's discretion and judged by eye in a visible window. Note: nonprod is in test mode and has no live feed, so a published scenario has to stand in."
-  - test: "With the cluster open on the live feed (`fish scripts/cluster/cluster.fish open`), open http://127.0.0.1:18473 in a visible browser window (WSLg; say it is not the user's own browser), zoom to a street with buses and trams, and watch Vehicles stop at passenger Stops"
-    expected: "A small ring in the Vehicle's Mode colour appears where a bus or tram halts and disappears as it pulls away (before or at dep); no ring on metro or ferry; moving Vehicles show trails only; the ring reads above the trails and is not hidden by the buildings"
-    why_human: "Look, size and layer order of a GPU-drawn ring are judged by eye in a visible window (CLAUDE.md: never headless for look). Same note: no live feed on nonprod."
-  - test: "Open docs/diagrams/system/ingest-and-cleaning-rules.md in an editor that renders Mermaid (or the PNG the executor rendered) and follow one vp report and one ars report through it"
-    expected: "The cleaning part reads as an ordered list with early keep exits, a Dropped report visibly leaves the state unchanged, and Ignored, Rejected and Dropped are three different kinds of exit"
-    why_human: "Whether the diagram reads as a decision list and not a funnel is judged by eye (D-13 states it as the user's requirement)"
-  - test: "Decide on WCAG 2.2.2: the trails move continuously and there is no pause control"
-    expected: "Build a pause control, or accept the gap"
-    why_human: "A product decision; open in 04-18-SUMMARY"
-  - test: "Flagged prohibition (SERVE-09, unresolved): MUST NOT carry the Staleness state, the halt state or the latency only by colour or motion; each has a text or shape carrier a keyboard and screen-reader user can perceive"
-    expected: "Accept that the halt state has no screen-reader carrier, or have one built"
-    why_human: "unverified-prohibition, human review recommended. Non-authoritative verdict: NOT fully met. Staleness and latency are text; the halt state is a ring on the canvas only."
-  - test: "Flagged prohibition (SERVE-11, unresolved): MUST NOT report a latency figure that leaves out the playback delay, drops late reports, or otherwise reads faster than what the viewer sees; both figures cover every displayed live report in the window. Also answer whether 'Event to screen' stays an average over every report."
-    expected: "Accept the exclusions, or have them changed"
-    why_human: "unverified-prohibition, human review recommended. Non-authoritative verdict: the playback delay is inside both figures and late reports are counted, but latency-window.ts leaves out reports reached before the first server-clock sample and the first batch after the tab was hidden."
-  - test: "Flagged prohibition (SERVE-07, unresolved): MUST NOT present stale data as live: while the newest position Ingest time is older than the threshold, the banner is not hidden, delayed or softened, and the label never rounds a stale age down to read as current"
-    expected: "Confirm it holds"
-    why_human: "unverified-prohibition, human review recommended. Non-authoritative verdict: holds. The banner is up when the age exceeds 10 s, checked once a second; the label rounds down to whole seconds and the banner does not depend on that rounding."
-  - test: "The halt-ring browser cases (plans 12 and 13) were never seen failing against a broken ring"
-    expected: "Accept, or have them run once against a broken ring"
-    why_human: "Needs the cluster and a deliberately broken build; open in 04-18-SUMMARY"
-  - test: "console-server drops good records while the Schema Registry refuses connections (deferred-items.md)"
-    expected: "Schedule a fix, or accept the loss"
-    why_human: "A priority decision. The code still seeks past every RecordDeserializationException (VehiclePositionConsumer.java:276-279), whatever its cause."
 ---
 
 # Phase 4: Live map hardening Verification Report
 
 **Phase Goal:** The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run against the nonprod cluster through `gate.fish --browser`, by hand and not in CI.
-**Verified:** 2026-12-10T18:48:13Z
-**Status:** human_needed (the user accepted SC8's deviation, 2026-12-10)
-**Re-verification:** No, initial verification
+**Verified:** 2026-12-10T20:13:55Z (first pass 2026-12-10T18:48:13Z, at `1c14d23`)
+**Status:** passed
+**Re-verification:** Yes, of the changes from `1c14d23` to `3d976f9`
 
 ## Summary
 
-Every behavior the goal sentence names is in the code and covered by tests. One roadmap success criterion is not met as worded (SC8: four hand-run scripts have no mise task), and one cannot be closed without a person (SC4: keyboard operability and the manual keyboard pass).
+All ten success criteria hold, one of them by the user's override (SC8: four hand-run scripts have no mise task). SC4 was open after the first pass and is closed by the user's own keyboard pass. No human verification item remains open.
 
-The user accepted SC8's deviation on 2026-12-10 (override in the frontmatter), so the status is `human_needed`.
+The changes since the first pass break no criterion. The browser suite has not been rerun since them.
 
-### What this verification rests on
+## Re-verification of the changes since `1c14d23`
+
+The code change is six files in `services/console-client`, in commits `9f08638` and `1162f33`, made at the user's request during their hands-on check. The rest is documents.
+
+| Change | What was checked | Result |
+|--------|------------------|--------|
+| Halt ring: sized in metres with a pixel maximum, opaque centre, fainter outline, 3 s fade in and out (`halt-style.ts`, `create-halts-layer.ts`) | The diff, and the filter ranges against the shader in the installed `@deck.gl/extensions`: a ring ramps up over 3 s after its start and down over 3 s after its end, and a ring with no end stays at full strength. The ring data and the layer ids, which the browser specs read, are unchanged. Ended rings stay in the data for the 180 s trail length, longer than the fade | No criterion affected. The look rests on the user's check |
+| Trails: width in metres, held between 2 and 3 px (`trail-style.ts`, `create-trails-layer.ts`) | The diff; no browser spec, driver or DSL file names a width property | No criterion affected |
+| `getTrailColour` returns a three-number tuple (`trail-colour.ts`) | Type check and its unit tests | Pass |
+| `create-frame-layers.test.ts`: the ring case now expects both filter ranges, as literals | Unit run | Passes |
+| Rules diagram redrawn (`ingest-and-cleaning-rules.md`) | The order of checks against `topic.py`, `feed_payload.py` and `cleaning_rules.py` | Order matches. Readability rests on the user's approval |
+| `ROADMAP.md` | The diff | Criteria added to Phases 5 and 6 only; Phase 4's ten are unchanged |
+| `REQUIREMENTS.md` | The diff | SERVE-09 ticked, citing the user's keyboard pass |
+| Six new todo files | The diff | Records only |
+
+| Command, run by this re-verification | Result |
+|--------------------------------------|--------|
+| `pnpm --dir services/console-client exec tsc --noEmit` | exit 0 |
+| `pnpm --dir services/console-client run lint` | exit 0 |
+| `pnpm --dir services/console-client run test` | exit 0, 267 passed in 20 files |
+| `pnpm --dir services/console-client run format:check` | exit 0 |
+| `pnpm --dir services/console-client exec steiger ./src --fail-on-warnings` | exit 0 |
+
+**Not run:**
+
+- The browser suite. The saved `build/browser/report.json` started at 2026-12-10T17:49Z, before both code commits (19:48Z and 19:55Z), so its result is for the earlier ring and trail styling.
+- A deploy, because of the machine's memory limit. Nonprod already carries the halt ring changes and the user looked at them there (as reported to this verification, not checked by it).
+- CI on these commits: `main` is ahead of `origin/main`.
+- `/review-tests`, `/rushmore review` and `/review-comments` over the two code commits.
+
+The sections below are from the first pass, updated where the user's decisions or these changes bear on them.
+
+### What the first pass rests on
 
 | Evidence | Run by | Result |
 |----------|--------|--------|
-| Source read for the paths behind SC1 to SC7 and SC10 | this verification | see tables below |
-| Ingest unit tests (`pytest`, integration deselected) | this verification | 316 passed, 16 deselected |
-| Processor cleaning-rule tests | this verification | 38 passed |
-| Console client Vitest, whole suite | this verification | 267 passed in 20 files |
-| `ast-grep test` and `ast-grep scan` | this verification | pass, exit 0 |
-| `check_browser_report.fish` on the real report, a copy with the test skipped, and an absent title | this verification | exit 0, 1, 1 |
+| Source read for the paths behind SC1 to SC7 and SC10 | first pass | see tables below |
+| Ingest unit tests (`pytest`, integration deselected) | first pass | 316 passed, 16 deselected |
+| Processor cleaning-rule tests | first pass | 38 passed |
+| Console client Vitest, whole suite | first pass | 267 passed in 20 files |
+| `ast-grep test` and `ast-grep scan` | first pass | pass, exit 0 |
+| `check_browser_report.fish` on the real report, a copy with the test skipped, and an absent title | first pass | exit 0, 1, 1 |
 | CI run 48617582809 on `5480235` (`gate.fish --full`, `--images`), read with `gh` | CI | success |
-| `build/browser/report.json`, started 2026-12-10T17:49Z | plan 18; file read here | 6 expected, 0 skipped, 0 unexpected |
-| console-server JUnit XML, 2026-12-10 | plan 18; files read here | 152 tests, 0 failures, 0 skipped (`VehiclePositionConsumerIT` 7 of 7) |
+| `build/browser/report.json`, started 2026-12-10T17:49Z | plan 18; file read by the first pass | 6 expected, 0 skipped, 0 unexpected |
+| console-server JUnit XML, 2026-12-10 | plan 18; files read by the first pass | 152 tests, 0 failures, 0 skipped (`VehiclePositionConsumerIT` 7 of 7) |
 
-Not run here, because of the machine's memory limit: the integration suites, the Java tests, any browser spec, any deploy. The 18 browser cases outside the gate's six were last run at `020454f` according to 04-18-SUMMARY; no report of that run was read.
-
-`HEAD` is `1c14d23`, one documentation commit ahead of the pushed `5480235`.
+Not run by the first pass, because of the machine's memory limit: the integration suites, the Java tests, any browser spec, any deploy. The 18 browser cases outside the gate's six were last run at `020454f` according to 04-18-SUMMARY; no report of that run was read.
 
 ## Goal Achievement
 
@@ -453,31 +457,21 @@ Not run here, because of the machine's memory limit: the integration suites, the
 | 1 | Of the 18 event types only `vp` reaches the raw log and `arr`/`ars`/`dep` the stop-event log; the other 14 are not subscribed or dead-lettered; broken payloads reach `hfp.dlq.v1` with a reason; an out-of-bounds Delay is unknown and the report kept | VERIFIED | `EventType` has 4 members and `IgnoredEventType` 14; `TOPIC_FILTERS` is built from the 4 only; `ingest_message` sends Rejected to `reject` and Ignored to a counter; `normalize_delay` returns None above 7200. `test_of_the_18_event_types_four_are_recorded_and_none_is_a_dead_letter` and the six-case dead-letter test run against real Kafka and registry (CI green). Boundaries 7200 and 7201 in `test_normalize.py` pass. |
 | 2 | Stopping the Feed raises the Staleness banner after 10 s by Ingest time, with a "last data N s ago" label | VERIFIED | `calculateStaleness` uses the newest Ingest time against the server clock, `> threshold_seconds` (10 in `project.toml`); `StalenessBanner` and `FeedStatus` are mounted in `LiveVehiclesPage`. `staleness.test.ts` and `use-staleness.test.ts` pass. |
 | 3 | A Vehicle repeating a frozen report leaves the map after 30 s | VERIFIED | A repeat with the same Event time is dropped as `DUPLICATE` and leaves the state unchanged, with no state expiry (`cleaning_rules.decide`, `timeMode="None"`), so its Ingest time stops advancing. `removeSilentVehicles` evicts it more than 30 s behind the newest. Tests "keeps a vehicle ... exactly 30 s behind" and "evicts ... more than 30 s behind" pass. |
-| 4 | Every control keyboard operable with a visible focus; axe passes against nonprod; the manual keyboard pass is done; Playwright finds the attribution | PRESENT_BEHAVIOR_UNVERIFIED | Verified: visible focus on six tab stops, axe with the banner up and down (0 violations, WCAG 2.0 to 2.2 A and AA tags), attribution visible in full, all in the saved gate report. Not verified: operability by key has no test, and the manual pass was driver-sent keys, not a person's. |
+| 4 | Every control keyboard operable with a visible focus; axe passes against nonprod; the manual keyboard pass is done; Playwright finds the attribution | VERIFIED | Visible focus on six tab stops, axe with the banner up and down (0 violations, WCAG 2.0 to 2.2 A and AA tags), attribution visible in full, all in the saved gate report. Operability by key has no automated test; the user's own keyboard pass of 2026-12-10 passed it (Human Verification Results, item 1). |
 | 5 | Each boundary tested against the real thing: browser and `console-server` by `gate.fish --browser` (fails if skipped); event schemas by the services' integration tests, run by `gate.fish --full` | VERIFIED | `boundary-frames.spec.ts` validates all three frame kinds and server-time answers, asserting each kind arrived; its title is in `browser_required_titles`; passed in the saved report; the checker exits 1 when it is skipped. `VehiclePositionConsumerIT` starts real Kafka and Schema Registry containers; `gate.fish --full` runs `gradle-check` and both Python integration suites, green in CI. No Kafka or kubectl call remains in `tests/browser`. |
 | 6 | Latency meter: Event time to screen and Ingest time to screen, averaged | VERIFIED | Store `lastLiveBatch` to `latencyWindow` (counted when the playhead reaches the report, 60 s window) to `useLatencyStore` to `LatencyMeter`, which states the 3 s delay. Server clock from `GET /api/v1/server-time` (`ServerTimeController`). `latency-window.test.ts`, `clock-offset.test.ts` pass. |
 | 7 | Vehicle store and stream refactored: selectors apart, stream as a hook, no props drilling of the snapshot | VERIFIED | `vehicle-selectors.ts` is separate; `useVehicleStream()` takes no store; no `publish`, `live` or `applyBatch` in the store; `create-vehicle-stream.ts` is gone; `VehicleMap` receives only `styleUrl`. |
 | 8 | `mise tasks ls` lists every script a person runs, including the Skaffold deploy, and the rest of the todo is done | PASSED (override) | `mise tasks ls` lists `nonprod:deploy` and the gate, browser, feed, server and dev tasks. It does not list `analyse_report_capture.py`, `capture_hfp_at.fish`, `measure_broker_lag.py` or `measure_ingest_threads.py`. The cluster-verb rename (todo item 2) was also not done; the todo's closing note says `up` and `down` no longer exist. |
-| 9 | `tests/browser` follows the four layers; client and browser tests extend one ESLint and Prettier base | VERIFIED | `specs/`, `dsl/`, `drivers/`; both packages import `shared/base/eslint.ts` and `shared/base/prettier.ts`; lint, format and type steps are in the gate, green in CI. |
+| 9 | `tests/browser` follows the four layers; client and browser tests extend one ESLint and Prettier base | VERIFIED | `specs/`, `dsl/`, `drivers/`; both packages import `shared/base/eslint.ts` and `shared/base/prettier.ts`; lint, format and type steps are in the gate, green in CI. The client's lint, format and type check pass again after the changes. |
 | 10 | The processor's inbound Kafka adapter drives a pure use case; `__main__` only wires | VERIFIED | `clean_live_positions(frame, thresholds) -> DataFrame`; `adapters/inbound/kafka_stream.run` calls `write(clean(decode(read)))`; `__main__` builds the partials. The ast-grep rule `use-case-starts-no-query` passes its tests and the scan. |
 
-**Score:** 8/10 truths verified (1 present, behavior-unverified; 1 failed)
+**Score:** 10/10 truths verified (0 present, behavior-unverified; 1 of the 10 by override)
 
-The halt ring (CONTEXT D-05 to D-07) is not a roadmap criterion. Its unit tests pass (`halt-state.test.ts` here, `HaltedVehiclesBufferTest` in the saved XML), and the boundary spec waited for a ring on the page.
-
-**SC8 looks intentional.** To accept it, add to this file's frontmatter and set `overrides_applied: 1`:
-
-```yaml
-overrides:
-  - must_have: "`mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of the todo is done"
-    reason: "The four scripts in scripts/feed are one-off measuring scripts, run by path as the Constitution records; the cluster-verb rename is moot"
-    accepted_by: "{name}"
-    accepted_at: "{ISO timestamp}"
-```
+The halt ring (CONTEXT D-05 to D-07) is not a roadmap criterion. Its unit tests pass, and in the saved gate report the boundary spec waited for a ring on the page. Since the user's check, a ring also stays for the 3 s it takes to fade after its halt ends. D-06 and SERVE-10 still say it is shown only while halted; the fade is the user's request, so this is a wording difference in those documents.
 
 ### Required Artifacts and Key Links
 
-`verify.artifacts` and `verify.key-links` were run over all 38 plans. Every miss is a later move or removal, checked against the tree:
+`verify.artifacts` and `verify.key-links` were run over all 38 plans by the first pass. Every miss is a later move or removal, checked against the tree:
 
 | Plan | Reported missing | What replaced it |
 |------|------------------|------------------|
@@ -501,7 +495,7 @@ Plans 21 and 22 declare no key links. Plan-frontmatter truths were not each re-v
 
 ### Behavioral Spot-Checks
 
-See "What this verification rests on".
+See the command table under "Re-verification of the changes since `1c14d23`" and "What the first pass rests on".
 
 ### Probe Execution
 
@@ -517,7 +511,7 @@ None: the phase declares no probe scripts.
 | `accessibility*.spec.ts`, smoke attribution | VER-10, SERVE-09 | 0 | none | value | adequate for focus, axe and attribution; no operability case |
 | `boundary-frames.spec.ts`, `VehiclePositionConsumerIT` | VER-09 | 0 | none | contract and value | adequate |
 
-The skip scan covered the browser specs and the Java, Python and client test sources. Circularity was judged from the tests read, not from all of them. `/review-tests`, `/rushmore review` and `/review-comments` were not rerun; 04-18 reports them, run by its executor and not by separate reviewers. Its one FAIL (EP-16, trips-layer case) is accepted by the user and recorded in `ENGINEERING_PREFERENCES.md` line 14.
+The skip scan covered the browser specs and the Java, Python and client test sources. Circularity was judged from the tests read, not from all of them. `/review-tests`, `/rushmore review` and `/review-comments` were not rerun by the first pass; 04-18 reports them, run by its executor and not by separate reviewers. Its one FAIL (EP-16, trips-layer case) is accepted by the user and recorded in `ENGINEERING_PREFERENCES.md` line 14.
 
 ### Requirements Coverage
 
@@ -528,39 +522,43 @@ All ten IDs mapped to Phase 4 in REQUIREMENTS.md are the ten given; none is orph
 | ING-02 | SATISFIED | SC1 |
 | ING-04 | SATISFIED | SC1; five reasons and `rejected_total`. The Flagged half is deferred (D-04) |
 | SERVE-06 | SATISFIED | SC2 |
-| SERVE-07 | SATISFIED, prohibition flagged for review | SC2 |
+| SERVE-07 | SATISFIED | SC2; its prohibition accepted by the user (item 8) |
 | SERVE-08 | SATISFIED | SC3 |
-| SERVE-09 | NEEDS HUMAN | Unchecked in REQUIREMENTS.md. Focus and the no-WebGL2 message verified; operability, a person's keyboard pass, WCAG 2.2.2 and the halt state for screen readers are open |
-| SERVE-11 | SATISFIED, prohibition flagged for review | SC6 |
+| SERVE-09 | SATISFIED | Focus and the no-WebGL2 message verified; the user's keyboard pass (item 1). The pause control is a todo (item 5) and the missing screen-reader carrier for the halt state is accepted (item 6) |
+| SERVE-11 | SATISFIED | SC6; the exclusions from the average accepted by the user (item 7) |
 | SERVE-12 | SATISFIED | SC6 |
 | VER-09 | SATISFIED | SC5, against the wording of 2026-12-10 |
-| VER-10 | NEEDS HUMAN in part | axe and attribution verified. The requirement also says a manual keyboard pass runs before a release; it is ticked in REQUIREMENTS.md although no person has made that pass |
+| VER-10 | SATISFIED | axe and attribution verified; the user made the manual keyboard pass (item 1) |
 
 ### Decision Coverage
 
-All trackable CONTEXT.md decisions are honored by shipped artifacts (15 of 15; the gate is a text heuristic and does not block).
+All trackable CONTEXT.md decisions are honored by shipped artifacts (15 of 15; the gate is a text heuristic and does not block). Not rerun; see the note on D-06 under the score.
 
 ### Anti-Patterns Found
 
-No `TBD`, `FIXME` or `XXX` in the non-planning files changed since `d942a45`.
+No `TBD`, `FIXME` or `XXX` in the non-planning files changed since `d942a45`. The re-verification found no `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` or `PLACEHOLDER` in the files under `services/` and `docs/` changed since `1c14d23`.
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `services/console-server/.../VehiclePositionConsumer.java` | 276-279 | A registry outage is handled as a bad record and seeked past | Warning | Records lost; found in 04-16, not fixed, listed for the user |
+| `services/console-server/.../VehiclePositionConsumer.java` | 276-279 | A registry outage is handled as a bad record and seeked past | Warning | Records lost; found in 04-16, not fixed; now Phase 5, success criterion 10 |
 | `services/refinement-processor/Dockerfile` | 88 | `TODO` with no todo file on the line | Info | Temporary package upgrade |
 | `services/console-server/Dockerfile`, `services/mosquitto/Dockerfile` | 16, 4 | `TODO` naming its todo file | Info | Tracked |
 
 ### Other Warnings (not gaps)
 
-- The browser gate ran at `da87b18`, before `5480235` changed the three service images. CI built and scanned the new images; nonprod has not been redeployed with them (04-21-SUMMARY).
+- The browser gate ran at `da87b18`, before `5480235` changed the three service images and before the halt ring and trail changes. CI built and scanned the new images; it has not seen the halt ring and trail commits.
 - 04-18's reviews did not cover the commits scoped `(04)` with no plan number (`4652210`, `c3c9295`, `75331c6`, `a6330da`, `3a9d98c`, `4d70698`), and 04-21's two fixes had no separate review.
 - 04-18 lists 16 rushmore WARNING entries (not rechecked here); it singles out the 5 s Event-time cap copied into `StopEventMapper.java` with nothing holding it equal to `project.toml`.
 - The todo `2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md` is still in `todos/pending/` although SC7 is met.
 - When the phase closes, CLAUDE.md asks for `parallelization: true` and removal of its Phase 4 paragraph. Neither was changed here.
 
+### Advisory (New Scope, Unevidenced)
+
+None.
+
 ### Human Verification Required
 
-Ten items, in the frontmatter `human_verification` list with test, expected result and reason:
+None open. The first pass raised ten items, and the user settled all of them on 2026-12-10 (results below):
 
 1. A person's keyboard pass (SERVE-09, VER-10, SC4).
 2. A look at the staleness label and banner.
@@ -600,9 +598,9 @@ Closed by the user's approval of the proposed handling ("perfect, approved"), 20
 
 ### Gaps Summary
 
-One gap, small in size: SC8's "every script a person runs" does not hold for four measuring scripts in `scripts/feed/`. It closes with four entries in `mise.toml` or with the user's override above.
+No gaps. The one gap of the first pass (SC8, four measuring scripts in `scripts/feed/` without a mise task) is covered by the user's override in the frontmatter.
 
 ---
 
-_Verified: 2026-12-10T18:48:13Z_
+_Verified: 2026-12-10T20:13:55Z_
 _Verifier: Claude (gsd-verifier)_
