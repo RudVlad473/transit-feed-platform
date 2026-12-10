@@ -397,7 +397,7 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 11/11 plans executed in 11 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster)
+**Plans:** 11/13 plans executed in 13 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster; 12 and 13 close the gap of 04.1-VERIFICATION.md)
 
 Plans:
 **Wave 1**
@@ -432,6 +432,12 @@ Plans:
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [x] 04.1-11-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments
+
+**Wave 12** *(gap closure)*
+- [ ] 04.1-12-PLAN.md — the cause of the intermittent browser time-limit failures, from seven recorded runs of the three cases and an experiment that produces it on purpose; one verdict, or the user's decision
+
+**Wave 13** *(blocked on Wave 12's verdict `fixable here` or the user's answer)*
+- [ ] 04.1-13-PLAN.md — the fix, pinned by a check seen failing without it, then one clean pass of gate:browser and the four browser projects
 
 ### Phase 04.2: Refactoring and shared TypeScript config (INSERTED)
 

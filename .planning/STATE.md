@@ -4,16 +4,16 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
-status: verifying
+status: executing
 stopped_at: Phase 04 complete, ready to verify Phase 04.1
-last_updated: "2026-12-10T21:10:39.686Z"
+last_updated: "2026-12-10T22:05:51.995Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 complete, transitioned to Phase 04.1
-state_head: 78cae028596fceb9f7d0c25f58dc3897aa8eb509
+state_head: dc3a47530ce16afb3e083098c190274a27f87af1
 progress:
   total_phases: 10
   completed_phases: 4
-  total_plans: 119
+  total_plans: 121
   completed_plans: 119
   percent: 40
 ---
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 04.1 — Remote nonprod and test loop on the VPS
+Phase: 04.1 (Remote nonprod and test loop on the VPS) — READY TO EXECUTE
 Plan: 11
-Status: Phase complete — ready for verification
+Status: Ready to execute
 Last activity: 2026-12-10 — Phase 04 complete, transitioned to Phase 04.1
 
 Progress: [████░░░░░░] 40%
