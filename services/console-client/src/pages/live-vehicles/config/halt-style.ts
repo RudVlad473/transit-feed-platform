@@ -8,7 +8,7 @@ export const HALT_STYLE = {
     RADIUS_MAX_PIXELS: 4.5,
     LINE_WIDTH_METERS: 2,
     LINE_WIDTH_MAX_PIXELS: 2,
-    /** How long, in the playhead's seconds, a ring takes to shrink and fade away once its halt ends. */
+    /** How long, in the playhead's seconds, a ring takes to grow in when its halt starts and to fade away when it ends. */
     FADE_SECONDS: 3,
     /** Out of 255: faded so the ring weighs no more than a trail. */
     LINE_ALPHA: 153,

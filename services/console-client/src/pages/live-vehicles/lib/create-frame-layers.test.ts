@@ -23,7 +23,7 @@ describe("createFrameLayers", () => {
         });
     });
 
-    it("shows a ring from its start and fades it out over the 3 seconds after its end", () => {
+    it("fades a ring in over the 3 seconds after its start and out over the 3 seconds after its end", () => {
         const layers = createFrameLayers(trails, rings, 12, 60, 14);
 
         expect(layers[2]?.props).toMatchObject({
@@ -32,7 +32,7 @@ describe("createFrameLayers", () => {
                 [9, 1e9],
             ],
             filterSoftRange: [
-                [-1e9, 12],
+                [-1e9, 9],
                 [12, 1e9],
             ],
         });

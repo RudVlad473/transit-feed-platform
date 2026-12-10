@@ -19,8 +19,8 @@ const getPositionOfRing = (ring: HaltRing) => ring.position as [number, number];
 const getSpanOfRing = (ring: HaltRing): [number, number] => [ring.startSeconds, ring.endSeconds];
 
 /**
- * The rings of the vehicles halted at the playhead `time`, and those still fading out. The GPU hides a ring that
- * has not started or has faded away, so a frame changes only the two filter ranges, not the data.
+ * The rings of the vehicles halted at the playhead `time`, fading in, and those still fading out. The GPU hides a
+ * ring that has not started or has faded away, so a frame changes only the two filter ranges, not the data.
  */
 export const createHaltsLayer = (rings: readonly HaltRing[], time: number) =>
     new ScatterplotLayer<HaltRing, DataFilterExtensionProps<HaltRing>>({
@@ -45,7 +45,7 @@ export const createHaltsLayer = (rings: readonly HaltRing[], time: number) =>
         ],
         // Between the two ranges deck.gl draws a ring smaller and fainter.
         filterSoftRange: [
-            [-OPEN_END_SECONDS, time],
+            [-OPEN_END_SECONDS, time - HALT_STYLE.FADE_SECONDS],
             [time, OPEN_END_SECONDS],
         ],
     });
