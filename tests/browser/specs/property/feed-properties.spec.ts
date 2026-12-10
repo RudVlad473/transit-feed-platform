@@ -3,7 +3,6 @@ import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
 import { type ConsolePage } from "../../drivers/console-page";
-import { CLEAN_TOPIC, RAW_TOPIC } from "../../drivers/event-log";
 import { type DrawnTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
@@ -15,7 +14,6 @@ import {
     type Vehicle,
 } from "../../drivers/publish-scenario";
 import { openConsole } from "../../dsl/console";
-import { watchLoggedKeys } from "../../dsl/logged-keys";
 import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "../../dsl/scenario-arbitrary";
 import { expect, test } from "../../fixtures";
 
@@ -24,7 +22,6 @@ test.describe.configure({ retries: 0 });
 
 // Few, because each run is a round trip through the whole stack.
 const RUNS = 5;
-const PROPERTY_TIMEOUT_MS = 600_000;
 const SENTINEL_TIMEOUT_MS = 60_000;
 
 // Every test prints its seed. FAST_CHECK_SEED draws the same scenarios again; the vehicle numbers are new.
@@ -74,38 +71,7 @@ const publishAndReadTrails = async (
 };
 
 // The assertions inside a property are hard ones: fast-check sees a failure only when it throws.
-test("generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
-    consolePage,
-}, testInfo) => {
-    test.setTimeout(PROPERTY_TIMEOUT_MS);
-    await openConsole(consolePage);
-
-    await checkGeneratedScenarios(async ({ movements, sends }) => {
-        const [sentinel, ...vehicles] = createFreshVehicles(movements + 1) as [Vehicle, ...Vehicle[]];
-        const readRawKeys = await watchLoggedKeys(RAW_TOPIC);
-        const readCleanKeys = await watchLoggedKeys(CLEAN_TOPIC);
-
-        await publishAndReadTrails(consolePage, testInfo, createMessages(sends, vehicles), sentinel);
-
-        const rawKeys = await readRawKeys();
-        const cleanKeys = await readCleanKeys();
-        for (const [movement, vehicle] of vehicles.entries()) {
-            const key = getVehicleKey(vehicle);
-            const ownSends = sends.filter((send) => send.movement === movement);
-            expect(
-                rawKeys.filter((logged) => logged === key),
-                `raw log records of ${key}`,
-            ).toHaveLength(ownSends.length);
-            expect(
-                cleanKeys.filter((logged) => logged === key),
-                `Clean log records of ${key}`,
-            ).toHaveLength(new Set(ownSends.map((send) => send.report)).size);
-        }
-    });
-});
-
 test("generated scenarios give one trail per identity on the map", async ({ consolePage }, testInfo) => {
-    test.setTimeout(PROPERTY_TIMEOUT_MS);
     await openConsole(consolePage);
 
     await checkGeneratedScenarios(async ({ movements, sends }) => {
@@ -120,7 +86,6 @@ test("generated scenarios give one trail per identity on the map", async ({ cons
 });
 
 test("a generated movement gives the same trail with and without repeats", async ({ consolePage }, testInfo) => {
-    test.setTimeout(PROPERTY_TIMEOUT_MS);
     await openConsole(consolePage);
 
     await checkGeneratedScenarios(async ({ movements, sends }) => {

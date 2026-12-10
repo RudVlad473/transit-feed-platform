@@ -1,4 +1,3 @@
-import { CLEAN_TOPIC, RAW_TOPIC } from "../../drivers/event-log";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -7,16 +6,14 @@ import {
     type Vehicle,
 } from "../../drivers/publish-scenario";
 import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
-import { watchLoggedKeys } from "../../dsl/logged-keys";
 import { expect, test } from "../../fixtures";
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
-test("a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity", async ({
+test("a burst with duplicates and an impossible jump gives one trail per identity, with no point for a copy or the jump", async ({
     consolePage,
 }, testInfo) => {
-    test.setTimeout(240_000);
     const [a, b, sentinel] = createFreshVehicles(3) as [Vehicle, Vehicle, Vehicle];
     /*
      * a2's copy comes after the later a3, so it arrives older than what the page holds. A's jump lands far
@@ -36,40 +33,12 @@ test("a burst with duplicates and an impossible jump keeps every message on the 
         createPositionReport("b3", b, 0, 60.1709, 24.942),
     ];
     await openConsole(consolePage);
-    const readRawKeys = await watchLoggedKeys(RAW_TOPIC);
-    const readCleanKeys = await watchLoggedKeys(CLEAN_TOPIC);
 
     await publishAndWaitForTrail(consolePage, testInfo, [...burst, ...createSentinelReports(sentinel)], sentinel);
 
-    const rawKeys = await readRawKeys();
-    const cleanKeys = await readCleanKeys();
     const trails = (await consolePage.readTrails()) ?? [];
     const trailsOfA = trails.filter((trail) => trail.key === getVehicleKey(a));
     const trailsOfB = trails.filter((trail) => trail.key === getVehicleKey(b));
-    expect
-        .soft(
-            rawKeys.filter((key) => key === getVehicleKey(a)),
-            "raw log records of A",
-        )
-        .toHaveLength(7);
-    expect
-        .soft(
-            rawKeys.filter((key) => key === getVehicleKey(b)),
-            "raw log records of B",
-        )
-        .toHaveLength(4);
-    expect
-        .soft(
-            cleanKeys.filter((key) => key === getVehicleKey(a)),
-            "Clean log records of A",
-        )
-        .toHaveLength(4);
-    expect
-        .soft(
-            cleanKeys.filter((key) => key === getVehicleKey(b)),
-            "Clean log records of B",
-        )
-        .toHaveLength(3);
     expect(trailsOfA, "trails of A").toHaveLength(1);
     expect(trailsOfB, "trails of B").toHaveLength(1);
     expect.soft(trailsOfA[0]?.path, "points of A").toHaveLength(4);

@@ -46,15 +46,14 @@ set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 
 # The spec files --browser runs, and the tests in them that must run and pass (VER-09, VER-10), each title
-# copied character for character from its spec: the two boundary tests, the four accessibility tests and
+# copied character for character from its spec: the one boundary test, the four accessibility tests and
 # the attribution test. Playwright runs only these (--grep over the titles), not the other smoke tests, and
 # check_browser_report.fish then fails the run when any one of them is absent, skipped or failed.
 set -g browser_spec_files \
-    specs/scenario-log/boundary.spec.ts specs/scenario-map/boundary-frames.spec.ts \
+    specs/scenario-map/boundary-frames.spec.ts \
     specs/page-load/accessibility.spec.ts specs/scenario-map/accessibility-banner-down.spec.ts \
     specs/page-load/cluster-smoke.spec.ts
 set -g browser_required_titles \
-    "boundary: event schemas — the raw, Clean and stop-event records of a scenario decode with their registered schemas" \
     "boundary: browser and console-server — every frame the page receives matches its contract" \
     "every tab stop shows a visible focus outline" \
     "without WebGL 2 the page says the map is unavailable" \

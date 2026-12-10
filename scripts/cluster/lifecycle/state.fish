@@ -11,7 +11,7 @@
 # while running.
 
 set -g cluster_script (status filename)
-# The one place the kubeconfig context is named for the scripts; tests/browser/drivers/event-log.ts names it too.
+# The one place the kubeconfig context is named for the scripts.
 set -g cluster_context hsl-nonprod
 set -g cluster_console_url http://127.0.0.1:18473
 set -g cluster_stream_url $cluster_console_url/api/v1/vehicle-positions/stream

@@ -38,10 +38,8 @@ export default defineConfig({
         { name: "page-load", testDir: "specs/page-load", timeout: 20_000, retries: 0, use: CHROMIUM },
         // Publishes a scenario and waits for it on the page: slowest 50.9 s.
         { name: "scenario-map", testDir: "specs/scenario-map", timeout: 80_000, retries: 0, use: CHROMIUM },
-        // Publishes a scenario and reads it back from the Kafka topics: slowest 165 s.
-        { name: "scenario-log", testDir: "specs/scenario-log", timeout: 180_000, retries: 0, use: CHROMIUM },
-        // Runs a property over generated scenarios, each through the whole stack: slowest 298 s.
-        { name: "property", testDir: "specs/property", timeout: 180_000, retries: 0, use: CHROMIUM },
+        // Runs a property over generated scenarios, each through the whole stack: slowest 49.7 s.
+        { name: "property", testDir: "specs/property", timeout: 80_000, retries: 0, use: CHROMIUM },
         // Walks the map's zoom for building tiles, every frame drawn in software: slowest 78 s.
         { name: "building-tiles", testDir: "specs/building-tiles", timeout: 120_000, retries: 0, use: CHROMIUM },
     ],

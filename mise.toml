@@ -101,10 +101,6 @@ run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec pl
 description = "Browser cases that publish a scenario and wait for it on the page, against nonprod (Playwright project scenario-map)"
 run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=scenario-map"
 
-[tasks."browser:scenario-log"]
-description = "Browser cases that publish a scenario and read it back from the Kafka topics, against nonprod (Playwright project scenario-log)"
-run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=scenario-log"
-
 [tasks."browser:property"]
 description = "Browser cases that run a property over generated scenarios, against nonprod (Playwright project property)"
 run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=property"

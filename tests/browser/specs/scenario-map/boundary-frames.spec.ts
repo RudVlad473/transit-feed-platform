@@ -14,7 +14,7 @@ import { expect, test } from "../../fixtures";
 
 /*
  * The boundary test of ADR-tech-0017 between the browser and console-server, against the real other side in
- * the nonprod cluster. Its sibling, the event schemas, is in ../scenario-log/boundary.spec.ts.
+ * the nonprod cluster. The event schemas are tested by the services that write and read the topics.
  */
 
 // A retry would publish a second time and could hide a failure.
