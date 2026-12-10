@@ -14,8 +14,8 @@ files:
 
 Left open when the todo `2026-12-06-stratify-the-browser-tests.md` was closed (plan 04-34).
 
-1. **Open, for the user:** should the `?debug=1` readout also show the playhead, the camera and the stop-ring
-   positions, so that probes and tests read page text? Against it: it puts debug code in production, which
+1. **Decided 2026-12-10, no** (user: "go" on the recommended option): the `?debug=1` readout does not also show the
+   playhead, the camera and the stop-ring positions. Against it: it puts debug code in production, which
    `tests/browser/drivers/map-trails.ts` avoids on purpose by walking React's tree to the deck.gl instance.
    Plan 04-34 added no debug output; a probe reaches the same values through `findDeck()`.
 2. **No test asserts a halt ring's distance from its vehicle's trail head.** Checked 2026-12-10. The closest
