@@ -367,9 +367,6 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
-- 04.1-11: /review-comments diff scans stop on tests/browser/map-origin/*.pbf (no rule for the file type); it needs a linguist-generated attribute the user approves or a code-inventory rule
-- 04-17: schema-registry restarted once (exit 137, 16:10:44Z on 2026-12-09) while a probe ran kafka-avro-console-consumer in its container; cause unproven (reason Error, not OOMKilled); needs a user choice, see 04-17-SUMMARY.md Findings 1
-- 04-35: CLAUDE.md still names the scripts by path; the executor did not edit it on an agent's instruction. The replacement text is in 04-35-SUMMARY.md for the user to apply
 
 ### Quick Tasks Completed
 
