@@ -23,6 +23,8 @@ may not stop the broker's OOM.
 
 ## Closed 2026-12-10 (moved into plan 04-38)
 
+Superseded the same day: the user decided that a service's internals are tested by that service, not from the browser tests (EP-16), so no pod is built and the rewritten `04-38-PLAN.md` removes the Kafka reads instead.
+
 Plan `04-38-PLAN.md` of Phase 4 holds this decision and evidence, and 04-18 depends on it. The work itself is not done
 until 04-38 has run. The plan also records what was read about the guess while planning: both containers reached their
 memory limits while a tool ran in them.

@@ -281,7 +281,7 @@ Plans:
   9. `tests/browser` follows the four layers and `services/console-client` and `tests/browser` extend one ESLint and Prettier base, as todo `2026-12-06-stratify-the-browser-tests.md` records (user, 2026-12-08).
   10. `refinement-processor`'s Kafka adapter in `adapters/inbound/` drives the use case: the use case is a pure transform, the adapter owns the query and takes the use case and the outbound port as arguments, and `__main__` only wires, as todo `2026-12-09-make-refinement-processors-kafka-adapter-drive-the-use-case.md` records (user, 2026-12-09).
 **Plans:** 35/38 plans executed in 34 waves
-Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-37, in waves 17 to 31 (ids 04-36 and 04-37 came from the plan checker's revision and run in waves 19 and 28), so they run before 04-18 and its closing reviews cover them. Plan 04-38 was planned 2026-12-10 for the boundary event-schemas test's failures on nonprod (the user's choice) and runs in wave 32, before 04-18.
+Criteria 8, 9 and 10 were planned 2026-12-09 as plans 04-23 to 04-37, in waves 17 to 31 (ids 04-36 and 04-37 came from the plan checker's revision and run in waves 19 and 28), so they run before 04-18 and its closing reviews cover them. Plan 04-38 was rewritten 2026-12-10 on the user's decision that a service's internals are tested by that service, not from the browser tests (EP-16); it runs in wave 32, before 04-18.
 
 Plans:
 **Wave 1**
@@ -382,7 +382,7 @@ Plans:
 - [x] 04-35-PLAN.md — criterion 8: every script a person runs is a mise task, checked against the inventory; the todo closed
 
 **Wave 32** *(blocked on Wave 31 completion)*
-- [ ] 04-38-PLAN.md — the boundary event-schemas test's Kafka tools run in a pod of their own, not inside the broker's or the Schema Registry's container; five runs in a row with no restart
+- [ ] 04-38-PLAN.md — the browser tests stop reading Kafka (EP-16): what only they asserted gets a test in the owning service, seen failing first; then the reads are deleted and the documents corrected
 
 **Wave 33** *(blocked on Wave 32 completion)*
 - [ ] 04-18-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, rushmore update
