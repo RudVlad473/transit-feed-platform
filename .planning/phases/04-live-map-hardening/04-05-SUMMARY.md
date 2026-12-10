@@ -195,3 +195,9 @@ The three created files exist and commits `5d7af83`, `d32a254`, `a7f6947` and `5
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-01 `services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/outbound/tests/test_event_log.py:124,291,302`: new cases run on the hand-written `StubProducer`; the EP-01 override names only `test_ingest_properties.py`.

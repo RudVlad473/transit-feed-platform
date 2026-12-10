@@ -185,3 +185,9 @@ The four created files exist and commits `2ff7674` and `5c05904` are in HEAD.
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-01 `services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/inbound/tests/test_health_server.py:16`: a hand-written `Connection` stands in for the socket (the real path runs in `test_service_integration.py`).

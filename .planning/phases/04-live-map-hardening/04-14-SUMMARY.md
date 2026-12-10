@@ -202,3 +202,10 @@ None - no external service configuration required.
 - **Human check (end-of-phase UAT):** the label and banner in the user's own browser.
 - Plan 17: the trail slider also has the status role; filter it as `feed-quiet.spec.ts` does.
 - `/rushmore review`, `/review-tests` and `/review-comments` are left to the phase verification step.
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-01 `services/console-client/src/pages/live-vehicles/api/fetch-server-time.test.ts:7,18,27,53,61`: the global `fetch` is stubbed and `Date.now` is spied on.
+- EP-10 `services/console-client/src/pages/live-vehicles/model/use-staleness.ts:9`: `TICK_MS = 1000` is a second definition of the one in `use-vehicle-stream.ts:13`.

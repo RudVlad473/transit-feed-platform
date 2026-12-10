@@ -192,3 +192,12 @@ The two created files exist, and commit `c201981` is in HEAD.
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-10 `services/console-server/src/main/java/dev/transitfeed/console/adapter/in/kafka/StopEventMapper.java:22`: `MAX_EVENT_AHEAD` copies `project.toml` `[cleaning] max_event_ahead_seconds`; nothing holds the two equal.
+- EP-08 `services/console-server/src/main/java/dev/transitfeed/console/adapter/in/kafka/VehiclePositionConsumer.java:321`: the reason for `@SuppressWarnings` is in the comment above, not on the line.
+- X-04 `services/console-server/src/main/java/dev/transitfeed/console/adapter/in/kafka/StopEventMapper.java:30,33,36`: the wire event type is compared with string literals although `StopEventTypeEnum` exists.
+- X-03 `services/console-server/src/test/java/dev/transitfeed/console/adapter/in/kafka/StopEventMapperTest.java:23,32,41,48,55,62,69,89`: the act sits inside the assertion.

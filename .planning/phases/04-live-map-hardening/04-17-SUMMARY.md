@@ -208,3 +208,10 @@ None beyond the plan's register. T-04-29 holds: the consumers are read-only, tak
 - Acceptance criteria: `readDecodedValues` 1, `boundary: event schemas` 1, `ajv/dist/2020` 1, `boundary: browser and console-server` in gate.fish 1, `attribution is visible in full` in gate.fish 1: all at least 1
 - `pnpm --dir tests/browser run lint`: passes
 - `uv run pytest scripts/checks/tests/test_check_browser_report.py`: 9 passed
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-15 `tests/browser/specs/scenario-map/boundary-frames.spec.ts:29`: `test.setTimeout(240_000)` states no measured duration; the case took 11.0 s on 2026-12-10.
+- EP-10 `tests/browser/specs/scenario-map/boundary-frames.spec.ts:22`: `STOP_ID` is also defined in `feed-stop.spec.ts:21`.

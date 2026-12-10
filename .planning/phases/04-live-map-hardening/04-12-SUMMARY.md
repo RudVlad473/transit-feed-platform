@@ -187,3 +187,9 @@ None - no external service configuration required.
 - **Plan 14:** changing the limit in `removeSilentVehicles` covers rings with no further change.
 - The pending `isNil` todo of 2026-12-08 covers the `=== null` and `=== undefined` comparisons added here.
 - `/rushmore review`, `/review-tests` and `/review-comments` are left to the phase verification step.
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-10 `services/console-client/src/entities/vehicle/model/halt-state.ts:28`: `OPEN_END_SECONDS` is shared with `create-halts-layer.ts` but lives beside the logic, not in a constants module.

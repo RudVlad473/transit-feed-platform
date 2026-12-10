@@ -186,3 +186,9 @@ Commits `d398143` and `fe1406e` are in HEAD, and the eight listed key files exis
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-01 `services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/inbound/tests/test_mqtt_feed.py:29`: `monkeypatch` replaces the paho client's `subscribe`.

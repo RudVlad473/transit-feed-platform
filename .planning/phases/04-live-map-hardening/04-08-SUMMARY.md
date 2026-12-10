@@ -191,3 +191,9 @@ ADR 0005 exists, and commits `8af6200` and `3e781de` are in HEAD.
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-01 `services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/outbound/tests/test_event_log.py:315,339`: new cases run on the hand-written `StubProducer`, outside the EP-01 override's scope.

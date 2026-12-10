@@ -184,3 +184,10 @@ The five created files exist, and commits `b6a6c0d` and `254e608` are in HEAD.
 ---
 *Phase: 04-live-map-hardening*
 *Completed: 2026-12-07*
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-08 `services/console-server/src/test/java/dev/transitfeed/console/application/HaltedVehiclesBufferTest.java:152`: the reason for `@SuppressWarnings` is on the line above, not on the line.
+- X-03 `services/console-server/src/test/java/dev/transitfeed/console/application/HaltedVehiclesBufferTest.java:97`: the case acts again inside an assertion after its first assertion.

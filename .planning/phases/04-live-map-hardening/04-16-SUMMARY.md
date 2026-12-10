@@ -228,3 +228,9 @@ None - no external service configuration required.
 ## Self-Check: PASSED
 
 The four created files and commits `67ab6dc` and `47c3f17` are present. This checks presence only; the open items are under "Not verified".
+
+## Phase-close review warnings (added by plan 04-18, 2026-12-10)
+
+From `/rushmore review`. The preset gives EP rules no severity, so WARNING on an EP finding is the reviewer's ranking.
+
+- EP-10 `tests/browser/specs/page-load/accessibility.spec.ts:7`: `ATTRIBUTION` is also defined in `cluster-smoke.spec.ts:10`.
