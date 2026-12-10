@@ -458,6 +458,7 @@ Plans:
   3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   5. Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it").
+  6. A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
 **Plans**: TBD
 **UI hint**: yes
 
