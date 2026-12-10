@@ -86,7 +86,7 @@ By type: 1 background, 9 fill, 22 line, 15 symbol. Layer 10, `building`, draws f
 buildings twice.
 
 What each removal measured is in the next section; the experiments were run by rewriting the style in flight
-(`STYLE_EXPERIMENT` in `tests/browser/perf/frame-baseline.mjs`: `drop-<type>`, `drop-types:<a>,<b>`,
+(`STYLE_EXPERIMENT` in `tests/browser/drivers/perf/frame-baseline.mjs`: `drop-<type>`, `drop-types:<a>,<b>`,
 `drop-ids:<id prefixes>`, `bare-map`), so any other grouping can be tried without a code change.
 
 ## What was measured, 2026-11-30
@@ -169,7 +169,7 @@ load is the ceiling of what a warm-up could win (PQ-2).
 
 ### The hitches that stay after the first pass
 
-A trace of a later pass (`DEEP=1 WARM_PASS=1 node tests/browser/perf/trace-zoom.mjs`, full style, 2026-11-30)
+A trace of a later pass (`DEEP=1 WARM_PASS=1 node tests/browser/drivers/perf/trace-zoom.mjs`, full style, 2026-11-30)
 listed main-thread tasks of 771, 357, 105 and 54 ms. Inside them: `FireAnimationFrame` 510 ms, of which
 `_animationFrame` 370 ms, and V8 sampled self time of 469 ms in an anonymous function at `index-CLr80MZO.js:9`
 (a minified build of the console that is no longer the deployed one), 114 ms in `(program)`, 51 ms in
@@ -325,7 +325,7 @@ opens the SSH tunnel to the nonprod cluster and holds it until `cluster.fish clo
 Constitution Section 2; everything else about it is here. Nonprod has no live vehicles (see "Where the live
 measurements can run"), so the live-motion phases of the command have nothing to move there.
 
-**The command.** `node tests/browser/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
+**The command.** `node tests/browser/drivers/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
 and the Chromium of `tests/browser`'s Playwright install, and sets `GALLIUM_DRIVER=d3d12` and
 `LD_LIBRARY_PATH=/usr/lib/wsl/lib` itself. Three phases: live motion for 10 s, a zoom out and back in over six
 wheel notches each way, live motion again. Each prints frame-interval p50, p95, p99 and max in ms, the frames
@@ -356,7 +356,7 @@ An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result n
 The plain zoom phase goes out and back to the opening view and never shows the 3D buildings; use `DEEP_ONLY` or
 `CROSS_ONLY` for them.
 
-**Where the time goes: `node tests/browser/perf/trace-zoom.mjs`.** A Chromium trace of the zoom, summed by thread
+**Where the time goes: `node tests/browser/drivers/perf/trace-zoom.mjs`.** A Chromium trace of the zoom, summed by thread
 and event name, with the long main-thread tasks listed and the functions V8 sampled inside them. Same renderer
 refusal. `DEEP=1` zooms in first as `DEEP_ONLY` does; `WARM_PASS=1` runs the sequence once untraced, so a
 first-use cost such as a shader compile is not in the trace; `LONG_MS` is the shortest task listed (default 50);

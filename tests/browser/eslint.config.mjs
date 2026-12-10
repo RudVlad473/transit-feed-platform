@@ -1,7 +1,7 @@
 /*
  * Lints the browser specs on the project's shared TypeScript rules (shared/base/eslint.ts, the same base the
- * console client extends) and adds the Playwright plugin. The perf scripts in perf/ are plain JavaScript run
- * by node, so, like the config files, they get only the base's untyped rules.
+ * console client extends) and adds the Playwright plugin. The perf scripts in drivers/perf/ are plain JavaScript
+ * run by node, so, like the config files, they get only the base's untyped rules.
  */
 import stylistic from "@stylistic/eslint-plugin";
 import { defineConfig } from "eslint/config";
@@ -43,8 +43,8 @@ export default defineConfig([
         preferArrowFunctions,
         checkFile,
         tsconfigRootDir: import.meta.dirname,
-        allowDefaultProject: ["*.config.mjs", "perf/*.mjs"],
-        untypedFiles: ["*.config.mjs", "perf/*.mjs"],
+        allowDefaultProject: ["*.config.mjs", "drivers/perf/*.mjs"],
+        untypedFiles: ["*.config.mjs", "drivers/perf/*.mjs"],
         sourceGlob: "**/*.{ts,mjs}",
         folderGlob: "**/",
     }),

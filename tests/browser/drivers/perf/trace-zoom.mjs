@@ -1,6 +1,6 @@
 /*
  * Where the zoom cycle's time goes: a Chromium trace of the zoom, summed by thread and event name, with
- * the long main-thread tasks named. Run from the repository root: node tests/browser/perf/trace-zoom.mjs
+ * the long main-thread tasks named. Run from the repository root: node tests/browser/drivers/perf/trace-zoom.mjs
  * Headed by default (HEADLESS=1 for headless), on the real GPU as frame-baseline.mjs; same refusal.
  * Variables: DEEP=1 zooms in past the opening view first (where the 3D buildings stand out); WARM_PASS=1 runs
  * the sequence once untraced first, so a first-use cost such as a shader compile is not in the trace;

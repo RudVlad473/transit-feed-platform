@@ -1,5 +1,5 @@
 /*
- * Frame-time baseline for the console page on the real GPU. Run: node perf/frame-baseline.mjs
+ * Frame-time baseline for the console page on the real GPU. Run: node drivers/perf/frame-baseline.mjs
  * Chromium with Mesa's d3d12 driver. Chromium's default on this host is software rendering
  * (SwiftShader), whose frame times mean nothing, so the run refuses to measure unless the WebGL
  * renderer string names the NVIDIA GPU.
