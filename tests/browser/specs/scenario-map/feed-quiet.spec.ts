@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 
-import { expect, test } from "../drivers/map-origin";
-import { openConsole, readMapTrails, waitForTrail } from "../drivers/map-trails";
+import { expect, test } from "../../drivers/map-origin";
+import { openConsole, readMapTrails, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -11,7 +11,7 @@ import {
     type ScenarioMessage,
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
-} from "../drivers/publish-scenario";
+} from "../../drivers/publish-scenario";
 
 /*
  * What the page does when data stops (SERVE-06 to SERVE-08, D-08): the Staleness banner after more than

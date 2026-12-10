@@ -1,6 +1,6 @@
-import { readEndOffset, readKeys } from "../drivers/event-log";
-import { expect, test } from "../drivers/map-origin";
-import { openConsole, waitForTrail } from "../drivers/map-trails";
+import { readEndOffset, readKeys } from "../../drivers/event-log";
+import { expect, test } from "../../drivers/map-origin";
+import { openConsole, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -8,7 +8,7 @@ import {
     getVehicleKey,
     publishScenario,
     type Vehicle,
-} from "../drivers/publish-scenario";
+} from "../../drivers/publish-scenario";
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });

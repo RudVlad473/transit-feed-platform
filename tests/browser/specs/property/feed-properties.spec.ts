@@ -2,9 +2,9 @@ import { type Page, type TestInfo } from "@playwright/test";
 import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
-import { CLEAN_TOPIC, readEndOffset, readKeys } from "../drivers/event-log";
-import { expect, test } from "../drivers/map-origin";
-import { openConsole, readMapTrails, type DrawnTrail } from "../drivers/map-trails";
+import { CLEAN_TOPIC, readEndOffset, readKeys } from "../../drivers/event-log";
+import { expect, test } from "../../drivers/map-origin";
+import { openConsole, readMapTrails, type DrawnTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -13,8 +13,8 @@ import {
     SENTINEL_WAIT_SECONDS,
     type ScenarioMessage,
     type Vehicle,
-} from "../drivers/publish-scenario";
-import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "../dsl/scenario-arbitrary";
+} from "../../drivers/publish-scenario";
+import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "../../dsl/scenario-arbitrary";
 
 // A retry would draw a new seed and could hide a failure.
 test.describe.configure({ retries: 0 });

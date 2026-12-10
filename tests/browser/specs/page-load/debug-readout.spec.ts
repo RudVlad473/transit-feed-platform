@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { expect, test } from "../drivers/map-origin";
+import { expect, test } from "../../drivers/map-origin";
 
 /*
  * Needs the nonprod cluster, which reads only the test broker. The readout's numbers are never asserted:

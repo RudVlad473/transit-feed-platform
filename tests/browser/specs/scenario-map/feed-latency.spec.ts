@@ -1,5 +1,5 @@
-import { expect, test } from "../drivers/map-origin";
-import { openConsole, waitForTrail } from "../drivers/map-trails";
+import { expect, test } from "../../drivers/map-origin";
+import { openConsole, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -7,7 +7,7 @@ import {
     publishScenario,
     type ScenarioMessage,
     type Vehicle,
-} from "../drivers/publish-scenario";
+} from "../../drivers/publish-scenario";
 
 /*
  * The latency meter (SERVE-11, SERVE-12, D-10 to D-12): Event time to screen and Ingest time to screen,

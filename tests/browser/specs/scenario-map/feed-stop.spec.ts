@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 
-import { expect, test } from "../drivers/map-origin";
-import { openConsole, readHaltRings, waitForTrail } from "../drivers/map-trails";
+import { expect, test } from "../../drivers/map-origin";
+import { openConsole, readHaltRings, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -11,7 +11,7 @@ import {
     publishScenario,
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
-} from "../drivers/publish-scenario";
+} from "../../drivers/publish-scenario";
 
 /*
  * The halt ring (D-05, D-06): from an Arrival until the Departure, or until a report more than 20 m from
