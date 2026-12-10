@@ -49,6 +49,27 @@ run = "fish scripts/cluster/cluster.fish metric"
 description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
 run = "fish scripts/cluster/cluster.fish stream"
 
+# One browser: task per Playwright project of tests/browser/playwright.config.ts, each run against nonprod.
+[tasks."browser:page-load"]
+description = "Browser cases that only open the page, against nonprod (Playwright project page-load)"
+run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=page-load"
+
+[tasks."browser:scenario-map"]
+description = "Browser cases that publish a scenario and wait for it on the page, against nonprod (Playwright project scenario-map)"
+run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=scenario-map"
+
+[tasks."browser:scenario-log"]
+description = "Browser cases that publish a scenario and read it back from the Kafka topics, against nonprod (Playwright project scenario-log)"
+run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=scenario-log"
+
+[tasks."browser:property"]
+description = "Browser cases that run a property over generated scenarios, against nonprod (Playwright project property)"
+run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=property"
+
+[tasks."browser:building-tiles"]
+description = "Browser cases that walk the map's zoom for building tiles, against nonprod (Playwright project building-tiles)"
+run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=building-tiles"
+
 # The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
 [tasks."dev:logged"]
 description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"

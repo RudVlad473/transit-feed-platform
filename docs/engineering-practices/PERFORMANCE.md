@@ -476,10 +476,10 @@ of the default Playwright browser prints. There is no age-at-draw figure, becaus
 newest report by design. Nothing is sent to the server. On 2026-12-01 one headless GPU session printed
 `frame p95 16.7 ms | frame max 16.8 ms | draw median 607 ms` in a steady window; these are readings from one session,
 not a result. The numbers of the readout are a measurement for the person reading them, never a pass criterion: a
-frame time depends on the GPU, the host load and the tab. So `tests/browser/specs/debug-readout.spec.ts` checks only that the
+frame time depends on the GPU, the host load and the tab. So `tests/browser/specs/page-load/debug-readout.spec.ts` checks only that the
 line appears with `?debug=1` and has the documented shape (`n/a` is accepted), and that it does not appear without;
-it runs on nonprod with the rest of the browser suite (`fish scripts/cluster/cluster.fish run -- pnpm --dir
-tests/browser exec playwright test`), and `gate.fish --browser` does not name it.
+it runs on nonprod in the browser suite's `page-load` project (`fish scripts/cluster/cluster.fish run -- pnpm --dir
+tests/browser exec playwright test --project=page-load`), and `gate.fish --browser` does not name it.
 
 **The ingest's cost per report.** (Taken on the local cluster's live feed; the script reads the host's `/proc`, so it runs
 on the host the cluster runs on, against a live feed, which nonprod does not carry.)

@@ -46,7 +46,7 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 | --- | --- |
 | While editing a test | only that file or class |
 | Before a task's commit | the touched service's suite and `fish scripts/checks/gate.fish --fast` |
-| Closing a plan | browser specs only if the console client, console server or deploy changed, and only the matching spec file |
+| Closing a plan | browser specs only if the console client, console server or deploy changed, and only the matching project or spec file |
 | Closing a phase | everything once; after a fix, rerun only what failed or what the fix touched |
 
 ## Engineering preferences
