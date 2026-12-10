@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
 status: executing
-stopped_at: Phase 04 complete, ready to verify Phase 04.1
-last_updated: "2026-12-10T22:05:51.995Z"
+stopped_at: Completed 04.1-12-PLAN.md; 04.1-13 waits for the user's decision
+last_updated: "2026-12-10T23:44:51.421Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 04 complete, transitioned to Phase 04.1
-state_head: dc3a47530ce16afb3e083098c190274a27f87af1
+last_activity_desc: Phase 04.1 execution started
+state_head: d0f6daf6988d686fde20ebfaeeafb6395fd0d0a7
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 121
-  completed_plans: 119
+  completed_plans: 120
   percent: 40
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 04 — Live map hardening
+**Current focus:** Phase 04.1 — Remote nonprod and test loop on the VPS
 
 ## Current Position
 
-Phase: 04.1 (Remote nonprod and test loop on the VPS) — READY TO EXECUTE
-Plan: 11
+Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
+Plan: 13 of 13
 Status: Ready to execute
-Last activity: 2026-12-10 — Phase 04 complete, transitioned to Phase 04.1
+Last activity: 2026-12-10 — Phase 04.1 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -161,6 +161,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04 P35 | 13min | 3 tasks | 8 files |
 | Phase 04 P38 | 17 min | 3 tasks | 28 files |
 | Phase 04 P18 | 93min | 3 tasks | 57 files |
+| Phase 04.1 P12 | 85min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -343,6 +344,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-35: nonprod:run writes its own -- (mise drops the one after the task name) and runs in the caller's directory; the server: tasks require the SSH host as an argument
 - [Phase 04]: The event schemas are tested by the services that write and read the topics (gate --full); no browser test reads Kafka (user decision 2026-12-10, EP-16)
 - [Phase 04]: 04-18: the user accepted the review finding on the trips-layer case of cluster-smoke.spec.ts (2026-12-10, EP-16 override)
+- [Phase 04.1]: Plan 04.1-12 verdict needs the user: CPU shortage on this machine reproduces the banner-up browser timeout (3 of 3), but the 2026-12-10 failures were worse and coincided with a very slow disk; plan 04.1-13 waits for the answer
 
 ### Pending Todos
 
@@ -371,6 +373,8 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
+- Plan 04.1-13 waits for the user's answer to 'Decision for the user' in 04.1-12-SUMMARY.md (raise two browser limits and print machine state on failure, longer limits, fix the machine, or accept as a known limit)
+
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
@@ -408,6 +412,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T17:52:20.573Z
-Stopped at: Phase 04 complete, ready to verify Phase 04.1
+Last session: 2026-12-10T23:44:50.160Z
+Stopped at: Completed 04.1-12-PLAN.md; 04.1-13 waits for the user's decision
 Resume file: None
