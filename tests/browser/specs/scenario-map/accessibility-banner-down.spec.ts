@@ -1,5 +1,3 @@
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -8,7 +6,9 @@ import {
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/publish-scenario";
-import { expectNoViolations, locateBanner, waitForMap } from "../../dsl/accessibility";
+import { expectNoViolations, waitForMap } from "../../dsl/accessibility";
+import { openConsole, waitForTrail } from "../../dsl/console";
+import { expect, test } from "../../fixtures";
 
 // axe while the Feed reports, so the Staleness banner is down (VER-10).
 
@@ -19,7 +19,7 @@ const FRESH_TIMEOUT_MS = 30_000;
 // The Feed reports once a second for this long, so the banner stays down while axe reads the page.
 const FRESH_SECONDS = 40;
 
-test("axe finds no violation with the Staleness banner down", async ({ page }, testInfo) => {
+test("axe finds no violation with the Staleness banner down", async ({ consolePage }, testInfo) => {
     const [vehicle] = createFreshVehicles(1) as [Vehicle];
     const messages: ScenarioMessage[] = [];
     for (let second = 0; second <= FRESH_SECONDS; second += 1) {
@@ -34,17 +34,16 @@ test("axe finds no violation with the Staleness banner down", async ({ page }, t
             ),
         );
     }
-    const pageErrors: string[] = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
-    await openConsole(page);
-    await waitForMap(page);
+    const pageErrors = consolePage.collectPageErrors();
+    await openConsole(consolePage);
+    await waitForMap(consolePage);
     const published = publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(vehicle));
-    await expect(locateBanner(page)).toBeEmpty({ timeout: FRESH_TIMEOUT_MS });
+    await waitForTrail(consolePage, getVehicleKey(vehicle));
+    await expect(consolePage.banner).toBeEmpty({ timeout: FRESH_TIMEOUT_MS });
 
-    await expectNoViolations(page, testInfo, "axe-banner-down");
+    await expectNoViolations(consolePage, testInfo, "axe-banner-down");
 
-    await expect(locateBanner(page), "the banner was down for the whole scan").toBeEmpty();
+    await expect(consolePage.banner, "the banner was down for the whole scan").toBeEmpty();
     expect(pageErrors).toEqual([]);
     await published;
 });
