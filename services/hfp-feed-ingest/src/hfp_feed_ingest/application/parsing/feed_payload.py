@@ -1,9 +1,8 @@
 """The HFP payload: UTF-8 compact JSON with one wrapper key, the event type in capitals.
 
-Wire names survive only as aliases (Constitution, Glossary pairs): `dir` is `raw_direction`,
-`dl` is `raw_delay_seconds` and `oper` is `operating_contractor_id`. Fields the HSL page lists but
-the platform does not carry (`acc`, `odo`, `veh`, `route`, ...) are ignored, so a field HSL adds
-later does not break parsing. Types are strict: a string `dl` is a failure, not a coerced number.
+Wire names survive only as aliases (Constitution, Glossary pairs). Fields the platform does not
+carry are ignored, so a field HSL adds later does not break parsing. Types are strict: a string
+where a number belongs is a failure, not a coerced number.
 """
 
 from datetime import UTC, date, datetime
@@ -109,9 +108,9 @@ def parse_feed_payload(
 ) -> FeedPayload | StopPayload | ParseFailure:
     """Read the report under the wrapper of `event_type`, or name why it cannot be read.
 
-    Three steps, so each named failure is told apart without reading pydantic's error details.
-    Those details are typed `Any`, which `disallow_any_expr` forbids in this package. The payload
-    is under 8 KiB, so parsing it twice costs nothing that matters.
+    In separate steps, so each named failure is told apart without reading pydantic's error
+    details. Those details are typed `Any`, which `disallow_any_expr` forbids in this package.
+    The payload's size is capped, so parsing it twice costs nothing that matters.
     """
     if len(raw) > MAX_PAYLOAD_BYTES:
         return ParseFailure(FailureReason.PAYLOAD_TOO_LARGE)

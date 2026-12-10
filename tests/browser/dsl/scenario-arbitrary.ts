@@ -4,8 +4,8 @@ import fc from "fast-check";
 import { createPositionReport, getVehicleKey, type ScenarioMessage, type Vehicle } from "../drivers/publish-scenario";
 
 /*
- * Generated scenarios: one to three movements of two to four reports, with repeats. A drawn value holds no
- * identity, so that a replayed seed does not publish under the vehicle numbers of the run it replays.
+ * Generated scenarios: short movements with repeats. A drawn value holds no identity, so that a replayed
+ * seed does not publish under the vehicle numbers of the run it replays.
  */
 
 /** One message in publish order: report `report` of movement `movement`. The second and later time it is a repeat. */

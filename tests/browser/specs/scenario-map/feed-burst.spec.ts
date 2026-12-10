@@ -8,7 +8,6 @@ import {
 import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 test("a burst with duplicates and an impossible jump gives one trail per identity, with no point for a copy or the jump", async ({

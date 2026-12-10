@@ -4,8 +4,6 @@ import { expect, type TestInfo } from "@playwright/test";
 
 import { type ConsolePage } from "../drivers/console-page";
 
-// What the accessibility specs of two projects share: the map being there and the axe scan.
-
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 export const waitForMap = (consolePage: ConsolePage) =>

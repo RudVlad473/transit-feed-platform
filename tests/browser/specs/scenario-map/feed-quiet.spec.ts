@@ -20,11 +20,10 @@ import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*
- * What the page does when data stops (SERVE-06 to SERVE-08, D-08): the Staleness banner after more than
- * 10 s by Ingest time, and a Vehicle off the map once it is more than 30 s behind the newest one.
+ * What the page does when data stops: the Staleness banner after more than 10 s by Ingest time, and a
+ * Vehicle off the map once it is more than 30 s behind the newest one.
  */
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 // Stops a wait that would never end; each is longer than the quiet its test waits out.

@@ -12,11 +12,10 @@ import { openConsole, publishAndWaitForTrail, waitForTrail } from "../../dsl/con
 import { expect, test } from "../../fixtures";
 
 /*
- * The halt ring (D-05, D-06): from an Arrival until the Departure, or until a report more than 20 m from
+ * The halt ring: from an Arrival until the Departure, or until a report more than 20 m from
  * where the Vehicle arrived. A step of 0.00005 degrees of latitude is about 6 m, one of 0.000225 about 25 m.
  */
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const STOP_ID = 1040129;

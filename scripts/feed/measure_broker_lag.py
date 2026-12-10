@@ -20,7 +20,7 @@ from datetime import datetime
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 
-FILTER = "/hfp/v2/journey/ongoing/vp/#"  # one of the ingest service's four
+FILTER = "/hfp/v2/journey/ongoing/vp/#"
 
 
 def main() -> None:

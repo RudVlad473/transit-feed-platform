@@ -136,7 +136,7 @@ def kafka_bootstrap(container_network: Network) -> Iterator[str]:
 
 
 def _create_topic(kafka_bootstrap: str, topic: str) -> str:
-    """A topic of the event-log record, with its one partition."""
+    """A topic of the event-log record."""
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
     created = admin.create_topics([NewTopic(topic, num_partitions=1, replication_factor=1)])
     created[topic].result(timeout=TIMEOUT_SECONDS)

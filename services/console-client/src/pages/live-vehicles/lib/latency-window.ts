@@ -4,7 +4,7 @@ import type { LiveReport } from "@/entities/vehicle";
 
 const WINDOW_SECONDS = 60;
 
-/** Each is null when no report was counted in the last 60 s. */
+/** Each is null when no report was counted in the last WINDOW_SECONDS. */
 export type LatencyAverages = {
     readonly eventToScreenSeconds: number | null;
     readonly ingestToScreenSeconds: number | null;

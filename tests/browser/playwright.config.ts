@@ -12,14 +12,15 @@ const CHROMIUM = {
 };
 
 /*
- * The nonprod cluster publishes the console on this port (deploy/k3d/cluster.yaml), forwarded here
- * by the SSH tunnel.
+ * Every case needs the nonprod cluster, which reads only the test broker, so it runs under
+ * `mise run nonprod:run`. The cluster publishes the console on this port (deploy/k3d/cluster.yaml),
+ * forwarded here by the SSH tunnel.
  */
 export default defineConfig({
     testMatch: "*.spec.ts",
     fullyParallel: false,
     workers: 1,
-    // EP-14's limit on one invocation. Measured 2026-12-10: all projects, run one by one, took 9 min 13 s.
+    // The limit on one invocation. Measured 2026-12-10: all projects, run one by one, took 9 min 13 s.
     globalTimeout: 900_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
@@ -28,10 +29,12 @@ export default defineConfig({
         trace: "retain-on-failure",
     },
     /*
-     * One project per cause of a case's duration, each with its own folder, so a spec belongs to a project by
-     * where it is; a spec outside these folders runs in none. A `timeout` is the project's slowest passing case
-     * of three runs on nonprod (2026-12-09 and 10) times 1.5, rounded up to 10 s and at most 180 s (EP-14);
-     * a case that sets its own longer budget keeps it.
+     * One project per cause of a case's duration; none retries, since a retry could hide a failure.
+     *
+     * Each has its own folder, so a spec belongs to a project by where it is; a spec outside these folders
+     * runs in none. A `timeout` is the project's slowest passing case of three runs on nonprod (2026-12-09
+     * and 10) times 1.5, rounded up to 10 s and at most 180 s; a case that sets its own longer budget
+     * keeps it.
      */
     projects: [
         // Opens the page only: slowest 12.9 s.

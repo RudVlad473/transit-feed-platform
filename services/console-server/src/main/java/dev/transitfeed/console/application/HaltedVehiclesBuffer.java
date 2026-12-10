@@ -13,7 +13,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The halted Vehicles: those whose newest {@code ARS} or {@code DEP} by Event time is an {@code ARS}.
+ * The halted Vehicles: those whose newest ARS or DEP by Event time is an ARS.
  *
  * <p>A Vehicle is dropped by its silence, since dropping by the stop event's age would lose every halt
  * longer than the window. Event times are not bounded here: one far in the future empties the buffer.

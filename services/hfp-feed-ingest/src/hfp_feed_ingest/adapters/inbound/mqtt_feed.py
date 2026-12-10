@@ -17,7 +17,7 @@ from hfp_feed_ingest.application.parsing.topic import ONGOING_JOURNEY_PREFIX
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
 
-# One filter per event type the platform takes, so the broker sends no other. Each at QoS 0.
+# One filter per event type the platform takes, so the broker sends no other.
 TOPIC_FILTERS = [
     ("/".join([*ONGOING_JOURNEY_PREFIX, event_type.value.lower(), "#"]), 0)
     for event_type in EventType
@@ -32,9 +32,9 @@ class MqttFeedConsumer:
         on_disconnected: Callable[[str], None],
         on_message: Callable[[str, bytes, bool], None],
     ) -> None:
-        """The first two callbacks get the client's reason as text, `on_message` the topic, the
-        payload and whether the topic was UTF-8; if not, each invalid byte is a backslash escape
-        in the text."""
+        """`on_connected` and `on_disconnected` get the client's reason as text, `on_message` the
+        topic, the payload and whether the topic was UTF-8; if not, each invalid byte is a
+        backslash escape in the text."""
         self._settings = settings
         client = mqtt.Client(CallbackAPIVersion.VERSION2)
 

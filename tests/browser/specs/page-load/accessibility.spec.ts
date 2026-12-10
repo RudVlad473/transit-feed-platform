@@ -2,16 +2,13 @@ import { expectNoViolations, waitForMap } from "../../dsl/accessibility";
 import { openConsole, STALE_TEXT } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 
-// Keyboard focus, the page without WebGL 2 and axe with the banner up (SERVE-09, VER-10).
-
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
 // Longer than the quiet the banner waits for.
 const QUIET_TIMEOUT_MS = 90_000;
 
-// The tab stops in DOM order, as 04-RESEARCH.md Pattern 7 measured them.
+// The tab stops in DOM order.
 const TAB_STOPS = ["deck-events-root", "map canvas", "trail slider", "OpenFreeMap", "© OpenMapTiles", "OpenStreetMap"];
 
 test("every tab stop shows a visible focus outline", async ({ consolePage }) => {

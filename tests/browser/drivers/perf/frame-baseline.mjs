@@ -178,7 +178,7 @@ export const probe = async (visibleWindow) => {
 
     await measure("motion-10s", 10000, (ms) => page.waitForTimeout(ms));
 
-    // B: zoom out three wheel notches and back in, across the building minzoom.
+    // Zoom out and back in, across the building minzoom.
     const zoomCycle = async () => {
         await page.mouse.move(640, 400);
         for (let i = 0; i < 6; i++) {
@@ -194,10 +194,10 @@ export const probe = async (visibleWindow) => {
     };
     await measure("zoom-out-in", 0, zoomCycle);
 
-    // C: live motion again once the zoom's tiles and the load-time work are done.
+    // Live motion again once the zoom's tiles and the load-time work are done.
     await measure("motion-10s-after-zoom", 10000, (ms) => page.waitForTimeout(ms));
 
-    // D: motion at each zoom step, to see which view makes frames slow. Zoom in 8 notches.
+    // Motion at each zoom step, to see which view makes frames slow.
     if (process.env.ZOOM_STEPS === "1") {
         await page.mouse.move(640, 400);
         for (let i = 1; i <= 8; i++) {

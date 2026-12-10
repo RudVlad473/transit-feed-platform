@@ -2,7 +2,7 @@ import { type Page } from "@playwright/test";
 
 import { readMapView } from "./map-view";
 
-// What a visitor does to the map with a pointer: moving it, turning the wheel and dragging.
+// What a visitor does to the map with a pointer.
 
 export type Point = { x: number; y: number };
 

@@ -46,7 +46,7 @@ spec:
 
 ---
 # The dead-letter topic: every Rejected message of the ingest, as raw bytes with its reason.
-# The sizes are arithmetic (phase 4 research, assumption A5), not measured on disk.
+# The sizes are arithmetic, not measured on disk.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
@@ -72,8 +72,8 @@ spec:
 
 ---
 # The stop-event log: the arr, ars and dep reports, not cleaned (domain ADR 0005).
-# The sizes are arithmetic from 20.5 stop events per second in one evening capture (phase 4
-# research, assumption A5), not measured on disk.
+# The sizes are arithmetic from 20.5 stop events per second in one evening capture, not measured
+# on disk.
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
@@ -81,19 +81,18 @@ metadata:
   labels:
     strimzi.io/cluster: hsl
 spec:
-  # One partition, as the Position topics: one console-server consumer reads it.
+  # One partition: one console-server consumer reads it.
   partitions: 1
   # The cluster has one broker.
   replicas: 1
   config:
     cleanup.policy: delete
     min.insync.replicas: 1
-    # 2 days, as the raw topic.
+    # 2 days.
     retention.ms: 172800000
     # About 3.5 million records arrive in 2 days, so the cap allows about 420 bytes each. It sits,
     # with the Clean and dead-letter caps, inside the 5 GB reserved for topics other than the raw one.
     retention.bytes: 1500000000
     # 128 MiB, so the byte cap can delete whole segments.
     segment.bytes: 134217728
-    # LogAppendTime, as the other topics.
     message.timestamp.type: LogAppendTime

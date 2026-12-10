@@ -34,7 +34,7 @@ export type VehicleStore = VehicleState & {
     /** The newest Ingest time of the held position reports, null before any; a stop event does not move it. */
     readonly newestIngestMs: number | null;
     readonly halts: ReadonlyMap<string, Halt>;
-    /** Computed when halts or reports are taken, for the same reason as `trails`. */
+    /** Computed when halts or reports are taken: a selector has to return the same reference. */
     readonly haltRings: readonly HaltRing[];
     /**
      * Takes a batch of arrivals and departures and computes the rings. It leaves the trails and

@@ -17,7 +17,6 @@ import { expect, test } from "../../fixtures";
  * the nonprod cluster. The event schemas are tested by the services that write and read the topics.
  */
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const STOP_ID = 1040129;

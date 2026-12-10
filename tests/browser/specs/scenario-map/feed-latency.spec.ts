@@ -4,11 +4,10 @@ import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*
- * The latency meter (SERVE-11, SERVE-12, D-10 to D-12): Event time to screen and Ingest time to screen,
- * both with the 3 s playback delay inside them.
+ * The latency meter: Event time to screen and Ingest time to screen, both with the 3 s playback delay
+ * inside them.
  */
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const NO_VALUES = "Event to screen – · Received to screen – (both include the 3 s playback delay)";

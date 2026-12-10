@@ -15,9 +15,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 
-# One query in one JVM (docs/spikes/SPIKE-06-pyspark-live-cleaning.md). Two shuffle partitions, one
-# per core, so a batch fits its trigger (docs/engineering-practices/PERFORMANCE.md). A checkpoint
-# keeps the partition count it started with.
+# One query in one JVM (docs/spikes/SPIKE-06-pyspark-live-cleaning.md). One shuffle partition per
+# core, so a batch fits its trigger (docs/engineering-practices/PERFORMANCE.md). A checkpoint keeps
+# the partition count it started with.
 SPARK_MASTER = "local[2]"
 SPARK_SHUFFLE_PARTITIONS = 2
 STATE_STORE_PROVIDER = "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider"

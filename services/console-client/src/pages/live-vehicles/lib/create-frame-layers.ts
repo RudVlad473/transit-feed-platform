@@ -5,10 +5,7 @@ import { createGroundLayer } from "./create-ground-layer";
 import { createHaltsLayer } from "./create-halts-layer";
 import { createTrailsLayer } from "./create-trails-layer";
 
-/**
- * The layers at the playhead `time`: the ground, the trails and the buildings as in deck.gl's trips example,
- * with the halt rings above the trails.
- */
+/** The layers at the playhead `time`: deck.gl's trips example, with the halt rings above the trails. */
 export const createFrameLayers = (
     trails: readonly VehicleTrail[],
     haltRings: readonly HaltRing[],

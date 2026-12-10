@@ -2,8 +2,7 @@
  * The TypeScript + React preset (custom-ai-skills/docs/reference/language-presets/typescript/eslint.config.mjs),
  * with the Next.js parts replaced by React's own rules, the app folder treated as Feature-Sliced Design's layer
  * (a plain kebab-case folder), the Tailwind rules added, and the generated contract type left out. The rules
- * that apply to any TypeScript of the project come from shared/base/eslint.ts; this file keeps
- * the React, hooks, Tailwind, Zustand, Vitest, Testing Library and effect rules and the `src/` layout rules.
+ * that apply to any TypeScript of the project come from shared/base/eslint.ts.
  */
 import stylistic from "@stylistic/eslint-plugin";
 import vitest from "@vitest/eslint-plugin";

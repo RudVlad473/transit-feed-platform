@@ -3,13 +3,8 @@ import { waitForVectorTile } from "../../drivers/map-tiles";
 import { openConsoleAndWaitForMap } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 
-/*
- * These cases need the nonprod cluster, which reads only the test broker
- * (`scripts/cluster/cluster.fish run`).
- * Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
- */
+// Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
@@ -20,7 +15,7 @@ test.describe("console on nonprod", () => {
         const attribution = consolePage.findMapText(ATTRIBUTION);
         await expect(attribution).toBeVisible({ timeout: 30_000 });
         /*
-         * toHaveText normalises whitespace, so the three links and their spaces compare as one line.
+         * toHaveText normalises whitespace, so the links and their spaces compare as one line.
          * The full text is shown as text, not behind a button.
          */
         await expect(attribution).toHaveText(ATTRIBUTION);
@@ -81,7 +76,7 @@ test.describe("console on nonprod", () => {
          * exists in the shipped bundle and initialises, not that a trail is visible or fades.
          */
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
-        // The example draws no head marker. The halt ring (D-06) is the one marker layer the page adds.
+        // The example draws no head marker. The halt ring is the one marker layer the page adds.
         await expect
             .poll(() => consolePage.readLayerIds(), { message: "the page's layers, in drawing order" })
             .toEqual(["ground", "trails", "halts", "buildings"]);

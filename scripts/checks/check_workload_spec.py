@@ -14,17 +14,15 @@ checked. Credentials: an env entry whose name looks like a credential must not c
 value, a `Secret` must not carry `data` or `stringData` (secrets are created at deploy time,
 never committed), and no ConfigMap value may contain a PEM header.
 
-Why this script stays (04-27, after 04-36's reading of kube-linter v0.8.3, from its checks page
-and not run, and a run of the pinned Trivy; recorded answer Q4a 1, which the orchestrator gave
-under the user's standing instruction, not the user's own reply): kube-linter's resource checks
-default to CPU requests and memory limits only, its probe checks are off by default and its
-`env-var-secret` regex is narrower than CREDENTIAL_NAME. It has no check for the Strimzi
-`KafkaNodePool` and `Kafka` resources, a committed `Secret`, a PEM header or the empty-input exit.
-Trivy 0.76.2 reported the four cpu and memory IDs (KSV-0011, -0015, -0016, -0018) on a container
-with no `resources`, and no ID for missing probes, a literal `DB_PASSWORD` env value or a
-committed `Secret`. conftest with a Rego policy could hold every rule here, but it moves the
-rules into a second language and removes none of them. Polaris was not looked up. No new tool was
-installed or pinned.
+Why this script stays (2026-12-09; kube-linter v0.8.3 read from its checks page and not run,
+the pinned Trivy 0.76.2 run): kube-linter's resource checks default to CPU requests and memory
+limits only, its probe checks are off by default and its `env-var-secret` regex is narrower than
+CREDENTIAL_NAME. It has no check for the Strimzi `KafkaNodePool` and `Kafka` resources, a
+committed `Secret`, a PEM header or the empty-input exit. Trivy reported the cpu and memory IDs
+(KSV-0011, -0015, -0016, -0018) on a container with no `resources`, and no ID for missing
+probes, a literal `DB_PASSWORD` env value or a committed `Secret`. conftest with a Rego policy
+could hold every rule here, but it moves the rules into a second language and removes none of
+them. Polaris was not looked up.
 """
 
 import argparse

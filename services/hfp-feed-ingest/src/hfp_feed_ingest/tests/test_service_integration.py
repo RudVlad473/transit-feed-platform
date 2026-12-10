@@ -347,12 +347,10 @@ def test_stop_events_are_recorded_with_the_event_and_ingest_times_as_timestamps(
 ) -> None:
     arrival = example_stop_payload("ARS", tst="2019-05-23T14:15:16.000Z")
     departure = example_stop_payload("DEP", tst="2019-05-23T14:15:36.000Z")
-    # A second of slack, because the record holds the Ingest time in whole milliseconds.
     earliest_ingest = datetime.now(UTC) - timedelta(seconds=1)
 
     platform.publish(vehicle_topic("00041").replace("/vp/", "/ars/"), arrival)
     platform.publish(vehicle_topic("00041").replace("/vp/", "/dep/"), departure)
-    # The service handles one message after another, so a marker's record follows the two.
     stop_marker = vehicle_topic("00042").replace("/vp/", "/dep/")
     platform.publish(stop_marker, example_stop_payload("DEP"))
 

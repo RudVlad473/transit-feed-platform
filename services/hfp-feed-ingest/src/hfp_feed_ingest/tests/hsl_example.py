@@ -35,8 +35,8 @@ def example_stop_topic(level: str) -> str:
 def example_stop_payload(
     wrapper: str, *, without: tuple[str, ...] = (), **overrides: object
 ) -> bytes:
-    """The example's fields under `wrapper`, as a report at Stop 1040129 with both scheduled
-    times, which the documentation's `VP` example does not carry."""
+    """The example's fields under `wrapper`, as a report at a Stop with both scheduled times,
+    which the documentation's `VP` example does not carry."""
     fields = json.loads(FIXTURE.read_text(encoding="utf-8"))["payload"]["VP"]
     fields.update(stop=1040129, ttarr="2026-12-07T18:00:00Z", ttdep="2026-12-07T18:01:30Z")
     fields.update(overrides)

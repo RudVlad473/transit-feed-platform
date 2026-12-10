@@ -36,7 +36,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 /** Fans position and halt events out to browsers over server-sent events with the disciplines of ADR 0009.
  *
  * <p>Every connection opens with one backlog snapshot, held outside the subscriber's drop-oldest
- * queue. {@code publish}, {@code remember} and {@link #subscribe} take one lock, so no report is
+ * queue. publish, remember and {@link #subscribe} take one lock, so no report is
  * lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
 public class VehicleStreamBroadcaster
@@ -133,7 +133,6 @@ public class VehicleStreamBroadcaster
         }
     }
 
-    /** Sends every subscriber the halt change a live stop event makes, when it makes one. */
     @Override
     public void publish(StopEventRecord event) {
         synchronized (lock) {
@@ -146,7 +145,6 @@ public class VehicleStreamBroadcaster
         }
     }
 
-    /** Keeps what a replayed history stop event says; it is not a live event, so no subscriber gets it. */
     @Override
     public void remember(StopEventRecord event) {
         synchronized (lock) {

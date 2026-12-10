@@ -1,7 +1,7 @@
 /*
  * The ESLint rules that apply to any TypeScript of this project (services/console-client and tests/browser).
- * A package calls `eslintBase` in its own eslint.config.mjs, spreads the result and adds only what is its own
- * (todo: .planning/todos/done/2026-12-06-stratify-the-browser-tests.md, second part).
+ *
+ * A package calls `eslintBase` in its own eslint.config.mjs, spreads the result and adds only what is its own.
  *
  * The module imports no package at run time: it sits outside both packages, which each have their own
  * node_modules, so an import here would resolve from neither. The caller imports the plugins and hands the
@@ -78,7 +78,7 @@ export const eslintBase = ({
     sourceGlob,
     folderGlob,
 }: EslintBaseOptions): Linter.Config[] => [
-    // 1. Type-aware strict and stylistic tiers; projectService supplies real type information.
+    // Type-aware strict and stylistic tiers; projectService supplies real type information.
     ...typeCheckedTiers(tseslintModule),
     {
         name: "project/base/project-service",
@@ -95,18 +95,18 @@ export const eslintBase = ({
     {
         name: "project/base/general-rules",
         rules: {
-            // 4. Unused variables, arguments and caught errors fail; a leading underscore opts out.
+            // Unused variables, arguments and caught errors fail; a leading underscore opts out.
             "@typescript-eslint/no-unused-vars": [
                 "error",
                 { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
             ],
-            // 4b. `type` over `interface`; stylisticTypeChecked defaults to the opposite.
+            // `type` over `interface`; stylisticTypeChecked defaults to the opposite.
             "@typescript-eslint/consistent-type-definitions": ["error", "type"],
             curly: ["error", "all"],
         },
     },
 
-    // 5-6. Import order, no cycles, no default exports. `@/` is this project's alias for a package's src/.
+    // Import order, no cycles, no default exports. `@/` is this project's alias for a package's src/.
     {
         name: "project/base/imports",
         plugins: { "import-x": importX },
@@ -135,14 +135,14 @@ export const eslintBase = ({
         rules: { "import-x/no-default-export": "off" },
     },
 
-    // 8b. One block comment over stacked `//` lines; a single `//` line is untouched.
+    // One block comment over stacked `//` lines; a single `//` line is untouched.
     {
         name: "project/base/comment-style",
         plugins: { "@stylistic": stylistic },
         rules: { "@stylistic/multiline-comment-style": ["error", "starred-block"] },
     },
 
-    // 8c. Every function is a `const` arrow function, never a `function` declaration or expression.
+    // Every function is a `const` arrow function, never a `function` declaration or expression.
     {
         name: "project/base/arrow-functions",
         plugins: { "prefer-arrow-functions": preferArrowFunctions },
@@ -164,7 +164,7 @@ export const eslintBase = ({
     },
 
     /*
-     * 10c. kebab-case file and folder names. A middle extension such as `.test` is ignored. `@x` is
+     * kebab-case file and folder names. A middle extension such as `.test` is ignored. `@x` is
      * Feature-Sliced Design's cross-reference folder of an entity.
      */
     {

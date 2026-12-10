@@ -31,7 +31,6 @@ export const waitForTrail = async (consolePage: ConsolePage, key: string): Promi
         .toBe(true);
 };
 
-/** Publishes all the messages, then waits until the vehicle's trail is on the map. */
 export const publishAndWaitForTrail = async (
     consolePage: ConsolePage,
     testInfo: TestInfo,

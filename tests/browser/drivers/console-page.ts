@@ -71,12 +71,10 @@ export class ConsolePage {
         return this.#page.getByRole("heading", { name });
     }
 
-    /** A text inside the "Vehicle map" region. */
     findMapText(text: string): Locator {
         return this.#map.getByText(text);
     }
 
-    /** A link inside the "Vehicle map" region. */
     findMapLink(name: string): Locator {
         return this.#map.getByRole("link", { name });
     }
@@ -100,7 +98,6 @@ export class ConsolePage {
                 if (!element) {
                     return "none";
                 }
-                // The element's tag, id and class say what covers the link when it is not the link.
                 const name = `${element.tagName.toLowerCase()}#${element.id}.${element.className}`;
                 return `${name}:${element.closest("a") ? "link" : "other"}`;
             },

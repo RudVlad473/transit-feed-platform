@@ -44,7 +44,6 @@ export const probe = async (visibleWindow) => {
         throw new Error("REFUSING to trace: not the real GPU");
     }
 
-    // The deep sequence is four notches in (about zoom 16.5), six out and two in; the shallow one goes out and back.
     const inFirst = process.env.DEEP === "1";
     const steps = inFirst ? [-240, 240, -240] : [240, -240];
     const counts = inFirst ? [4, 6, 2] : [6, 6];

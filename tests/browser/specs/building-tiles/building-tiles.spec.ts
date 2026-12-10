@@ -11,13 +11,8 @@ import {
 import { openConsoleAndWaitForMap } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 
-/*
- * These cases need the nonprod cluster, which reads only the test broker
- * (`scripts/cluster/cluster.fish run`).
- * Expected values come from ADR 0010 and the contracts, never from a run.
- */
+// Expected values come from ADR 0010 and the contracts, never from a run.
 
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 /*

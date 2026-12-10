@@ -4,12 +4,6 @@ import { openConsoleAndWaitForMap, startPublishingAndWaitForTrail } from "../../
 import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
-/*
- * Needs the nonprod cluster, which reads only the test broker
- * (`scripts/cluster/cluster.fish run`).
- */
-
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 // The Feed reports once a second for this long while the case watches the trails.

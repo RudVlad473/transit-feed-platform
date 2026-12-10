@@ -37,7 +37,7 @@ scrape_configs:
         action: keep
 
   # The ingest's counts of Rejected and Ignored messages, through the ClusterIP Service of its health
-  # port. Only these counters are kept, as for the processor.
+  # port. Only these counters are kept.
   - job_name: hfp-feed-ingest
     scrape_interval: 15s
     static_configs:

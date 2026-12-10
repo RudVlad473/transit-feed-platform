@@ -11,11 +11,11 @@ The Python floor is stated once, as `target-version` under `[tool.ruff]` in the 
 pyproject.toml. Every `requires-python` in the repository mirrors it, and this script is the
 mirror: it derives `>=3.NN` from `py3NN` and fails on any other value.
 
-Why this script stays (04-26, after 04-36's trial of `uv lock --check`, which the gate also runs):
+Why this script stays although the gate also runs `uv lock --check` (tried 2026-12-09):
 `uv lock --check` fails a `>=` specifier or a drifted `requires-python` only while the lock has
 not been regenerated, and passes both once `uv lock` has run. It never reads a PEP 723 block (a
-script is not in the lock, and six scripts carry one) and passes a pyproject with dependencies and
-no `uv.lock` beside it. Nothing else holds the `name==version` policy (user answer Q3).
+script is not in the lock) and passes a pyproject with dependencies and no `uv.lock` beside it.
+Nothing else holds the `name==version` policy.
 """
 
 import argparse

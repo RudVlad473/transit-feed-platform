@@ -4,7 +4,7 @@ import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.util.List;
 
 /**
- * The copy of one Vehicle's trail that is handed out of the application. {@code ingestTimeMillis} is
+ * The copy of one Vehicle's trail that is handed out of the application. ingestTimeMillis is
  * the newest Ingest time of any report of the Vehicle, kept as a point or not, in epoch milliseconds.
  */
 public record VehicleTrailRecord(

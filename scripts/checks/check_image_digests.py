@@ -13,13 +13,13 @@ in a YAML container whose `imagePullPolicy` is `Never`, as a Testcontainers lite
 integration test runs, or as an untagged `localhost:5111/<name>` in the `build.artifacts` list of
 a file named `skaffold.yaml`, which Skaffold itself builds and tags.
 
-Why this script stays whole (04-26, after 04-36's trial of ast-grep 0.45.3, the pinned tool that
-reads code by structure): ast-grep holds the YAML `image:` key, the `skaffold.yaml` exemption and
-the Java and Python literals, one rule each, but it has no Dockerfile grammar (`dockerfile is not
-supported!`, exit 2), cannot match the `_IMAGE`/`_IMAGES` block-scalar lines of the Strimzi
-operator (a per-line rule needs a negative lookahead, which its regex engine refuses), and has
-no found-nothing guard or unparsable-file report. hadolint, also pinned, has no digest rule. A
-split check, rules for three kinds and this script for two, is two places to read for one rule.
+Why this script stays whole (ast-grep 0.45.3, the pinned tool that reads code by structure,
+tried 2026-12-09): ast-grep holds the YAML `image:` key, the `skaffold.yaml` exemption and the
+Java and Python literals, but it has no Dockerfile grammar (`dockerfile is not supported!`,
+exit 2), cannot match the `_IMAGE`/`_IMAGES` block-scalar lines of the Strimzi operator (a
+per-line rule needs a negative lookahead, which its regex engine refuses), and has no
+found-nothing guard or unparsable-file report. hadolint, also pinned, has no digest rule. A
+check split between ast-grep rules and this script is two places to read for one rule.
 """
 
 import argparse

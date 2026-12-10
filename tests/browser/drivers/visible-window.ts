@@ -33,7 +33,6 @@ const getGpuEnvironment = () => ({
 export type VisibleWindow = {
     browser: Browser;
     page: Page;
-    /** Every error the page has thrown. */
     pageErrors: string[];
     /** Every console message of the page, as `type: text`. */
     consoleMessages: string[];

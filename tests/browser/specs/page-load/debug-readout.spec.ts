@@ -1,10 +1,7 @@
 import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
 import { expect, test } from "../../fixtures";
 
-/*
- * Needs the nonprod cluster, which reads only the test broker. The readout's numbers are never asserted:
- * docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
- */
+// The readout's numbers are never asserted: docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
 
 // One 5 s window, plus the time the map takes to start its frame loop.
 const WINDOW_TIMEOUT_MS = 20_000;

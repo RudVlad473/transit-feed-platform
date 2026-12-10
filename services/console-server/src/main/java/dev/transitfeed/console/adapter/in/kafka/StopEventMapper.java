@@ -16,13 +16,13 @@ public class StopEventMapper {
     private static final Logger LOG = LoggerFactory.getLogger(StopEventMapper.class);
 
     /**
-     * The value of {@code project.toml} {@code [cleaning] max_event_ahead_seconds}, which the
+     * The value of project.toml [cleaning] max_event_ahead_seconds, which the
      * refinement processor applies to Position reports. Stop events do not pass through it.
      */
     private static final Duration MAX_EVENT_AHEAD = Duration.ofSeconds(5);
 
     /**
-     * Empty for a report that changes no halt ({@code ARR}), for an {@code ARS} that cannot be placed
+     * Empty for a report that changes no halt (ARR), for an ARS that cannot be placed
      * for lack of a latitude or a longitude, and for a type not known here.
      */
     public Optional<StopEventRecord> toDomain(StopEvent avro) {

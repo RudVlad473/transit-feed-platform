@@ -1,4 +1,3 @@
-/** How the page reads the server's clock (04-RESEARCH Pattern 4). */
 export const CLOCK_SYNC = {
     FIRST_SAMPLES: 5,
     INTERVAL_MS: 60_000,

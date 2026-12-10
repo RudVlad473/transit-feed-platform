@@ -4,9 +4,6 @@ import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console";
 import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
-// axe while the Feed reports, so the Staleness banner is down (VER-10).
-
-// A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 const FRESH_TIMEOUT_MS = 30_000;
