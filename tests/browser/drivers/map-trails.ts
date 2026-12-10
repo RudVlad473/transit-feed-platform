@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { type JSHandle, type Page } from "@playwright/test";
 
 /** One item of the trails layer's data: an unbroken run of two or more points of one vehicle. */
 export type DrawnTrail = {
@@ -19,19 +19,21 @@ type DeckLayer = {
     props: { data?: unknown };
 };
 
+/** The parts of the deck.gl instance that are read here; the object itself has the whole of it. */
+export type DeckInstance = { props?: { layers?: (DeckLayer | null)[] } };
+
 type ReactFiber = {
     return?: ReactFiber | null;
-    ref?: { current?: { deck?: { props?: { layers?: (DeckLayer | null)[] } } } | null } | null;
+    ref?: { current?: { deck?: DeckInstance } | null } | null;
 };
 
 /*
  * The deck instance, without production code to expose it: the map's container sits inside the
  * DeckGL component, whose ref handle is on a fiber further up React's tree, reached through React's
- * own property on the DOM node. Without a layer id the ids of all layers are read, in drawing order.
- * Null when the instance or the named layer is not reachable.
+ * own property on the DOM node. The handle holds null when the instance is not reachable.
  */
-const readDeck = async (page: Page, layerId?: string): Promise<unknown> =>
-    page.evaluate((id) => {
+export const findDeck = async (page: Page): Promise<JSHandle<DeckInstance | null>> =>
+    page.evaluateHandle(() => {
         const container = document.querySelector(".maplibregl-map");
         const property = container
             ? Object.keys(container).find((name) => name.startsWith("__reactFiber$"))
@@ -43,15 +45,30 @@ const readDeck = async (page: Page, layerId?: string): Promise<unknown> =>
         while (fiber && !fiber.ref?.current?.deck) {
             fiber = fiber.return;
         }
-        const layers = fiber?.ref?.current?.deck?.props?.layers;
-        if (!layers) {
-            return null;
-        }
-        if (!id) {
-            return layers.map((layer) => layer?.id);
-        }
-        return layers.find((candidate) => candidate?.id === id)?.props.data ?? null;
-    }, layerId);
+        return fiber?.ref?.current?.deck ?? null;
+    });
+
+/*
+ * The data of one layer, or without a layer id the ids of all layers in drawing order.
+ * Null when the instance or the named layer is not reachable.
+ */
+const readDeck = async (page: Page, layerId?: string): Promise<unknown> => {
+    const deck = await findDeck(page);
+    try {
+        return await deck.evaluate((instance, id) => {
+            const layers = instance?.props?.layers;
+            if (!layers) {
+                return null;
+            }
+            if (!id) {
+                return layers.map((layer) => layer?.id);
+            }
+            return layers.find((candidate) => candidate?.id === id)?.props.data ?? null;
+        }, layerId);
+    } finally {
+        await deck.dispose();
+    }
+};
 
 export const readLayerIds = async (page: Page): Promise<string[] | null> => (await readDeck(page)) as string[] | null;
 

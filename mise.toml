@@ -70,6 +70,16 @@ run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec pl
 description = "Browser cases that walk the map's zoom for building tiles, against nonprod (Playwright project building-tiles)"
 run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=building-tiles"
 
+# A look at the console runs a probe module in a visible window against nonprod (tests/browser/look.ts), and a
+# perf: task is a probe the repository keeps. They report; no gate step runs them.
+[tasks.look]
+description = "Run a probe module in a visible Chromium window against nonprod: mise run look <probe module> [arguments] (tests/browser/look.ts)"
+run = "fish scripts/cluster/cluster.fish run -- node tests/browser/look.ts"
+
+[tasks."perf:frame-baseline"]
+description = "Frame times of the console on this host's GPU, against nonprod (tests/browser/drivers/perf/frame-baseline.mjs; variables in PERFORMANCE.md)"
+run = "mise run look tests/browser/drivers/perf/frame-baseline.mjs"
+
 # The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
 [tasks."dev:logged"]
 description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"
