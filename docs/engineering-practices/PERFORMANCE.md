@@ -169,7 +169,7 @@ load is the ceiling of what a warm-up could win (PQ-2).
 
 ### The hitches that stay after the first pass
 
-A trace of a later pass (`DEEP=1 WARM_PASS=1 node tests/browser/drivers/perf/trace-zoom.mjs`, full style, 2026-11-30)
+A trace of a later pass (`DEEP=1 WARM_PASS=1 mise run perf:trace-zoom`, full style, 2026-11-30)
 listed main-thread tasks of 771, 357, 105 and 54 ms. Inside them: `FireAnimationFrame` 510 ms, of which
 `_animationFrame` 370 ms, and V8 sampled self time of 469 ms in an anonymous function at `index-CLr80MZO.js:9`
 (a minified build of the console that is no longer the deployed one), 114 ms in `(program)`, 51 ms in
@@ -320,22 +320,37 @@ change was made (the handoff of 2026-11-29 and the commit messages); the decisio
 
 ## How to measure
 
-From the repository root, with the console at `http://127.0.0.1:18473`: `fish scripts/cluster/cluster.fish open`
-opens the SSH tunnel to the nonprod cluster and holds it until `cluster.fish close`. The command is named in
-Constitution Section 2; everything else about it is here. Nonprod has no live vehicles (see "Where the live
-measurements can run"), so the live-motion phases of the command have nothing to move there.
+From the repository root. The two commands below are named in Constitution Section 2; everything else about them
+is here. Each runs against nonprod through `cluster.fish run --`, which opens the SSH tunnel itself. Nonprod has no
+live vehicles (see "Where the live measurements can run"), so the live-motion phases have nothing to move there.
 
-**The command.** `node tests/browser/drivers/perf/frame-baseline.mjs` (37 s, 2026-11-30). It needs WSL2 with `/dev/dxg`
-and the Chromium of `tests/browser`'s Playwright install, and sets `GALLIUM_DRIVER=d3d12` and
-`LD_LIBRARY_PATH=/usr/lib/wsl/lib` itself. Three phases: live motion for 10 s, a zoom out and back in over six
-wheel notches each way, live motion again. Each prints frame-interval p50, p95, p99 and max in ms, the frames
-over 33 ms and over 100 ms, long tasks and deck.gl's `?metrics` line. It has no pass or fail, and no gate step.
+**The command.** `mise run perf:frame-baseline` (54 s with the wait for a healthy cluster, 2026-12-10), which runs
+`tests/browser/drivers/perf/frame-baseline.mjs`. It needs WSL2 with `/dev/dxg` and the Chromium of
+`tests/browser`'s Playwright install. Three phases: live motion for 10 s, a zoom out and back in over six wheel
+notches each way, live motion again. Each prints frame-interval p50, p95, p99 and max in ms, the frames over 33 ms
+and over 100 ms, long tasks and deck.gl's `?metrics` line. It has no pass or fail, and no gate step.
 
 **Trust the renderer line first.** Chromium's default on this host is SwiftShader (software), whose frame times
-mean nothing for a WebGL page. The script prints `UNMASKED_RENDERER_WEBGL` and exits 1 without measuring unless
+mean nothing for a WebGL page. The probe prints `UNMASKED_RENDERER_WEBGL` and exits 1 without measuring unless
 it contains `NVIDIA`. Headless reaches the GPU too, but understates the lag (numbers in "The host and the
-browser"), so the script opens a window by default, which is closer to what a user sees.
+browser"), so a window is opened by default, which is closer to what a user sees.
 An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result near that is not the browser's.
+
+**A look of your own.** Both commands are probes: modules that `mise run look <module> [arguments]` runs in the
+window of `tests/browser/drivers/visible-window.ts`, which sets `GALLIUM_DRIVER=d3d12`,
+`LD_LIBRARY_PATH=/usr/lib/wsl/lib` and the GPU arguments. A probe exports `probe(visibleWindow, args)` and holds
+only its own steps. The window gives it `page`, `open(path)` (call it after setting any route), `pageErrors`,
+`consoleMessages`, `takeScreenshot(name)`, `findDeck()` (the map's deck.gl instance) and `readRenderer()`.
+Screenshots go to a new folder per run under `tests/browser/test-results/look/`. The run exits 1 when the probe
+throws or the page threw.
+
+```js
+export const probe = async (visibleWindow) => {
+    await visibleWindow.open();
+    await visibleWindow.page.waitForTimeout(5000);
+    console.log(await visibleWindow.takeScreenshot("opening-view"));
+};
+```
 
 **Variants of `frame-baseline.mjs`**, all environment variables:
 
@@ -349,14 +364,14 @@ An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result n
 | `INPUT_FIRST=1` | move the pointer over the map before the first measurement |
 | `DEEP_ONLY=1` | the deep cycle only: four notches in (about zoom 16.5, where the 3D buildings stand out), six out, two in; `DEEP_REPEAT=3` repeats it in one page, so a first-use cost shows only in the first pass |
 | `CROSS_ONLY=1` | crossing the building zoom: two notches in from the opening view, out, in, out, in, each with its own statistics. A zoom in that lags every time and a zoom out that does not points at something created on the way in |
-| `SHOT_DIR=<dir>` | save a screenshot at the deepest point (`DEEP_ONLY`) or after each step (`CROSS_ONLY`). Look at it before reading the numbers: a run that never reached the buildings proves nothing about them |
+| `SHOTS=1` | save a screenshot at the deepest point (`DEEP_ONLY`) or after each step (`CROSS_ONLY`) into the run's folder. Look at it before reading the numbers: a run that never reached the buildings proves nothing about them |
 | `STYLE_EXPERIMENT` | rewrite the map style in flight to find which layers cost frames: `drop-<layer type>`, `drop-types:<a>,<b>`, `drop-ids:<id prefix>,<id prefix>` or `bare-map`; the style is `https://tiles.openfreemap.org/styles/dark`, so its layer ids come from `curl -s` on that URL |
 | `CONSOLE_URL` | measure another address |
 
 The plain zoom phase goes out and back to the opening view and never shows the 3D buildings; use `DEEP_ONLY` or
 `CROSS_ONLY` for them.
 
-**Where the time goes: `node tests/browser/drivers/perf/trace-zoom.mjs`.** A Chromium trace of the zoom, summed by thread
+**Where the time goes: `mise run perf:trace-zoom`.** A Chromium trace of the zoom, summed by thread
 and event name, with the long main-thread tasks listed and the functions V8 sampled inside them. Same renderer
 refusal. `DEEP=1` zooms in first as `DEEP_ONLY` does; `WARM_PASS=1` runs the sequence once untraced, so a
 first-use cost such as a shader compile is not in the trace; `LONG_MS` is the shortest task listed (default 50);

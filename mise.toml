@@ -80,6 +80,10 @@ run = "fish scripts/cluster/cluster.fish run -- node tests/browser/look.ts"
 description = "Frame times of the console on this host's GPU, against nonprod (tests/browser/drivers/perf/frame-baseline.mjs; variables in PERFORMANCE.md)"
 run = "mise run look tests/browser/drivers/perf/frame-baseline.mjs"
 
+[tasks."perf:trace-zoom"]
+description = "Where the zoom's time goes, from a Chromium trace on this host's GPU, against nonprod (tests/browser/drivers/perf/trace-zoom.mjs; variables in PERFORMANCE.md)"
+run = "mise run look tests/browser/drivers/perf/trace-zoom.mjs"
+
 # The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
 [tasks."dev:logged"]
 description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"

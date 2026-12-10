@@ -1,6 +1,6 @@
 import { type Browser, chromium, type JSHandle, type Page } from "@playwright/test";
 
-import { type DeckInstance, findDeck } from "./map-trails.ts";
+import { type Deck, findDeck } from "./map-trails.ts";
 
 /*
  * A browser window to look at the console with: visible, on this host's GPU, collecting what the page
@@ -44,7 +44,7 @@ export type VisibleWindow = {
     /** Saves `<name>.png` into the screenshot folder and returns its path. */
     takeScreenshot: (name: string) => Promise<string>;
     /** The deck.gl instance of the map, or a handle holding null while the map is not there. */
-    findDeck: () => Promise<JSHandle<DeckInstance | null>>;
+    findDeck: () => Promise<JSHandle<Deck | null>>;
     /** The WebGL renderer's name, which says whether the page draws on the GPU or in software. */
     readRenderer: () => Promise<string>;
     close: () => Promise<void>;

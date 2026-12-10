@@ -1,7 +1,7 @@
 /*
  * The ESLint rules that apply to any TypeScript of this project (services/console-client and tests/browser).
  * A package calls `eslintBase` in its own eslint.config.mjs, spreads the result and adds only what is its own
- * (todo: .planning/todos/pending/2026-12-06-stratify-the-browser-tests.md, second part).
+ * (todo: .planning/todos/done/2026-12-06-stratify-the-browser-tests.md, second part).
  *
  * The module imports no package at run time: it sits outside both packages, which each have their own
  * node_modules, so an import here would resolve from neither. The caller imports the plugins and hands the

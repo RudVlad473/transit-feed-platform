@@ -124,3 +124,24 @@ Questions for the design:
    drift; the Constitution's Section 4 (same-artifact bumps) already governs the bumps.
 5. A rule one of the tools enforces is not restated in the Constitution (project rule); record only the
    layout and the "extend the base" rule. Run `rushmore update`.
+
+## Closed 2026-12-10 (plans 04-30, 04-31, 04-32, 04-37, 04-33 and 04-34)
+
+Phase 4 success criterion 9. What each plan decided:
+
+- **04-30:** both TypeScript packages format from one Prettier base, a plain module imported by relative path;
+  the type check of `tests/browser` is fixed and is a gate step, and a gate step holds the shared pins.
+- **04-31:** one ESLint base, with the browser tests on the client's strict standard, and one test title rule in
+  both. The user moved the shared files to `shared/base/`, written in TypeScript.
+- **04-32:** `tests/browser` takes the four layers' folders: `specs/`, `dsl/`, `drivers/`.
+- **04-37:** the strata are five Playwright projects by cause of a case's duration (`page-load`, `scenario-map`,
+  `scenario-log`, `property`, `building-tiles`), each with its own folder, timeout and no retry. The `@live` and
+  `@emulator` split proposed here had gone with phase 04.1.
+- **04-33:** a page object reaches every spec as a fixture, a spec calls nothing on `page` or `request`, and
+  ESLint fails a layer crossing. The departure from the preset is recorded in the Constitution.
+- **04-34:** the look driver is `tests/browser/drivers/visible-window.ts` and the command is
+  `mise run look <probe>`; the two perf scripts moved into `drivers/perf/` (user: "move it") and are probes.
+  The playhead candidate is covered by unit tests.
+
+Still open, in `.planning/todos/pending/2026-12-10-decide-the-debug-readout-and-test-the-halt-ring-distance.md`:
+whether the `?debug=1` readout shows more, and a test of a halt ring's distance from its vehicle's trail head.

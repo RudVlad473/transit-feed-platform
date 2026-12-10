@@ -67,7 +67,7 @@ What happened: the zoom cycle went out and back to the opening view and never in
 
 What would have caught it: a screenshot at the cycle's deepest point, looked at before the numbers were read.
 
-Where the fix lives: `SHOT_DIR` with `DEEP_ONLY=1` and `CROSS_ONLY=1` in `frame-baseline.mjs`; the numbers are in `PERFORMANCE.md`.
+Where the fix lives: `SHOTS=1` with `DEEP_ONLY=1` and `CROSS_ONLY=1` in `frame-baseline.mjs`; the numbers are in `PERFORMANCE.md`.
 
 ### 2026-11-30: deck.gl destroys a tile layer's sub-layers below its `minZoom`, so every zoom in across it lagged
 

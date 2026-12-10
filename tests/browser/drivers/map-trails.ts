@@ -20,11 +20,11 @@ type DeckLayer = {
 };
 
 /** The parts of the deck.gl instance that are read here; the object itself has the whole of it. */
-export type DeckInstance = { props?: { layers?: (DeckLayer | null)[] } };
+export type Deck = { props?: { layers?: (DeckLayer | null)[] } };
 
 type ReactFiber = {
     return?: ReactFiber | null;
-    ref?: { current?: { deck?: DeckInstance } | null } | null;
+    ref?: { current?: { deck?: Deck } | null } | null;
 };
 
 /*
@@ -32,7 +32,7 @@ type ReactFiber = {
  * DeckGL component, whose ref handle is on a fiber further up React's tree, reached through React's
  * own property on the DOM node. The handle holds null when the instance is not reachable.
  */
-export const findDeck = async (page: Page): Promise<JSHandle<DeckInstance | null>> =>
+export const findDeck = async (page: Page): Promise<JSHandle<Deck | null>> =>
     page.evaluateHandle(() => {
         const container = document.querySelector(".maplibregl-map");
         const property = container
