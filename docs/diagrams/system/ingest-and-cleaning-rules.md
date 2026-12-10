@@ -10,27 +10,26 @@ Read from the code at commit `359a8c2`. The ingest part is `application/accept.p
 ---
 config:
   theme: neutral
-  layout: elk
 ---
 flowchart TD
   m(["MQTT message from the Feed"]) --> t["1. topic well formed?"]
   t -- no --> r1[["Rejected<br/>invalid_topic"]]
   t -- yes --> k["2. which event type?"]
-  k -- "other 14" --> i1(["Ignored<br/>event type"])
   k -- "unknown" --> r2[["Rejected<br/>invalid_topic"]]
+  k -- "other 14" --> i1(["Ignored<br/>event type"])
   k -- "vp, arr, ars, dep" --> um["3. mode is ubus or robot?"]
   um -- yes --> i2(["Ignored<br/>mode"])
   um -- no --> ids["4. mode and vehicle ids valid?"]
-  ids -- no --> r3[["Rejected<br/>invalid_topic"]]
   ids -- yes --> sz["5. payload ≤ 8,192 bytes?"]
+  ids -- no --> r3[["Rejected<br/>invalid_topic"]]
   sz -- no --> r4[["Rejected<br/>payload_too_large"]]
   sz -- yes --> js["6. valid JSON?"]
-  js -- no --> r5[["Rejected<br/>json_decode_error"]]
   js -- yes --> ob["7. a JSON object?"]
+  js -- no --> r5[["Rejected<br/>json_decode_error"]]
   ob -- no --> r6[["Rejected<br/>invalid_payload"]]
   ob -- yes --> wr["8. has its type's wrapper key?"]
-  wr -- no --> r7[["Rejected<br/>missing_wrapper"]]
   wr -- yes --> fl["9. fields parse?"]
+  wr -- no --> r7[["Rejected<br/>missing_wrapper"]]
   fl -- no --> r8[["Rejected<br/>invalid_payload"]]
   fl -- yes --> A("Accepted")
   A -- "arr, ars, dep" --> S[("stop-event log<br/>no cleaning")]
@@ -72,27 +71,26 @@ The dead-letter topic holds only messages that were expected to work and are bro
 ---
 config:
   theme: neutral
-  layout: elk
 ---
 flowchart TD
   L(["vp report from the raw log"]) --> d0["record readable?"]
   d0 -- no --> x0[/"Dropped: undecodable<br/>state unchanged"/]
   d0 -- yes --> c["time = Event time,<br/>capped at Ingest time + 5 s"]
   c --> old["ingested over 180 s<br/>after Event time?"]
-  old -- yes --> x1[/"Dropped: too_old<br/>state unchanged"/]
   old -- no --> f["Vehicle has a<br/>last kept report?"]
+  old -- yes --> x1[/"Dropped: too_old<br/>state unchanged"/]
   f -- no --> k0("Keep")
   f -- yes --> d1["1. same Event time, uncapped?"]
-  d1 -- yes --> x2[/"Dropped: duplicate<br/>state unchanged"/]
   d1 -- no --> d2["2. time not after last kept?"]
+  d1 -- yes --> x2[/"Dropped: duplicate<br/>state unchanged"/]
   d2 -- yes --> x3[/"Dropped: not_newer<br/>state unchanged"/]
   d2 -- no --> g["3. position here,<br/>and one kept before?"]
-  g -- no --> k1("Keep")
   g -- yes --> d3["4. same position,<br/>3 s or less later?"]
+  g -- no --> k1("Keep")
   d3 -- yes --> x4[/"Dropped: same_position<br/>state unchanged"/]
   d3 -- no --> g2["5. over 10 s since<br/>that position?"]
-  g2 -- yes --> k2("Keep")
   g2 -- no --> d4["6. move implies over 60 m/s?"]
+  g2 -- yes --> k2("Keep")
   d4 -- yes --> x5[/"Dropped: impossible_jump<br/>state unchanged"/]
   d4 -- no --> k3("Keep")
 
