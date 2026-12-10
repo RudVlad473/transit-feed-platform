@@ -55,7 +55,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Processor` (`VehicleCleaningProcessor`)                           | Python     | the stateful operator Spark runs per key                                      | unapproved |
 | `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | unapproved |
 | `Handler` (nested in `health_server`)                              | Python     | answers the requests of an HTTP server                                        | unapproved |
-| `Page` (`ConsolePage`)                                             | TypeScript | a page object of the browser tests: one page's locators and actions           | unapproved |
+| `Page` (`ConsolePage`)                                             | TypeScript | a page object of the browser tests: one page's locators and actions           | listed     |
 | `Window` (`VisibleWindow`)                                         | TypeScript | a browser window a probe looks through: its page and what the page reported   | unapproved |
 | `Probe` (`Probe`)                                                  | TypeScript | the function `look.ts` runs in a window                                       | unapproved |
 
