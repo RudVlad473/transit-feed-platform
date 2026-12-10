@@ -16,7 +16,7 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 
 ## Nonprod cluster
 
-The cluster `hsl` runs on netcup-hsl (SSH alias), always on, permanently in test mode and capped at 6 GiB. `fish scripts/cluster/cluster.fish deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `fish scripts/cluster/cluster.fish run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `cluster.fish open` holds the tunnel and the console is at http://127.0.0.1:18473 until `cluster.fish close`.
+The cluster `hsl` runs on netcup-hsl (SSH alias), always on, permanently in test mode and capped at 6 GiB. The `nonprod:` mise tasks run `scripts/cluster/cluster.fish`. `mise run nonprod:deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `mise run nonprod:run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `mise run nonprod:open` holds the tunnel and the console is at http://127.0.0.1:18473 until `mise run nonprod:close`.
 
 When `deploy` or `run` refuses (a local port held, the server unreachable, the clock off, unhealthy, the lock held), do what its message says, then rerun it.
 
@@ -26,7 +26,7 @@ When `deploy` or `run` refuses (a local port held, the server unreachable, the c
 
 ## Judging what the page looks like or how it performs
 
-Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`cluster.fish open`).
+Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`mise run nonprod:open`).
 
 ## Subagent concurrency
 
@@ -45,7 +45,7 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 | When | Run |
 | --- | --- |
 | While editing a test | only that file or class |
-| Before a task's commit | the touched service's suite and `fish scripts/checks/gate.fish --fast` |
+| Before a task's commit | the touched service's suite and `mise run gate:fast` |
 | Closing a plan | browser specs only if the console client, console server or deploy changed, and only the matching project or spec file |
 | Closing a phase | everything once; after a fix, rerun only what failed or what the fix touched |
 
