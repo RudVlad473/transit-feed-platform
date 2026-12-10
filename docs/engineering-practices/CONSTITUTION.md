@@ -272,8 +272,8 @@ pnpm --dir services/console-client run lint
 pnpm --dir services/console-client run format:check
 pnpm --dir tests/browser run lint
 pnpm --dir tests/browser run format:check
-pnpm --dir tests/browser exec tsc --noEmit
-pnpm --dir tests/browser exec tsc --project ../../shared/base/tsconfig.json
+pnpm --dir tests/browser exec tsc6 --noEmit
+pnpm --dir tests/browser exec tsc6 --project ../../shared/base/tsconfig.json
 ```
 
 Only the rules no tool holds are written here; the rest are read from the tools' own configs, which the Command runs.

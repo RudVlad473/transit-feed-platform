@@ -483,8 +483,8 @@ if test $mode = fast -o $mode = full
     step prettier pnpm --dir services/console-client run format:check
     step eslint-browser pnpm --dir tests/browser run lint
     step prettier-browser pnpm --dir tests/browser run format:check
-    step tsc-browser pnpm --dir tests/browser exec tsc --noEmit
-    step tsc-shared-base pnpm --dir tests/browser exec tsc --project ../../shared/base/tsconfig.json
+    step tsc-browser pnpm --dir tests/browser exec tsc6 --noEmit
+    step tsc-shared-base pnpm --dir tests/browser exec tsc6 --project ../../shared/base/tsconfig.json
     step typescript-pins check_typescript_pins
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
