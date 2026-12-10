@@ -95,3 +95,41 @@ the script goes, and a new tool needs the user's approval:
 - Kept, nothing replaces them: the pause and hold machinery (`lifecycle/state.fish`, `hold.fish`;
   k3d has stop and start but no pause), the feed emulator (`feed_scenario.py`, `publish_scenario.py`),
   `load_recorded_hfp.py`.
+
+## Closed 2026-12-10 (plans 04-24, 04-36, 04-25 to 04-29 and 04-35)
+
+Phase 4 success criterion 8. The answers the plans acted on (04-36's Q1 to Q10) were recorded by the
+orchestrator under the user's instruction of 2026-12-09 to continue without asking. They are not the user's
+own answers and can be revised.
+
+- **04-24:** `mise run nonprod:deploy` is the first task and the Skaffold command the user asked for; the
+  inventory of the 34 runnable files, each with its class and its future task.
+- **04-36:** each replacement candidate was tried with an existing tool, and the questions were answered.
+- **04-25:** item 5. `scripts/checks/tests/` and the gate step `pytest-checks` are gone; the Clean schema test
+  moved into refinement-processor's unit tests.
+- **04-26:** `check_test_mode.py` became a `yq` expression in `gate.fish`, and `repo_tree.py` a function there
+  (`repo_files`).
+- **04-27 and 04-28:** no new tool was approved, so the scripts that could have used one stay, each with a
+  header note naming what was considered.
+- **04-29:** `nonprod:status`, `nonprod:metric` and `nonprod:stream` read the running stack.
+- **04-35:** items 1, 3 and 6. A task for every other entry point in the inventory (the gate's six modes among
+  them), the Zed tasks on `mise run`, and the docs and the Constitution naming the tasks.
+
+Left open or not done, with the reason:
+
+- **`CLAUDE.md` still names the scripts by path** ("Nonprod cluster", the visible-window paragraph and the
+  test table): 04-35's executor does not edit that file on an agent's instruction. The commands there still
+  work. The replacement text is in `04-35-SUMMARY.md` for the user to apply.
+- Item 2, renaming the cluster verbs: not done (Q1). `up` and `down` are gone, nonprod is never paused, and
+  `open` and `close` act on the tunnel only.
+- Item 4: the four one-offs are kept and have no task, run by path. `measure_ingest_threads.py` and
+  `measure_broker_lag.py` wait for a live feed in prod, `analyse_report_capture.py` is a measuring method in
+  `PERFORMANCE.md`, and `capture_hfp_at.fish` stays for SPIKE-04 (04-24).
+- The gate's steps are not mise tasks and the hook does not call mise (Q5, Q9): a default `mise run` stops at
+  the first failure, and no speed gain was measured.
+- Not replaced: `check_workload_spec.py`, `check_event_log_registry.py` and the schema registry scripts (no
+  tool approved), `check_image_digests.py` (ast-grep cannot read a Dockerfile), `check_python_pins.py`
+  (`uv lock --check` misses most of what it checks), `generate_python_models.py` (the locked library has no
+  command line), `check_console_assets.fish` (kept for a deploy that did not run) and `stages.fish` (still
+  sourced by the deploy).
+- `server:harden` and `server:bootstrap` have never been run as tasks: they change a server.

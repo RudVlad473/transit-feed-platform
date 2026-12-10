@@ -22,7 +22,7 @@ In the nonprod cluster, with the rest of the platform, from the repository root 
 so the ingest reads the test broker, never HSL's):
 
 ```bash
-fish scripts/cluster/cluster.fish deploy
+mise run nonprod:deploy
 ```
 
 By hand, from the repository root (the default `SCHEMA_PATH` is relative to it). This needs a Kafka
@@ -68,7 +68,7 @@ Integration tests: the service as a process against a real Mosquitto, Kafka and 
 the tests start and remove. They need Docker, and the broker image `mosquitto:dev` built first:
 
 ```bash
-fish scripts/cluster/deploy/build_images.fish mosquitto
+mise run build:images mosquitto
 uv --directory services/hfp-feed-ingest run pytest -m integration
 ```
 
@@ -139,7 +139,7 @@ passes. The tests under `application/` are held by them too, so a test that need
 
 `generated/events.py` is committed although it is generated: the service imports it at run time and
 the image build runs no generator. Regenerate it with
-`uv run scripts/generate/generate_python_models.py`; `scripts/checks/check_schema_regen.fish`
+`mise run generate:python-models`; `scripts/checks/check_schema_regen.fish`
 regenerates it and fails on a difference. Do not edit it.
 
 ## Differences from the Python layout reference
@@ -177,5 +177,5 @@ and `general-python.md` for everything it does not state.
 - **Python 3.13, not 3.14:** 3.14 is the floor of the reference's own repository. Here the ruff
   target, the pin check and the base images are on 3.13.
 - **No `moon.yml`:** that is the reference repository's tooling; here the gate is
-  `scripts/checks/gate.fish`.
+  `scripts/checks/gate.fish` (`mise run gate:fast`).
 - **The skill layout does not apply:** the service is not a skill.

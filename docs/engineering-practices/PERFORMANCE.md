@@ -399,10 +399,9 @@ layers); then the code that renders the map. For a lag that happens on every zoo
 read the library's source for what happens on the way in. For staggered motion, the data first.
 
 **Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
-cluster: `fish scripts/cluster/cluster.fish deploy` builds the working tree's images on the server, pushes them to the
+cluster: `mise run nonprod:deploy` builds the working tree's images on the server, pushes them to the
 registry beside the cluster and rolls the services out, uncommitted edits included; then
-`fish scripts/cluster/deploy/check_console_assets.fish` confirms the served bundle is the built one (it needs the tunnel
-to be open).
+`mise run nonprod:console-assets` confirms the served bundle is the built one (it opens the tunnel itself).
 
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser
 uses ANGLE on Direct3D directly, so an absolute number here is evidence for a comparison between two builds,
@@ -420,11 +419,11 @@ no lock (it reads through the API server's service proxy, URL-encodes the query 
 `{label="value",...} value`; it exits 1 when the query matches no series or Prometheus refuses it):
 
 ```fish
-fish scripts/cluster/cluster.fish metric '<query>'     # or: mise run nonprod:metric '<query>'
+mise run nonprod:metric '<query>'
 ```
 
-`cluster.fish status` lists the pods with readiness, restarts and UID and names the pods replaced or restarted since
-the previous `status`, and `cluster.fish stream <seconds>` prints the console's live stream for that long and counts
+`mise run nonprod:status` lists the pods with readiness, restarts and UID and names the pods replaced or restarted since
+the previous `status`, and `mise run nonprod:stream <seconds>` prints the console's live stream for that long and counts
 its events; neither takes the cluster lock.
 
 Each query below returned a series on 2026-12-01 against the then-local cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
@@ -493,8 +492,8 @@ newest report by design. Nothing is sent to the server. On 2026-12-01 one headle
 not a result. The numbers of the readout are a measurement for the person reading them, never a pass criterion: a
 frame time depends on the GPU, the host load and the tab. So `tests/browser/specs/page-load/debug-readout.spec.ts` checks only that the
 line appears with `?debug=1` and has the documented shape (`n/a` is accepted), and that it does not appear without;
-it runs on nonprod in the browser suite's `page-load` project (`fish scripts/cluster/cluster.fish run -- pnpm --dir
-tests/browser exec playwright test --project=page-load`), and `gate.fish --browser` does not name it.
+it runs on nonprod in the browser suite's `page-load` project (`mise run browser:page-load`), and
+`mise run gate:browser` does not name it.
 
 **The ingest's cost per report.** (Taken on the local cluster's live feed; the script reads the host's `/proc`, so it runs
 on the host the cluster runs on, against a live feed, which nonprod does not carry.)

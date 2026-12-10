@@ -37,12 +37,12 @@ the use case builds the DataFrame query. Reading and writing a stream stay in th
 
 ## Run
 
-In the nonprod cluster, from the repository root: `fish scripts/cluster/cluster.fish deploy`. By hand, the
+In the nonprod cluster, from the repository root: `mise run nonprod:deploy`. By hand, the
 image is built from the repository root and needs a Kafka broker and a Schema Registry that already
 holds the subjects `<topic>-value` of both topics: the processor never registers a schema.
 
 ```bash
-fish scripts/cluster/deploy/build_images.fish refinement-processor
+mise run build:images refinement-processor
 docker run --rm -e KAFKA_BOOTSTRAP_SERVERS=<host:port> -e SCHEMA_REGISTRY_URL=<url> refinement-processor:dev
 ```
 
@@ -91,7 +91,7 @@ Integration tests: the built image against a real Kafka and Schema Registry that
 remove. They need Docker and the image built first, and about 2.5 GB of free memory:
 
 ```bash
-fish scripts/cluster/deploy/build_images.fish refinement-processor
+mise run build:images refinement-processor
 uv --directory services/refinement-processor run pytest -m integration
 ```
 
