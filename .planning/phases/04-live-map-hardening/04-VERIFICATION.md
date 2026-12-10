@@ -1,8 +1,8 @@
 ---
 phase: 04-live-map-hardening
 verified: 2026-12-10T18:48:13Z
-status: gaps_found
-score: 8/10 must-haves verified
+status: human_needed
+score: 9/10 must-haves verified
 covered_files:
   - .planning/phases/04-live-map-hardening/04-01-PLAN.md
   - .planning/phases/04-live-map-hardening/04-01-SUMMARY.md
@@ -364,28 +364,17 @@ covered_files:
   - tests/browser/tsconfig.json
 covered_digest: "v4:sha256:4f27b00c5d2f87ede99fb3501d54b3cfc53d0ff43e292556575e1fe3ec648710"
 behavior_unverified: 1
-overrides_applied: 0
+overrides_applied: 1
+overrides:
+  - must_have: "`mise tasks ls` lists every script a person runs"
+    reason: "analyse_report_capture.py, capture_hfp_at.fish, measure_broker_lag.py and measure_ingest_threads.py in scripts/feed/ are one-off measurement scripts, run by path as the Constitution records"
+    accepted_by: "RudVlad473"
+    accepted_at: "2026-12-10T19:00:00Z"
 decision_coverage:
   honored: 15
   total: 15
   not_honored: []
-gaps:
-  - truth: "`mise tasks ls` lists every script a person runs, including one for the Skaffold deploy to nonprod, and the rest of todo `2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md` is done"
-    status: partial
-    reason: "Four scripts a person runs have no mise task and are run by path. The Skaffold half is met (`nonprod:deploy`). The Constitution records the four as run by path, and no acceptance by the user was found: plan 24 left them as an open point, and the answers plans 25 to 35 acted on were recorded by the orchestrator, not given by the user."
-    artifacts:
-      - path: "mise.toml"
-        issue: "No task for any of the four scripts below; its own comment says every script a person runs gets one"
-      - path: "scripts/feed/analyse_report_capture.py"
-        issue: "Run by hand (usage in its docstring), no task"
-      - path: "scripts/feed/capture_hfp_at.fish"
-        issue: "Run by hand (usage in its header), no task"
-      - path: "scripts/feed/measure_broker_lag.py"
-        issue: "Run by hand (usage in its docstring), no task"
-      - path: "scripts/feed/measure_ingest_threads.py"
-        issue: "Run by hand (usage in its docstring), no task"
-    missing:
-      - "Either four mise tasks (plan 24 proposed perf:ingest-threads, perf:report-capture, perf:broker-lag, feed:capture-hfp) or the user's override of this criterion"
+gaps: []
 behavior_unverified_items:
   - truth: "Every control is keyboard operable (SC4, SERVE-09)"
     test: "Keyboard only: pan and zoom the map with the arrows, = and -, move the trail slider with the arrows, open an attribution link with Enter"
@@ -428,14 +417,14 @@ human_verification:
 
 **Phase Goal:** The live map says so when the Feed goes quiet and drops Vehicles that repeat a frozen report; the ingest keeps only the wanted event types and sends invalid messages to a dead-letter topic with the reason; accessibility and boundary checks run against the nonprod cluster through `gate.fish --browser`, by hand and not in CI.
 **Verified:** 2026-12-10T18:48:13Z
-**Status:** gaps_found
+**Status:** human_needed (the user accepted SC8's deviation, 2026-12-10)
 **Re-verification:** No, initial verification
 
 ## Summary
 
 Every behavior the goal sentence names is in the code and covered by tests. One roadmap success criterion is not met as worded (SC8: four hand-run scripts have no mise task), and one cannot be closed without a person (SC4: keyboard operability and the manual keyboard pass).
 
-The status is `gaps_found` only because of SC8. If the user accepts that deviation, the status becomes `human_needed`.
+The user accepted SC8's deviation on 2026-12-10 (override in the frontmatter), so the status is `human_needed`.
 
 ### What this verification rests on
 
@@ -468,7 +457,7 @@ Not run here, because of the machine's memory limit: the integration suites, the
 | 5 | Each boundary tested against the real thing: browser and `console-server` by `gate.fish --browser` (fails if skipped); event schemas by the services' integration tests, run by `gate.fish --full` | VERIFIED | `boundary-frames.spec.ts` validates all three frame kinds and server-time answers, asserting each kind arrived; its title is in `browser_required_titles`; passed in the saved report; the checker exits 1 when it is skipped. `VehiclePositionConsumerIT` starts real Kafka and Schema Registry containers; `gate.fish --full` runs `gradle-check` and both Python integration suites, green in CI. No Kafka or kubectl call remains in `tests/browser`. |
 | 6 | Latency meter: Event time to screen and Ingest time to screen, averaged | VERIFIED | Store `lastLiveBatch` to `latencyWindow` (counted when the playhead reaches the report, 60 s window) to `useLatencyStore` to `LatencyMeter`, which states the 3 s delay. Server clock from `GET /api/v1/server-time` (`ServerTimeController`). `latency-window.test.ts`, `clock-offset.test.ts` pass. |
 | 7 | Vehicle store and stream refactored: selectors apart, stream as a hook, no props drilling of the snapshot | VERIFIED | `vehicle-selectors.ts` is separate; `useVehicleStream()` takes no store; no `publish`, `live` or `applyBatch` in the store; `create-vehicle-stream.ts` is gone; `VehicleMap` receives only `styleUrl`. |
-| 8 | `mise tasks ls` lists every script a person runs, including the Skaffold deploy, and the rest of the todo is done | FAILED (partial) | `mise tasks ls` lists `nonprod:deploy` and the gate, browser, feed, server and dev tasks. It does not list `analyse_report_capture.py`, `capture_hfp_at.fish`, `measure_broker_lag.py` or `measure_ingest_threads.py`. The cluster-verb rename (todo item 2) was also not done; the todo's closing note says `up` and `down` no longer exist. |
+| 8 | `mise tasks ls` lists every script a person runs, including the Skaffold deploy, and the rest of the todo is done | PASSED (override) | `mise tasks ls` lists `nonprod:deploy` and the gate, browser, feed, server and dev tasks. It does not list `analyse_report_capture.py`, `capture_hfp_at.fish`, `measure_broker_lag.py` or `measure_ingest_threads.py`. The cluster-verb rename (todo item 2) was also not done; the todo's closing note says `up` and `down` no longer exist. |
 | 9 | `tests/browser` follows the four layers; client and browser tests extend one ESLint and Prettier base | VERIFIED | `specs/`, `dsl/`, `drivers/`; both packages import `shared/base/eslint.ts` and `shared/base/prettier.ts`; lint, format and type steps are in the gate, green in CI. |
 | 10 | The processor's inbound Kafka adapter drives a pure use case; `__main__` only wires | VERIFIED | `clean_live_positions(frame, thresholds) -> DataFrame`; `adapters/inbound/kafka_stream.run` calls `write(clean(decode(read)))`; `__main__` builds the partials. The ast-grep rule `use-case-starts-no-query` passes its tests and the scan. |
 
