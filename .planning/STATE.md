@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-33-PLAN.md
-last_updated: "2026-12-10T14:38:18.509Z"
+stopped_at: Completed 04-34-PLAN.md
+last_updated: "2026-12-10T15:04:46.783Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 execution started
-state_head: 40bcd8fa3581bb2b0a4021a752f32253593e7e75
+state_head: 8198b577b51cd4fd123ecd883e4439abd030b977
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 114
+  completed_plans: 115
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 20 of 37
+Plan: 21 of 37
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 04 execution started
 
@@ -156,6 +156,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P32 | 100min | 2 tasks | 40 files |
 | Phase 04 P37 | 76 min | 2 tasks | 26 files |
 | Phase 04 PP33 | 45min | 3 tasks | 28 files |
+| Phase 04 PP34 | 25min | 2 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -332,6 +333,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-37: the boundary event-schemas failures (broker OOMKilled, registry liveness kill during the test's kubectl exec) are recorded in deferred-items.md, not fixed; no case or limit changed
 - [Phase 04]: 04-33: every browser spec takes test from tests/browser/fixtures.ts and calls nothing on page or request; ConsolePage.open returns the stream status and the dsl asserts it; ESLint holds the layer crossings
 - [Phase 04]: 04-33: open, for the user: Page (ConsolePage) is in the Constitution role words as unapproved
+- [Phase 04]: 04-34: a look at the page is a module exporting probe, run by mise run look against nonprod in drivers/visible-window.ts; the perf scripts are probes in tests/browser/drivers/perf and SHOT_DIR became SHOTS=1
+- [Phase 04]: 04-34: open, for the user: whether the ?debug=1 readout shows playhead, camera and stop-ring positions, and the role words Window and Probe; no test covers a halt ring's distance from its trail head
 
 ### Pending Todos
 
@@ -345,12 +348,12 @@ Recent decisions affecting current work:
 - [2026-12-03] [cluster] Make the first cluster start after a stop succeed and check the emptied topic — [todo file](.planning/todos/pending/2026-12-03-make-the-first-cluster-start-after-a-stop-succeed.md)
 - [2026-12-04] [mosquitto] Remove the broker image's package upgrades once the base image has them — [todo file](.planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md)
 - [2026-12-06] [tooling] Give the scripts one front door through mise tasks — [todo file](.planning/todos/pending/2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md)
-- [2026-12-06] [tests] Stratify tests/browser, and give the project's TypeScript one shared Prettier and ESLint base — [todo file](.planning/todos/pending/2026-12-06-stratify-the-browser-tests.md)
 - [2026-12-06] [refinement-processor] Write Spark queries as .sql files instead of the DataFrame API — [todo file](.planning/todos/pending/2026-12-06-write-spark-queries-as-sql-files.md)
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
 - [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
 - [2026-12-07] [ui] Refactor the console's vehicle store and stream (phase 4) — [todo file](.planning/todos/pending/2026-12-07-refactor-the-vehicle-store-and-stream-in-phase-4.md)
 - [2026-12-09] [tests] Shorten the slowest browser tests once plan 04-37's timed runs exist — [todo file](.planning/todos/pending/2026-12-09-shorten-the-slowest-browser-tests-after-the-timed-runs.md)
+- [2026-12-10] [tests] Decide what the debug readout shows, and test a halt ring's distance from its vehicle's trail head — [todo file](.planning/todos/pending/2026-12-10-decide-the-debug-readout-and-test-the-halt-ring-distance.md)
 
 ### Blockers/Concerns
 
@@ -401,6 +404,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T14:38:17.410Z
-Stopped at: Completed 04-33-PLAN.md
+Last session: 2026-12-10T15:04:45.654Z
+Stopped at: Completed 04-34-PLAN.md
 Resume file: None
