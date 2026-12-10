@@ -7,10 +7,6 @@ Read from the code at commit `359a8c2`. The ingest part is `application/accept.p
 ## Ingest
 
 ```mermaid
----
-config:
-  theme: neutral
----
 flowchart TD
   m(["MQTT message from the Feed"]) --> t["1. topic well formed?"]
   t -- no --> r1[["Rejected<br/>invalid_topic"]]
@@ -68,10 +64,6 @@ The dead-letter topic holds only messages that were expected to work and are bro
 ## Cleaning
 
 ```mermaid
----
-config:
-  theme: neutral
----
 flowchart TD
   L(["vp report from the raw log"]) --> d0["record readable?"]
   d0 -- no --> x0[/"Dropped: undecodable<br/>state unchanged"/]
