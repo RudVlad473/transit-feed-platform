@@ -78,7 +78,7 @@ status: complete
 
 ## Decision for the user
 
-Until this is answered, Task 2's acceptance criterion is **not met** and the phase should not be called closed.
+**Answered 2026-12-10: the user chose 1, accept** (recorded as an `EP-16` override in the project's `ENGINEERING_PREFERENCES.md`). With that, Task 2's acceptance criterion is met. The question as it was put:
 
 `tests/browser/specs/page-load/cluster-smoke.spec.ts:67-82`, "the trips layer is compiled in the page", asserts that a compiled shader contains `trips.currentTime` and that the layer ids are `["ground", "trails", "halts", "buildings"]`. No visitor sees either. `/review-tests` rule 1 (black-box) is FAIL on it, and `/rushmore review` reports it as EP-16 (end-to-end tests stay outside the system), ranked ERROR. The case is older than this phase; the phase added `"halts"` to its list and moved it into this file.
 

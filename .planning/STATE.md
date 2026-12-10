@@ -341,7 +341,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-35: the front door is mise.toml; a new runnable script gets a task in the same change. The pre-commit hook and the workflows keep calling gate.fish (Q5 1, Q9 1)
 - [Phase 04]: 04-35: nonprod:run writes its own -- (mise drops the one after the task name) and runs in the caller's directory; the server: tasks require the SSH host as an argument
 - [Phase 04]: The event schemas are tested by the services that write and read the topics (gate --full); no browser test reads Kafka (user decision 2026-12-10, EP-16)
-- [Phase 04]: 04-18: no acceptance recorded for the open review finding on cluster-smoke.spec.ts (review-tests rule 1, rushmore EP-16); it waits for the user
+- [Phase 04]: 04-18: the user accepted the review finding on the trips-layer case of cluster-smoke.spec.ts (2026-12-10, EP-16 override)
 
 ### Pending Todos
 
@@ -371,8 +371,6 @@ Recent decisions affecting current work:
 - [Release 2]: No Release 2 acceptance test exists in the intel. Whether Release 2 stays in scope or the live map has replaced it is still the user's open question (HLA Open Questions).
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
-- 04-18: the user must accept, delete or replace the trips-layer browser case (04-18-SUMMARY, 'Decision for the user') before Phase 4 is closed or pushed
-
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
