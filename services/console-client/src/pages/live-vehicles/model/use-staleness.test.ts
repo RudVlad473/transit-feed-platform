@@ -42,6 +42,14 @@ describe("useStaleness", () => {
         expect(result.current).toEqual({ kind: "reporting", isStale: true, labelSeconds: 11 });
     });
 
+    it("leaves no timer running once it is unmounted", () => {
+        const { unmount } = renderHook(useStaleness);
+
+        unmount();
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it.each([
         { name: "not stale 10 s after the page started", milliseconds: 10_000, isStale: false, labelSeconds: 10 },
         { name: "stale 11 s after it", milliseconds: 11_000, isStale: true, labelSeconds: 11 },

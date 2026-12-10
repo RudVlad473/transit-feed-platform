@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+import pytest
+
 from hfp_feed_ingest.application.accept import Rejected
 from hfp_feed_ingest.application.dead_letter import DeadLetter, dead_letter
 from hfp_feed_ingest.domain.parse_failure import FailureReason
@@ -41,6 +43,14 @@ def test_dead_letter_cuts_a_long_payload_at_the_limit_and_keeps_its_length() -> 
 
     assert result.payload == b"x" * 8192
     assert result.payload_bytes == 9000
+
+
+@pytest.mark.parametrize(("size", "kept"), [(8192, 8192), (8193, 8192)])
+def test_dead_letter_keeps_at_most_8192_bytes_of_the_payload(size: int, kept: int) -> None:
+    result = dead_letter_of(b"x" * size)
+
+    assert result.payload == b"x" * kept
+    assert result.payload_bytes == size
 
 
 def test_dead_letter_of_an_empty_payload_has_an_empty_value_and_length_zero() -> None:

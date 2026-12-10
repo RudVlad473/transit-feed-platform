@@ -22,6 +22,18 @@ describe("fetchServerTime", () => {
         expect(sample).toEqual({ offsetMs: 4400, roundTripMs: 200 });
     });
 
+    it("asks for console-server's clock and refuses a cached answer", async () => {
+        const requests: unknown[] = [];
+        vi.stubGlobal("fetch", (...request: unknown[]) => {
+            requests.push(request);
+            return Promise.resolve(new Response('{"server_time_ms":5500}'));
+        });
+
+        await fetchServerTime();
+
+        expect(requests).toEqual([["/api/v1/server-time", { cache: "no-store" }]]);
+    });
+
     it.each([
         ["is not ok", '{"server_time_ms":5500}', 503],
         ["is not JSON", "<html></html>", 200],

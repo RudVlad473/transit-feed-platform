@@ -27,7 +27,7 @@ class Connection:
 
 
 def respond_down(path: str) -> tuple[HTTPStatus, bytes]:
-    return HTTPStatus.SERVICE_UNAVAILABLE, b"down"
+    return HTTPStatus.SERVICE_UNAVAILABLE, f"down: {path}".encode()
 
 
 def get(path: str, registry: CollectorRegistry) -> tuple[bytes, list[bytes], bytes]:
@@ -51,9 +51,10 @@ def test_metrics_answers_the_registry_in_the_prometheus_text_format() -> None:
     assert b'rejected_total{reason="invalid_topic"} 1.0\n' in body
 
 
-def test_a_health_path_keeps_its_answer_and_names_its_content_type() -> None:
+def test_a_health_path_gets_the_answer_for_that_path_with_its_type_and_length() -> None:
     status_line, headers, body = get("/healthz/live", CollectorRegistry())
 
     assert status_line == b"HTTP/1.0 503 Service Unavailable"
     assert b"Content-Type: text/plain; charset=utf-8" in headers
-    assert body == b"down"
+    assert b"Content-Length: 19" in headers
+    assert body == b"down: /healthz/live"

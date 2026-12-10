@@ -138,6 +138,27 @@ describe("applyPositionsToHalts", () => {
         expect(ringsOf(halts)).toEqual([OPEN_RING]);
     });
 
+    it("leaves the ring open for a far report with the event time of the ars", () => {
+        const halts = applyPositionsToHalts(halted, [report("2026-12-07T18:00:00Z", NORTH_25_METRES)], 20);
+
+        expect(ringsOf(halts)).toEqual([OPEN_RING]);
+    });
+
+    it("ends the ring for a report 20.2 m east of the ars position", () => {
+        // 20.2 m of longitude at 60.17 north is 0.0003652 degrees.
+        const halts = applyPositionsToHalts(halted, [report("2026-12-07T18:00:12Z", 60.17, 24.9403652)], 20);
+
+        expect(ringsOf(halts)).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
+    });
+
+    it("keeps the end of the move when the arrival is delivered again after it", () => {
+        const moved = applyPositionsToHalts(halted, [report("2026-12-07T18:00:12Z", NORTH_25_METRES)], 20);
+
+        const halts = applyHaltEvents(moved, [arrival()]);
+
+        expect(ringsOf(halts)).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
+    });
+
     it("leaves the ring open for a far report of another Vehicle", () => {
         const other = { ...report("2026-12-07T18:00:12Z", NORTH_25_METRES), vehicle_number: "09999" };
 
