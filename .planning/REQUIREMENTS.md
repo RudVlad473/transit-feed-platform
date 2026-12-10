@@ -171,7 +171,7 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: CTX-1 (Staleness); HLA-Fail (Failure); CTX-3 (Accessibility).*
 - [x] **SERVE-08**: A Vehicle leaves the map 30 s after its last accepted report, measured by Ingest time, so a Vehicle repeating a frozen report ages out instead of showing as live. The 30 s is an assumption (about 3 times the longest gap in one sample) to be tuned from a measured day. The view receives only reports the cleaner accepted.
   *Src: HLA-5C; CTX-1 (Vehicle age).*
-- [ ] **SERVE-09**: Every control is keyboard operable with a visible focus, and where the map uses 3D it degrades when the graphics context is unavailable. OPEN: ADR-tech-0010 records WCAG 2.2 AA conformance as "partial, not verified".
+- [x] **SERVE-09**: Every control is keyboard operable with a visible focus, and where the map uses 3D it degrades when the graphics context is unavailable. The user's own keyboard pass passed on 2026-12-10. OPEN: ADR-tech-0010 records WCAG 2.2 AA conformance as "partial, not verified".
   *Src: CTX-3 (Accessibility); HLA-Obs (Interaction); ADR-tech-0010.*
 - [x] **SERVE-10**: The map is tilted (pitch 45) over 3D buildings drawn by deck.gl from OpenFreeMap's own vector tiles from zoom 14 (the opening view is zoom 13, so none show there; user decision 2026-11-30, fb110cf, a performance change; keeping them at every zoom is the pending todo 2026-11-30-keep-the-3d-buildings-visible-at-every-zoom); each vehicle leaves a fading trail of its last 180 s of reported positions, drawn by deck.gl's `TripsLayer` as in https://deck.gl/examples/trips-layer, coloured by mode; no marker is drawn at the head of a trail, with one exception (Phase 4 D-06): a Vehicle halted at a passenger Stop carries a small ring in its Mode colour, shown only while it is halted; the map runs 3 s behind the newest report, so a vehicle moves between two reported positions and no position is guessed. The trails are built in the browser, from the backlog frame the stream sends first on connect (the last 180 s, so a trail is visible at load) and then from the pushed messages.
   *Src: user decisions 2026-11-28 and 2026-11-29 (the copy of the deck.gl trips example); ADR-tech-0010 as amended 2026-11-29 (DeckGL root, non-interleaved base map, deck.gl-drawn buildings); ADR-tech-0011 as amended 2026-11-29 (the dark style and the buildings drawn from OpenFreeMap's tiles).*
@@ -392,7 +392,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SERVE-06 | Phase 4 | Complete |
 | SERVE-07 | Phase 4 | Complete |
 | SERVE-08 | Phase 4 | Complete |
-| SERVE-09 | Phase 4 | Pending |
+| SERVE-09 | Phase 4 | Complete |
 | SERVE-10 | Phase 1 | Complete |
 | SERVE-11 | Phase 4 | Complete |
 | SERVE-12 | Phase 4 | Complete |

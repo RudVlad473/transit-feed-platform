@@ -575,6 +575,18 @@ Ten items, in the frontmatter `human_verification` list with test, expected resu
 
 Items 2 and 3 were written for a live feed, which nonprod does not carry.
 
+### Human Verification Results (2026-12-10)
+
+By the user, on nonprod through the tunnel, with test vehicles.
+
+| Item | Result | The user's words |
+|------|--------|------------------|
+| 1, keyboard pass: a visible outline on every Tab stop, arrows pan the map, `=` and `-` zoom, arrows move the trail slider, Enter opens a credit link | passed | "approved" |
+| 2, staleness banner after the feed stops: appears, readable, covers neither the slider nor the legend, the age counts up | passed | "1" (the "All good" option) |
+| 3, halt ring, restyled during this check and then given a fade in and out | passed | "looks good" |
+
+Items 4 to 10 are open.
+
 ### Gaps Summary
 
 One gap, small in size: SC8's "every script a person runs" does not hold for four measuring scripts in `scripts/feed/`. It closes with four entries in `mise.toml` or with the user's override above.
