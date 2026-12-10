@@ -24,3 +24,4 @@ services/console-client/src/shared/api/*.d.ts linguist-generated=true
 
 vendor/** linguist-vendored=true
 third_party/** linguist-vendored=true
+tests/browser/drivers/map-origin/*.pbf linguist-vendored=true
