@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-34-PLAN.md
-last_updated: "2026-12-10T15:04:46.783Z"
+stopped_at: Completed 04-35-PLAN.md
+last_updated: "2026-12-10T15:19:56.801Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 execution started
-state_head: 8198b577b51cd4fd123ecd883e4439abd030b977
+state_head: 52750a053725478d90e72f8de87aed28e71266c5
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 115
+  completed_plans: 116
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 21 of 37
+Plan: 22 of 37
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 04 execution started
 
@@ -157,6 +157,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P37 | 76 min | 2 tasks | 26 files |
 | Phase 04 PP33 | 45min | 3 tasks | 28 files |
 | Phase 04 PP34 | 25min | 2 tasks | 16 files |
+| Phase 04 P35 | 13min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -335,6 +336,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-33: open, for the user: Page (ConsolePage) is in the Constitution role words as unapproved
 - [Phase 04]: 04-34: a look at the page is a module exporting probe, run by mise run look against nonprod in drivers/visible-window.ts; the perf scripts are probes in tests/browser/drivers/perf and SHOT_DIR became SHOTS=1
 - [Phase 04]: 04-34: open, for the user: whether the ?debug=1 readout shows playhead, camera and stop-ring positions, and the role words Window and Probe; no test covers a halt ring's distance from its trail head
+- [Phase 04]: 04-35: the front door is mise.toml; a new runnable script gets a task in the same change. The pre-commit hook and the workflows keep calling gate.fish (Q5 1, Q9 1)
+- [Phase 04]: 04-35: nonprod:run writes its own -- (mise drops the one after the task name) and runs in the caller's directory; the server: tasks require the SSH host as an argument
 
 ### Pending Todos
 
@@ -347,7 +350,6 @@ Recent decisions affecting current work:
 - [2026-12-01] [cluster] Restart the Schema Registry in the start script after a Kafka pod deletion — [todo file](.planning/todos/pending/2026-12-01-restart-the-schema-registry-in-the-start-script-after-a-kafka-pod-deletion.md)
 - [2026-12-03] [cluster] Make the first cluster start after a stop succeed and check the emptied topic — [todo file](.planning/todos/pending/2026-12-03-make-the-first-cluster-start-after-a-stop-succeed.md)
 - [2026-12-04] [mosquitto] Remove the broker image's package upgrades once the base image has them — [todo file](.planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md)
-- [2026-12-06] [tooling] Give the scripts one front door through mise tasks — [todo file](.planning/todos/pending/2026-12-06-give-the-scripts-one-front-door-through-mise-tasks.md)
 - [2026-12-06] [refinement-processor] Write Spark queries as .sql files instead of the DataFrame API — [todo file](.planning/todos/pending/2026-12-06-write-spark-queries-as-sql-files.md)
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
 - [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
@@ -367,6 +369,7 @@ Recent decisions affecting current work:
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - 04.1-11: /review-comments diff scans stop on tests/browser/map-origin/*.pbf (no rule for the file type); it needs a linguist-generated attribute the user approves or a code-inventory rule
 - 04-17: schema-registry restarted once (exit 137, 16:10:44Z on 2026-12-09) while a probe ran kafka-avro-console-consumer in its container; cause unproven (reason Error, not OOMKilled); needs a user choice, see 04-17-SUMMARY.md Findings 1
+- 04-35: CLAUDE.md still names the scripts by path; the executor did not edit it on an agent's instruction. The replacement text is in 04-35-SUMMARY.md for the user to apply
 
 ### Quick Tasks Completed
 
@@ -404,6 +407,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:04:45.654Z
-Stopped at: Completed 04-34-PLAN.md
+Last session: 2026-12-10T15:19:55.657Z
+Stopped at: Completed 04-35-PLAN.md
 Resume file: None
