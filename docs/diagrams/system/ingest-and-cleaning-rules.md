@@ -1,66 +1,117 @@
 # Ingest and cleaning rules
 
-What can happen to one message between HSL's feed and the Clean event log? Read the diagram from the top: the diamonds are checked in this order, and the first exit that reaches an outcome is final. The outcomes have their own shapes: Ignored is the pill, Rejected the box with double sides, Dropped the slanted box and Kept the rounded box.
+What can happen to one message between HSL's feed and the Clean event log? Two diagrams: what the ingest does with a message, then what cleaning does with a position report. Read each from the top: the checks run in this order, and the first exit is final. Red is Rejected, white is Ignored, amber is Dropped and green is Accepted or Kept.
 
 Read from the code at commit `359a8c2`. The ingest part is `application/accept.py`, `application/parsing/topic.py`, `application/parsing/feed_payload.py` and `application/normalize.py` of `hfp-feed-ingest`. The cleaning part is `domain/cleaning_rules.py`, `domain/drop_reason.py` and `adapters/inbound/confluent_avro.py` of `refinement-processor`. The thresholds of 5 s, 180 s, 3 s, 10 s and 60 m/s are in `project.toml`; 8,192 bytes and 7,200 s are in the ingest's `settings.py`.
 
+## Ingest
+
 ```mermaid
+---
+config:
+  theme: neutral
+  layout: elk
+---
 flowchart TD
-  m["MQTT message from the Feed"] --> t{"topic is UTF-8, has 14 levels or more,<br/>starts /hfp/v2/journey/ongoing/?"}
-  t -- "no: invalid_topic" --> R
-  t -- yes --> k{"which event type?"}
-  k -- "one of the other 14" --> I
-  k -- "none of the 18: invalid_topic" --> R
-  k -- "vp, arr, ars, dep" --> um{"mode is ubus or robot?"}
-  um -- yes --> I
-  um -- no --> ids{"mode known, operator id 4 digits,<br/>vehicle number 5 digits?"}
-  ids -- "no: invalid_topic" --> R
-  ids -- yes --> sz{"payload at most 8,192 bytes?"}
-  sz -- "no: payload_too_large" --> R
-  sz -- yes --> js{"valid JSON?"}
-  js -- "no: json_decode_error" --> R
-  js -- yes --> ob{"a JSON object?"}
-  ob -- "no: invalid_payload" --> R
-  ob -- yes --> wr{"has the wrapper key of its type?"}
-  wr -- "no: missing_wrapper" --> R
-  wr -- yes --> fl{"fields parse?<br/>arr, ars and dep need a stop"}
-  fl -- "no: invalid_payload" --> R
-  fl -- yes --> A["Accepted<br/>a Delay beyond 7,200 s either way<br/>is recorded as unknown"]
+  m(["MQTT message from the Feed"]) --> t["1. topic well formed?"]
+  t -- no --> r1[["Rejected<br/>invalid_topic"]]
+  t -- yes --> k["2. which event type?"]
+  k -- "other 14" --> i1(["Ignored<br/>event type"])
+  k -- "unknown" --> r2[["Rejected<br/>invalid_topic"]]
+  k -- "vp, arr, ars, dep" --> um["3. mode is ubus or robot?"]
+  um -- yes --> i2(["Ignored<br/>mode"])
+  um -- no --> ids["4. mode and vehicle ids valid?"]
+  ids -- no --> r3[["Rejected<br/>invalid_topic"]]
+  ids -- yes --> sz["5. payload ≤ 8,192 bytes?"]
+  sz -- no --> r4[["Rejected<br/>payload_too_large"]]
+  sz -- yes --> js["6. valid JSON?"]
+  js -- no --> r5[["Rejected<br/>json_decode_error"]]
+  js -- yes --> ob["7. a JSON object?"]
+  ob -- no --> r6[["Rejected<br/>invalid_payload"]]
+  ob -- yes --> wr["8. has its type's wrapper key?"]
+  wr -- no --> r7[["Rejected<br/>missing_wrapper"]]
+  wr -- yes --> fl["9. fields parse?"]
+  fl -- no --> r8[["Rejected<br/>invalid_payload"]]
+  fl -- yes --> A("Accepted")
+  A -- "arr, ars, dep" --> S[("stop-event log<br/>no cleaning")]
+  A -- vp --> L[("raw event log")]
 
-  A -- "arr, ars, dep" --> S["stop-event log hfp.stop-event.v1<br/>no cleaning"]
-  A -- "vp" --> L["raw event log hfp.vehicle-position.v1"]
-
-  L --> d0{"record readable?<br/>key, raw schema id, Event time"}
-  d0 -- "no: undecodable" --> D
-  d0 -- yes --> c["time = Event time,<br/>capped at Ingest time + 5 s"]
-  c --> old{"Ingest time over<br/>180 s after<br/>Event time?"}
-  old -- "yes: too_old" --> D
-  old -- no --> f{"the Vehicle has a<br/>last kept report?"}
-  f -- "no: keep" --> K
-  f -- yes --> d1{"1. same Event time, uncapped?"}
-  d1 -- "yes: duplicate" --> D
-  d1 -- no --> d2{"2. time not after the last kept one?"}
-  d2 -- "yes: not_newer" --> D
-  d2 -- no --> g{"3. a position in this report,<br/>and one kept before?"}
-  g -- "no: keep" --> K
-  g -- yes --> d3{"4. same position, 3 s or less later?"}
-  d3 -- "yes: same_position" --> D
-  d3 -- no --> g2{"5. more than 10 s since that position?"}
-  g2 -- "yes: keep" --> K
-  g2 -- no --> d4{"6. the move implies over 60 m/s?"}
-  d4 -- "no: keep" --> K
-  d4 -- "yes: impossible_jump" ----> D
-
-  I(["Ignored<br/>ignored_total or ignored_mode_total<br/>never in hfp.dlq.v1"])
-  R[["Rejected<br/>to hfp.dlq.v1 with the reason<br/>rejected_total"]]
-  D[/"Dropped<br/>the last kept report stays unchanged<br/>position_reports_dropped_total"/]
-  K("Kept: becomes the last kept report,<br/>written to the Clean log<br/>hfp.vehicle-position.clean.v1")
+  style r1 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r2 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r3 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r4 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r5 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r6 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r7 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style r8 fill:#ffd6d6,stroke:#a40000,stroke-width:3px,color:#000
+  style i1 fill:#ffffff,stroke:#555555,stroke-width:2px,color:#000
+  style i2 fill:#ffffff,stroke:#555555,stroke-width:2px,color:#000
+  style A fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
+  linkStyle default stroke:#222,stroke-width:2.5px
 ```
 
-The dead-letter topic holds only messages that were expected to work and are broken. An event type or a mode the platform does not take is therefore Ignored, not Rejected. A Delay beyond the bound does not reject a report either, because its position is still good: the report is Accepted with its Delay unknown. The later levels of an Ignored message's topic, and its payload, are not read.
+| Check | In full |
+| --- | --- |
+| 1 | The topic is UTF-8, has 14 levels or more and starts `/hfp/v2/journey/ongoing/`. |
+| 2 | HSL has 18 event types. `vp`, `arr`, `ars` and `dep` are taken, the other 14 are Ignored, and anything else is Rejected. |
+| 4 | The mode is known, the operator id is 4 digits and the vehicle number 5 digits. |
+| 9 | `arr`, `ars` and `dep` need a stop. |
 
-In the cleaning part:
+| Outcome | Where it goes | Metric |
+| --- | --- | --- |
+| Rejected | the dead-letter topic `hfp.dlq.v1`, with the reason | `rejected_total` |
+| Ignored | nowhere, and never the dead-letter topic | `ignored_total` or `ignored_mode_total` |
+| Accepted, `vp` | the raw event log `hfp.vehicle-position.v1` | |
+| Accepted, `arr`, `ars`, `dep` | the stop-event log `hfp.stop-event.v1` | |
 
+The dead-letter topic holds only messages that were expected to work and are broken. An event type or a mode the platform does not take is therefore Ignored, not Rejected. A Delay beyond 7,200 s either way does not reject a report either, because its position is still good: the report is Accepted with its Delay unknown. The later levels of an Ignored message's topic, and its payload, are not read.
+
+## Cleaning
+
+```mermaid
+---
+config:
+  theme: neutral
+  layout: elk
+---
+flowchart TD
+  L(["vp report from the raw log"]) --> d0["record readable?"]
+  d0 -- no --> x0[/"Dropped: undecodable<br/>state unchanged"/]
+  d0 -- yes --> c["time = Event time,<br/>capped at Ingest time + 5 s"]
+  c --> old["ingested over 180 s<br/>after Event time?"]
+  old -- yes --> x1[/"Dropped: too_old<br/>state unchanged"/]
+  old -- no --> f["Vehicle has a<br/>last kept report?"]
+  f -- no --> k0("Keep")
+  f -- yes --> d1["1. same Event time, uncapped?"]
+  d1 -- yes --> x2[/"Dropped: duplicate<br/>state unchanged"/]
+  d1 -- no --> d2["2. time not after last kept?"]
+  d2 -- yes --> x3[/"Dropped: not_newer<br/>state unchanged"/]
+  d2 -- no --> g["3. position here,<br/>and one kept before?"]
+  g -- no --> k1("Keep")
+  g -- yes --> d3["4. same position,<br/>3 s or less later?"]
+  d3 -- yes --> x4[/"Dropped: same_position<br/>state unchanged"/]
+  d3 -- no --> g2["5. over 10 s since<br/>that position?"]
+  g2 -- yes --> k2("Keep")
+  g2 -- no --> d4["6. move implies over 60 m/s?"]
+  d4 -- yes --> x5[/"Dropped: impossible_jump<br/>state unchanged"/]
+  d4 -- no --> k3("Keep")
+
+  style x0 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style x1 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style x2 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style x3 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style x4 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style x5 fill:#ffe3a3,stroke:#8a5a00,stroke-width:3px,color:#000
+  style k0 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
+  style k1 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
+  style k2 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
+  style k3 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
+  linkStyle default stroke:#222,stroke-width:2.5px
+```
+
+A kept report becomes the Vehicle's last kept report and is written to the Clean log `hfp.vehicle-position.clean.v1`. A Dropped report leaves the last kept report unchanged and counts in `position_reports_dropped_total`.
+
+- A record is readable when its key, its raw schema id and its Event time can be read.
 - A report ingested exactly 180 s after its Event time is not too old. This check needs no last kept report, so a Vehicle's first report can be Dropped by it, and a copy that arrives after the limit counts as `too_old`, not `duplicate`. The raw log still holds the report.
 - Checks 3 to 6 compare with the position of the last kept report that had one, which need not be the last kept report. A kept report without a position leaves that position in place.
 - The Clean log record is the raw record with its Event time set to the capped time and `rule_version` added.
