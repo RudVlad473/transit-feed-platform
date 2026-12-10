@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: "04.1"
-current_phase_name: Remote nonprod and test loop on the VPS
-status: verifying
-stopped_at: "Paused at Phase 4, plan 04-37 blocked by packet loss to the server: ping the server first, then run 04-37, 04-33, 04-34, 04-35, 04-18; 04-21 push needs the user"
-last_updated: "2026-12-09T23:26:32.329Z"
-last_activity: 2026-12-08
-last_activity_desc: Phase 04.1 execution started
-state_head: bc8ad29af98b7f0a4f6cd6c78c8fcef05ced8fd4
+current_phase: 04
+current_phase_name: Live map hardening
+status: executing
+stopped_at: Completed 04-37-PLAN.md
+last_updated: "2026-12-10T13:47:16.363Z"
+last_activity: 2026-12-10
+last_activity_desc: Phase 04 execution started
+state_head: 0a844e0aa78fffa20bd2266a28db760e9a9b53aa
 progress:
   total_phases: 9
   completed_phases: 3
   total_plans: 118
-  completed_plans: 112
+  completed_plans: 113
   percent: 33
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 04.1 — Remote nonprod and test loop on the VPS
+**Current focus:** Phase 04 — Live map hardening
 
 ## Current Position
 
-Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
-Plan: 11 of 11
-Status: Phase complete — ready for verification
-Last activity: 2026-12-08 — Phase 04.1 execution started
+Phase: 04 (Live map hardening) — EXECUTING
+Plan: 19 of 37
+Status: Ready to execute
+Last activity: 2026-12-10 — Phase 04 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -154,6 +154,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 P29 | 50min | 2 tasks | 5 files |
 | Phase 4 P31 | n/a (resumed after a stop) | 3 tasks | 33 files |
 | Phase 04 P32 | 100min | 2 tasks | 40 files |
+| Phase 04 P37 | 76 min | 2 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -326,6 +327,8 @@ Recent decisions affecting current work:
 - [Phase 4]: 04-31: shared ESLint and Prettier options live in shared/base/ as TypeScript files (user, 2026-12-09), not code-style/typescript/
 - [Phase 4]: 04-31: test titles are held by one mustNotMatch value (TEST_TITLE_OPTIONS) given to vitest/valid-title and playwright/valid-title; disallowedWords rejected as it matches a word anywhere
 - [Phase 04]: 04-32: scenario-arbitrary.ts is in dsl/ (test data); the five protocol files are in drivers/; the old paths were removed in a follow-up commit because a pathspec commit left the staged deletions out
+- [Phase 04]: 04-37: the browser suite is five Playwright projects by cause of duration (page-load, scenario-map, scenario-log, property, building-tiles), one folder and one invocation each
+- [Phase 04]: 04-37: the boundary event-schemas failures (broker OOMKilled, registry liveness kill during the test's kubectl exec) are recorded in deferred-items.md, not fixed; no case or limit changed
 
 ### Pending Todos
 
@@ -395,6 +398,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:26:30.254Z
-Stopped at: Paused at Phase 4, plan 04-37 blocked by packet loss to the server: ping the server first, then run 04-37, 04-33, 04-34, 04-35, 04-18; 04-21 push needs the user
+Last session: 2026-12-10T13:47:15.125Z
+Stopped at: Completed 04-37-PLAN.md
 Resume file: None

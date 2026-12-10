@@ -25,3 +25,12 @@ Fixed in 04-19 (`c201981`): `StopEventMapper` caps the Event time at Ingest time
 ## console-server drops Clean records for good while the Schema Registry refuses connections (found in 04-16)
 
 In one console-server log of 2026-12-08, 7 records of `hfp.vehicle-position.clean.v1` (offsets 2064190 to 2064196, 17:22:33Z to 17:22:55Z) were logged as `skipping an undecodable record`. The exception was a `RecordDeserializationException` caused by `java.net.ConnectException: Connection refused` from the registry request, so a registry outage is treated as a bad record and the consumer seeks past it. The same warning was seen at 16:18:24Z, after a cluster resume. Read from the logs, not reproduced on purpose. Not changed.
+
+## The `boundary` event-schemas case gets a container restarted on nonprod (found in 04-37)
+
+The case reads the topics by `kubectl exec` of a second JVM (`env KAFKA_HEAP_OPTS=-Xmx64m ...`) inside a running container. On 2026-12-10 it failed 3 of 5 times with `command terminated with exit code 137`:
+
+- Once in the broker (`hsl-dual-0`, container `kafka`, limit 1 GiB, running `kafka-get-offsets.sh`): the server's kernel log shows a memory cgroup kill at 12:41:11Z, with the broker's JVM at about 709 MB resident and the second JVM at about 76 MB. Pod state `OOMKilled`, restarts 1 to 2.
+- Twice in the Schema Registry (limit 512 MiB, 500m CPU, running `kafka-avro-console-consumer`): the registry failed its liveness probe (`context deadline exceeded`) and the kubelet killed it, at 12:46:24Z and 13:22:04Z; restarts 4 to 6. The kernel logged no memory kill around either. Why it stopped answering is not established; the second JVM taking its CPU or memory is a guess.
+
+Not changed: plan 04-37 was told to change no case and no limit. Options seen, none tried: run the console tools in a pod of their own, or raise the two limits.
