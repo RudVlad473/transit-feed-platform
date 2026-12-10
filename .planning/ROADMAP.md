@@ -444,6 +444,8 @@ Plans:
   5. The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result.
   6. The Spark queries are `.sql` files, as todo `2026-12-06-write-spark-queries-as-sql-files.md` records, done before the archive query is written so it is written in SQL (user, 2026-12-08).
   7. `VehiclePositionConsumer` and `HistoryBacklogRead` are renamed for the two topics they handle, as todo `2026-12-08-rename-the-console-consumer-for-its-two-topics.md` records (user, 2026-12-08).
+  8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
+  9. One command switches nonprod between the test broker and HSL's live feed, and back, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records (user, 2026-12-10).
 **Plans**: TBD
 
 ### Phase 6: History in the UI
@@ -455,6 +457,7 @@ Plans:
   2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
   3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
+  5. Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it").
 **Plans**: TBD
 **UI hint**: yes
 
