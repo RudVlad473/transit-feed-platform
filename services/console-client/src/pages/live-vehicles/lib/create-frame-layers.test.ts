@@ -23,11 +23,15 @@ describe("createFrameLayers", () => {
         });
     });
 
-    it("shows a ring only from its start until its end, as seen at the playhead time", () => {
+    it("shows a ring from its start and fades it out over the 3 seconds after its end", () => {
         const layers = createFrameLayers(trails, rings, 12, 60, 14);
 
         expect(layers[2]?.props).toMatchObject({
             filterRange: [
+                [-1e9, 12],
+                [9, 1e9],
+            ],
+            filterSoftRange: [
                 [-1e9, 12],
                 [12, 1e9],
             ],

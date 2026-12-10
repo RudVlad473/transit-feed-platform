@@ -1,5 +1,3 @@
-import type { Color } from "@deck.gl/core";
-
 import { TRAIL_STYLE } from "../config/trail-style";
 
 /**
@@ -7,7 +5,7 @@ import { TRAIL_STYLE } from "../config/trail-style";
  * leaves the mode an open set, so a mode this client has not seen is drawn in a neutral colour and
  * not dropped. The page has no other carrier of the mode, so colour is the only one.
  */
-export const getTrailColour = (mode: string): Color => {
+export const getTrailColour = (mode: string): [number, number, number] => {
     const known = Object.hasOwn(TRAIL_STYLE.COLOURS, mode) ? TRAIL_STYLE.COLOURS[mode] : undefined;
     return [...(known ?? TRAIL_STYLE.COLOUR_UNKNOWN)];
 };
