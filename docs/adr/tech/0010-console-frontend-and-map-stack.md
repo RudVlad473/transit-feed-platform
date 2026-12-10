@@ -1,6 +1,6 @@
 # Use React with a DeckGL root (@deck.gl/react) over a non-interleaved react-map-gl 8.1.3 and MapLibre map for the console
 
-Status: accepted 2026-11-23, amended 2026-11-29. Source proposition: P-011 (C-011).
+Status: accepted 2026-11-23, amended 2026-11-29 and 2026-12-10 (accessibility status). Source proposition: P-011 (C-011).
 
 WCAG: 2.2, AA (carried from HIGH-LEVEL-ARCHITECTURE.md Interaction: a public-facing page with a broad, unknown audience).
 
@@ -23,7 +23,7 @@ WCAG: 2.2, AA (carried from HIGH-LEVEL-ARCHITECTURE.md Interaction: a public-fac
 ## Consequences
 
 - The old `@deck.gl/mapbox` package is not used with MapLibre.
-- WCAG-compliance: partial. A WebGL map canvas has no accessible structure, so the same vehicles are also presented as a text table, the table carries the mode that the trail colour also shows, and the Staleness state is visible as text; not verified against the AA criteria.
+- WCAG-compliance: partial (as of 2026-12-10). A WebGL map canvas has no accessible structure. The text table that listed the same vehicles was removed on 2026-11-29, so the vehicles and the halt rings have no text equivalent; the Staleness state and the latency figures are text. axe, run through Playwright against the nonprod cluster, reports no violation with the Staleness banner up and with it down (runs of 2026-12-10). A browser test holds a visible focus outline on every tab stop. A keyboard pass was made on 2026-12-08 in a visible Chromium window inside WSL with keys sent by the driver; a person's pass in their own browser has not been made. Open gap, for the user to decide: WCAG 2.2.2 (Pause, Stop, Hide), since the trails move continuously and the page has no control that stops them. Not verified against the other AA criteria.
 - Unwind trigger: measured frame rate with the live vehicles is too low in this mode, or deck.gl v10 is wanted: reopen the rendering mode or the version. The trigger of 2026-11-23 (too low in interleaved mode) fired on 2026-11-29; see below.
 - Exit cost: the layers are deck.gl specific and the React wrappers are thin; moving to another map renderer means rewriting the trail and building layers. Estimated days to a couple of weeks.
 - The trail layer is `TripsLayer` from `@deck.gl/geo-layers` 9.4.2, pinned with the other deck.gl packages (added 2026-11-28 at the user's request). The package brings 92 transitive packages, none of which the page uses beyond the layer, and two of them needed overrides past advisories that have a fix (`fflate` and `image-size`, see Constitution Section 4). loaders.gl, which it brings, can build worker URLs on a CDN, and the page's Content-Security-Policy refuses them; a browser test watches for a violation. The store keeps at most 300 points and 180 s per vehicle. A trail is filled at load from the backlog frame (ADR-tech-0009), so it is visible on the first render; a backlog point carries time and position only.
