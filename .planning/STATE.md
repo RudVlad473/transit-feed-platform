@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 04
 current_phase_name: Live map hardening
 status: executing
-stopped_at: Completed 04-35-PLAN.md
-last_updated: "2026-12-10T15:19:56.801Z"
+stopped_at: Completed 04-38-PLAN.md
+last_updated: "2026-12-10T16:17:01.636Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04 execution started
-state_head: 52750a053725478d90e72f8de87aed28e71266c5
+state_head: bc1556e928cc9f6d22360de8f34b6a93885513e1
 progress:
   total_phases: 9
   completed_phases: 3
-  total_plans: 118
-  completed_plans: 116
+  total_plans: 119
+  completed_plans: 117
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04 (Live map hardening) — EXECUTING
-Plan: 22 of 37
+Plan: 23 of 37
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 04 execution started
 
@@ -158,6 +158,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 04 PP33 | 45min | 3 tasks | 28 files |
 | Phase 04 PP34 | 25min | 2 tasks | 16 files |
 | Phase 04 P35 | 13min | 3 tasks | 8 files |
+| Phase 04 P38 | 17 min | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -338,6 +339,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-34: open, for the user: whether the ?debug=1 readout shows playhead, camera and stop-ring positions, and the role words Window and Probe; no test covers a halt ring's distance from its trail head
 - [Phase 04]: 04-35: the front door is mise.toml; a new runnable script gets a task in the same change. The pre-commit hook and the workflows keep calling gate.fish (Q5 1, Q9 1)
 - [Phase 04]: 04-35: nonprod:run writes its own -- (mise drops the one after the task name) and runs in the caller's directory; the server: tasks require the SSH host as an argument
+- [Phase 04]: The event schemas are tested by the services that write and read the topics (gate --full); no browser test reads Kafka (user decision 2026-12-10, EP-16)
 
 ### Pending Todos
 
@@ -404,6 +406,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:19:55.657Z
-Stopped at: Completed 04-35-PLAN.md
+Last session: 2026-12-10T16:17:00.498Z
+Stopped at: Completed 04-38-PLAN.md
 Resume file: None
