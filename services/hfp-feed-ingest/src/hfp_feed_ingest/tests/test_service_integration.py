@@ -10,7 +10,7 @@ import subprocess
 import time
 import urllib.request
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -25,6 +25,7 @@ from paho.mqtt.enums import CallbackAPIVersion
 
 from hfp_feed_ingest.tests.hsl_example import (
     example_payload,
+    example_payload_without,
     example_stop_payload,
     example_topic,
 )
@@ -153,6 +154,23 @@ def test_one_published_report_is_recorded_under_its_vehicle_with_the_documented_
     assert record["delay_seconds"] == -600
 
 
+def test_a_report_without_dl_is_recorded_with_an_unknown_delay_and_timestamps(
+    platform: Platform,
+) -> None:
+    # A second of slack, because the record holds the Ingest time in whole milliseconds.
+    earliest_ingest = datetime.now(UTC) - timedelta(seconds=1)
+
+    platform.publish(vehicle_topic("00040"), example_payload_without("dl"))
+
+    [record] = platform.recorded("0055/00040")
+    latest_ingest = datetime.now(UTC)
+    assert record["delay_seconds"] is None
+    assert record["event_time"] == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
+    ingest_time = record["ingest_time"]
+    assert isinstance(ingest_time, datetime)
+    assert earliest_ingest <= ingest_time <= latest_ingest
+
+
 def test_malformed_messages_are_dropped_and_the_following_report_is_recorded(
     platform: Platform,
 ) -> None:
@@ -201,6 +219,24 @@ def test_every_copy_of_a_report_is_recorded(
         platform.publish(vehicle_topic(vehicle), report)
 
     assert len(platform.recorded(f"0055/{vehicle}")) == copies
+
+
+def test_a_late_copy_and_a_report_that_jumps_are_recorded(platform: Platform) -> None:
+    first = example_payload(tst="2019-05-23T14:15:16.000Z")
+    newer = example_payload(tst="2019-05-23T14:15:18.000Z")
+    # One degree of latitude from the example's position, a second after the report before it.
+    jump = example_payload(tst="2019-05-23T14:15:19.000Z", lat=25.9435)
+
+    for payload in (first, newer, first, jump):
+        platform.publish(vehicle_topic("00043"), payload)
+
+    records = platform.recorded("0055/00043")
+    assert [(record["event_time"], record["latitude"]) for record in records] == [
+        (datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC), 24.9435),
+        (datetime(2019, 5, 23, 14, 15, 18, tzinfo=UTC), 24.9435),
+        (datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC), 24.9435),
+        (datetime(2019, 5, 23, 14, 15, 19, tzinfo=UTC), 25.9435),
+    ]
 
 
 def consumer_from_start(kafka_bootstrap: str, topic: str) -> Iterator[Consumer]:
@@ -301,6 +337,43 @@ def test_of_the_18_event_types_four_are_recorded_and_none_is_a_dead_letter(
         ("DEP", "1040129"),
     ]
     assert [letter for letter in dead_letters if b"/0055/00030/" in feed_topic_of(letter)] == []
+
+
+def test_stop_events_are_recorded_with_the_event_and_ingest_times_as_timestamps(
+    platform: Platform,
+    stop_event_consumer: Consumer,
+    registry_url: str,
+    stop_event_topic: str,
+) -> None:
+    arrival = example_stop_payload("ARS", tst="2019-05-23T14:15:16.000Z")
+    departure = example_stop_payload("DEP", tst="2019-05-23T14:15:36.000Z")
+    # A second of slack, because the record holds the Ingest time in whole milliseconds.
+    earliest_ingest = datetime.now(UTC) - timedelta(seconds=1)
+
+    platform.publish(vehicle_topic("00041").replace("/vp/", "/ars/"), arrival)
+    platform.publish(vehicle_topic("00041").replace("/vp/", "/dep/"), departure)
+    # The service handles one message after another, so a marker's record follows the two.
+    stop_marker = vehicle_topic("00042").replace("/vp/", "/dep/")
+    platform.publish(stop_marker, example_stop_payload("DEP"))
+
+    stop_messages = read_through(
+        stop_event_consumer, lambda message: message.key() == b"0055/00042"
+    )
+    latest_ingest = datetime.now(UTC)
+    deserialize = AvroDeserializer(SchemaRegistryClient({"url": registry_url}))
+    context = SerializationContext(stop_event_topic, MessageField.VALUE)
+    stop_events = [
+        deserialize(message.value(), context)
+        for message in stop_messages
+        if message.key() == b"0055/00041"
+    ]
+    assert [(event["event_type"], event["event_time"]) for event in stop_events] == [
+        ("ARS", datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)),
+        ("DEP", datetime(2019, 5, 23, 14, 15, 36, tzinfo=UTC)),
+    ]
+    for event in stop_events:
+        assert isinstance(event["ingest_time"], datetime)
+        assert earliest_ingest <= event["ingest_time"] <= latest_ingest
 
 
 # Each case has a vehicle of its own, so that its dead letter and its following report are its own.

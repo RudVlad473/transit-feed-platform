@@ -316,6 +316,28 @@ def test_the_ten_seconds_count_from_the_last_position_not_from_a_report_without_
     assert decision.drop_reason == DropReason.IMPOSSIBLE_JUMP
 
 
+def test_a_burst_keeps_each_report_once_and_never_the_jump() -> None:
+    a = report(994_000, 60.17, 24.94, ingest_ms=1_000_000)
+    b = report(996_000, 60.17045, 24.94, ingest_ms=1_000_000)
+    c = report(998_000, 60.1709, 24.94, ingest_ms=1_000_000)
+    jump = report(999_000, 60.18, 24.94, ingest_ms=1_000_000)
+    d = report(1_000_000, 60.17135, 24.94, ingest_ms=1_000_000)
+    # `a` is copied at once, and `b` again after newer reports.
+    sent = (a, a, b, c, jump, b, d)
+
+    decisions: list[Decision] = []
+    for each in sent:
+        last = decisions[-1].state if decisions else None
+        decisions.append(decide(last, each, THRESHOLDS))
+
+    assert [decision.time_ms for decision in decisions if decision.drop_reason is None] == [
+        994_000,
+        996_000,
+        998_000,
+        1_000_000,
+    ]
+
+
 @pytest.mark.parametrize(
     ("latitude", "longitude"),
     [(60.2699, None), (None, 24.9384), (float("nan"), 24.9384), (60.2699, float("inf"))],
