@@ -19,7 +19,7 @@ export default defineConfig({
     testMatch: "*.spec.ts",
     fullyParallel: false,
     workers: 1,
-    // EP-14's limit on one invocation. The whole suite takes longer, so it runs as one invocation per project.
+    // EP-14's limit on one invocation. Measured 2026-12-10: all projects, run one by one, took 9 min 13 s.
     globalTimeout: 900_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
