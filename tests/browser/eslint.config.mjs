@@ -11,7 +11,27 @@ import playwright from "eslint-plugin-playwright";
 import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import tseslint from "typescript-eslint";
 
-import { eslintBase, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
+import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
+
+/*
+ * The layers call downwards only: specs/ say what must be true, dsl/ holds the steps they share, drivers/
+ * reach the system. A spec may import a driver, which the four-layer testing preset forbids (the departure
+ * is recorded in docs/engineering-practices/CONSTITUTION.md, Section 2).
+ */
+const SYSTEM_SOURCE = {
+    group: ["**/services/**"],
+    message: "The browser suite uses the system's public interfaces and published contracts, not its source.",
+};
+const banImports = (...patterns) => ({ "no-restricted-imports": ["error", { patterns }] });
+
+// `page.goto()` and `page.mouse.move()` alike.
+const PROTOCOL_CALL = {
+    selector: [
+        "CallExpression[callee.object.name=/^(page|request)$/]",
+        "CallExpression[callee.object.object.name=/^(page|request)$/]",
+    ].join(", "),
+    message: "A spec holds no locator or protocol call; put it in a driver.",
+};
 
 export default defineConfig([
     { ignores: ["playwright-report/**", "test-results/**"] },
@@ -41,5 +61,26 @@ export default defineConfig([
             "playwright/no-raw-locators": "error",
             "playwright/valid-title": ["error", TEST_TITLE_OPTIONS],
         },
+    },
+
+    { files: ["fixtures.ts"], rules: banImports(SYSTEM_SOURCE) },
+    {
+        files: ["specs/**/*.ts"],
+        rules: {
+            ...banImports(SYSTEM_SOURCE),
+            // Flat config replaces a rule's options, so the base's entry is listed again.
+            "no-restricted-syntax": ["error", NIL_COMPARISON, PROTOCOL_CALL],
+        },
+    },
+    {
+        files: ["dsl/**/*.ts"],
+        rules: banImports(SYSTEM_SOURCE, { group: ["**/specs/**"], message: "dsl/ does not import a spec." }),
+    },
+    {
+        files: ["drivers/**/*.ts"],
+        rules: banImports(SYSTEM_SOURCE, {
+            group: ["**/specs/**", "**/dsl/**"],
+            message: "A driver imports neither dsl/ nor a spec.",
+        }),
     },
 ]);

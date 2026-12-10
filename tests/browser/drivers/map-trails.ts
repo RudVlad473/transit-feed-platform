@@ -1,8 +1,4 @@
-import { expect, type Page } from "@playwright/test";
-
-const STREAM_PATH = "/api/v1/vehicle-positions/stream";
-const FIRST_LOAD_TIMEOUT_MS = 60_000;
-const TRAIL_TIMEOUT_MS = 60_000;
+import { type Page } from "@playwright/test";
 
 /** One item of the trails layer's data: an unbroken run of two or more points of one vehicle. */
 export type DrawnTrail = {
@@ -70,22 +66,4 @@ export const readMapTrails = async (page: Page): Promise<DrawnTrail[] | null> =>
 export const readHaltRings = async (page: Page): Promise<DrawnHaltRing[] | null> => {
     const rings = await readLayerData<DrawnHaltRing>(page, "halts");
     return rings?.map(({ key, startSeconds, endSeconds }) => ({ key, startSeconds, endSeconds })) ?? null;
-};
-
-/** Opens the console and returns once its stream request was answered. */
-export const openConsole = async (page: Page): Promise<void> => {
-    const stream = page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
-        timeout: FIRST_LOAD_TIMEOUT_MS,
-    });
-    await page.goto("/");
-    expect((await stream).status()).toBe(200);
-};
-
-export const waitForTrail = async (page: Page, key: string): Promise<void> => {
-    await expect
-        .poll(async () => (await readMapTrails(page))?.some((trail) => trail.key === key) ?? false, {
-            message: `a trail of ${key} on the map`,
-            timeout: TRAIL_TIMEOUT_MS,
-        })
-        .toBe(true);
 };

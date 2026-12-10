@@ -8,18 +8,17 @@ import {
     STOP_EVENT_TOPIC,
     type DecodedRecord,
 } from "../../drivers/event-log";
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, waitForTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
     createStopReport,
     getVehicleKey,
-    publishScenario,
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+import { expect, test } from "../../fixtures";
 
 /*
  * The boundary test of ADR-tech-0017 for the event schemas, against the real topics and registry in the
@@ -45,7 +44,7 @@ const recordsOf = (records: DecodedRecord[], vehicle: Vehicle): DecodedRecord[] 
     );
 
 test("boundary: event schemas — the raw, Clean and stop-event records of a scenario decode with their registered schemas", async ({
-    page,
+    consolePage,
 }, testInfo) => {
     test.setTimeout(240_000);
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
@@ -68,12 +67,11 @@ test("boundary: event schemas — the raw, Clean and stop-event records of a sce
         { kind: "raw", vehicle, payload: NOT_JSON },
         ...createSentinelReports(sentinel),
     ];
-    await openConsole(page);
+    await openConsole(consolePage);
     const topics = [RAW_TOPIC, CLEAN_TOPIC, STOP_EVENT_TOPIC, DLQ_TOPIC];
     const starts = await Promise.all(topics.map((topic) => readEndOffset(topic)));
 
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
     const ends = await Promise.all(topics.map((topic) => readEndOffset(topic)));
     const [rawEnd, cleanEnd, stopEnd, dlqEnd] = ends as [number, number, number, number];

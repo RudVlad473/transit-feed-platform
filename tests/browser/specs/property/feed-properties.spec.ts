@@ -1,10 +1,10 @@
-import { type Page, type TestInfo } from "@playwright/test";
+import { type TestInfo } from "@playwright/test";
 import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
-import { CLEAN_TOPIC, readEndOffset, readKeys } from "../../drivers/event-log";
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, readMapTrails, type DrawnTrail } from "../../drivers/map-trails";
+import { type ConsolePage } from "../../drivers/console-page";
+import { CLEAN_TOPIC, RAW_TOPIC } from "../../drivers/event-log";
+import { type DrawnTrail } from "../../drivers/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -14,7 +14,10 @@ import {
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { openConsole } from "../../dsl/console";
+import { watchLoggedKeys } from "../../dsl/logged-keys";
 import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "../../dsl/scenario-arbitrary";
+import { expect, test } from "../../fixtures";
 
 // A retry would draw a new seed and could hide a failure.
 test.describe.configure({ retries: 0 });
@@ -41,7 +44,7 @@ const checkGeneratedScenarios = async (property: (scenario: GeneratedScenario) =
  * reaches the assertion about them instead of ending in this wait.
  */
 const publishAndReadTrails = async (
-    page: Page,
+    consolePage: ConsolePage,
     testInfo: TestInfo,
     messages: ScenarioMessage[],
     sentinel: Vehicle,
@@ -58,7 +61,7 @@ const publishAndReadTrails = async (
     await expect
         .poll(
             async () => {
-                trails = (await readMapTrails(page)) ?? [];
+                trails = (await consolePage.readTrails()) ?? [];
                 return trails.some((trail) => trail.path.some(([drawn]) => Math.abs(drawn - longitude) < 1e-9));
             },
             {
@@ -72,20 +75,20 @@ const publishAndReadTrails = async (
 
 // The assertions inside a property are hard ones: fast-check sees a failure only when it throws.
 test("generated scenarios keep every copy on the raw log and one record per report on the Clean log", async ({
-    page,
+    consolePage,
 }, testInfo) => {
     test.setTimeout(PROPERTY_TIMEOUT_MS);
-    await openConsole(page);
+    await openConsole(consolePage);
 
     await checkGeneratedScenarios(async ({ movements, sends }) => {
         const [sentinel, ...vehicles] = createFreshVehicles(movements + 1) as [Vehicle, ...Vehicle[]];
-        const rawStart = await readEndOffset();
-        const cleanStart = await readEndOffset(CLEAN_TOPIC);
+        const readRawKeys = await watchLoggedKeys(RAW_TOPIC);
+        const readCleanKeys = await watchLoggedKeys(CLEAN_TOPIC);
 
-        await publishAndReadTrails(page, testInfo, createMessages(sends, vehicles), sentinel);
+        await publishAndReadTrails(consolePage, testInfo, createMessages(sends, vehicles), sentinel);
 
-        const rawKeys = await readKeys(rawStart, await readEndOffset());
-        const cleanKeys = await readKeys(cleanStart, await readEndOffset(CLEAN_TOPIC), CLEAN_TOPIC);
+        const rawKeys = await readRawKeys();
+        const cleanKeys = await readCleanKeys();
         for (const [movement, vehicle] of vehicles.entries()) {
             const key = getVehicleKey(vehicle);
             const ownSends = sends.filter((send) => send.movement === movement);
@@ -101,24 +104,24 @@ test("generated scenarios keep every copy on the raw log and one record per repo
     });
 });
 
-test("generated scenarios give one trail per identity on the map", async ({ page }, testInfo) => {
+test("generated scenarios give one trail per identity on the map", async ({ consolePage }, testInfo) => {
     test.setTimeout(PROPERTY_TIMEOUT_MS);
-    await openConsole(page);
+    await openConsole(consolePage);
 
     await checkGeneratedScenarios(async ({ movements, sends }) => {
         const [sentinel, ...vehicles] = createFreshVehicles(movements + 1) as [Vehicle, ...Vehicle[]];
         const identities = vehicles.map(getVehicleKey).sort();
 
-        const trails = await publishAndReadTrails(page, testInfo, createMessages(sends, vehicles), sentinel);
+        const trails = await publishAndReadTrails(consolePage, testInfo, createMessages(sends, vehicles), sentinel);
 
         const drawn = trails.map((trail) => trail.key).filter((key) => identities.includes(key));
         expect(drawn.sort(), "trail keys of the run's identities").toEqual(identities);
     });
 });
 
-test("a generated movement gives the same trail with and without repeats", async ({ page }, testInfo) => {
+test("a generated movement gives the same trail with and without repeats", async ({ consolePage }, testInfo) => {
     test.setTimeout(PROPERTY_TIMEOUT_MS);
-    await openConsole(page);
+    await openConsole(consolePage);
 
     await checkGeneratedScenarios(async ({ movements, sends }) => {
         const [sentinel, ...vehicles] = createFreshVehicles(2 * movements + 1) as [Vehicle, ...Vehicle[]];
@@ -126,7 +129,7 @@ test("a generated movement gives the same trail with and without repeats", async
         const repeated = vehicles.slice(movements);
         const messages = [...createMessages(removeRepeats(sends), plain), ...createMessages(sends, repeated)];
 
-        const trails = await publishAndReadTrails(page, testInfo, messages, sentinel);
+        const trails = await publishAndReadTrails(consolePage, testInfo, messages, sentinel);
 
         const getRuns = (vehicle: Vehicle) =>
             trails

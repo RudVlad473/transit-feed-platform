@@ -1,20 +1,20 @@
-import { readEndOffset, readKeys } from "../../drivers/event-log";
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, waitForTrail } from "../../drivers/map-trails";
+import { RAW_TOPIC } from "../../drivers/event-log";
 import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
     getVehicleKey,
-    publishScenario,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+import { watchLoggedKeys } from "../../dsl/logged-keys";
+import { expect, test } from "../../fixtures";
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 test("three malformed messages before a valid report leave one record of the vehicle on the event log", async ({
-    page,
+    consolePage,
 }, testInfo) => {
     test.setTimeout(240_000);
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
@@ -25,13 +25,12 @@ test("three malformed messages before a valid report leave one record of the veh
         createPositionReport("valid", vehicle, 4, 60.17, 24.944),
         ...createSentinelReports(sentinel),
     ];
-    await openConsole(page);
-    const start = await readEndOffset();
+    await openConsole(consolePage);
+    const readRawKeys = await watchLoggedKeys(RAW_TOPIC);
 
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
-    const keys = await readKeys(start, await readEndOffset());
+    const keys = await readRawKeys();
     expect(
         keys.filter((key) => key === getVehicleKey(vehicle)),
         "log records of the vehicle",

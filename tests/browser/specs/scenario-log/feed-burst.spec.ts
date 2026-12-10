@@ -1,20 +1,20 @@
-import { CLEAN_TOPIC, readEndOffset, readKeys } from "../../drivers/event-log";
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, readMapTrails, waitForTrail } from "../../drivers/map-trails";
+import { CLEAN_TOPIC, RAW_TOPIC } from "../../drivers/event-log";
 import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
     getVehicleKey,
-    publishScenario,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+import { watchLoggedKeys } from "../../dsl/logged-keys";
+import { expect, test } from "../../fixtures";
 
 // A retry would publish a second time and could hide a failure.
 test.describe.configure({ retries: 0 });
 
 test("a burst with duplicates and an impossible jump keeps every message on the raw log, gives the Clean log one copy and no jump, and one trail per identity", async ({
-    page,
+    consolePage,
 }, testInfo) => {
     test.setTimeout(240_000);
     const [a, b, sentinel] = createFreshVehicles(3) as [Vehicle, Vehicle, Vehicle];
@@ -35,16 +35,15 @@ test("a burst with duplicates and an impossible jump keeps every message on the 
         createPositionReport("a4", a, 0, 60.17135, 24.94),
         createPositionReport("b3", b, 0, 60.1709, 24.942),
     ];
-    await openConsole(page);
-    const rawStart = await readEndOffset();
-    const cleanStart = await readEndOffset(CLEAN_TOPIC);
+    await openConsole(consolePage);
+    const readRawKeys = await watchLoggedKeys(RAW_TOPIC);
+    const readCleanKeys = await watchLoggedKeys(CLEAN_TOPIC);
 
-    await publishScenario(testInfo, { messages: [...burst, ...createSentinelReports(sentinel)] });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await publishAndWaitForTrail(consolePage, testInfo, [...burst, ...createSentinelReports(sentinel)], sentinel);
 
-    const rawKeys = await readKeys(rawStart, await readEndOffset());
-    const cleanKeys = await readKeys(cleanStart, await readEndOffset(CLEAN_TOPIC), CLEAN_TOPIC);
-    const trails = (await readMapTrails(page)) ?? [];
+    const rawKeys = await readRawKeys();
+    const cleanKeys = await readCleanKeys();
+    const trails = (await consolePage.readTrails()) ?? [];
     const trailsOfA = trails.filter((trail) => trail.key === getVehicleKey(a));
     const trailsOfB = trails.filter((trail) => trail.key === getVehicleKey(b));
     expect

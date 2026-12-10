@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page } from "@playwright/test";
+import { isNil } from "es-toolkit";
 
-import { type DrawnTrail, readLayerIds, readMapTrails } from "./map-trails";
+import { type DrawnHaltRing, type DrawnTrail, readHaltRings, readLayerIds, readMapTrails } from "./map-trails";
+import { readMapView } from "./map-view";
 
 /*
  * The page object of the console's one page: how its parts are found and what can be done with it.
@@ -9,7 +11,7 @@ import { type DrawnTrail, readLayerIds, readMapTrails } from "./map-trails";
  */
 
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
-const FIRST_LOAD_TIMEOUT_MS = 60_000;
+export const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const SECONDS_SINCE_DATA = /^Last data (\d+) s ago$/;
 
 /** What has the keyboard focus, and whether its outline can be seen. */
@@ -20,12 +22,18 @@ export type FocusedStop = {
     isOutlineClipped: boolean;
 };
 
+type RecordingWindow = Window & { __violations: string[]; __shaderSources: string[] };
+
 export class ConsolePage {
     /** The Staleness banner; it is there and empty while the data is fresh. */
     readonly banner: Locator;
     /** The label that says how old the newest data is, or that there is none yet. */
     readonly lastDataLabel: Locator;
     readonly latencyMeter: Locator;
+    /** The first frame line that `?debug=1` shows on the map. */
+    readonly frameReadout: Locator;
+    // deck.gl creates the canvas, so it has no role, label or test id to be selected by.
+    readonly mapCanvas: Locator;
 
     readonly #page: Page;
     readonly #map: Locator;
@@ -33,19 +41,30 @@ export class ConsolePage {
     constructor(page: Page) {
         this.#page = page;
         this.#map = page.getByRole("region", { name: "Vehicle map" });
+        this.mapCanvas = this.#map.locator("canvas").first();
         // The trail slider's <output> has the status role too; its text is the trail's seconds.
         this.banner = page.getByRole("status").filter({ hasNotText: /^\d+ s$/ });
         this.lastDataLabel = page.getByText(/^(No data yet|Last data \d+ s ago)$/);
         this.latencyMeter = page.getByText(/^Event to screen /);
+        this.frameReadout = page.getByText(/^frame p95 /).first();
+    }
+
+    /** Loads the page without waiting for its data. */
+    async load(): Promise<void> {
+        await this.#page.goto("/");
     }
 
     /** Opens the console, waits for the answer to its stream request and returns that answer's status. */
-    async open(): Promise<number> {
+    async open(path = "/"): Promise<number> {
         const stream = this.#page.waitForResponse((response) => new URL(response.url()).pathname === STREAM_PATH, {
             timeout: FIRST_LOAD_TIMEOUT_MS,
         });
-        await this.#page.goto("/");
+        await this.#page.goto(path);
         return (await stream).status();
+    }
+
+    getOrigin(): string {
+        return new URL(this.#page.url()).origin;
     }
 
     findHeading(name: string): Locator {
@@ -57,10 +76,50 @@ export class ConsolePage {
         return this.#map.getByText(text);
     }
 
+    /** A link inside the "Vehicle map" region. */
+    findMapLink(name: string): Locator {
+        return this.#map.getByRole("link", { name });
+    }
+
+    async readMapBox() {
+        return this.#map.boundingBox();
+    }
+
+    async readMapLinkBox(name: string) {
+        return this.findMapLink(name).boundingBox();
+    }
+
+    /**
+     * The element the page returns at the point, as `tag#id.class:link` when it is a link or inside one and
+     * `tag#id.class:other` when it is not, or `none`.
+     */
+    async describeElementAt(x: number, y: number): Promise<string> {
+        return this.#page.evaluate(
+            (point) => {
+                const element = document.elementFromPoint(point.x, point.y);
+                if (!element) {
+                    return "none";
+                }
+                // The element's tag, id and class say what covers the link when it is not the link.
+                const name = `${element.tagName.toLowerCase()}#${element.id}.${element.className}`;
+                return `${name}:${element.closest("a") ? "link" : "other"}`;
+            },
+            { x, y },
+        );
+    }
+
     /** The seconds the "last data" label counts, once it counts any. */
     async readSecondsSinceLastData(): Promise<number> {
         const text = await this.#page.getByText(SECONDS_SINCE_DATA).textContent();
         return Number(SECONDS_SINCE_DATA.exec(text ?? "")?.[1]);
+    }
+
+    async readLatencyText(): Promise<string | null> {
+        return this.latencyMeter.textContent();
+    }
+
+    async readMapView() {
+        return readMapView(this.#page);
     }
 
     /** The ids of the map's layers in drawing order, or null while the map is not there. */
@@ -72,11 +131,76 @@ export class ConsolePage {
         return readMapTrails(this.#page);
     }
 
+    async readHaltRings(): Promise<DrawnHaltRing[] | null> {
+        return readHaltRings(this.#page);
+    }
+
     /** Returns the list that every error the page throws from now on is added to. */
     collectPageErrors(): string[] {
         const errors: string[] = [];
         this.#page.on("pageerror", (error) => errors.push(error.message));
         return errors;
+    }
+
+    /** Returns the list that the text of every console message from now on, of one type or of any, is added to. */
+    collectConsoleTexts(type?: "error" | "warning"): string[] {
+        const texts: string[] = [];
+        this.#page.on("console", (message) => {
+            if (isNil(type) || message.type() === type) {
+                texts.push(message.text());
+            }
+        });
+        return texts;
+    }
+
+    /** Returns the lists that each worker started from now on, and what it logs, are added to. */
+    collectWorkers(): { urls: string[]; consoleTexts: string[] } {
+        const urls: string[] = [];
+        const consoleTexts: string[] = [];
+        this.#page.on("worker", (worker) => {
+            urls.push(worker.url());
+            worker.on("console", (message) => consoleTexts.push(message.text()));
+        });
+        return { urls, consoleTexts };
+    }
+
+    /**
+     * To be called before the page is loaded. Returns a reading of the Content-Security-Policy violations of
+     * the page, each as its directive and the URI it blocked.
+     */
+    async watchPolicyViolations(): Promise<() => Promise<string[]>> {
+        await this.#page.addInitScript(() => {
+            const violations: string[] = [];
+            (window as unknown as RecordingWindow).__violations = violations;
+            document.addEventListener("securitypolicyviolation", (event) => {
+                violations.push(`${event.violatedDirective} blocked ${event.blockedURI}`);
+            });
+        });
+        return () => this.#page.evaluate(() => (window as unknown as RecordingWindow).__violations);
+    }
+
+    /**
+     * To be called before the page is loaded. Returns a reading of every shader source the page has handed to
+     * WebGL, collected by a test-only wrapper.
+     */
+    async watchShaderSources(): Promise<() => Promise<string[]>> {
+        await this.#page.addInitScript(() => {
+            const sources: string[] = [];
+            (window as unknown as RecordingWindow).__shaderSources = sources;
+            for (const context of [WebGL2RenderingContext, WebGLRenderingContext]) {
+                // Read through Reflect: it is called below with the context as `this`, so a direct read is an unbound method.
+                const original = Reflect.get(context.prototype, "shaderSource");
+                context.prototype.shaderSource = function (shader: WebGLShader, source: string) {
+                    sources.push(source);
+                    original.call(this, shader, source);
+                };
+            }
+        });
+        return () => this.#page.evaluate(() => (window as unknown as RecordingWindow).__shaderSources);
+    }
+
+    async takeScreenshot(path: string): Promise<void> {
+        await this.#page.screenshot({ path });
     }
 
     async pressTab(): Promise<void> {

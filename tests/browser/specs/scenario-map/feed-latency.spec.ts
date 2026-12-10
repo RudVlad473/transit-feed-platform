@@ -1,13 +1,7 @@
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, waitForTrail } from "../../drivers/map-trails";
-import {
-    createFreshVehicles,
-    createPositionReport,
-    getVehicleKey,
-    publishScenario,
-    type ScenarioMessage,
-    type Vehicle,
-} from "../../drivers/publish-scenario";
+import { createFreshVehicles, type Vehicle } from "../../drivers/publish-scenario";
+import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console";
+import { createReportsEverySecond } from "../../dsl/moving-vehicle";
+import { expect, test } from "../../fixtures";
 
 /*
  * The latency meter (SERVE-11, SERVE-12, D-10 to D-12): Event time to screen and Ingest time to screen,
@@ -21,37 +15,21 @@ const NO_VALUES = "Event to screen – · Received to screen – (both include t
 const VALUES = /^Event to screen (\d+\.\d) s · Received to screen (\d+\.\d) s \(both include the 3 s playback delay\)$/;
 // Stops a wait that would never end.
 const METER_TIMEOUT_MS = 30_000;
-// One degree of latitude is about 111 km, so a step a second is about 6 m/s.
-const STEP_DEGREES = 0.00005;
 // Each report is published this long after its Event time: the scenario cannot date a report ahead of its start.
 const LATENESS_SECONDS = 15;
 
-test("the meter shows both latencies with the playback delay inside them", async ({ page }, testInfo) => {
+test("the meter shows both latencies with the playback delay inside them", async ({ consolePage }, testInfo) => {
     const [vehicle] = createFreshVehicles(1) as [Vehicle];
-    const messages: ScenarioMessage[] = [];
-    for (let second = 0; second <= LATENESS_SECONDS; second += 1) {
-        messages.push(
-            createPositionReport(
-                `moving-${String(second)}`,
-                vehicle,
-                LATENESS_SECONDS - second,
-                60.17 + second * STEP_DEGREES,
-                24.946,
-                1,
-            ),
-        );
-    }
-    const meter = page.getByText(/^Event to screen /);
-    await openConsole(page);
+    const messages = createReportsEverySecond(vehicle, LATENESS_SECONDS);
+    await openConsole(consolePage);
     // Only live reports count, so a page that has had only the backlog states no value.
-    await expect(meter).toHaveText(NO_VALUES);
+    await expect(consolePage.latencyMeter).toHaveText(NO_VALUES);
 
-    const published = publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(vehicle));
+    const { published } = await startPublishingAndWaitForTrail(consolePage, testInfo, messages, vehicle);
     await published;
 
-    await expect(meter).toHaveText(VALUES, { timeout: METER_TIMEOUT_MS });
-    const [, eventToScreen, ingestToScreen] = VALUES.exec((await meter.textContent()) ?? "") ?? [];
+    await expect(consolePage.latencyMeter).toHaveText(VALUES, { timeout: METER_TIMEOUT_MS });
+    const [, eventToScreen, ingestToScreen] = VALUES.exec((await consolePage.readLatencyText()) ?? "") ?? [];
     expect(Number(ingestToScreen), "Received to screen, at least the playback delay").toBeGreaterThanOrEqual(3);
     expect(Number(eventToScreen), "Event to screen, at least the lateness and the delay").toBeGreaterThanOrEqual(18);
 });

@@ -1,17 +1,15 @@
-import { type Page } from "@playwright/test";
-
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, readHaltRings, waitForTrail } from "../../drivers/map-trails";
+import { type ConsolePage } from "../../drivers/console-page";
 import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
     createStopReport,
     getVehicleKey,
-    publishScenario,
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { openConsole, publishAndWaitForTrail, waitForTrail } from "../../dsl/console";
+import { expect, test } from "../../fixtures";
 
 /*
  * The halt ring (D-05, D-06): from an Arrival until the Departure, or until a report more than 20 m from
@@ -23,16 +21,16 @@ test.describe.configure({ retries: 0 });
 
 const STOP_ID = 1040129;
 
-const readRingsOf = async (page: Page, key: string) =>
-    ((await readHaltRings(page)) ?? []).filter((ring) => ring.key === key);
+const readRingsOf = async (consolePage: ConsolePage, key: string) =>
+    ((await consolePage.readHaltRings()) ?? []).filter((ring) => ring.key === key);
 
 /** How long each ring of the vehicle lasts, to the millisecond the Event times carry. */
-const readRingSeconds = async (page: Page, key: string): Promise<number[]> => {
-    const rings = await readRingsOf(page, key);
+const readRingSeconds = async (consolePage: ConsolePage, key: string): Promise<number[]> => {
+    const rings = await readRingsOf(consolePage, key);
     return rings.map((ring) => Math.round((ring.endSeconds - ring.startSeconds) * 1000) / 1000);
 };
 
-test("an arrival at a Stop shows a ring that the departure ends", async ({ page }, testInfo) => {
+test("an arrival at a Stop shows a ring that the departure ends", async ({ consolePage }, testInfo) => {
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const messages = [
         createPositionReport("before", vehicle, 32, 60.17, 24.944),
@@ -43,15 +41,14 @@ test("an arrival at a Stop shows a ring that the departure ends", async ({ page 
         createStopReport(vehicle, "departure", STOP_ID, 10, 60.17006, 24.944),
         ...createSentinelReports(sentinel),
     ];
-    await openConsole(page);
+    await openConsole(consolePage);
 
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
-    expect(await readRingSeconds(page, getVehicleKey(vehicle)), "seconds of each ring").toEqual([20]);
+    expect(await readRingSeconds(consolePage, getVehicleKey(vehicle)), "seconds of each ring").toEqual([20]);
 });
 
-test("a move of 25 m before any departure ends the ring", async ({ page }, testInfo) => {
+test("a move of 25 m before any departure ends the ring", async ({ consolePage }, testInfo) => {
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const messages = [
         createPositionReport("before", vehicle, 32, 60.17, 24.944),
@@ -60,15 +57,14 @@ test("a move of 25 m before any departure ends the ring", async ({ page }, testI
         createPositionReport("gone", vehicle, 22, 60.170225, 24.944),
         ...createSentinelReports(sentinel),
     ];
-    await openConsole(page);
+    await openConsole(consolePage);
 
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
-    expect(await readRingSeconds(page, getVehicleKey(vehicle)), "seconds of each ring").toEqual([8]);
+    expect(await readRingSeconds(consolePage, getVehicleKey(vehicle)), "seconds of each ring").toEqual([8]);
 });
 
-test("a reload keeps the ring of a Vehicle still halted", async ({ page }, testInfo) => {
+test("a reload keeps the ring of a Vehicle still halted", async ({ consolePage }, testInfo) => {
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const messages = [
         createPositionReport("before", vehicle, 32, 60.17, 24.944),
@@ -81,15 +77,14 @@ test("a reload keeps the ring of a Vehicle still halted", async ({ page }, testI
         createPositionReport("sentinel-1", sentinel, 4, 60.17, 24.946, SENTINEL_WAIT_SECONDS),
         createPositionReport("sentinel-2", sentinel, 0, 60.17045, 24.946),
     ];
-    await openConsole(page);
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await openConsole(consolePage);
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
     // A new load of the page: all it knows of the halt comes from the backlog.
-    await openConsole(page);
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await openConsole(consolePage);
+    await waitForTrail(consolePage, getVehicleKey(sentinel));
 
-    const ends = (await readRingsOf(page, getVehicleKey(vehicle))).map((ring) => ring.endSeconds);
+    const ends = (await readRingsOf(consolePage, getVehicleKey(vehicle))).map((ring) => ring.endSeconds);
     expect(ends, "one ring").toHaveLength(1);
     expect(ends[0], "the ring has no end yet").toBeGreaterThanOrEqual(1e9);
 });

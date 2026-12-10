@@ -1,13 +1,7 @@
-import {
-    createFreshVehicles,
-    createPositionReport,
-    getVehicleKey,
-    publishScenario,
-    type ScenarioMessage,
-    type Vehicle,
-} from "../../drivers/publish-scenario";
+import { createFreshVehicles, type Vehicle } from "../../drivers/publish-scenario";
 import { expectNoViolations, waitForMap } from "../../dsl/accessibility";
-import { openConsole, waitForTrail } from "../../dsl/console";
+import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console";
+import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 // axe while the Feed reports, so the Staleness banner is down (VER-10).
@@ -21,24 +15,11 @@ const FRESH_SECONDS = 40;
 
 test("axe finds no violation with the Staleness banner down", async ({ consolePage }, testInfo) => {
     const [vehicle] = createFreshVehicles(1) as [Vehicle];
-    const messages: ScenarioMessage[] = [];
-    for (let second = 0; second <= FRESH_SECONDS; second += 1) {
-        messages.push(
-            createPositionReport(
-                `r-${String(second)}`,
-                vehicle,
-                FRESH_SECONDS - second,
-                60.17 + second * 0.00005,
-                24.946,
-                1,
-            ),
-        );
-    }
+    const messages = createReportsEverySecond(vehicle, FRESH_SECONDS);
     const pageErrors = consolePage.collectPageErrors();
     await openConsole(consolePage);
     await waitForMap(consolePage);
-    const published = publishScenario(testInfo, { messages });
-    await waitForTrail(consolePage, getVehicleKey(vehicle));
+    const { published } = await startPublishingAndWaitForTrail(consolePage, testInfo, messages, vehicle);
     await expect(consolePage.banner).toBeEmpty({ timeout: FRESH_TIMEOUT_MS });
 
     await expectNoViolations(consolePage, testInfo, "axe-banner-down");

@@ -1,16 +1,16 @@
-import { findContractFailures, type Frame } from "../../drivers/frame-contracts";
-import { expect, test } from "../../drivers/map-origin";
-import { openConsole, readHaltRings, waitForTrail } from "../../drivers/map-trails";
+import { findContractFailures } from "../../drivers/frame-contracts";
 import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
     createStopReport,
     getVehicleKey,
-    publishScenario,
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/publish-scenario";
+import { recordServerTimeAnswers, recordStreamFrames } from "../../drivers/received-frames";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+import { expect, test } from "../../fixtures";
 
 /*
  * The boundary test of ADR-tech-0017 between the browser and console-server, against the real other side in
@@ -21,27 +21,16 @@ import {
 test.describe.configure({ retries: 0 });
 
 const STOP_ID = 1040129;
-const SERVER_TIME_PATH = "/api/v1/server-time";
 const RING_TIMEOUT_MS = 60_000;
 
 test("boundary: browser and console-server — every frame the page receives matches its contract", async ({
     page,
+    consolePage,
 }, testInfo) => {
     test.setTimeout(240_000);
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
-    // The page's own network layer is the witness: what the browser received, before the client reads it.
-    const session = await page.context().newCDPSession(page);
-    await session.send("Network.enable");
-    const frames: Frame[] = [];
-    session.on("Network.eventSourceMessageReceived", (event) => {
-        frames.push({ name: event.eventName, data: event.data });
-    });
-    const serverTimeAnswers: Promise<{ status: number; text: string }>[] = [];
-    page.on("response", (response) => {
-        if (new URL(response.url()).pathname === SERVER_TIME_PATH) {
-            serverTimeAnswers.push(response.text().then((text) => ({ status: response.status(), text })));
-        }
-    });
+    const frames = await recordStreamFrames(page);
+    const serverTimeAnswers = recordServerTimeAnswers(page);
     const messages: ScenarioMessage[] = [
         createPositionReport("before", vehicle, 8, 60.17, 24.944),
         createStopReport(vehicle, "arrival", STOP_ID, 6, 60.17, 24.944),
@@ -49,14 +38,14 @@ test("boundary: browser and console-server — every frame the page receives mat
         ...createSentinelReports(sentinel),
     ];
 
-    await openConsole(page);
-    await publishScenario(testInfo, { messages });
-    await waitForTrail(page, getVehicleKey(sentinel));
+    await openConsole(consolePage);
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
     await expect
-        .poll(async () => (await readHaltRings(page))?.some((ring) => ring.key === getVehicleKey(vehicle)) ?? false, {
-            message: `a halt ring of ${getVehicleKey(vehicle)} on the map`,
-            timeout: RING_TIMEOUT_MS,
-        })
+        .poll(
+            async () =>
+                (await consolePage.readHaltRings())?.some((ring) => ring.key === getVehicleKey(vehicle)) ?? false,
+            { message: `a halt ring of ${getVehicleKey(vehicle)} on the map`, timeout: RING_TIMEOUT_MS },
+        )
         .toBe(true);
     const answers = await Promise.all(serverTimeAnswers);
 

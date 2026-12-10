@@ -9,7 +9,14 @@ import {
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
 } from "../../drivers/publish-scenario";
-import { openConsole, publishAndWaitForTrail, STALE_TEXT, waitForTrail } from "../../dsl/console";
+import {
+    openConsole,
+    publishAndWaitForTrail,
+    STALE_TEXT,
+    startPublishingAndWaitForTrail,
+    waitForTrail,
+} from "../../dsl/console";
+import { createReportsEverySecond } from "../../dsl/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*
@@ -23,8 +30,6 @@ test.describe.configure({ retries: 0 });
 // Stops a wait that would never end; each is longer than the quiet its test waits out.
 const QUIET_TIMEOUT_MS = 90_000;
 const FRESH_TIMEOUT_MS = 30_000;
-// One degree of latitude is about 111 km, so a step a second is about 6 m/s.
-const STEP_DEGREES = 0.00005;
 
 const readTrailKeys = async (consolePage: ConsolePage): Promise<string[]> =>
     ((await consolePage.readTrails()) ?? []).map((trail) => trail.key);
@@ -52,25 +57,16 @@ test("a Vehicle repeating a frozen report leaves the map while another keeps rep
     const messages: ScenarioMessage[] = [
         createPositionReport("frozen-1", frozen, seconds + 4, 60.17, 24.944),
         createPositionReport("frozen-2", frozen, seconds, 60.1702, 24.944),
-    ];
-    for (let second = 0; second <= seconds; second += 1) {
-        messages.push(
-            createPositionReport(
-                `moving-${String(second)}`,
-                moving,
-                seconds - second,
-                60.17 + second * STEP_DEGREES,
-                24.946,
-                1,
-            ),
+        // After each report of the moving Vehicle, the frozen one sends its last report again.
+        ...createReportsEverySecond(moving, seconds).flatMap((report): ScenarioMessage[] => [
+            report,
             { kind: "repeat", repeats: "frozen-2" },
-        );
-    }
+        ]),
+    ];
     await openConsole(consolePage);
 
-    const published = publishScenario(testInfo, { messages });
     // The trail has to be there first, or its absence at the end would prove nothing.
-    await waitForTrail(consolePage, getVehicleKey(frozen));
+    const { published } = await startPublishingAndWaitForTrail(consolePage, testInfo, messages, frozen);
     await published;
 
     await expect

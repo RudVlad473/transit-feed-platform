@@ -13,6 +13,15 @@ export const openConsole = async (consolePage: ConsolePage): Promise<void> => {
     expect(await consolePage.open()).toBe(200);
 };
 
+/*
+ * The page has no vehicle table to read data arrival from, so a loaded console is one whose stream
+ * request was answered and whose map canvas exists. That the stream carries vehicles is not seen here.
+ */
+export const openConsoleAndWaitForMap = async (consolePage: ConsolePage): Promise<void> => {
+    await openConsole(consolePage);
+    await expect(consolePage.mapCanvas).toBeAttached({ timeout: 30_000 });
+};
+
 export const waitForTrail = async (consolePage: ConsolePage, key: string): Promise<void> => {
     await expect
         .poll(async () => (await consolePage.readTrails())?.some((trail) => trail.key === key) ?? false, {
@@ -31,4 +40,19 @@ export const publishAndWaitForTrail = async (
 ): Promise<void> => {
     await publishScenario(testInfo, { messages });
     await waitForTrail(consolePage, getVehicleKey(vehicle));
+};
+
+/**
+ * Starts publishing the messages and returns as soon as the vehicle's trail is on the map. `published`
+ * resolves when the last message is out, and the caller awaits it.
+ */
+export const startPublishingAndWaitForTrail = async (
+    consolePage: ConsolePage,
+    testInfo: TestInfo,
+    messages: ScenarioMessage[],
+    vehicle: Vehicle,
+): Promise<{ published: Promise<void> }> => {
+    const published = publishScenario(testInfo, { messages });
+    await waitForTrail(consolePage, getVehicleKey(vehicle));
+    return { published };
 };
