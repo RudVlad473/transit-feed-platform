@@ -42,7 +42,7 @@ flowchart TD
   style i1 fill:#ffffff,stroke:#555555,stroke-width:2px,color:#000
   style i2 fill:#ffffff,stroke:#555555,stroke-width:2px,color:#000
   style A fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
-  linkStyle default stroke:#222,stroke-width:2.5px
+  linkStyle default stroke-width:2.5px
 ```
 
 | Check | In full |
@@ -96,7 +96,7 @@ flowchart TD
   style k1 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
   style k2 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
   style k3 fill:#cdeccd,stroke:#1b6e1b,stroke-width:3px,color:#000
-  linkStyle default stroke:#222,stroke-width:2.5px
+  linkStyle default stroke-width:2.5px
 ```
 
 A kept report becomes the Vehicle's last kept report and is written to the Clean log `hfp.vehicle-position.clean.v1`. A Dropped report leaves the last kept report unchanged and counts in `position_reports_dropped_total`.
