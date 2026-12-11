@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-13-PLAN.md
-last_updated: "2026-12-11T16:40:17.767Z"
+stopped_at: Completed 04.2-14-PLAN.md
+last_updated: "2026-12-11T16:48:09.433Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 173994a05920a1502b8c616843b8076b9c2614b8
+state_head: c7c4fd5735ac75f0033fb401ab129b0e92b1aee9
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 134
+  completed_plans: 135
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 14 of 34
+Plan: 15 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -177,6 +177,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P11 | 10 min | 2 tasks | 13 files |
 | Phase 04.2 P12 | 9 min | 1 tasks | 7 files |
 | Phase 04.2 P13 | 8 min | 1 tasks | 10 files |
+| Phase 04.2 P14 | 6 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -389,6 +390,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-12: header_bytes in confluent_wire.py is the :header parameter of the decode query and the source of header_column (taken without the user)
 - [Phase 04.2]: 04.2-13: header_column is deleted, the encode query takes header_bytes as :header and nothing else called it (taken without the user)
 - [Phase 04.2]: 04.2-13: the encode query lists its fields and a test compares each STRUCT member with VehiclePosition.avsc as written (taken without the user)
+- [Phase 04.2]: 04.2-14: the D-09 trial passed; sqlfluff 4.6.0 lints every .sql file in the gate step sql-files, with sqlfluff's 20,000-byte skip limit switched off (taken without the user)
+- [Phase 04.2]: 04.2-14: the two docs/rushmore files that said sqlfluff is not installed were updated with the Constitution (taken without the user)
 
 ### Pending Todos
 
@@ -456,6 +459,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:40:16.292Z
-Stopped at: Completed 04.2-13-PLAN.md
+Last session: 2026-12-11T16:48:07.484Z
+Stopped at: Completed 04.2-14-PLAN.md
 Resume file: None
