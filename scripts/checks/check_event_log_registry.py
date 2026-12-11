@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from check_workload_spec import flatten
+from check_workload_spec import extract_documents
 
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
@@ -204,7 +204,7 @@ def load_event_log(path: Path, violations: list[str]) -> dict[str, Any]:
 def load_documents(file: Path | None, violations: list[str]) -> list[dict[str, Any]]:
     try:
         text = file.read_text(encoding="utf-8") if file else sys.stdin.read()
-        return list(flatten(list(yaml.safe_load_all(text))))
+        return list(extract_documents(list(yaml.safe_load_all(text))))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         violations.append(f"input: cannot parse YAML, so its topics are unchecked: {error}")
         return []

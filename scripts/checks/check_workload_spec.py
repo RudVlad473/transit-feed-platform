@@ -29,14 +29,40 @@ import argparse
 import re
 import sys
 from collections.abc import Iterator
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-POD_WORKLOADS = frozenset({"Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"})
-LONG_RUNNING = frozenset({"Deployment", "StatefulSet", "DaemonSet"})
-STRIMZI_WORKLOADS = frozenset({"KafkaNodePool", "Kafka"})
+
+class Kind(StrEnum):
+    """The manifest `kind` values this script decides on; each member equals the manifest string."""
+
+    DEPLOYMENT = "Deployment"
+    STATEFUL_SET = "StatefulSet"
+    DAEMON_SET = "DaemonSet"
+    JOB = "Job"
+    CRON_JOB = "CronJob"
+    KAFKA_NODE_POOL = "KafkaNodePool"
+    KAFKA = "Kafka"
+    SECRET = "Secret"  # noqa: S105  # the Kubernetes kind named Secret, not a password
+    CONFIG_MAP = "ConfigMap"
+    LIST = "List"
+
+
+class Probe(StrEnum):
+    """The probe fields a container of a long-running workload needs."""
+
+    READINESS = "readinessProbe"
+    LIVENESS = "livenessProbe"
+
+
+POD_WORKLOADS = frozenset(
+    {Kind.DEPLOYMENT, Kind.STATEFUL_SET, Kind.DAEMON_SET, Kind.JOB, Kind.CRON_JOB}
+)
+LONG_RUNNING = frozenset({Kind.DEPLOYMENT, Kind.STATEFUL_SET, Kind.DAEMON_SET})
+STRIMZI_WORKLOADS = frozenset({Kind.KAFKA_NODE_POOL, Kind.KAFKA})
 CREDENTIAL_NAME = re.compile(
     r"PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|APIKEY|PRIVATE_KEY|CREDENTIAL", re.IGNORECASE
 )
@@ -53,13 +79,13 @@ def has_complete_resources(resources: object) -> bool:
     return True
 
 
-def pod_spec(kind: str, spec: dict[str, Any]) -> dict[str, Any]:
-    template = spec.get("jobTemplate", {}).get("spec", {}) if kind == "CronJob" else spec
+def select_pod_spec(kind: str, spec: dict[str, Any]) -> dict[str, Any]:
+    template = spec.get("jobTemplate", {}).get("spec", {}) if kind == Kind.CRON_JOB else spec
     pod = template.get("template", {}).get("spec", {})
     return pod if isinstance(pod, dict) else {}
 
 
-def containers_of(pod: dict[str, Any], key: str) -> list[dict[str, Any]]:
+def select_containers(pod: dict[str, Any], key: str) -> list[dict[str, Any]]:
     entries = pod.get(key)
     return (
         [entry for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else []
@@ -72,12 +98,8 @@ def check_container(
     if not has_complete_resources(container.get("resources")):
         violations.append(f"{label}: {RESOURCES_NEEDED}")
     if needs_probes:
-        violations.extend(
-            f"{label}: no {probe}"
-            for probe in ("readinessProbe", "livenessProbe")
-            if not container.get(probe)
-        )
-    for entry in containers_of(container, "env"):
+        violations.extend(f"{label}: no {probe}" for probe in Probe if not container.get(probe))
+    for entry in select_containers(container, "env"):
         name, literal = entry.get("name"), entry.get("value")
         is_credential = isinstance(name, str) and CREDENTIAL_NAME.search(name)
         if is_credential and literal not in (None, "") and "valueFrom" not in entry:
@@ -87,23 +109,27 @@ def check_container(
 
 
 def check_pod_workload(kind: str, name: str, spec: dict[str, Any], violations: list[str]) -> None:
-    pod = pod_spec(kind, spec)
-    for container in containers_of(pod, "containers"):
+    pod = select_pod_spec(kind, spec)
+    for container in select_containers(pod, "containers"):
         label = f"{kind}/{name}/{container.get('name', '<unnamed>')}"
         needs_probes = kind in LONG_RUNNING
         check_container(label, container, needs_probes=needs_probes, violations=violations)
-    for container in containers_of(pod, "initContainers"):
+    for container in select_containers(pod, "initContainers"):
         label = f"{kind}/{name}/{container.get('name', '<unnamed>')}"
         check_container(label, container, needs_probes=False, violations=violations)
 
 
 def check_strimzi(kind: str, name: str, spec: dict[str, Any], violations: list[str]) -> None:
-    if kind == "KafkaNodePool" and not has_complete_resources(spec.get("resources")):
+    if kind == Kind.KAFKA_NODE_POOL and not has_complete_resources(spec.get("resources")):
         violations.append(
             f"{kind}/{name}: spec.resources needs requests and limits for cpu, memory"
         )
     entity_operator = spec.get("entityOperator")
-    if kind == "Kafka" and isinstance(entity_operator, dict) and "topicOperator" in entity_operator:
+    if (
+        kind == Kind.KAFKA
+        and isinstance(entity_operator, dict)
+        and "topicOperator" in entity_operator
+    ):
         topic_operator = entity_operator["topicOperator"]
         resources = topic_operator.get("resources") if isinstance(topic_operator, dict) else None
         if not has_complete_resources(resources):
@@ -115,23 +141,23 @@ def check_strimzi(kind: str, name: str, spec: dict[str, Any], violations: list[s
 def check_credentials(
     kind: str, name: str, document: dict[str, Any], violations: list[str]
 ) -> None:
-    if kind == "Secret":
+    if kind == Kind.SECRET:
         violations.extend(
             f"Secret/{name}: {field} is committed; create secrets at deploy time"
             for field in ("data", "stringData")
             if document.get(field)
         )
-    elif kind == "ConfigMap":
+    elif kind == Kind.CONFIG_MAP:
         data = document.get("data")
         for key, value in (data if isinstance(data, dict) else {}).items():
             if isinstance(value, str) and "-----BEGIN" in value:
                 violations.append(f"ConfigMap/{name}: {key} contains a PEM header")
 
 
-def flatten(documents: list[Any]) -> Iterator[dict[str, Any]]:
+def extract_documents(documents: list[Any]) -> Iterator[dict[str, Any]]:
     for document in documents:
-        if isinstance(document, dict) and document.get("kind") == "List":
-            yield from flatten(document.get("items") or [])
+        if isinstance(document, dict) and document.get("kind") == Kind.LIST:
+            yield from extract_documents(document.get("items") or [])
         elif isinstance(document, dict):
             yield document
 
@@ -145,7 +171,7 @@ def main(argv: list[str]) -> int:
     workloads = 0
     try:
         text = arguments.file.read_text(encoding="utf-8") if arguments.file else sys.stdin.read()
-        documents = list(flatten(list(yaml.safe_load_all(text))))
+        documents = list(extract_documents(list(yaml.safe_load_all(text))))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         violations.append(f"input: cannot parse YAML, so its workloads are unchecked: {error}")
         documents = []
