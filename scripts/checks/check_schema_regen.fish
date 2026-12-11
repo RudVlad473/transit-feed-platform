@@ -22,7 +22,7 @@ uv run scripts/generate/generate_python_models.py; or exit 1
 # The TypeScript message types come from the schemas of console-server's messages in contracts/, not
 # from the Avro files, so a change to any source is caught by the same diff. The install is part of the check: a
 # missing json2ts fails the gate and never passes it.
-pnpm --dir services/console-client install --frozen-lockfile; or exit 1
+pnpm install --frozen-lockfile; or exit 1
 pnpm --dir services/console-client run generate:contracts; or exit 1
 
 set -l untracked (git ls-files --others --exclude-standard -- $generated_paths); or exit 1

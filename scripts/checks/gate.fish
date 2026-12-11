@@ -550,8 +550,7 @@ if test $mode = full
     step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
     step pytest-refinement-processor-integration uv --directory services/refinement-processor run pytest -m integration
     step pytest-feed uv run pytest scripts/feed/tests
-    step pnpm-install pnpm --dir services/console-client install --frozen-lockfile
-    step pnpm-install-browser pnpm --dir tests/browser install --frozen-lockfile
+    step pnpm-install pnpm install --frozen-lockfile
     step vitest pnpm --dir services/console-client run test
     step vite-build build_client
     step schema-regen fish scripts/checks/check_schema_regen.fish

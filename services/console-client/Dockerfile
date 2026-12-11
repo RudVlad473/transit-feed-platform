@@ -8,12 +8,17 @@
 FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 # corepack installs the pnpm version named by the packageManager field of package.json.
 RUN corepack enable
-WORKDIR /workspace/services/console-client
-COPY services/console-client/package.json services/console-client/pnpm-lock.yaml services/console-client/pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
-COPY services/console-client/ ./
+WORKDIR /workspace
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY shared/base/ shared/base/
+COPY services/console-client/package.json services/console-client/
+# The filter takes the console and the workspace packages it depends on; tests/browser is not in
+# the build context (.dockerignore).
+RUN pnpm install --frozen-lockfile --filter 'console-client...'
+COPY services/console-client/ services/console-client/
 # vite.config.ts reads the project-wide settings from ../../project.toml.
-COPY project.toml /workspace/project.toml
+COPY project.toml ./
+WORKDIR /workspace/services/console-client
 RUN pnpm run build
 
 FROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
