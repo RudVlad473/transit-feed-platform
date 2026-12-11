@@ -34,22 +34,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-
-class Kind(StrEnum):
-    """The manifest `kind` values the check scripts decide on; each equals the manifest string."""
-
-    KAFKA_TOPIC = "KafkaTopic"
-    DEPLOYMENT = "Deployment"
-    STATEFUL_SET = "StatefulSet"
-    DAEMON_SET = "DaemonSet"
-    JOB = "Job"
-    CRON_JOB = "CronJob"
-    KAFKA_NODE_POOL = "KafkaNodePool"
-    KAFKA = "Kafka"
-    SECRET = "Secret"  # noqa: S105  # the Kubernetes kind named Secret, not a password
-    CONFIG_MAP = "ConfigMap"
-    LIST = "List"
+from manifest_kind import Kind
 
 
 class Probe(StrEnum):

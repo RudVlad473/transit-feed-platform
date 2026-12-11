@@ -24,7 +24,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from check_workload_spec import Kind, extract_documents
+from check_workload_spec import extract_documents
+from manifest_kind import Kind
 
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
