@@ -479,7 +479,10 @@ trash-put build/obs-probe
 A line holds `time` (the CRI log time), `stream`, `log` (the text) and `filename`, which carries
 `<pod>_<namespace>_<container>-<id>`; `_p` is the CRI partial flag. The example is plan 10's check that the logs of the
 period before the Kafka pod deletion survived it: it printed 4,867 lines, the newest at 14:39:12Z. Rotated files are
-plain text, so `grep` works too.
+plain text, so `grep` works too. console-server's lines are ECS JSON objects (plan 04.2-25), so its `log` field holds
+a JSON string: `json_extract_string(log, '$.message')` and `json_extract_string(log, '$.log.level')` read its text and
+level (run on 2026-12-11 over the three newest lines of the PVC: the text and `INFO` came out), and a `grep` for the
+text of a message still matches unless the message holds a double quote, which is stored as `\"`.
 
 **The `?debug=1` readout.** Open the console with `?debug=1` (`?metrics` still works as an alias, kept for
 `frame-baseline.mjs`). Every 5 s the page shows one line, `frame p95 <n> ms | frame max <n> ms | draw median <n> ms`,

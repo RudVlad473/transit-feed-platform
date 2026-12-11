@@ -12,6 +12,11 @@ spring:
           # never keeps showing an old index.html after the client is replaced.
           no-cache: true
 
+logging:
+  structured:
+    format:
+      console: ecs
+
 server:
   shutdown: graceful
   error:
