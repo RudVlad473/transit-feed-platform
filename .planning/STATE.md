@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-05-PLAN.md
-last_updated: "2026-12-11T15:05:28.676Z"
+stopped_at: Completed 04.2-06-PLAN.md
+last_updated: "2026-12-11T15:18:32.242Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 05910aef5282d49cd087380b1cc28c523f06fb8b
+state_head: 4a29c356c23705766f5854c71e05d31d29e0a905
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 126
+  completed_plans: 127
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 6 of 34
+Plan: 7 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -169,6 +169,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P03 | 14min | 2 tasks | 14 files |
 | Phase 04.2 P04 | 11min | 2 tasks | 6 files |
 | Phase 04.2 P05 | 18min | 2 tasks | 5 files |
+| Phase 04.2 P06 | 12min | 2 tasks | 65 files |
 
 ## Accumulated Context
 
@@ -364,6 +365,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-04: harden.sh keeps the earlier rules backup while an earlier rollback is pending; the rollback is reviewed, never run on a server
 - [Phase 04.2]: 04.2-05: deploy/overlays/services keeps its name and fish stays unpinned (taken without the user)
 - [Phase 04.2]: 04.2-05: the five tool-behaviour comments the review listed reproduce; two yq statements in check_test_mode's comment were false and are corrected
+- [Phase 04.2]: 04.2-06: path mentions without the live-vehicles/ prefix (PERFORMANCE.md, LESSONS_LEARNED.md, ADR-tech-0010, a project.toml comment) were repointed too (taken without the user)
+- [Phase 04.2]: 04.2-06: the live page's segments are map, latency, feed-health, debug and ui; the React component and hook rows say 'segment of its purpose' in the Constitution and the rushmore router copy
 
 ### Pending Todos
 
@@ -431,6 +434,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T15:05:27.111Z
-Stopped at: Completed 04.2-05-PLAN.md
+Last session: 2026-12-11T15:18:30.342Z
+Stopped at: Completed 04.2-06-PLAN.md
 Resume file: None
