@@ -572,7 +572,7 @@ Nonprod needs no pause command on these samples: the load never passed 0.80.
 | --- | --- | --- |
 | no change | 48.9 s and 46.2 s | 15 s (second run) |
 | a one-line text edit in `staleness-banner.tsx` (console-client) | 85.6 s | 54 s |
-| a one-line log-string edit in `VehiclePositionConsumer.java` (console-server) | 161.3 s | 129 s |
+| a one-line log-string edit in `VehicleReportConsumer.java` (console-server) | 161.3 s | 129 s |
 | the revert of that edit, its image already in the registry | 64.3 s | 34 s |
 
 The console-server deploy also carried the revert of the console-client edit. A no-change deploy took 25 to 27 s in plan 03,

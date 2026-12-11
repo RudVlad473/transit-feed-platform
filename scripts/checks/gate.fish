@@ -89,7 +89,8 @@ function repo_files
 end
 
 # A source file an ignore rule hides is never committed, and the build passes here while a clone
-# cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal `port/out` package).
+# cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal package then named
+# `port/out`, now `port/outbound`).
 function check_no_ignored_source
     set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(exclude,glob)**/__pycache__/**')
     if test (count $hidden) -gt 0

@@ -1,8 +1,8 @@
 package dev.transitfeed.console.application.service;
 
-import dev.transitfeed.console.application.port.in.HandlePositionReportPort;
-import dev.transitfeed.console.application.port.out.PublishPositionPort;
-import dev.transitfeed.console.application.port.out.RememberPositionPort;
+import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.application.port.outbound.PublishPositionPort;
+import dev.transitfeed.console.application.port.outbound.RememberPositionPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 

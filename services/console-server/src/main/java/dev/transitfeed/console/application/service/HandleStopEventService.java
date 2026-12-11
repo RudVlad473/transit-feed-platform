@@ -1,8 +1,8 @@
 package dev.transitfeed.console.application.service;
 
-import dev.transitfeed.console.application.port.in.HandleStopEventPort;
-import dev.transitfeed.console.application.port.out.PublishHaltPort;
-import dev.transitfeed.console.application.port.out.RememberHaltPort;
+import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
+import dev.transitfeed.console.application.port.outbound.PublishHaltPort;
+import dev.transitfeed.console.application.port.outbound.RememberHaltPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 

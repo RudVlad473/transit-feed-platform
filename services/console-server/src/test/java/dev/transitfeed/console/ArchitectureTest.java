@@ -23,8 +23,8 @@ class ArchitectureTest {
 
     private static final String ROOT = "dev.transitfeed.console";
     private static final String WEB_ADAPTER = ROOT + ".adapter.inbound.web..";
-    private static final String KAFKA_ADAPTER = ROOT + ".adapter.in.kafka..";
-    private static final String STREAM_ADAPTER = ROOT + ".adapter.out.stream..";
+    private static final String KAFKA_ADAPTER = ROOT + ".adapter.inbound.kafka..";
+    private static final String STREAM_ADAPTER = ROOT + ".adapter.outbound.stream..";
 
     /** Only this service's classes: the generated Avro classes under dev.transitfeed.events have nested builders. */
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
@@ -38,7 +38,7 @@ class ArchitectureTest {
         ArchRule rule =
                 noClasses()
                         .that()
-                        .doNotHaveFullyQualifiedName(ROOT + ".adapter.in.kafka.VehiclePositionMapper")
+                        .doNotHaveFullyQualifiedName(ROOT + ".adapter.inbound.kafka.VehiclePositionMapper")
                         .should()
                         .dependOnClassesThat()
                         .haveFullyQualifiedName("org.apache.avro.generic.GenericRecord")

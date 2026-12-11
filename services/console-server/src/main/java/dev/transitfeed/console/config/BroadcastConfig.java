@@ -1,6 +1,6 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.adapter.out.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
