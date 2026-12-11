@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-31-PLAN.md
-last_updated: "2026-12-11T22:52:29.102Z"
+stopped_at: Completed 04.2-32-PLAN.md
+last_updated: "2026-12-11T23:09:39.233Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: c185fbdedcb50bee3e795787a79c05c1d0ce9f5a
+state_head: 5e5c8fc4a953ef608300501fc4954489b89a3aab
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 152
+  completed_plans: 153
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 32 of 34
+Plan: 33 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -195,6 +195,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P29 | 55 min | 1 tasks | 14 files |
 | Phase 04.2 P30 | 60min | 3 tasks | 6 files |
 | Phase 04.2 P31 | about 1 h | 3 tasks | 9 files |
+| Phase 04.2 P32 | 55min | 2 tasks | 27 files |
 
 ## Accumulated Context
 
@@ -444,6 +445,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-30: 'trail head' means where the drawn trail stands at the playhead; a halt ring's drawn trail points inside its span stay within 20 m of it
 - [Phase 04.2]: 04.2-30: the debug readout's no-flag case is a browser case again, as debug-flag.test.ts covers only the flag parser
 - [Phase 04.2]: 04.2-31: D-08 approval waived by the user's instruction of 2026-12-11; 04.2-NAMES.md section 4 is the table plan 04.2-32 applies (6 task renames, 2 new tasks, 3 script renames)
+- [Phase 04.2]: 04.2-32: the table of 04.2-NAMES.md is applied as written with no alias of an old name; perf: stays a separate scope from probe:
+- [Phase 04.2]: 04.2-32: measure_stage_age.py uses Stage age in its identifiers and header; the lag identifiers of measure_ingest_threads.py stay with PQ-12
 
 ### Pending Todos
 
@@ -511,6 +514,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T22:52:27.354Z
-Stopped at: Completed 04.2-31-PLAN.md
+Last session: 2026-12-11T23:09:37.469Z
+Stopped at: Completed 04.2-32-PLAN.md
 Resume file: None
