@@ -15,3 +15,5 @@ The meter's "Received to screen" reads 1.6 to 2.5 s where the spec expects at le
 (`specs/scenario-map/feed-latency.spec.ts:32`). It failed 4 times on the plan's code (2.5 in the full run, then 1.6, 1.8, 1.7) and 2 times (1.6, 1.6) on the tree with the plan's commit reverted and deployed, so the plan did not
 cause it. It passed in plan 04.2-20's run on 2026-12-11. Not investigated: the clock sync between the browser and
 console-server (`services/console-client/src/pages/live-vehicles/latency/clock-sync.ts`) is the first place to look.
+
+Plan 04.2-22 saw it again on its own run: "Received to screen" 2.6 against the floor of 3; the other 10 cases of `browser:scenario-map` passed. The fix is plan 04.2-30.
