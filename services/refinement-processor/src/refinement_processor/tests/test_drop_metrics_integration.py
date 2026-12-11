@@ -65,11 +65,13 @@ def drop_counts(metrics: HttpAnswer) -> dict[str, float]:
 def test_a_processor_that_has_seen_no_report_is_ready_live_and_counts_zero(
     before_any_report: QuietStart,
 ) -> None:
+    counts = drop_counts(before_any_report.metrics)
+
     assert before_any_report.ready.status == 200
     assert before_any_report.live.status == 200
     assert before_any_report.metrics.status == 200
     assert before_any_report.metrics.content_type == PROMETHEUS_CONTENT_TYPE
-    assert drop_counts(before_any_report.metrics) == dict.fromkeys(DROP_REASON_LABELS, 0.0)
+    assert counts == dict.fromkeys(DROP_REASON_LABELS, 0.0)
 
 
 @pytest.mark.usefixtures("before_any_report")

@@ -32,6 +32,9 @@ from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 from testcontainers.core.network import Network
 from testcontainers.core.wait_strategies import HttpWaitStrategy, LogMessageWaitStrategy
 
+from refinement_processor.tests.container_status import ContainerStatus
+from refinement_processor.tests.topic import Topic
+
 # Overrides the library's default with the approved Ryuk, which the Java tests also run.
 RYUK_IMAGE = (
     "testcontainers/ryuk:0.14.0"
@@ -42,8 +45,6 @@ REGISTRY_ALIAS_URL = "http://schema-registry:8081"
 TIMEOUT_SECONDS = 60
 REPO_ROOT = Path(__file__).resolve().parents[5]
 EVENT_LOG = REPO_ROOT / "contracts" / "event-log.json"
-RAW_TOPIC = "hfp.vehicle-position.v1"
-CLEAN_TOPIC = "hfp.vehicle-position.clean.v1"
 # The pod's limit in the spike that sized the processor (SPIKE-06 in docs/spikes/).
 PROCESSOR_MEMORY_LIMIT = "2g"
 # The port the image serves /healthz/* and /metrics on (its default HEALTH_PORT).
@@ -153,10 +154,7 @@ def topics(kafka_bootstrap: str) -> None:
     """The raw and the Clean topic, one partition each as in the event-log record."""
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
     created = admin.create_topics(
-        [
-            NewTopic(topic, num_partitions=1, replication_factor=1)
-            for topic in (RAW_TOPIC, CLEAN_TOPIC)
-        ]
+        [NewTopic(topic, num_partitions=1, replication_factor=1) for topic in Topic]
     )
     for future in created.values():
         future.result(timeout=TIMEOUT_SECONDS)
@@ -290,7 +288,7 @@ class Platform:
         self._running = False
 
     def frame(self, report: Record) -> bytes:
-        framed = self._serialize(report, SerializationContext(RAW_TOPIC, MessageField.VALUE))
+        framed = self._serialize(report, SerializationContext(Topic.RAW, MessageField.VALUE))
         assert framed is not None
         return framed
 
@@ -306,7 +304,7 @@ class Platform:
         return [value for seen, value in self._records if seen is None]
 
     def _produce(self, key: bytes | None, value: bytes | None) -> None:
-        self._producer.produce(RAW_TOPIC, key=key, value=value)
+        self._producer.produce(Topic.RAW, key=key, value=value)
         self._producer.flush(REPORT_TIMEOUT_SECONDS)
 
     def recorded(self, vehicle: str, until: datetime) -> list[Record]:
@@ -349,7 +347,7 @@ class Platform:
 
     def _stopped(self) -> bool:
         self._container.get_wrapped_container().reload()
-        return str(self._container.get_wrapped_container().status) != "running"
+        return str(self._container.get_wrapped_container().status) != ContainerStatus.RUNNING
 
     def _has(self, key: bytes, event_time: datetime) -> bool:
         return any(
@@ -376,7 +374,7 @@ class Platform:
         raw_key = message.key()
         assert isinstance(raw_key, bytes)
         value = self._deserialize(
-            message.value(), SerializationContext(CLEAN_TOPIC, MessageField.VALUE)
+            message.value(), SerializationContext(Topic.CLEAN, MessageField.VALUE)
         )
         assert isinstance(value, dict)
         self._records.append((raw_key, value))
@@ -407,7 +405,7 @@ def platform(
             "enable.auto.commit": False,
         }
     )
-    consumer.assign([TopicPartition(CLEAN_TOPIC, 0, OFFSET_BEGINNING)])
+    consumer.assign([TopicPartition(Topic.CLEAN, 0, OFFSET_BEGINNING)])
     try:
         yield Platform(
             producer,

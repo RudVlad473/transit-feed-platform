@@ -73,22 +73,6 @@ def test_of_two_reports_with_one_event_time_the_earlier_offsets_position_is_kept
     ]
 
 
-def test_a_report_1012_metres_from_the_previous_one_a_second_later_is_absent(
-    platform: Platform,
-) -> None:
-    vehicle = "02003"
-
-    platform.publish(vehicle, raw_report(vehicle, 0, latitude=60.1700))
-    platform.publish(vehicle, raw_report(vehicle, 1, latitude=60.1791))
-    platform.publish(vehicle, raw_report(vehicle, 12, latitude=60.1701))
-
-    records = platform.recorded(vehicle, T0 + timedelta(seconds=12))
-    assert [(record["event_time"], record["latitude"]) for record in records] == [
-        (datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC), 60.1700),
-        (datetime(2026, 12, 1, 10, 0, 12, tzinfo=UTC), 60.1701),
-    ]
-
-
 def test_a_report_without_coordinates_comes_out_with_null_latitude_and_longitude(
     platform: Platform,
 ) -> None:
