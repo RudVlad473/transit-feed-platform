@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
+import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.application.service.HandleStopEventService;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
@@ -177,15 +178,18 @@ class VehicleReportConsumerTest {
                         "/srv/console-client",
                         new CspSettingsRecord(""));
         BacklogSettingsRecord backlog = settings.backlog();
+        StreamBacklogBuffer streamBacklog =
+                new StreamBacklogBuffer(
+                        new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
+                        new HaltedVehiclesBuffer(backlog.window()));
         VehicleStreamBroadcaster broadcaster =
                 new VehicleStreamBroadcaster(
                         settings.stream(),
-                        new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
-                        new HaltedVehiclesBuffer(backlog.window()),
+                        streamBacklog,
                         backlog.maxHeldPoints(),
                         Executors.newVirtualThreadPerTaskExecutor(),
                         scheduler);
-        HandlePositionReportService service = new HandlePositionReportService(broadcaster, broadcaster);
+        HandlePositionReportService service = new HandlePositionReportService(streamBacklog, broadcaster);
         return new VehicleReportConsumer(
                 settings, service, new HandleStopEventService(broadcaster, broadcaster), observer);
     }

@@ -5,6 +5,8 @@ import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.StopEventRecord;
@@ -49,7 +51,7 @@ class VehicleStreamBacklogTest {
 
     @LocalServerPort private int port;
 
-    @Autowired private VehicleStreamBroadcaster broadcaster;
+    @Autowired private HandlePositionReportPort positions;
 
     private static boolean isPosition(Frame frame) {
         return frame.event().equals("vehicle-position");
@@ -66,8 +68,8 @@ class VehicleStreamBacklogTest {
 
     @Test
     void connect_afterReportsWerePublished_firstEventIsTheBacklogWithTheirPoints() throws Exception {
-        broadcaster.publish(SamplePositions.report("BL001", TEN, 60.1, 24.9));
-        broadcaster.publish(SamplePositions.report("BL001", TEN.plusSeconds(1), 60.2, 25.0));
+        positions.handle(SamplePositions.report("BL001", TEN, 60.1, 24.9), OriginEnum.LIVE);
+        positions.handle(SamplePositions.report("BL001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
 
         try (SseTestClient client = SseTestClient.open(port)) {
             Frame first = client.nextFrame(WAIT);
@@ -83,7 +85,7 @@ class VehicleStreamBacklogTest {
 
     @Test
     void remember_reportOfHistory_appearsInTheBacklogOfTheNextConnection() throws Exception {
-        broadcaster.remember(SamplePositions.report("RM003", TEN, 60.3, 25.3));
+        positions.handle(SamplePositions.report("RM003", TEN, 60.3, 25.3), OriginEnum.HISTORY);
 
         try (SseTestClient client = SseTestClient.open(port)) {
             Frame first = client.nextFrame(WAIT);
@@ -99,8 +101,8 @@ class VehicleStreamBacklogTest {
         try (SseTestClient client = SseTestClient.open(port)) {
             client.nextFrame(WAIT);
 
-            broadcaster.remember(SamplePositions.report("RM001", TEN, 60.1, 24.9));
-            broadcaster.publish(SamplePositions.report("RM002", TEN, 60.2, 25.0));
+            positions.handle(SamplePositions.report("RM001", TEN, 60.1, 24.9), OriginEnum.HISTORY);
+            positions.handle(SamplePositions.report("RM002", TEN, 60.2, 25.0), OriginEnum.LIVE);
             Frame live = client.awaitFrame(VehicleStreamBacklogTest::isPosition, WAIT);
 
             assertThat(JSON.readTree(live.data()).get("vehicle_number").asText()).isEqualTo("RM002");
@@ -120,8 +122,9 @@ class VehicleStreamBacklogTest {
                                     while (!Thread.currentThread().isInterrupted()) {
                                         long step = steps.get();
                                         for (String vehicle : vehicles) {
-                                            broadcaster.publish(
-                                                    SamplePositions.report(vehicle, base.plusSeconds(step), 60.0, 24.0));
+                                            positions.handle(
+                                                    SamplePositions.report(vehicle, base.plusSeconds(step), 60.0, 24.0),
+                                                    OriginEnum.LIVE);
                                         }
                                         steps.incrementAndGet();
                                         LockSupport.parkNanos(PUBLISH_PAUSE_NANOS);
@@ -168,13 +171,13 @@ class VehicleStreamBacklogTest {
 
         @LocalServerPort private int budgetPort;
 
-        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+        @Autowired private HandlePositionReportPort budgetPositions;
 
         @Test
         void connect_backlogOfThreePointsAgainstABudgetOfTwo_gets503() throws Exception {
-            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN, 60.1, 24.9));
-            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN.plusSeconds(1), 60.2, 25.0));
-            budgetBroadcaster.publish(SamplePositions.report("BG001", TEN.plusSeconds(2), 60.3, 25.1));
+            budgetPositions.handle(SamplePositions.report("BG001", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG001", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient client = SseTestClient.open(budgetPort)) {
                 assertThat(client.status()).isEqualTo(503);
@@ -191,13 +194,13 @@ class VehicleStreamBacklogTest {
 
         @LocalServerPort private int budgetPort;
 
-        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+        @Autowired private HandlePositionReportPort budgetPositions;
 
         @Test
         void connect_afterAnEarlierConnectionsBacklogWasSent_isAdmittedAgain() throws Exception {
-            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN, 60.1, 24.9));
-            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN.plusSeconds(1), 60.2, 25.0));
-            budgetBroadcaster.publish(SamplePositions.report("BG002", TEN.plusSeconds(2), 60.3, 25.1));
+            budgetPositions.handle(SamplePositions.report("BG002", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG002", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG002", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient first = SseTestClient.open(budgetPort)) {
                 Frame backlog = first.nextFrame(WAIT);
@@ -224,13 +227,13 @@ class VehicleStreamBacklogTest {
 
         @LocalServerPort private int budgetPort;
 
-        @Autowired private VehicleStreamBroadcaster budgetBroadcaster;
+        @Autowired private HandlePositionReportPort budgetPositions;
 
         @Test
         void connect_backlogOfThreePointsAgainstABudgetOfThree_isAdmitted() throws Exception {
-            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN, 60.1, 24.9));
-            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN.plusSeconds(1), 60.2, 25.0));
-            budgetBroadcaster.publish(SamplePositions.report("BG003", TEN.plusSeconds(2), 60.3, 25.1));
+            budgetPositions.handle(SamplePositions.report("BG003", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG003", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositions.report("BG003", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient client = SseTestClient.open(budgetPort)) {
                 assertThat(client.status()).isEqualTo(200);
@@ -301,10 +304,13 @@ class VehicleStreamBacklogTest {
 
         @Autowired private VehicleStreamBroadcaster haltBroadcaster;
 
+        @Autowired private HandlePositionReportPort haltPositions;
+
         @Test
         void connect_afterAReport_backlogGivesItsIngestTimeAsAnInteger() throws Exception {
-            haltBroadcaster.publish(new PositionReportRecord(
-                    TRAM, "tram", null, null, null, null, null, null, 60.17, 24.94, SIX, SIX.plusSeconds(1)));
+            haltPositions.handle(new PositionReportRecord(
+                    TRAM, "tram", null, null, null, null, null, null, 60.17, 24.94, SIX, SIX.plusSeconds(1)),
+                    OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -340,10 +346,10 @@ class VehicleStreamBacklogTest {
          */
         @Test
         void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
-            haltBroadcaster.publish(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9));
+            haltPositions.handle(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
             haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
             for (int second = 3; second <= 240; second += 3) {
-                haltBroadcaster.publish(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94));
+                haltPositions.handle(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
             }
             haltBroadcaster.publish(
                     stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEP, SIX.plusSeconds(210)));

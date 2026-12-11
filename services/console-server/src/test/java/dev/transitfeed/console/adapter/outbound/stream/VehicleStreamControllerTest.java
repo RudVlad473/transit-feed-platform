@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.testsupport.PushContract;
 import dev.transitfeed.console.testsupport.SamplePositions;
@@ -29,7 +31,7 @@ class VehicleStreamControllerTest {
 
     @LocalServerPort private int port;
 
-    @Autowired private VehicleStreamBroadcaster broadcaster;
+    @Autowired private HandlePositionReportPort positions;
 
     @Test
     void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
@@ -38,7 +40,7 @@ class VehicleStreamControllerTest {
             assertThat(client.response().headers().firstValue("Content-Type").orElse(""))
                     .startsWith("text/event-stream");
 
-            broadcaster.publish(SamplePositions.report());
+            positions.handle(SamplePositions.report(), OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
             assertThat(frame.event()).isEqualTo("vehicle-position");
@@ -57,7 +59,7 @@ class VehicleStreamControllerTest {
         PositionReportRecord withoutDelay = SamplePositions.report();
         withoutDelay = withNullDelay(withoutDelay);
         try (SseTestClient client = SseTestClient.open(port)) {
-            broadcaster.publish(withoutDelay);
+            positions.handle(withoutDelay, OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();

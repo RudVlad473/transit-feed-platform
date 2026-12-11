@@ -3,6 +3,7 @@ package dev.transitfeed.console.config;
 import dev.transitfeed.console.adapter.inbound.kafka.StageAgeMetrics;
 import dev.transitfeed.console.adapter.inbound.kafka.VehicleReportConsumer;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
+import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
@@ -15,8 +16,9 @@ import org.springframework.context.annotation.Configuration;
 public class ReportIntakeConfig {
 
     @Bean
-    HandlePositionReportPort handlePositionReportPort(VehicleStreamBroadcaster broadcaster) {
-        return new HandlePositionReportService(broadcaster, broadcaster);
+    HandlePositionReportPort handlePositionReportPort(
+            StreamBacklogBuffer streamBacklog, VehicleStreamBroadcaster broadcaster) {
+        return new HandlePositionReportService(streamBacklog, broadcaster);
     }
 
     @Bean

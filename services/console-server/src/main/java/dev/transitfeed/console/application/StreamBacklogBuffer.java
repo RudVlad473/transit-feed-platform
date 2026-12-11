@@ -1,0 +1,73 @@
+package dev.transitfeed.console.application;
+
+import dev.transitfeed.console.application.records.HaltChangeRecord;
+import dev.transitfeed.console.application.records.VehicleTrailRecord;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
+import dev.transitfeed.console.domain.records.StopEventRecord;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
+
+/**
+ * What the next viewer's backlog is made of: the recent positions and the halted Vehicles, behind one
+ * lock.
+ *
+ * <p>Threading contract: keeping an item with the caller's action, and taking both snapshots with the
+ * caller's registration, each run under that one lock, so a report is in an attaching viewer's
+ * snapshot or sent to it live, never both and never neither. Actions must not block.
+ */
+public final class StreamBacklogBuffer {
+
+    private final Object lock = new Object();
+    private final RecentPositionsBuffer history;
+    private final HaltedVehiclesBuffer halts;
+
+    public StreamBacklogBuffer(RecentPositionsBuffer history, HaltedVehiclesBuffer halts) {
+        this.history = history;
+        this.halts = halts;
+    }
+
+    /** Keeps a position report for the backlog of the next viewer. */
+    public void keep(PositionReportRecord report) {
+        synchronized (lock) {
+            keepUnderLock(report);
+        }
+    }
+
+    /** Keeps a position report, then runs the action before another report or a new viewer can get in. */
+    public void keepThen(PositionReportRecord report, Runnable whileHeld) {
+        synchronized (lock) {
+            keepUnderLock(report);
+            whileHeld.run();
+        }
+    }
+
+    /** Keeps what a stop event says for the backlog of the next viewer. */
+    public void keep(StopEventRecord event) {
+        synchronized (lock) {
+            halts.apply(event);
+        }
+    }
+
+    /** Keeps a stop event and runs the action with the halt change it makes, if it makes one, under the lock. */
+    public void keepThen(StopEventRecord event, Consumer<HaltChangeRecord> whileHeld) {
+        synchronized (lock) {
+            halts.apply(event).ifPresent(whileHeld);
+        }
+    }
+
+    /**
+     * Takes both snapshots and hands them to the registration, which attaches the viewer, before any
+     * report is kept; returns what the registration returns. A registration that throws attaches nobody.
+     */
+    public <T> T attach(BiFunction<List<VehicleTrailRecord>, List<HaltChangeRecord>, T> register) {
+        synchronized (lock) {
+            return register.apply(history.snapshot(), halts.snapshot());
+        }
+    }
+
+    private void keepUnderLock(PositionReportRecord report) {
+        history.add(report);
+        halts.notePosition(report.vehicleId(), report.eventTime());
+    }
+}
