@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-19-PLAN.md
-last_updated: "2026-12-11T18:07:32.283Z"
+stopped_at: Completed 04.2-20-PLAN.md
+last_updated: "2026-12-11T18:31:42.749Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: aee81158bd82b6d721b27716f0039696b346dc70
+state_head: 3f40f5bce74cefeb92105b695a0fb6e58c9a280f
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 140
+  completed_plans: 141
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 20 of 34
+Plan: 21 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -183,6 +183,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P17 | 11 min | 2 tasks | 15 files |
 | Phase 04.2 P18 | 24 min | 1 tasks | 9 files |
 | Phase 04.2 P19 | 14 min | 1 tasks | 10 files |
+| Phase 04.2 P20 | 70 min | 2 tasks | 59 files |
 
 ## Accumulated Context
 
@@ -414,6 +415,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-19: the first send of the serialization-failure case is arrange and the second is the act (taken without the user)
 - [Phase 04.2]: 04.2-19: the Hypothesis too_slow comment says it was observed once and not reproduced (taken without the user)
 - [Phase 04.2]: 04.2-19: the MQTT feed docstring names a stall past 1.5 times the 60 s keepalive, as measured (taken without the user)
+- [Phase 04.2]: 04.2-20: VehiclePositionDispatchTest and VehiclePositionDeserializationTest keep their names; they are named for the mapper and the Avro type, not the consumer (taken without the user)
+- [Phase 04.2]: 04.2-20: docs/rushmore/entity-router-polyglot.md renamed with the Constitution rows, since the rows come from it (taken without the user)
 
 ### Pending Todos
 
@@ -481,6 +484,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T18:07:30.764Z
-Stopped at: Completed 04.2-19-PLAN.md
+Last session: 2026-12-11T18:31:40.837Z
+Stopped at: Completed 04.2-20-PLAN.md
 Resume file: None
