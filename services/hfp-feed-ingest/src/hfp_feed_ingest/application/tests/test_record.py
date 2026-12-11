@@ -1,6 +1,6 @@
 """record: the key and the one send of a VehiclePosition or a StopEvent."""
 
-from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, accept
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent, accept
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.application.record import record, record_stop
 from hfp_feed_ingest.domain.record_key import record_key
@@ -43,7 +43,7 @@ def test_record_sends_the_vehicle_position_once_under_the_vehicle_key() -> None:
 
 def test_record_stop_sends_the_stop_event_once_under_the_vehicle_key() -> None:
     accepted = accept(example_stop_topic("dep"), example_stop_payload("DEP"))
-    assert isinstance(accepted, AcceptedStop)
+    assert isinstance(accepted, AcceptedStopEvent)
     stop_event = normalize_stop(accepted, fixed_clock)
     sent: list[tuple[str, StopEvent]] = []
 

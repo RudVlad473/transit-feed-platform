@@ -24,7 +24,7 @@ from hfp_feed_ingest.adapters.outbound.event_log import (
     Headers,
     to_avro,
 )
-from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, accept
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent, accept
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.domain.parse_failure import FailureReason
@@ -47,7 +47,7 @@ def position(payload: bytes | None = None) -> VehiclePosition:
 
 def departure() -> StopEvent:
     accepted = accept(example_stop_topic("dep"), example_stop_payload("DEP"))
-    assert isinstance(accepted, AcceptedStop)
+    assert isinstance(accepted, AcceptedStopEvent)
     return normalize_stop(accepted, fixed_clock)
 
 

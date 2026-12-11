@@ -153,6 +153,11 @@ and `general-python.md` for everything it does not state.
   output and the health state are none of the outside systems the `adapters/` rule names, and the
   settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
   `log.py` holds the `LogEvent` names it takes, so it imports nothing from the project.
+- **`application/` imports `log` and `settings`, which are outside the layers:** the use case writes
+  a log line for a message it does not record, and the parsing, normalizing and dead-letter steps
+  read their fixed values. Both modules are in the `exhaustive_ignores` of the `layers` contract, where
+  `hexagonal/python.md` in `custom-ai-skills` puts a module that is no layer, so the contract does
+  not order them against the core.
 - **The service answers no requests beyond the health and metrics paths:** the preset is for an HTTP
   service; this one is a consumer, so `adapters/inbound/mqtt_feed.py` is the way in and the use case
   is `ingest_message`.

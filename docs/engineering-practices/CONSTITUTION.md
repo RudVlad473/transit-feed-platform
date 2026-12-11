@@ -56,6 +56,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | unapproved |
 | `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | unapproved |
 | `Handler` (nested in `health_server`)                              | Python     | answers the requests of an HTTP server                                        | unapproved |
+| `Recorder` (`OutboundRecorder`)                                    | Python     | keeps what a test's subject handed it, for the assertions to read             | unapproved |
 | `Page` (`ConsolePage`)                                             | TypeScript | a page object of the browser tests: one page's locators and actions           | listed     |
 | `Window` (`VisibleWindow`)                                         | TypeScript | a browser window a probe looks through: its page and what the page reported   | listed     |
 | `Probe` (`Probe`)                                                  | TypeScript | the function `look.ts` runs in a window                                       | listed     |

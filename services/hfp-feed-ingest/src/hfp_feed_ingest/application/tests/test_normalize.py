@@ -8,13 +8,14 @@ from typing import Literal
 
 import pytest
 
-from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, accept
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent, accept
 from hfp_feed_ingest.application.normalize import (
     normalize,
     normalize_delay,
     normalize_direction,
     normalize_stop,
 )
+from hfp_feed_ingest.domain.record_key import record_key
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.tests.hsl_example import (
     FIXED_NOW,
@@ -133,9 +134,23 @@ def test_normalize_takes_the_vehicle_identity_and_topic_levels_from_the_topic() 
     assert position.headsign == "Malmi"
 
 
+def test_normalize_gives_a_position_whose_record_key_is_the_topics_vehicle() -> None:
+    position = normalized(example_payload())
+
+    assert record_key(position.operator_id, position.vehicle_number) == "0055/01216"
+
+
+def test_normalize_keeps_the_record_key_when_the_payload_oper_differs() -> None:
+    for oper in (12, 55, 6, 195):
+        position = normalized(example_payload(oper=oper))
+
+        assert record_key(position.operator_id, position.vehicle_number) == "0055/01216"
+        assert position.operating_contractor_id == oper
+
+
 def normalized_stop(level: str, payload: bytes) -> StopEvent:
     accepted = accept(example_stop_topic(level), payload)
-    assert isinstance(accepted, AcceptedStop)
+    assert isinstance(accepted, AcceptedStopEvent)
     return normalize_stop(accepted, fixed_clock)
 
 

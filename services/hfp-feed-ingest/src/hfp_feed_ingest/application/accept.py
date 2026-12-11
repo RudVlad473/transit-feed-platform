@@ -21,7 +21,7 @@ class Accepted:
 
 
 @dataclass(frozen=True)
-class AcceptedStop:
+class AcceptedStopEvent:
     descriptors: TopicDescriptors
     payload: StopPayload
 
@@ -39,7 +39,7 @@ class Rejected:
     """The record key of the Vehicle the topic names; `None` when the topic did not parse."""
 
 
-def accept(topic: str, payload: bytes) -> Accepted | AcceptedStop | Ignored | Rejected:
+def accept(topic: str, payload: bytes) -> Accepted | AcceptedStopEvent | Ignored | Rejected:
     descriptors = parse_topic(topic)
     if isinstance(descriptors, IgnoredEventType | IgnoredMode):
         return Ignored(descriptors)
@@ -50,5 +50,5 @@ def accept(topic: str, payload: bytes) -> Accepted | AcceptedStop | Ignored | Re
     if isinstance(feed_payload, ParseFailure):
         return Rejected(feed_payload.reason, key)
     if isinstance(feed_payload, StopPayload):
-        return AcceptedStop(descriptors, feed_payload)
+        return AcceptedStopEvent(descriptors, feed_payload)
     return Accepted(descriptors, feed_payload)

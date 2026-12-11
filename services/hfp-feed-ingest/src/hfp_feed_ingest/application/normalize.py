@@ -6,7 +6,7 @@ Delay is positive-is-late, Direction is 0 or 1, instants are UTC. No later stage
 from datetime import UTC
 from typing import Literal, assert_never
 
-from hfp_feed_ingest.application.accept import Accepted, AcceptedStop
+from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent
 from hfp_feed_ingest.application.ports.outbound import Clock
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
@@ -43,7 +43,7 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
     )
 
 
-def normalize_stop(accepted: AcceptedStop, clock: Clock) -> StopEvent:
+def normalize_stop(accepted: AcceptedStopEvent, clock: Clock) -> StopEvent:
     """As `normalize`, for a stop report; a `DEP` is scheduled by `ttdep`, the others by `ttarr`."""
     descriptors = accepted.descriptors
     payload = accepted.payload

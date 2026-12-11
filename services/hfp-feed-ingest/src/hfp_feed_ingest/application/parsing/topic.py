@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from hfp_feed_ingest.domain.event_type import EventType, IgnoredEventType
 from hfp_feed_ingest.domain.mode import IgnoredMode, Mode
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
+from hfp_feed_ingest.settings import ONGOING_JOURNEY_PREFIX
 
 
 class Level(IntEnum):
@@ -28,7 +29,6 @@ class Level(IntEnum):
 
 
 MINIMUM_LEVELS = Level.NEXT_STOP + 1
-ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
 
 
 # The topic spells event types in lowercase (`vp`), the payload wrapper in uppercase (`VP`).

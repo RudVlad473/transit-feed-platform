@@ -22,7 +22,7 @@ from confluent_kafka.serialization import (
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.log import LogEvent, log_event
-from hfp_feed_ingest.settings import FLUSH_SECONDS, POLL_ON_FULL_QUEUE_SECONDS, Settings
+from hfp_feed_ingest.settings import PRODUCER_WAIT, Settings
 
 
 class DropReason(StrEnum):
@@ -179,7 +179,7 @@ class EventLogProducer:
         self._produce(self._dlq_topic, dead_letter.key, dead_letter.payload, headers)
 
     def flush(self) -> None:
-        self._producer.flush(FLUSH_SECONDS)
+        self._producer.flush(PRODUCER_WAIT.flush_seconds)
 
     def _produce(
         self,
@@ -203,7 +203,7 @@ class EventLogProducer:
             produce_once()
         except BufferError:
             # The local queue is full: serve delivery reports to free room, then try once more.
-            self._producer.poll(POLL_ON_FULL_QUEUE_SECONDS)
+            self._producer.poll(PRODUCER_WAIT.full_queue_poll_seconds)
             try:
                 produce_once()
             except BufferError:

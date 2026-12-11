@@ -13,10 +13,9 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
-from hfp_feed_ingest.application.parsing.topic import ONGOING_JOURNEY_PREFIX
 from hfp_feed_ingest.application.ports.inbound import IngestMessage
 from hfp_feed_ingest.domain.event_type import EventType
-from hfp_feed_ingest.settings import ReconnectDelaySeconds, Settings
+from hfp_feed_ingest.settings import ONGOING_JOURNEY_PREFIX, ReconnectDelaySeconds, Settings
 
 # One filter per event type the platform takes, so the broker sends no other.
 TOPIC_FILTERS = [

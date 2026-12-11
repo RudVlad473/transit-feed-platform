@@ -2,7 +2,7 @@ import pytest
 
 from hfp_feed_ingest.application.accept import (
     Accepted,
-    AcceptedStop,
+    AcceptedStopEvent,
     Ignored,
     Rejected,
     accept,
@@ -41,7 +41,7 @@ def test_accept_returns_a_stop_report_read_under_its_own_wrapper(
 ) -> None:
     result = accept(example_stop_topic(level), example_stop_payload(wrapper))
 
-    assert isinstance(result, AcceptedStop)
+    assert isinstance(result, AcceptedStopEvent)
     assert result.descriptors.event_type is event_type
     assert result.payload.stop == 1040129
 
@@ -70,7 +70,7 @@ def test_accept_rejects_a_stop_report_that_names_no_stop(payload: bytes) -> None
 def test_accept_takes_a_stop_report_with_a_delay_beyond_the_bound() -> None:
     payload = example_stop_payload("ARS", dl=7201)
 
-    assert isinstance(accept(example_stop_topic("ars"), payload), AcceptedStop)
+    assert isinstance(accept(example_stop_topic("ars"), payload), AcceptedStopEvent)
 
 
 def test_accept_ignores_an_unwanted_event_type_before_reading_the_payload() -> None:

@@ -5,6 +5,7 @@ field names with no service prefix. The module-level values are fixed in code: t
 of `Settings`, and no environment variable changes them.
 """
 
+from dataclasses import dataclass
 from datetime import timedelta
 from enum import IntEnum
 from typing import Annotated
@@ -21,12 +22,26 @@ MAX_PAYLOAD_BYTES = 8192
 # recorded as unknown.
 MAX_ABS_DELAY_SECONDS = 7200
 
-POLL_ON_FULL_QUEUE_SECONDS = 1.0
-FLUSH_SECONDS = 10.0
+
+@dataclass(frozen=True)
+class ProducerWaitSettings:
+    full_queue_poll_seconds: float
+    flush_seconds: float
 
 
-TEST_BROKER_HOST = "mosquitto"
-TEST_BROKER_PORT = 1883
+PRODUCER_WAIT = ProducerWaitSettings(full_queue_poll_seconds=1.0, flush_seconds=10.0)
+
+
+@dataclass(frozen=True)
+class BrokerSettings:
+    host: str
+    port: int
+
+
+TEST_BROKER = BrokerSettings(host="mosquitto", port=1883)
+
+# The first levels, split on `/`, of every topic the service subscribes to and parses.
+ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
 
 
 class ReconnectDelaySeconds(IntEnum):
@@ -54,5 +69,5 @@ class Settings(BaseSettings):
 
     def broker_address(self) -> tuple[str, int]:
         if self.test_environment:
-            return (TEST_BROKER_HOST, TEST_BROKER_PORT)
+            return (TEST_BROKER.host, TEST_BROKER.port)
         return (self.mqtt_host, self.mqtt_port)

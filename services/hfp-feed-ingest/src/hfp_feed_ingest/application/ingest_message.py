@@ -2,7 +2,13 @@
 
 from typing import assert_never
 
-from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, Ignored, Rejected, accept
+from hfp_feed_ingest.application.accept import (
+    Accepted,
+    AcceptedStopEvent,
+    Ignored,
+    Rejected,
+    accept,
+)
 from hfp_feed_ingest.application.dead_letter import dead_letter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.application.ports.outbound import (
@@ -42,7 +48,7 @@ def ingest_message(
     match outcome:
         case Accepted():
             record(normalize(outcome, clock), send)
-        case AcceptedStop():
+        case AcceptedStopEvent():
             record_stop(normalize_stop(outcome, clock), send_stop_event)
         case Rejected(reason=reason):
             log_event(LogEvent.PARSE_FAILURE, reason=reason.value, topic=topic)

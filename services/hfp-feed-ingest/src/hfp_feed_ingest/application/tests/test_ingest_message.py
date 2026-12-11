@@ -21,7 +21,7 @@ EXAMPLE_TOPIC = (
 )
 
 
-class Outbound:
+class OutboundRecorder:
     """What the use case handed to each of its outbound ports."""
 
     def __init__(self) -> None:
@@ -42,8 +42,8 @@ class Outbound:
         self.rejection_steps.append("count_rejected")
 
 
-def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outbound:
-    outbound = Outbound()
+def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> OutboundRecorder:
+    outbound = OutboundRecorder()
     ingest_message(
         topic,
         payload,
