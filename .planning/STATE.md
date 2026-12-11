@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "04.1"
 current_phase_name: Remote nonprod and test loop on the VPS
-status: executing
-stopped_at: Completed 04.1-12-PLAN.md; 04.1-13 waits for the user's decision
-last_updated: "2026-12-10T23:44:51.421Z"
+status: verifying
+stopped_at: Completed 04.1-13-PLAN.md
+last_updated: "2026-12-11T00:22:51.446Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 04.1 execution started
-state_head: d0f6daf6988d686fde20ebfaeeafb6395fd0d0a7
+state_head: f79cf3c1b9f495366d703a3bafceb358ad517b2c
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 121
-  completed_plans: 120
+  completed_plans: 121
   percent: 40
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 04.1 (Remote nonprod and test loop on the VPS) — EXECUTING
 Plan: 13 of 13
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Phase 04.1 execution started
 
 Progress: [████░░░░░░] 40%
@@ -162,6 +162,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04 P38 | 17 min | 3 tasks | 28 files |
 | Phase 04 P18 | 93min | 3 tasks | 57 files |
 | Phase 04.1 P12 | 85min | 2 tasks | 1 files |
+| Phase 04.1 P13 | 31 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -345,6 +346,8 @@ Recent decisions affecting current work:
 - [Phase 04]: The event schemas are tested by the services that write and read the topics (gate --full); no browser test reads Kafka (user decision 2026-12-10, EP-16)
 - [Phase 04]: 04-18: the user accepted the review finding on the trips-layer case of cluster-smoke.spec.ts (2026-12-10, EP-16 override)
 - [Phase 04.1]: Plan 04.1-12 verdict needs the user: CPU shortage on this machine reproduces the banner-up browser timeout (3 of 3), but the 2026-12-10 failures were worse and coincided with a very slow disk; plan 04.1-13 waits for the answer
+- [Phase 04.1]: Browser case limits are 30 s (page-load) and 100 s (scenario-map), the user's option 1; retries stay 0
+- [Phase 04.1]: A failed gate:browser run prints this machine's CPU, disk and memory stall time from /proc/pressure
 
 ### Pending Todos
 
@@ -412,6 +415,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T23:44:50.160Z
-Stopped at: Completed 04.1-12-PLAN.md; 04.1-13 waits for the user's decision
+Last session: 2026-12-11T00:22:49.765Z
+Stopped at: Completed 04.1-13-PLAN.md
 Resume file: None
