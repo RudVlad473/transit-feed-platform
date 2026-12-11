@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-16-PLAN.md
-last_updated: "2026-12-11T17:07:41.273Z"
+stopped_at: Completed 04.2-17-PLAN.md
+last_updated: "2026-12-11T17:21:41.796Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 07dfa4dc44e11b0e2a8c6f2f65c8aba335d2dbaa
+state_head: 28cc07502f8e6e7fdea15c7d536132d17b2d3c0c
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 137
+  completed_plans: 138
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 17 of 34
+Plan: 18 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -180,6 +180,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P14 | 6 min | 2 tasks | 7 files |
 | Phase 04.2 P15 | 7 min | 2 tasks | 15 files |
 | Phase 04.2 P16 | 9 min | 2 tasks | 20 files |
+| Phase 04.2 P17 | 11 min | 2 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -400,6 +401,9 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-16: AcceptedStop is renamed AcceptedStopEvent; Recorder is added to the Constitution role words as unapproved (taken without the user)
 - [Phase 04.2]: 04.2-16: ONGOING_JOURNEY_PREFIX moved to settings.py; the producer waits and the test broker address are two frozen dataclasses, Settings fields unchanged (taken without the user)
 - [Phase 04.2]: 04.2-16: two health cases that tested the deleted producer flag are deleted (taken without the user)
+- [Phase 04.2]: 04.2-17: the wire tsi is event_time_unix_seconds, not an Ingest time; scheduled arrival and departure are scheduled_arrival_time and scheduled_departure_time (taken without the user)
+- [Phase 04.2]: 04.2-17: EventType.ARR and _ArrWrapper keep the wire name, the glossary has no word for it (taken without the user)
+- [Phase 04.2]: 04.2-17: DropReason is split into adapters/outbound/drop_reason.py, not domain/; the EventType and Mode enum pairs stay together (taken without the user)
 
 ### Pending Todos
 
@@ -467,6 +471,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T17:07:39.698Z
-Stopped at: Completed 04.2-16-PLAN.md
+Last session: 2026-12-11T17:21:40.297Z
+Stopped at: Completed 04.2-17-PLAN.md
 Resume file: None
