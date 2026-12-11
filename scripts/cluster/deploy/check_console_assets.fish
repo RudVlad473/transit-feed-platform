@@ -33,7 +33,10 @@ if test -z "$port"
 end
 
 # The bundle names in a page: `index-<hash>.js` and `index-<hash>.css` under /assets/, sorted.
+# Status 1 for an empty page, before `string match` is left without an operand, where it can read
+# standard input instead.
 function asset_names
+    count $argv >/dev/null; or return 1
     string match -rag '/assets/(index-[A-Za-z0-9_-]+\.(?:js|css))' -- $argv | sort -u
 end
 

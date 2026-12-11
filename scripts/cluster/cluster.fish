@@ -15,21 +15,23 @@
 # (inspect/readings.fish): they take no lock and work while a deploy runs and while the cluster is
 # unhealthy.
 
-set -l here (status dirname)
+# Both absolute: `deploy` changes to the repository root before it sources the rest.
+set -l here (path resolve (status dirname))
+set -l entry_point (path resolve (status filename))
 source $here/command_line.fish; or exit 1
 
 set -l subcommand $argv[1]
 set -e argv[1]
 switch "$subcommand"
     case deploy
-        ensure_tools (status filename) kubectl kustomize skaffold yq -- $subcommand $argv
+        ensure_tools $entry_point kubectl kustomize skaffold yq -- $subcommand $argv
         cd $repo_root; or exit 1
     case run status
         # no cd: the command runs from the caller's directory
-        ensure_tools (status filename) kubectl -- $subcommand $argv
+        ensure_tools $entry_point kubectl -- $subcommand $argv
     case metric
         test (count $argv) -eq 1; or usage_error "cluster.fish metric <query> (one argument: quote a query that has spaces)"
-        ensure_tools (status filename) kubectl yq -- $subcommand $argv
+        ensure_tools $entry_point kubectl yq -- $subcommand $argv
     case stream
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"

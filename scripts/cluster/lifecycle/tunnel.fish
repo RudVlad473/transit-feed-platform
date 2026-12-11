@@ -38,7 +38,9 @@ function tunnel_open
             echo "stop what holds it, then run the command again" >&2
             return 1
         end
-        set -a forwards -L $port:127.0.0.1:$port
+        # The bind address is written out: without it ssh follows GatewayPorts from the user's
+        # config, which can open the port, the anonymous registry included, on every interface.
+        set -a forwards -L 127.0.0.1:$port:127.0.0.1:$port
     end
     ssh -fN -M -S $cluster_tunnel_socket \
         -o ControlPersist=no -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o Compression=yes \

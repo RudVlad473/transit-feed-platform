@@ -48,7 +48,10 @@ end
 # broker_selected line, so a missing line fails too.
 function ingest_names_test_broker
     set -l lines (kubectl --context $cluster_context -n hsl-platform logs deploy/hfp-feed-ingest); or return 1
-    if not string match -q '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*' -- $lines
+    # `count` first, so an empty log never leaves `string match` without an operand, where it can
+    # read standard input instead.
+    if not count $lines >/dev/null
+        or not string match -q '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*' -- $lines
         echo "the ingest's log does not name the test broker" >&2
         return 1
     end
