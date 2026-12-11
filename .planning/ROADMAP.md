@@ -460,40 +460,114 @@ Plans:
 **Plans:** 34 plans, one per wave (sequential: the pre-commit hook checks the whole tree and worktrees are off)
 
 Plans:
+**Wave 1**
 - [ ] 04.2-01-PLAN.md — package legitimacy gate for sqlfluff 4.6.0 and eventsource 5.1.7 (blocking human check)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 04.2-02-PLAN.md — root pnpm workspace, merged lockfile, ESLint and Prettier shared as @transit-feed/config (SC-1)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 04.2-03-PLAN.md — one strict tsconfig base, catalog versions, .dockerignore WR-06 (SC-1, SC-12)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 04.2-04-PLAN.md — nonprod and server script bugs WR-01, WR-02, WR-03, WR-05, firewall rollback
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 04.2-05-PLAN.md — gate empty-render guards, kubeconform summary, comment claims, regen exit 2, yq, D-10 apt exception
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 04.2-06-PLAN.md — pages/live-vehicles grouped by purpose, moves only (SC-2)
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 04.2-07-PLAN.md — eventsource replaces FakeEventSource (D-12), console doubles' exceptions
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 04.2-08-PLAN.md — console test X-03 sites (D-01), WR-16 at its current sites
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 04.2-09-PLAN.md — console source findings: receipt-time naming, verbs, tunables, catch fix, Phase 1 WR-15/IN-15/IN-16
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 04.2-10-PLAN.md — processor domain free of Spark with an import contract (SC-8), P1-P5
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 04.2-11-PLAN.md — processor test doubles and X-03
+
+**Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 04.2-12-PLAN.md — decode query as a .sql file through one loader, spark.sql only there (SC-3)
+
+**Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 04.2-13-PLAN.md — encode query as a .sql file, its field-list test, the documents (SC-3)
+
+**Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 04.2-14-PLAN.md — sqlfluff trial and gate step (D-09)
+
+**Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 04.2-15-PLAN.md — ingest ports: domain records on ports, Clock outbound, inbound port, prometheus_client contract (SC-9)
+
+**Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 04.2-16-PLAN.md — ingest use case sequences rejection, WR-07, README departures, names
+
+**Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 04.2-17-PLAN.md — ingest wire names as aliases, closed-set enums, X-05
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 04.2-18-PLAN.md — ingest test doubles replaced by a real Producer, HTTP server and broker (EP-01, D-02)
+
+**Wave 19** *(blocked on Wave 18 completion)*
 - [ ] 04.2-19-PLAN.md — ingest X-03 sites and EP-04 comments
+
+**Wave 20** *(blocked on Wave 19 completion)*
 - [ ] 04.2-20-PLAN.md — console-server inbound/outbound folders and two-topic class names (SC-4)
+
+**Wave 21** *(blocked on Wave 20 completion)*
 - [ ] 04.2-21-PLAN.md — console-server live position path sequenced by its service through one lock (J2, D-05)
+
+**Wave 22** *(blocked on Wave 21 completion)*
 - [ ] 04.2-22-PLAN.md — console-server stop-event path through the same lock, Constitution rows (J2, D-05)
+
+**Wave 23** *(blocked on Wave 22 completion)*
 - [ ] 04.2-23-PLAN.md — stage-age ports and metrics adapter (J3)
+
+**Wave 24** *(blocked on Wave 23 completion)*
 - [ ] 04.2-24-PLAN.md — Event-time cap in the core (J4), mapper and metrics enums
+
+**Wave 25** *(blocked on Wave 24 completion)*
 - [ ] 04.2-25-PLAN.md — console-server structured logs (D-13) and main-code findings
+
+**Wave 26** *(blocked on Wave 25 completion)*
 - [ ] 04.2-26-PLAN.md — console-server test doubles (EP-01, D-02)
+
+**Wave 27** *(blocked on Wave 26 completion)*
 - [ ] 04.2-27-PLAN.md — console-server test X-03 sites and test names
+
+**Wave 28** *(blocked on Wave 27 completion)*
 - [ ] 04.2-28-PLAN.md — tests/browser stratification and its rushmore review (SC-10)
+
+**Wave 29** *(blocked on Wave 28 completion)*
 - [ ] 04.2-29-PLAN.md — browser-suite findings and all four browser projects
+
+**Wave 30** *(blocked on Wave 29 completion)*
 - [ ] 04.2-30-PLAN.md — folded todos A, B, C and WR-04
+
+**Wave 31** *(blocked on Wave 30 completion)*
 - [ ] 04.2-31-PLAN.md — script and task inventory, deletions, data-modeling names, D-08 approval checkpoint
+
+**Wave 32** *(blocked on Wave 31 completion)*
 - [ ] 04.2-32-PLAN.md — approved renames applied, naming rows, rushmore review (SC-11)
+
+**Wave 33** *(blocked on Wave 32 completion)*
 - [ ] 04.2-33-PLAN.md — script findings: check-script names, enums, shared values
+
+**Wave 34** *(blocked on Wave 33 completion)*
 - [ ] 04.2-34-PLAN.md — preset references (SC-7), findings ledger with D-02 and D-04 lists, rushmore update, roadmap goal exceptions, everything once
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- The suite passes with every expected value a literal (X-02)
+- No case is deleted without a recorded reason
+- Its output is byte-identical to the DataFrame code it replaces, shown by a one-off comparison in the refinement-processor image before the old code is deleted, and the integration suite passes
+- No memory reading is taken after the move (D-11)
+- The Gradle suite passes; no case is deleted without a recorded reason
 
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
