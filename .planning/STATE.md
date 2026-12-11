@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Phase 04.2 context gathered
-last_updated: "2026-12-11T13:50:53.568Z"
+stopped_at: Completed 04.2-01-PLAN.md
+last_updated: "2026-12-11T13:55:54.878Z"
 last_activity: 2026-12-11
-last_activity_desc: Phase 04.1 complete, transitioned to Phase 04.2
-state_head: 427738dcd74a1c3bac2206880ed8658be562550a
+last_activity_desc: Phase 04.2 execution started
+state_head: 9d488fbc60fa83244f92ffe0375c8e2ef95279d4
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 121
+  completed_plans: 122
   percent: 40
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 04.1 — Remote nonprod and test loop on the VPS
+**Current focus:** Phase 04.2 — Refactoring and shared TypeScript config
 
 ## Current Position
 
-Phase: 04.2 (Refactoring and shared TypeScript config) — READY TO EXECUTE
-Plan: Not started
+Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
+Plan: 2 of 34
 Status: Ready to execute
-Last activity: 2026-12-11 — Phase 04.1 complete, transitioned to Phase 04.2
+Last activity: 2026-12-11 — Phase 04.2 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -164,6 +164,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04 P18 | 93min | 3 tasks | 57 files |
 | Phase 04.1 P12 | 85min | 2 tasks | 1 files |
 | Phase 04.1 P13 | 31 min | 2 tasks | 3 files |
+| Phase 04.2 P01 | n/a (resumed after a checkpoint) | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -349,6 +350,8 @@ Recent decisions affecting current work:
 - [Phase 04.1]: Plan 04.1-12 verdict needs the user: CPU shortage on this machine reproduces the banner-up browser timeout (3 of 3), but the 2026-12-10 failures were worse and coincided with a very slow disk; plan 04.1-13 waits for the answer
 - [Phase 04.1]: Browser case limits are 30 s (page-load) and 100 s (scenario-map), the user's option 1; retries stay 0
 - [Phase 04.1]: A failed gate:browser run prints this machine's CPU, disk and memory stall time from /proc/pressure
+- [Phase 04.2]: 04.2-01: the user's reply 'go' was read as the recommended option: sqlfluff 4.6.0 approved for plan 14, with every new dependency at a release at least 7 days old
+- [Phase 04.2]: 04.2-01: same reply, same reading: eventsource 5.1.7 with eventsource-parser 4.1.3 approved for plan 07
 
 ### Pending Todos
 
@@ -416,6 +419,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T12:13:25.197Z
-Stopped at: Phase 04.2 context gathered
-Resume file: .planning/phases/04.2-refactoring-and-shared-typescript-config/04.2-CONTEXT.md
+Last session: 2026-12-11T13:55:53.596Z
+Stopped at: Completed 04.2-01-PLAN.md
+Resume file: None
