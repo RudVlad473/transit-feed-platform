@@ -32,15 +32,22 @@ export default defineConfig({
      * One project per cause of a case's duration; none retries, since a retry could hide a failure.
      *
      * Each has its own folder, so a spec belongs to a project by where it is; a spec outside these folders
-     * runs in none. A `timeout` is the project's slowest passing case of three runs on nonprod (2026-12-09
-     * and 10) times 1.5, rounded up to 10 s and at most 180 s; a case that sets its own longer budget
-     * keeps it.
+     * runs in none. A `timeout` is the project's slowest passing case measured on nonprod (2026-12-09 and
+     * 10) times 1.5, rounded up to 10 s and at most 180 s; a case that sets its own longer budget keeps it.
+     * A machine that gives the browser too little CPU, or stalls on its disk, makes a case exceed it.
      */
     projects: [
-        // Opens the page only: slowest 12.9 s.
-        { name: "page-load", testDir: "specs/page-load", timeout: 20_000, retries: 0, use: CHROMIUM },
-        // Publishes a scenario and waits for it on the page: slowest 50.9 s.
-        { name: "scenario-map", testDir: "specs/scenario-map", timeout: 80_000, retries: 0, use: CHROMIUM },
+        /*
+         * Opens the page only: slowest 20.0 s, setup and body of "axe finds no violation with the Staleness
+         * banner up" in a browser gate run right after `gate:full` (build/browser-timeouts-041/R01).
+         */
+        { name: "page-load", testDir: "specs/page-load", timeout: 30_000, retries: 0, use: CHROMIUM },
+        /*
+         * Publishes a scenario and waits for it on the page: slowest 66 s, "axe finds no violation with the
+         * Staleness banner down" in a browser gate run
+         * (build/browser-timeouts-041/2026-12-10/gate-browser-041.log).
+         */
+        { name: "scenario-map", testDir: "specs/scenario-map", timeout: 100_000, retries: 0, use: CHROMIUM },
         // Runs a property over generated scenarios, each through the whole stack: slowest 49.7 s.
         { name: "property", testDir: "specs/property", timeout: 80_000, retries: 0, use: CHROMIUM },
         // Walks the map's zoom for building tiles, every frame drawn in software: slowest 78 s.

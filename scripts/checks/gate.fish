@@ -457,15 +457,47 @@ function deploy_browser_cluster
     fish scripts/cluster/cluster.fish deploy
 end
 
+# The kernel's stall time since boot in microseconds, one line each: CPU, some tasks waiting; disk, some
+# and all; memory, some and all. The totals are read because the averages in the same files look back
+# 300 s at most, and sysstat keeps 10-minute means.
+function read_stall_totals
+    for counter in cpu:some io:some io:full memory:some memory:full
+        set -l parts (string split : -- $counter)
+        string replace -rf "^$parts[2] .*total=" '' </proc/pressure/$parts[1]
+    end
+end
+
+# print_stall_time SECONDS TOTAL...: how long this machine stalled in the SECONDS since read_stall_totals
+# printed the TOTALs.
+function print_stall_time --argument-names seconds
+    set -l before $argv[2..-1]
+    set -l after (read_stall_totals)
+    set -l waits "some tasks waited for CPU" "some tasks waited for disk" "all tasks waited for disk" \
+        "some tasks waited for memory" "all tasks waited for memory"
+    echo "this machine's stall time during the failed browser run of $seconds s (/proc/pressure):"
+    for index in (seq (count $waits))
+        set -l stalled (math -s1 "($after[$index] - $before[$index]) / 1000000")
+        echo "  $waits[$index]: $stalled s ("(math -s0 "100 * $stalled / $seconds")" %)"
+    end
+end
+
 function run_browser_specs
     mkdir -p (path dirname $browser_report); or return 1
     # A report left by an earlier run would pass the check after a run that wrote none; an empty one
     # holds no test.
     printf '' >$browser_report; or return 1
     set -l only (string join '|' (string escape --style=regex -- $browser_required_titles))
+    set -l totals (read_stall_totals)
+    set -l started (date +%s)
     fish scripts/cluster/cluster.fish run -- \
         env PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
         pnpm --dir tests/browser exec playwright test $browser_spec_files --grep $only --retries=0 --reporter=list,json
+    set -l result $status
+    # A case can exceed its time limit because this machine stalled, with no change at fault.
+    if test $result -ne 0
+        print_stall_time (math "max(1, $(date +%s) - $started)") $totals
+    end
+    return $result
 end
 
 # Fast: the static checks, in the order the Constitution lists them.
