@@ -1,6 +1,6 @@
-package dev.transitfeed.console.adapter.in.web;
+package dev.transitfeed.console.adapter.inbound.web;
 
-import dev.transitfeed.console.adapter.in.web.records.ServerTimeResponseRecord;
+import dev.transitfeed.console.adapter.inbound.web.records.ServerTimeResponseRecord;
 import java.time.Clock;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;

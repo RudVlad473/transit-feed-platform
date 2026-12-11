@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class ArchitectureTest {
 
     private static final String ROOT = "dev.transitfeed.console";
-    private static final String WEB_ADAPTER = ROOT + ".adapter.in.web..";
+    private static final String WEB_ADAPTER = ROOT + ".adapter.inbound.web..";
     private static final String KAFKA_ADAPTER = ROOT + ".adapter.in.kafka..";
     private static final String STREAM_ADAPTER = ROOT + ".adapter.out.stream..";
 
