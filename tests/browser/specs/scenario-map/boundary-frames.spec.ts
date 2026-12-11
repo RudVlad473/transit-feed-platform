@@ -1,4 +1,4 @@
-import { findContractFailures } from "../../drivers/frame-contracts";
+import { findContractFailures } from "../../drivers/feed/frame-contracts";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -7,9 +7,9 @@ import {
     getVehicleKey,
     type ScenarioMessage,
     type Vehicle,
-} from "../../drivers/publish-scenario";
-import { recordServerTimeAnswers, recordStreamFrames } from "../../drivers/received-frames";
-import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+} from "../../drivers/feed/publish-scenario";
+import { recordServerTimeAnswers, recordStreamFrames } from "../../drivers/feed/received-frames";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 /*

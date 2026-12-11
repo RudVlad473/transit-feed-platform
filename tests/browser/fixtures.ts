@@ -1,5 +1,5 @@
-import { useContextWithoutWebGl } from "./drivers/browser-without-webgl";
-import { ConsolePage } from "./drivers/console-page";
+import { useContextWithoutWebGl } from "./drivers/console/browser-without-webgl";
+import { ConsolePage } from "./drivers/console/console-page";
 import { expect, routeMapOrigin, test as base } from "./drivers/map/map-origin";
 
 /*

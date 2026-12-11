@@ -337,7 +337,7 @@ browser"), so a window is opened by default, which is closer to what a user sees
 An empty page with only `requestAnimationFrame` holds 16.7 ms frames: a result near that is not the browser's.
 
 **A look of your own.** Both commands are probes: modules that `mise run look <module> [arguments]` runs in the
-window of `tests/browser/drivers/visible-window.ts`, which sets `GALLIUM_DRIVER=d3d12`,
+window of `tests/browser/drivers/perf/visible-window.ts`, which sets `GALLIUM_DRIVER=d3d12`,
 `LD_LIBRARY_PATH=/usr/lib/wsl/lib` and the GPU arguments. A probe exports `probe(visibleWindow, args)` and holds
 only its own steps. The window gives it `page`, `open(path)` (call it after setting any route), `pageErrors`,
 `consoleMessages`, `takeScreenshot(name)`, `findDeck()` (the map's deck.gl instance) and `readRenderer()`.

@@ -1,4 +1,4 @@
-import { type ConsolePage } from "../../drivers/console-page";
+import { type ConsolePage } from "../../drivers/console/console-page";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -8,15 +8,15 @@ import {
     type ScenarioMessage,
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
-} from "../../drivers/publish-scenario";
+} from "../../drivers/feed/publish-scenario";
 import {
     openConsole,
     publishAndWaitForTrail,
     STALE_TEXT,
     startPublishingAndWaitForTrail,
     waitForTrail,
-} from "../../dsl/console";
-import { createReportsEverySecond } from "../../dsl/moving-vehicle";
+} from "../../dsl/console/console";
+import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*

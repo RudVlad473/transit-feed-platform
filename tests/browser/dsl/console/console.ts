@@ -1,7 +1,12 @@
 import { expect, type TestInfo } from "@playwright/test";
 
-import { type ConsolePage } from "../drivers/console-page";
-import { getVehicleKey, publishScenario, type ScenarioMessage, type Vehicle } from "../drivers/publish-scenario";
+import { type ConsolePage } from "../../drivers/console/console-page";
+import {
+    getVehicleKey,
+    publishScenario,
+    type ScenarioMessage,
+    type Vehicle,
+} from "../../drivers/feed/publish-scenario";
 
 // The steps on the console that more than one spec takes.
 

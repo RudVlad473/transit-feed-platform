@@ -1,4 +1,4 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
+import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { expect, test } from "../../fixtures";
 
 // The readout's numbers are never asserted: docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".

@@ -2,8 +2,7 @@ import { type TestInfo } from "@playwright/test";
 import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
-import { type ConsolePage } from "../../drivers/console-page";
-import { type DrawnTrail } from "../../drivers/map/map-trails";
+import { type ConsolePage } from "../../drivers/console/console-page";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -12,9 +11,15 @@ import {
     SENTINEL_WAIT_SECONDS,
     type ScenarioMessage,
     type Vehicle,
-} from "../../drivers/publish-scenario";
-import { openConsole } from "../../dsl/console";
-import { createMessages, removeRepeats, scenarioArbitrary, type GeneratedScenario } from "../../dsl/scenario-arbitrary";
+} from "../../drivers/feed/publish-scenario";
+import { type DrawnTrail } from "../../drivers/map/map-trails";
+import { openConsole } from "../../dsl/console/console";
+import {
+    createMessages,
+    removeRepeats,
+    scenarioArbitrary,
+    type GeneratedScenario,
+} from "../../dsl/feed/scenario-arbitrary";
 import { expect, test } from "../../fixtures";
 
 // A retry would draw a new seed and could hide a failure.

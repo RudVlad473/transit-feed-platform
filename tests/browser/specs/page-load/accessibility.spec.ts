@@ -1,5 +1,5 @@
-import { expectNoViolations, waitForMap } from "../../dsl/accessibility";
-import { openConsole, STALE_TEXT } from "../../dsl/console";
+import { expectNoViolations, waitForMap } from "../../dsl/console/accessibility";
+import { openConsole, STALE_TEXT } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });

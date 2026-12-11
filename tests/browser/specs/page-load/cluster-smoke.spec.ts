@@ -1,6 +1,6 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
+import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { waitForVectorTile } from "../../drivers/map/map-tiles";
-import { openConsoleAndWaitForMap } from "../../dsl/console";
+import { openConsoleAndWaitForMap } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 // Expected values come from ADR 0011 (attribution), ADR 0010 and the contracts, never from a run.

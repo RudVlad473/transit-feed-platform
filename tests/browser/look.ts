@@ -2,14 +2,14 @@
  * Runs one probe of the console in a visible window.
  *
  * Usage: node tests/browser/look.ts <probe module> [arguments]. `mise run look <probe module>` runs it
- * against nonprod. A probe module exports `probe`, which is handed the window of drivers/visible-window.ts
+ * against nonprod. A probe module exports `probe`, which is handed the window of drivers/perf/visible-window.ts
  * and the arguments, so it holds only what differs from the next probe. Exits 1 when the probe throws or
  * the page threw.
  */
 import { basename, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { openVisibleWindow, type VisibleWindow } from "./drivers/visible-window.ts";
+import { openVisibleWindow, type VisibleWindow } from "./drivers/perf/visible-window.ts";
 
 type Probe = (visibleWindow: VisibleWindow, args: string[]) => Promise<void>;
 

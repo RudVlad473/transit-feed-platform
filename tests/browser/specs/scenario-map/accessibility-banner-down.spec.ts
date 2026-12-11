@@ -1,7 +1,7 @@
-import { createFreshVehicles, type Vehicle } from "../../drivers/publish-scenario";
-import { expectNoViolations, waitForMap } from "../../dsl/accessibility";
-import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console";
-import { createReportsEverySecond } from "../../dsl/moving-vehicle";
+import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
+import { expectNoViolations, waitForMap } from "../../dsl/console/accessibility";
+import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console/console";
+import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });

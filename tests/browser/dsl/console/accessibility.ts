@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 
 import { expect, type TestInfo } from "@playwright/test";
 
-import { type ConsolePage } from "../drivers/console-page";
+import { type ConsolePage } from "../../drivers/console/console-page";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 

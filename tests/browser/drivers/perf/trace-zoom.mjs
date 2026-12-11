@@ -29,7 +29,7 @@ const serveBuild = async (page, consoleUrl, folder) => {
     });
 };
 
-/** @param {import("../visible-window.ts").VisibleWindow} visibleWindow */
+/** @param {import("./visible-window.ts").VisibleWindow} visibleWindow */
 export const probe = async (visibleWindow) => {
     const { browser, page } = visibleWindow;
     if (process.env.DIST_DIR !== undefined) {

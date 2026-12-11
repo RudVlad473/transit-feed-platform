@@ -1,6 +1,6 @@
 import { type Browser, chromium, type JSHandle, type Page } from "@playwright/test";
 
-import { type Deck, findDeck } from "./map/map-trails.ts";
+import { type Deck, findDeck } from "../map/map-trails.ts";
 
 /*
  * A browser window to look at the console with: visible, on this host's GPU, collecting what the page

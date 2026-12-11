@@ -33,7 +33,7 @@ const rewriteStyle = async (page, experiment) => {
     });
 };
 
-/** @param {import("../visible-window.ts").VisibleWindow} visibleWindow */
+/** @param {import("./visible-window.ts").VisibleWindow} visibleWindow */
 export const probe = async (visibleWindow) => {
     const { page } = visibleWindow;
     if (process.env.STYLE_EXPERIMENT !== undefined) {

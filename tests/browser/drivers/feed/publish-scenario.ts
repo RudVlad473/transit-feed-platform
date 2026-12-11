@@ -42,7 +42,7 @@ export type ScenarioMessage =
 
 export type Scenario = { messages: ScenarioMessage[] };
 
-const PUBLISHER = fileURLToPath(new URL("../../../scripts/feed/publish_scenario.py", import.meta.url));
+const PUBLISHER = fileURLToPath(new URL("../../../../scripts/feed/publish_scenario.py", import.meta.url));
 // Stops a hung command; no result depends on it.
 const HANG_LIMIT_MS = 120_000;
 

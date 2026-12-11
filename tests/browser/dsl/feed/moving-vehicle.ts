@@ -1,4 +1,4 @@
-import { createPositionReport, type ScenarioMessage, type Vehicle } from "../drivers/publish-scenario";
+import { createPositionReport, type ScenarioMessage, type Vehicle } from "../../drivers/feed/publish-scenario";
 
 // One degree of latitude is about 111 km, so a step a second is about 6 m/s.
 const STEP_DEGREES = 0.00005;

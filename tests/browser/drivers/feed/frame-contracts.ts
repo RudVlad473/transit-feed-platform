@@ -9,7 +9,7 @@ import addFormats from "ajv-formats";
  * The push-stream and server-time contracts, as the console-server publishes them. The JSON Schema files
  * in contracts/ are the single source (ADR-tech-0017); nothing here restates a field.
  */
-const CONTRACTS = fileURLToPath(new URL("../../../contracts/", import.meta.url));
+const CONTRACTS = fileURLToPath(new URL("../../../../contracts/", import.meta.url));
 
 // The SSE event names of contracts/*-event.schema.json, each with the file that describes its data line.
 const FRAME_FILES = {

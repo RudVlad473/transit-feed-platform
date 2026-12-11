@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { type ConsolePage, FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
+import { type ConsolePage, FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { movePointer, panUntilNewTile, type Point, wheelUntilZoom } from "../../drivers/map/map-gestures";
 import {
     countBuildingTileRequests,
@@ -8,7 +8,7 @@ import {
     waitForBuildingTile,
     watchBuildingTiles,
 } from "../../drivers/map/map-tiles";
-import { openConsoleAndWaitForMap } from "../../dsl/console";
+import { openConsoleAndWaitForMap } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 // Expected values come from ADR 0010 and the contracts, never from a run.

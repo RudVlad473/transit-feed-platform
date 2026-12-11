@@ -1,6 +1,6 @@
-import { createFreshVehicles, type Vehicle } from "../../drivers/publish-scenario";
-import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console";
-import { createReportsEverySecond } from "../../dsl/moving-vehicle";
+import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
+import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console/console";
+import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*

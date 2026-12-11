@@ -1,4 +1,4 @@
-import { type ConsolePage } from "../../drivers/console-page";
+import { type ConsolePage } from "../../drivers/console/console-page";
 import {
     createFreshVehicles,
     createPositionReport,
@@ -7,8 +7,8 @@ import {
     getVehicleKey,
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
-} from "../../drivers/publish-scenario";
-import { openConsole, publishAndWaitForTrail, waitForTrail } from "../../dsl/console";
+} from "../../drivers/feed/publish-scenario";
+import { openConsole, publishAndWaitForTrail, waitForTrail } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 /*

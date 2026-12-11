@@ -1,7 +1,12 @@
 import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
-import { createPositionReport, getVehicleKey, type ScenarioMessage, type Vehicle } from "../drivers/publish-scenario";
+import {
+    createPositionReport,
+    getVehicleKey,
+    type ScenarioMessage,
+    type Vehicle,
+} from "../../drivers/feed/publish-scenario";
 
 /*
  * Generated scenarios: short movements with repeats. A drawn value holds no identity, so that a replayed

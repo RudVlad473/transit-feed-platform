@@ -1,7 +1,7 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
-import { createFreshVehicles, type Vehicle } from "../../drivers/publish-scenario";
-import { openConsoleAndWaitForMap, startPublishingAndWaitForTrail } from "../../dsl/console";
-import { createReportsEverySecond } from "../../dsl/moving-vehicle";
+import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
+import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
+import { openConsoleAndWaitForMap, startPublishingAndWaitForTrail } from "../../dsl/console/console";
+import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });

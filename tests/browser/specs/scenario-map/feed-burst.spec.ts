@@ -4,8 +4,8 @@ import {
     createSentinelReports,
     getVehicleKey,
     type Vehicle,
-} from "../../drivers/publish-scenario";
-import { openConsole, publishAndWaitForTrail } from "../../dsl/console";
+} from "../../drivers/feed/publish-scenario";
+import { openConsole, publishAndWaitForTrail } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
