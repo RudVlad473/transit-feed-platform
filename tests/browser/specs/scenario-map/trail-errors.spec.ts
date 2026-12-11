@@ -1,4 +1,3 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
 import { openConsoleAndWaitForMap, startPublishingAndWaitForTrail } from "../../dsl/console/console";
 import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
@@ -13,7 +12,6 @@ test.describe("console on nonprod", () => {
     test("the trails run without a console error, page error or policy violation", async ({
         consolePage,
     }, testInfo) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
         const [vehicle] = createFreshVehicles(1) as [Vehicle];
         const messages = createReportsEverySecond(vehicle, FRESH_SECONDS);
         const pageErrors = consolePage.collectPageErrors();

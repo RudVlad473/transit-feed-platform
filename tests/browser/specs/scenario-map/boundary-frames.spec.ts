@@ -26,7 +26,6 @@ test("boundary: browser and console-server — every frame the page receives mat
     page,
     consolePage,
 }, testInfo) => {
-    test.setTimeout(240_000);
     const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const frames = await recordStreamFrames(page);
     const serverTimeAnswers = recordServerTimeAnswers(page);

@@ -1,4 +1,3 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { expect, test } from "../../fixtures";
 
 // The readout's numbers are never asserted: docs/engineering-practices/PERFORMANCE.md, "The `?debug=1` readout".
@@ -13,7 +12,6 @@ test.describe("debug readout on nonprod", () => {
     test("?debug=1 prints one frame line per window to the console and shows it on the map", async ({
         consolePage,
     }) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + WINDOW_TIMEOUT_MS + 30_000);
         const texts = consolePage.collectConsoleTexts();
 
         // A loaded console is one whose stream request was answered; the readout needs only the page's frame loop.

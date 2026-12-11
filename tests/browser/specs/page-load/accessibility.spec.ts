@@ -1,12 +1,11 @@
+import { type FocusedStop } from "../../drivers/console/console-page";
 import { expectNoViolations, waitForMap } from "../../dsl/console/accessibility";
+import { ATTRIBUTION } from "../../dsl/console/attribution";
 import { openConsole, STALE_TEXT } from "../../dsl/console/console";
+import { QUIET_TIMEOUT_MS } from "../../dsl/console/staleness-waits";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
-
-const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-// Longer than the quiet the banner waits for.
-const QUIET_TIMEOUT_MS = 90_000;
 
 // The tab stops in DOM order.
 const TAB_STOPS = ["deck-events-root", "map canvas", "trail slider", "OpenFreeMap", "© OpenMapTiles", "OpenStreetMap"];
@@ -15,18 +14,21 @@ test("every tab stop shows a visible focus outline", async ({ consolePage }) => 
     await openConsole(consolePage);
     await waitForMap(consolePage);
 
-    for (const stop of TAB_STOPS) {
+    const focused: FocusedStop[] = [];
+    for (const _stop of TAB_STOPS) {
         await consolePage.pressTab();
-
-        expect
-            .soft(await consolePage.readFocus(), stop)
-            .toEqual({ stop, isFocusVisible: true, hasOutline: true, isOutlineClipped: false });
+        focused.push(await consolePage.readFocus());
     }
+
+    expect(focused).toEqual(
+        TAB_STOPS.map((stop) => ({ stop, isFocusVisible: true, hasOutline: true, isOutlineClipped: false })),
+    );
 });
 
 test("without WebGL 2 the page says the map is unavailable", async ({ consoleWithoutWebGl }) => {
     const { consolePage, unrouted } = consoleWithoutWebGl;
     const pageErrors = consolePage.collectPageErrors();
+
     await openConsole(consolePage);
 
     await expect.soft(consolePage.findMapText("WebGL 2")).toBeVisible();

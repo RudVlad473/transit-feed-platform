@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { type ConsolePage, FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
+import { type ConsolePage } from "../../drivers/console/console-page";
 import { movePointer, panUntilNewTile, type Point, wheelUntilZoom } from "../../drivers/map/map-gestures";
 import {
     countBuildingTileRequests,
@@ -83,7 +83,6 @@ test.describe("console on nonprod", () => {
         page,
         consolePage,
     }) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
         const workers = consolePage.collectWorkers();
         const pageTexts = consolePage.collectConsoleTexts();
         const pageErrors = consolePage.collectPageErrors();
@@ -122,12 +121,6 @@ test.describe("console on nonprod", () => {
         page,
         consolePage,
     }) => {
-        /*
-         * Measured 2026-12-04: 1.2 min on an idle host. Every zoom and pan frame is rendered in software,
-         * and the same steps took 8.4 min before they were shortened, on a host busy with other work, so
-         * the limit leaves about four times the idle figure.
-         */
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 240_000);
         const read = await watchBuildingTiles(page);
         const quiet = () => waitUntilTileRequestsAreQuiet(settledRequestCount(read));
         await openConsoleAndWaitForMap(consolePage);

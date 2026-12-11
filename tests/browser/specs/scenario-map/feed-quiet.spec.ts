@@ -16,6 +16,7 @@ import {
     startPublishingAndWaitForTrail,
     waitForTrail,
 } from "../../dsl/console/console";
+import { FRESH_TIMEOUT_MS, QUIET_TIMEOUT_MS } from "../../dsl/console/staleness-waits";
 import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
@@ -26,22 +27,25 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-// Stops a wait that would never end; each is longer than the quiet its test waits out.
-const QUIET_TIMEOUT_MS = 90_000;
-const FRESH_TIMEOUT_MS = 30_000;
-
 const readTrailKeys = async (consolePage: ConsolePage): Promise<string[]> =>
     ((await consolePage.readTrails()) ?? []).map((trail) => trail.key);
 
 test("the banner goes up after more than 10 s without data and the label counts the seconds", async ({
     consolePage,
 }, testInfo) => {
-    const [first, second] = createFreshVehicles(2) as [Vehicle, Vehicle];
+    const [first] = createFreshVehicles(1) as [Vehicle];
     await openConsole(consolePage);
     await publishAndWaitForTrail(consolePage, testInfo, createSentinelReports(first), first);
 
     await expect(consolePage.banner).toHaveText(STALE_TEXT, { timeout: QUIET_TIMEOUT_MS });
     await expect.poll(() => consolePage.readSecondsSinceLastData(), { timeout: QUIET_TIMEOUT_MS }).toBeGreaterThan(10);
+});
+
+test("the banner goes down when a Vehicle reports again after it went up", async ({ consolePage }, testInfo) => {
+    const [first, second] = createFreshVehicles(2) as [Vehicle, Vehicle];
+    await openConsole(consolePage);
+    await publishAndWaitForTrail(consolePage, testInfo, createSentinelReports(first), first);
+    await expect(consolePage.banner, "the banner went up first").toHaveText(STALE_TEXT, { timeout: QUIET_TIMEOUT_MS });
 
     await publishScenario(testInfo, { messages: createSentinelReports(second) });
 

@@ -1,12 +1,12 @@
 import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
 import { expectNoViolations, waitForMap } from "../../dsl/console/accessibility";
 import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console/console";
+import { FRESH_TIMEOUT_MS } from "../../dsl/console/staleness-waits";
 import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-const FRESH_TIMEOUT_MS = 30_000;
 // The Feed reports once a second for this long, so the banner stays down while axe reads the page.
 const FRESH_SECONDS = 40;
 

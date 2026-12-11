@@ -1,5 +1,5 @@
-import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console/console-page";
 import { waitForVectorTile } from "../../drivers/map/map-tiles";
+import { ATTRIBUTION } from "../../dsl/console/attribution";
 import { openConsoleAndWaitForMap } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
@@ -7,12 +7,12 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-const ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
-
 test.describe("console on nonprod", () => {
     test("attribution is visible in full", async ({ consolePage }) => {
-        await consolePage.load();
         const attribution = consolePage.findMapText(ATTRIBUTION);
+
+        await consolePage.load();
+
         await expect(attribution).toBeVisible({ timeout: 30_000 });
         /*
          * toHaveText normalises whitespace, so the links and their spaces compare as one line.
@@ -22,14 +22,15 @@ test.describe("console on nonprod", () => {
     });
 
     test("the map canvas appears", async ({ page, consolePage }, testInfo) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 60_000);
         /*
          * A blank basemap with a working canvas is what a blocked tile worker looks like, so the
          * check is that a vector tile arrives from the map origin.
          * It has to be below zoom 14: the building layer asks for zoom 14 tiles without the basemap's worker.
          */
         const tile = waitForVectorTile(page, (zoom) => zoom < 14, 30_000);
+
         await consolePage.load();
+
         // The status is the saved file's own answer, so only the request is the page's behaviour.
         await tile;
         await expect(consolePage.mapCanvas).toBeAttached({ timeout: 30_000 });
@@ -37,7 +38,6 @@ test.describe("console on nonprod", () => {
     });
 
     test("the map opens at the trips example's view", async ({ consolePage }) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
         await openConsoleAndWaitForMap(consolePage);
 
         const view = await consolePage.readMapView();
@@ -51,21 +51,22 @@ test.describe("console on nonprod", () => {
     test("the attribution links are not covered by the map canvas", async ({ consolePage }) => {
         await consolePage.load();
         await expect(consolePage.findMapLink("OpenFreeMap")).toBeVisible({ timeout: 30_000 });
+        const box = await consolePage.readMapLinkBox("OpenFreeMap");
+        expect(box, "the first attribution link has a box").not.toBeNull();
+
         /*
          * The element at the link's centre must be the link or inside it: a canvas laid over the
          * attribution (the deck.gl canvas above the map's controls) would be returned instead.
          */
-        const box = await consolePage.readMapLinkBox("OpenFreeMap");
-        expect(box, "the first attribution link has a box").not.toBeNull();
         const hit = await consolePage.describeElementAt(
             (box?.x ?? 0) + (box?.width ?? 0) / 2,
             (box?.y ?? 0) + (box?.height ?? 0) / 2,
         );
+
         expect(hit, "what the page returns at the centre of the first attribution link").toMatch(/:link$/);
     });
 
     test("the trips layer is compiled in the page", async ({ consolePage }) => {
-        test.setTimeout(FIRST_LOAD_TIMEOUT_MS + 30_000);
         const readShaderSources = await consolePage.watchShaderSources();
         await openConsoleAndWaitForMap(consolePage);
 
@@ -76,6 +77,11 @@ test.describe("console on nonprod", () => {
          * exists in the shipped bundle and initialises, not that a trail is visible or fades.
          */
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
+    });
+
+    test("the page draws the ground, trails, halts and buildings layers in that order", async ({ consolePage }) => {
+        await openConsoleAndWaitForMap(consolePage);
+
         // The example draws no head marker. The halt ring is the one marker layer the page adds.
         await expect
             .poll(() => consolePage.readLayerIds(), { message: "the page's layers, in drawing order" })

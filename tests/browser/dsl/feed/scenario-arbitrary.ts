@@ -7,6 +7,8 @@ import {
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/feed/publish-scenario";
+import { REPORT_PLACEMENT } from "./report-placement";
+import { SCENARIO_SIZE } from "./scenario-size";
 
 /*
  * Generated scenarios: short movements with repeats. A drawn value holds no identity, so that a replayed
@@ -17,22 +19,6 @@ import {
 export type Send = { movement: number; report: number };
 
 export type GeneratedScenario = { movements: number; sends: Send[] };
-
-const MAX_MOVEMENTS = 3;
-const MIN_REPORTS = 2;
-const MAX_REPORTS = 4;
-// The fewest reports in which a repeat can be late and still have a newer report after it.
-const MIN_REPORTS_FOR_LATE_REPEAT = 3;
-const MAX_REPEATS = 2;
-
-// Reports 2 s and about 55 m apart join into one trail (project.toml: at most 10 s and 60 m/s).
-const STEP_SECONDS = 2;
-const STEP_LATITUDE = 0.0005;
-const FIRST_LATITUDE = 60.17;
-const FIRST_LONGITUDE = 24.94;
-const LONGITUDE_BETWEEN_MOVEMENTS = 0.002;
-// Every movement ends this long before the publish start, so a sentinel published after it is newer.
-const NEWEST_SECONDS_BEFORE_START = 4;
 
 type DrawnMovement = {
     /** Per report: for each repeat, the report it is sent after. Its own index means directly after it. */
@@ -45,7 +31,7 @@ const createMovementArbitrary = (reports: number): fc.Arbitrary<DrawnMovement> =
     fc.record({
         repeatsAfter: fc.tuple(
             ...Array.from({ length: reports }, (_, report) =>
-                fc.array(fc.integer({ min: report, max: reports - 1 }), { maxLength: MAX_REPEATS }),
+                fc.array(fc.integer({ min: report, max: reports - 1 }), { maxLength: SCENARIO_SIZE.MAX_REPEATS }),
             ),
         ),
         priorities: fc.array(fc.nat(99), { minLength: reports, maxLength: reports }),
@@ -53,7 +39,7 @@ const createMovementArbitrary = (reports: number): fc.Arbitrary<DrawnMovement> =
 
 const createMovementsArbitrary = (minReports: number): fc.Arbitrary<DrawnMovement> =>
     fc.oneof(
-        ...Array.from({ length: MAX_REPORTS - minReports + 1 }, (_, extra) =>
+        ...Array.from({ length: SCENARIO_SIZE.MAX_REPORTS - minReports + 1 }, (_, extra) =>
             createMovementArbitrary(minReports + extra),
         ),
     );
@@ -66,11 +52,11 @@ type ForcedRepeat = { movement: number; report: number; after: number };
  */
 const chooseForcedRepeats = (movements: DrawnMovement[], picks: [number, number, number, number]): ForcedRepeat[] => {
     const [movementPick, reportPick, latePick, afterPick] = picks;
-    const reportsOfFirst = movements[0]?.priorities.length ?? MIN_REPORTS_FOR_LATE_REPEAT;
+    const reportsOfFirst = movements[0]?.priorities.length ?? SCENARIO_SIZE.MIN_REPORTS_FOR_LATE_REPEAT;
     const late = latePick % (reportsOfFirst - 2);
     const after = late + 1 + (afterPick % (reportsOfFirst - 2 - late));
     const movement = movementPick % movements.length;
-    const report = reportPick % (movements[movement]?.priorities.length ?? MIN_REPORTS);
+    const report = reportPick % (movements[movement]?.priorities.length ?? SCENARIO_SIZE.MIN_REPORTS);
     return [
         { movement: 0, report: late, after },
         { movement, report, after: report },
@@ -84,7 +70,7 @@ const createBlocks = (drawn: DrawnMovement, movement: number, forced: ForcedRepe
         const forcedAfter = forced
             .filter((repeat) => repeat.movement === movement && repeat.report === report)
             .map((repeat) => repeat.after);
-        for (const after of [...forcedAfter, ...drawnAfter.slice(0, MAX_REPEATS - forcedAfter.length)]) {
+        for (const after of [...forcedAfter, ...drawnAfter.slice(0, SCENARIO_SIZE.MAX_REPEATS - forcedAfter.length)]) {
             const block = blocks[after];
             if (isNil(block)) {
                 throw new Error(`no block after report ${String(after)} of movement ${String(movement)}`);
@@ -119,8 +105,10 @@ const createSends = (movements: DrawnMovement[], forced: ForcedRepeat[]): Send[]
 
 export const scenarioArbitrary: fc.Arbitrary<GeneratedScenario> = fc
     .record({
-        first: createMovementsArbitrary(MIN_REPORTS_FOR_LATE_REPEAT),
-        others: fc.array(createMovementsArbitrary(MIN_REPORTS), { maxLength: MAX_MOVEMENTS - 1 }),
+        first: createMovementsArbitrary(SCENARIO_SIZE.MIN_REPORTS_FOR_LATE_REPEAT),
+        others: fc.array(createMovementsArbitrary(SCENARIO_SIZE.MIN_REPORTS), {
+            maxLength: SCENARIO_SIZE.MAX_MOVEMENTS - 1,
+        }),
         picks: fc.tuple(fc.nat(99), fc.nat(99), fc.nat(99), fc.nat(99)),
     })
     .map(({ first, others, picks }) => {
@@ -155,9 +143,9 @@ export const createMessages = (sends: Send[], vehicles: Vehicle[]): ScenarioMess
         return createPositionReport(
             id,
             vehicle,
-            NEWEST_SECONDS_BEFORE_START + STEP_SECONDS * reportsAfter,
-            FIRST_LATITUDE + STEP_LATITUDE * report,
-            FIRST_LONGITUDE + LONGITUDE_BETWEEN_MOVEMENTS * movement,
+            REPORT_PLACEMENT.NEWEST_SECONDS_BEFORE_START + REPORT_PLACEMENT.STEP_SECONDS * reportsAfter,
+            REPORT_PLACEMENT.FIRST_LATITUDE + REPORT_PLACEMENT.STEP_LATITUDE * report,
+            REPORT_PLACEMENT.FIRST_LONGITUDE + REPORT_PLACEMENT.LONGITUDE_BETWEEN_MOVEMENTS * movement,
         );
     });
 };
