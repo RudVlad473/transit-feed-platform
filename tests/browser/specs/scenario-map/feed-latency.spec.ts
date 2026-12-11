@@ -14,12 +14,28 @@ const NO_VALUES = "Event to screen – · Received to screen – (both include t
 const VALUES = /^Event to screen (\d+\.\d) s · Received to screen (\d+\.\d) s \(both include the 3 s playback delay\)$/;
 // Stops a wait that would never end.
 const METER_TIMEOUT_MS = 30_000;
-// Each report is published this long after its Event time: the scenario cannot date a report ahead of its start.
-const LATENESS_SECONDS = 15;
+/*
+ * Each report is published this long after its Event time (its Stage age at ingest receipt): the scenario
+ * cannot date a report ahead of its start.
+ */
+const STAGE_AGE_AT_INGEST_SECONDS = 15;
 
 test("the meter shows both latencies with the playback delay inside them", async ({ consolePage }, testInfo) => {
     const [vehicle] = createFreshVehicles(1) as [Vehicle];
-    const messages = createReportsEverySecond(vehicle, LATENESS_SECONDS);
+    const messages = createReportsEverySecond(vehicle, STAGE_AGE_AT_INGEST_SECONDS);
+    /*
+     * The playhead follows the newest Event time of any Vehicle and is set when the page loads. A page that
+     * loads while the backlog holds a report newer than the ones below has its playhead already past them, and
+     * the meter counts them at once, without the 3 s delay. So wait until the backlog's newest report is older
+     * than they are, then load the page again.
+     */
+    await openConsole(consolePage);
+    await expect
+        .poll(async () => (await consolePage.readSecondsSinceLastDataIfAny()) ?? Infinity, {
+            message: "the newest data in the backlog older than the reports to publish",
+            timeout: METER_TIMEOUT_MS,
+        })
+        .toBeGreaterThan(STAGE_AGE_AT_INGEST_SECONDS + 1);
     await openConsole(consolePage);
     // Only live reports count, so a page that has had only the backlog states no value.
     await expect(consolePage.latencyMeter).toHaveText(NO_VALUES);
@@ -30,5 +46,8 @@ test("the meter shows both latencies with the playback delay inside them", async
     await expect(consolePage.latencyMeter).toHaveText(VALUES, { timeout: METER_TIMEOUT_MS });
     const [, eventToScreen, ingestToScreen] = VALUES.exec((await consolePage.readLatencyText()) ?? "") ?? [];
     expect(Number(ingestToScreen), "Received to screen, at least the playback delay").toBeGreaterThanOrEqual(3);
-    expect(Number(eventToScreen), "Event to screen, at least the lateness and the delay").toBeGreaterThanOrEqual(18);
+    expect(
+        Number(eventToScreen),
+        "Event to screen, at least the Stage age at ingest and the delay",
+    ).toBeGreaterThanOrEqual(18);
 });

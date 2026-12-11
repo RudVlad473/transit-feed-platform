@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createPlayhead } from "../map/trail-playhead";
 import { createLatencyWindow, formatLatency } from "./latency-window";
 
 const REPORT = { eventSeconds: 5, eventMs: 1000, ingestMs: 2000 };
@@ -70,6 +71,39 @@ describe("createLatencyWindow", () => {
         window.recordFrame(10, 9000);
 
         expect(window.averages(9000)).toEqual({ eventToScreenSeconds: 8, ingestToScreenSeconds: 7 });
+    });
+
+    describe("with the shared playhead, which follows the newest event time of any vehicle", () => {
+        // The playhead's own delay and ease, as trail-playhead.test.ts passes them.
+        const PLAYHEAD_SETTINGS = { delay_seconds: 3, ease: 0.2 };
+
+        it("counts a report the playhead has already passed without the playback delay", () => {
+            const playhead = createPlayhead(PLAYHEAD_SETTINGS);
+            const window = createLatencyWindow();
+            // Another vehicle's report, event time 20 s, received at wall clock 1 s: the playhead stands at 17.
+            playhead.anchor({ newestEventSeconds: 20, takenAtMs: 1000 });
+            // This vehicle's report is late: event time 10 s, ingested and received at 24 s of server time.
+            window.addReports([{ eventSeconds: 10, eventMs: 10_000, ingestMs: 24_000 }]);
+
+            window.recordFrame(playhead.at(1000), 25_000);
+
+            // Ingest to screen is the 1 s since ingest, with none of the 3 s delay; event to screen is 25 - 10.
+            expect(window.averages(25_000)).toEqual({ eventToScreenSeconds: 15, ingestToScreenSeconds: 1 });
+        });
+
+        it("counts a report the playhead has not reached only after the playback delay", () => {
+            const playhead = createPlayhead(PLAYHEAD_SETTINGS);
+            const window = createLatencyWindow();
+            // Event time 10 s, received at wall clock 1 s (25 s of server time): the playhead stands at 7.
+            playhead.anchor({ newestEventSeconds: 10, takenAtMs: 1000 });
+            window.addReports([{ eventSeconds: 10, eventMs: 10_000, ingestMs: 25_000 }]);
+            window.recordFrame(playhead.at(1000), 25_000);
+
+            window.recordFrame(playhead.at(4000), 28_000);
+
+            // The playhead reaches 10 when the wall clock has gone 3 s on: 3 s since ingest, the delay in full.
+            expect(window.averages(28_000)).toEqual({ eventToScreenSeconds: 18, ingestToScreenSeconds: 3 });
+        });
     });
 
     it("keeps a report in the averages 59 s after the second it was counted in", () => {

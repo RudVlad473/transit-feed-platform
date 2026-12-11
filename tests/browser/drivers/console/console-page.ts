@@ -111,6 +111,12 @@ export class ConsolePage {
         return Number(SECONDS_SINCE_DATA.exec(text ?? "")?.[1]);
     }
 
+    /** The seconds the "last data" label counts, or null while it says there is no data yet. */
+    async readSecondsSinceLastDataIfAny(): Promise<number | null> {
+        const match = SECONDS_SINCE_DATA.exec((await this.lastDataLabel.textContent()) ?? "");
+        return match ? Number(match[1]) : null;
+    }
+
     async readLatencyText(): Promise<string | null> {
         return this.latencyMeter.textContent();
     }
