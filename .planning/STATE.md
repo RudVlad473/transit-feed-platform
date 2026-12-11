@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-09-PLAN.md
-last_updated: "2026-12-11T15:51:43.090Z"
+stopped_at: Completed 04.2-10-PLAN.md
+last_updated: "2026-12-11T16:07:09.367Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 5b7a34ae9180dba7e75d7486cc5071c3c7012d70
+state_head: 14b7de43aef3fcb6072fe41d63cbe3b7ea70b86b
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 130
+  completed_plans: 131
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 10 of 34
+Plan: 11 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -173,6 +173,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P07 | 10min | 2 tasks | 4 files |
 | Phase 04.2 P08 | 5 min | 1 tasks | 10 files |
 | Phase 04.2 P09 | 15 min | 3 tasks | 33 files |
+| Phase 04.2 P10 | 15 min | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -376,6 +377,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-09: the stream and server-time paths moved into client config objects, not project.toml: they are routes console-server declares, not values to tune (taken without the user)
 - [Phase 04.2]: 04.2-09: the message casts stay declined under 01-17; the JSON Schema check runs in console-server's tests (PushContract), not on each message at run time
 - [Phase 04.2]: 04.2-09: fetchBasemapStyle rethrows unexpected errors; the client has no error boundary, so such an error would blank the page (not reproduced; whether to add one is open)
+- [Phase 04.2]: drop_metrics.py is split: DropMetrics counts, QueryHealthListener is the one Spark listener and is handed DropMetrics.record by __main__
+- [Phase 04.2]: Listener added to the Constitution role words as unapproved; STOP_POLL_SECONDS moved to settings.py as a tunable; both EP-13 question rows grouped (taken without the user)
 
 ### Pending Todos
 
@@ -443,6 +446,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T15:51:41.707Z
-Stopped at: Completed 04.2-09-PLAN.md
+Last session: 2026-12-11T16:07:07.933Z
+Stopped at: Completed 04.2-10-PLAN.md
 Resume file: None
