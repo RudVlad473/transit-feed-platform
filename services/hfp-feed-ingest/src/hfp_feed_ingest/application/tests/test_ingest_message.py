@@ -8,6 +8,7 @@ import pytest
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.domain.parse_failure import FailureReason
+from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.tests.hsl_example import (
     example_payload,
     example_stop_payload,
@@ -24,8 +25,8 @@ class Outbound:
     """What the use case handed to each of its outbound ports."""
 
     def __init__(self) -> None:
-        self.sent: list[tuple[str, dict[str, object]]] = []
-        self.sent_stop_events: list[tuple[str, dict[str, object]]] = []
+        self.sent: list[tuple[str, VehiclePosition]] = []
+        self.sent_stop_events: list[tuple[str, StopEvent]] = []
         self.rejected: list[DeadLetter] = []
         self.ignored: list[str] = []
 
@@ -37,8 +38,8 @@ def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outboun
         payload,
         topic_is_utf8=topic_is_utf8,
         clock=fixed_clock,
-        send=lambda key, avro_record: outbound.sent.append((key, avro_record)),
-        send_stop_event=lambda key, record: outbound.sent_stop_events.append((key, record)),
+        send=lambda key, position: outbound.sent.append((key, position)),
+        send_stop_event=lambda key, event: outbound.sent_stop_events.append((key, event)),
         reject=outbound.rejected.append,
         ignore=outbound.ignored.append,
     )
@@ -48,9 +49,9 @@ def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outboun
 def test_ingest_message_sends_the_normalized_record_under_the_vehicle_key() -> None:
     outbound = ingest(example_topic(), example_payload())
 
-    [(key, avro_record)] = outbound.sent
+    [(key, position)] = outbound.sent
     assert key == "0055/01216"
-    assert avro_record["delay_seconds"] == -600
+    assert position.delay_seconds == -600
     assert outbound.rejected == []
     assert outbound.ignored == []
 
@@ -58,9 +59,9 @@ def test_ingest_message_sends_the_normalized_record_under_the_vehicle_key() -> N
 def test_ingest_message_sends_an_ars_report_to_the_stop_event_port_only() -> None:
     outbound = ingest(EXAMPLE_TOPIC.replace("/vp/", "/ars/"), example_stop_payload("ARS"))
 
-    [(key, avro_record)] = outbound.sent_stop_events
+    [(key, stop_event)] = outbound.sent_stop_events
     assert key == "0055/01216"
-    assert avro_record["stop_id"] == "1040129"
+    assert stop_event.stop_id == "1040129"
     assert outbound.sent == []
     assert outbound.rejected == []
     assert outbound.ignored == []

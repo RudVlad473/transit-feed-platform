@@ -3,12 +3,13 @@
 from collections.abc import Callable
 
 from hfp_feed_ingest.application.dead_letter import DeadLetter
+from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 
-Send = Callable[[str, dict[str, object]], None]
-"""Takes a record key and the record as an Avro dict."""
+Send = Callable[[str, VehiclePosition], None]
+"""Takes a record key and a VehiclePosition."""
 
-SendStopEvent = Callable[[str, dict[str, object]], None]
-"""Takes a record key and a stop event as an Avro dict."""
+SendStopEvent = Callable[[str, StopEvent], None]
+"""Takes a record key and a StopEvent."""
 
 Reject = Callable[[DeadLetter], None]
 """Takes the dead-letter record of a Rejected message."""

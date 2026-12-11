@@ -98,7 +98,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/ingest_message.py`   | the use case: one feed message to the port its outcome names      |
 | `application/accept.py`           | the `accept` stage                                                |
 | `application/normalize.py`        | the `normalize` stage                                             |
-| `application/record.py`           | the `record` stage: the Avro dict and its send                    |
+| `application/record.py`           | the `record` stage: the record's key and its send                 |
 | `application/dead_letter.py`      | the dead-letter record of a Rejected message                      |
 | `application/ports/inbound.py`    | `Clock`, what brings data into the use case                       |
 | `application/ports/outbound.py`   | `Send`, `SendStopEvent`, `Reject`, `Ignore`: what goes out        |

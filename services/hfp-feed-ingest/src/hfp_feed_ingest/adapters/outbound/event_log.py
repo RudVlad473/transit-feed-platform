@@ -20,6 +20,7 @@ from confluent_kafka.serialization import (
 )
 
 from hfp_feed_ingest.application.dead_letter import DeadLetter
+from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import FLUSH_SECONDS, POLL_ON_FULL_QUEUE_SECONDS, Settings
 
@@ -73,6 +74,10 @@ class AvroTopic:
 
 def _nothing() -> None:
     """The default for a callback nobody needs."""
+
+
+def to_avro(normalized: VehiclePosition | StopEvent) -> dict[str, object]:
+    return dict(normalized.asdict())
 
 
 class EventLogProducer:
@@ -139,13 +144,13 @@ class EventLogProducer:
             stop_events=AvroTopic(settings.stop_event_topic, stop_event_serializer),
         )
 
-    def send_stop_event(self, key: str, record: dict[str, object]) -> None:
+    def send_stop_event(self, key: str, stop_event: StopEvent) -> None:
         if self._stop_events is None:
             raise RuntimeError("this producer was built without a stop-event topic")
-        self._send_avro(self._stop_events, key, record)
+        self._send_avro(self._stop_events, key, to_avro(stop_event))
 
-    def send(self, key: str, avro_record: dict[str, object]) -> None:
-        self._send_avro(self._positions, key, avro_record)
+    def send(self, key: str, vehicle_position: VehiclePosition) -> None:
+        self._send_avro(self._positions, key, to_avro(vehicle_position))
 
     def _send_avro(self, topic: AvroTopic, key: str, avro_record: dict[str, object]) -> None:
         try:
