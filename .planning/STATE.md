@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: 04.2-02 halted after Task 1, waiting for the user's decision
-last_updated: "2026-12-11T14:08:34.683Z"
+stopped_at: Completed 04.2-02-PLAN.md
+last_updated: "2026-12-11T14:18:12.207Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: b76c77f94f7dfa783da7c83e9eca09da65c9d58f
+state_head: dc6cc2b435b31b25aab61b9c49ffce7613e3b6dd
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 122
+  completed_plans: 123
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 2 of 34
+Plan: 3 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -165,6 +165,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.1 P12 | 85min | 2 tasks | 1 files |
 | Phase 04.1 P13 | 31 min | 2 tasks | 3 files |
 | Phase 04.2 P01 | n/a (resumed after a checkpoint) | 2 tasks | 1 files |
+| Phase 04.2 P02 | 21min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -353,6 +354,7 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-01: the user's reply 'go' was read as the recommended option: sqlfluff 4.6.0 approved for plan 14, with every new dependency at a release at least 7 days old
 - [Phase 04.2]: 04.2-01: same reply, same reading: eventsource 5.1.7 with eventsource-parser 4.1.3 approved for plan 07
 - [Phase 04.2]: 04.2-02: dedupePeerDependents is off in the root pnpm-workspace.yaml, so the browser tests do not pick up the client's TypeScript 7 optional peer
+- [Phase 04.2]: 04.2-02: the user accepted the lockfile merge's two changes in tests/browser (@types/estree 1.0.10, jiti 2.7.0 added), 2026-12-11; the requirement is now no newly locked version and an identical client package set
 
 ### Pending Todos
 
@@ -382,7 +384,6 @@ Recent decisions affecting current work:
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - Plan 04.1-13 waits for the user's answer to 'Decision for the user' in 04.1-12-SUMMARY.md (raise two browser limits and print machine state on failure, longer limits, fix the machine, or accept as a known limit)
-- 04.2-02 halted after Task 1: the browser tests' package set differs by two lines (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) and the plan requires an empty diff; the console image does not build until Task 2 lands or b76c77f is reverted. Options in 04.2-02-SUMMARY.md, 'Decision for the user'
 
 ### Quick Tasks Completed
 
@@ -421,6 +422,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T14:08:33.333Z
-Stopped at: 04.2-02 halted after Task 1, waiting for the user's decision
-Resume file: .planning/phases/04.2-refactoring-and-shared-typescript-config/04.2-02-SUMMARY.md
+Last session: 2026-12-11T14:18:09.337Z
+Stopped at: Completed 04.2-02-PLAN.md
+Resume file: None

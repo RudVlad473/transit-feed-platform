@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
-waived_count: 1
+open_count: 1
+waived_count: 2
 fixed_count: 9
 total_count: 12
-last_updated: 2026-12-11T14:08:34.847Z
+last_updated: 2026-12-11T14:17:20.829Z
 ---
 
 # Broken Windows Ledger
@@ -26,7 +26,7 @@ last_updated: 2026-12-11T14:08:34.847Z
 | 9 | 04 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 04-12: feed-burst.spec.ts did not pass as written (4 runs, Kafka reads and pipeline timed out on a memory-starved machine); only a copy without the log reads passed | fixed |  | 2026-12-08T12:59:13.799Z | 2026-12-08T23:49:00.707Z |
 | 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | open |  | 2026-12-08T12:59:13.953Z |  |
 | 11 | 04 | unrun-verify | tests/browser/accessibility.spec.ts |  | 04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier | fixed |  | 2026-12-08T17:48:13.868Z | 2026-12-08T23:49:00.868Z |
-| 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | open |  | 2026-12-11T14:08:34.847Z |  |
+| 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | waived | The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold. | 2026-12-11T14:08:34.847Z | 2026-12-11T14:17:20.829Z |
 
 ````json
 [
@@ -180,10 +180,10 @@ last_updated: 2026-12-11T14:08:34.847Z
     "file": "pnpm-lock.yaml",
     "line": null,
     "description": "04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added)",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold.",
     "recorded_at": "2026-12-11T14:08:34.847Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-11T14:17:20.829Z",
     "milestone": "v1.0"
   }
 ]
