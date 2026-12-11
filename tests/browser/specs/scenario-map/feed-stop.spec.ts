@@ -8,6 +8,7 @@ import {
     SENTINEL_WAIT_SECONDS,
     type Vehicle,
 } from "../../drivers/feed/publish-scenario";
+import { type DrawnHaltRing, type DrawnTrail } from "../../drivers/map/map-trails";
 import { openConsole, publishAndWaitForTrail, waitForTrail } from "../../dsl/console/console";
 import { expect, test } from "../../fixtures";
 
@@ -61,6 +62,59 @@ test("a move of 25 m before any departure ends the ring", async ({ consolePage }
     await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
 
     expect(await readRingSeconds(consolePage, getVehicleKey(vehicle)), "seconds of each ring").toEqual([8]);
+});
+
+/** The great-circle distance in metres between two `[longitude, latitude]` points, by the haversine formula. */
+const measureMeters = (
+    [longitudeA, latitudeA]: [number, number],
+    [longitudeB, latitudeB]: [number, number],
+): number => {
+    const EARTH_RADIUS_METERS = 6_371_000;
+    const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;
+    const halfLatitude = toRadians(latitudeB - latitudeA) / 2;
+    const halfLongitude = toRadians(longitudeB - longitudeA) / 2;
+    const chord =
+        Math.sin(halfLatitude) ** 2 +
+        Math.cos(toRadians(latitudeA)) * Math.cos(toRadians(latitudeB)) * Math.sin(halfLongitude) ** 2;
+    return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(chord));
+};
+
+test("while a ring is shown, every drawn point of its Vehicle inside the ring's span lies within 20 m of it", async ({
+    consolePage,
+}, testInfo) => {
+    const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
+    const messages = [
+        createPositionReport("before", vehicle, 34, 60.17, 24.944),
+        createStopReport(vehicle, "arrival", STOP_ID, 30, 60.17, 24.944),
+        // About 6 m, 2 m and 7 m from the arrival, then 25 m.
+        createPositionReport("standing-1", vehicle, 26, 60.17005, 24.944),
+        createPositionReport("standing-2", vehicle, 22, 60.17002, 24.944),
+        createPositionReport("standing-3", vehicle, 18, 60.17006, 24.944),
+        createPositionReport("gone", vehicle, 14, 60.170225, 24.944),
+        ...createSentinelReports(sentinel),
+    ];
+    await openConsole(consolePage);
+
+    await publishAndWaitForTrail(consolePage, testInfo, messages, sentinel);
+
+    const rings = await readRingsOf(consolePage, getVehicleKey(vehicle));
+    const trails = ((await consolePage.readTrails()) ?? []).filter((drawn) => drawn.key === getVehicleKey(vehicle));
+    expect(rings, "one ring").toHaveLength(1);
+    expect(trails, "one trail").toHaveLength(1);
+    const [ring] = rings as [DrawnHaltRing];
+    const [trail] = trails as [DrawnTrail];
+    const distances = trail.eventSeconds.flatMap((seconds, index) => {
+        const point = trail.path[index];
+        return point && seconds >= ring.startSeconds && seconds < ring.endSeconds
+            ? [measureMeters(point, ring.position)]
+            : [];
+    });
+    // The arrival is a Stop report, which the trail does not draw as a point.
+    expect(distances, "one distance for each of the three standing reports").toHaveLength(3);
+    expect(
+        distances.filter((meters) => meters > 20),
+        "distances beyond 20 m",
+    ).toEqual([]);
 });
 
 test("a reload keeps the ring of a Vehicle still halted", async ({ consolePage }, testInfo) => {

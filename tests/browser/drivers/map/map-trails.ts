@@ -10,6 +10,8 @@ export type DrawnTrail = {
 /** One item of the halts layer's data: where a vehicle is halted, and between which playhead times. */
 export type DrawnHaltRing = {
     key: string;
+    /** `[longitude, latitude]`, as the layer reads it. */
+    position: [number, number];
     startSeconds: number;
     endSeconds: number;
 };
@@ -82,5 +84,8 @@ export const readMapTrails = async (page: Page): Promise<DrawnTrail[] | null> =>
 
 export const readHaltRings = async (page: Page): Promise<DrawnHaltRing[] | null> => {
     const rings = await readLayerData<DrawnHaltRing>(page, "halts");
-    return rings?.map(({ key, startSeconds, endSeconds }) => ({ key, startSeconds, endSeconds })) ?? null;
+    return (
+        rings?.map(({ key, position, startSeconds, endSeconds }) => ({ key, position, startSeconds, endSeconds })) ??
+        null
+    );
 };

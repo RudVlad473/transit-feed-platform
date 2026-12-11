@@ -34,3 +34,20 @@ The other candidate, the playhead advancing behind the newest report, is covered
 Not decided. For the distance: read each ring's position in `drivers/map-trails.ts` next to the trail's last point
 and decide what distance must hold while the ring is shown. The trail head is where the trail stands at the
 playhead, which is behind the newest report, so say which of the two the test means.
+
+## Resolution (plan 04.2-30, 2026-12-11)
+
+Item 1 stays as decided: no debug output was added. Item 2 is covered.
+
+Definition: "trail head" means where the drawn trail stands at the playhead, not the newest report. The invariant
+holds over the ring's span without reading the playhead: every drawn trail point of the ring's Vehicle whose
+`eventSeconds` lies in `[startSeconds, endSeconds)` is within 20 m of the ring's position.
+
+`DrawnHaltRing` now carries `position` (`[longitude, latitude]`, as the halts layer reads it), and
+`feed-stop.spec.ts` has the case "while a ring is shown, every drawn point of its Vehicle inside the ring's span
+lies within 20 m of it". Its three drawn points read 5.6, 2.2 and 6.7 m from the ring. The arrival is a Stop
+report and is not drawn as a trail point, so the span holds the three standing reports. Passed 3 of 3 on nonprod;
+with the bound set to 1 m in a scratch edit (reverted) it failed, so it reads real positions.
+
+The debug-readout half of the title concerned the no-flag case of the readout; that is closed in the same plan
+under WR-04 (see its SUMMARY).
