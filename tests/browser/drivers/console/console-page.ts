@@ -11,7 +11,7 @@ import { readMapView } from "../map/map-view";
  */
 
 const STREAM_PATH = "/api/v1/vehicle-positions/stream";
-export const FIRST_LOAD_TIMEOUT_MS = 60_000;
+const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const SECONDS_SINCE_DATA = /^Last data (\d+) s ago$/;
 
 /** What has the keyboard focus, and whether its outline can be seen. */
