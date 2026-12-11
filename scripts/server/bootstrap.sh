@@ -65,7 +65,9 @@ if test "$missing" = 1; then
         'Signed-By: /etc/apt/keyrings/docker.asc' >/etc/apt/sources.list.d/docker.sources
 
     apt-get update -qq
-    apt-get install -y -qq --no-install-recommends "${docker_packages[@]}" >/dev/null
+    # The hold below would otherwise make apt refuse a bumped pin on the next run.
+    apt-get install -y -qq --no-install-recommends --allow-change-held-packages \
+        "${docker_packages[@]}" >/dev/null
 fi
 apt-mark hold "${docker_packages[@]%%=*}" >/dev/null
 

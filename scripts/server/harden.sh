@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Locks down a fresh Debian server: key-only SSH, inbound firewall for SSH only, security updates, swap.
 # Bash, not fish: a fresh server has no fish. Run from the repo root: ssh <host> bash -s < scripts/server/harden.sh
-# Safe to run again. The firewall reverts itself after 3 minutes unless the caller stops the timer
-# (systemctl stop hsl-firewall-rollback.timer) after proving that a new SSH login works.
+# Safe to run again. The firewall, its rules file included, reverts after 3 minutes unless the caller
+# stops the timer (systemctl stop hsl-firewall-rollback.timer) after proving that a new SSH login works.
 set -euo pipefail
 
 test -s /root/.ssh/authorized_keys || {
@@ -17,6 +17,17 @@ printf '%s\n' \
     'PermitRootLogin prohibit-password' >/etc/ssh/sshd_config.d/00-hsl.conf
 sshd -t
 systemctl reload ssh
+
+# nftables loads this file at boot, so the rollback has to put the old one back too. While an earlier
+# run's rollback is still pending, the file holds rules nobody has confirmed: its backup is kept.
+rules=/etc/nftables.conf
+backup=$rules.before-hsl
+if ! systemctl is-active --quiet hsl-firewall-rollback.timer; then
+    rm -f "$backup"
+    if test -e "$rules"; then
+        cp -p "$rules" "$backup"
+    fi
+fi
 
 # Only this table is replaced, never the whole ruleset, which would remove Docker's rules.
 printf '%s\n' \
@@ -33,11 +44,18 @@ printf '%s\n' \
     '        udp dport { 68, 546 } accept' \
     '        tcp dport 22 accept' \
     '    }' \
-    '}' >/etc/nftables.conf
-nft -c -f /etc/nftables.conf
+    '}' >"$rules"
+nft -c -f "$rules"
+if test -e "$backup"; then
+    restore="cp -p $backup $rules"
+else
+    restore="rm -f $rules"
+fi
 systemctl stop hsl-firewall-rollback.timer 2>/dev/null || true
-systemd-run --quiet --unit=hsl-firewall-rollback --on-active=180 /usr/sbin/nft delete table inet hsl_filter
-nft -f /etc/nftables.conf
+# The table goes first, because that is what lets SSH in again.
+systemd-run --quiet --unit=hsl-firewall-rollback --on-active=180 \
+    /bin/sh -c "/usr/sbin/nft delete table inet hsl_filter; $restore"
+nft -f "$rules"
 systemctl enable --quiet nftables
 
 export DEBIAN_FRONTEND=noninteractive
