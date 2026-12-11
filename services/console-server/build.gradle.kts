@@ -186,20 +186,23 @@ val checkstyleRuleFixtures = tasks.register<Checkstyle>("checkstyleRuleFixtures"
     }
 }
 
+fun countRuleViolations(report: File, messagePrefix: String): Int {
+    val document = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder()
+        .parse(report)
+    val errors = document.getElementsByTagName("error")
+    return (0 until errors.length).count { index ->
+        errors.item(index).attributes.getNamedItem("message").nodeValue.startsWith(messagePrefix)
+    }
+}
+
 val verifyClosedSetRule = tasks.register("verifyClosedSetRule") {
     group = "verification"
     description = "Fails unless the closed-set Checkstyle rule finds exactly three default labels in the fixture."
     dependsOn(checkstyleRuleFixtures)
     val report = checkstyleRuleFixtures.flatMap { it.reports.xml.outputLocation }
     doLast {
-        val ruleMessage = "A closed set is matched without default"
-        val document = javax.xml.parsers.DocumentBuilderFactory.newInstance()
-            .newDocumentBuilder()
-            .parse(report.get().asFile)
-        val errors = document.getElementsByTagName("error")
-        val matching = (0 until errors.length).count { index ->
-            errors.item(index).attributes.getNamedItem("message").nodeValue.startsWith(ruleMessage)
-        }
+        val matching = countRuleViolations(report.get().asFile, "A closed set is matched without default")
         if (matching != 3) {
             throw GradleException(
                 "closedSetSwitchDefault found $matching violations in SwitchDefaultFixture.java, expected 3 " +
@@ -211,6 +214,24 @@ val verifyClosedSetRule = tasks.register("verifyClosedSetRule") {
     }
 }
 
+val verifyQualifiedNameRule = tasks.register("verifyQualifiedNameRule") {
+    group = "verification"
+    description = "Fails unless the qualified-name Checkstyle rule finds exactly three inline names in the fixture."
+    dependsOn(checkstyleRuleFixtures)
+    val report = checkstyleRuleFixtures.flatMap { it.reports.xml.outputLocation }
+    doLast {
+        val matching = countRuleViolations(report.get().asFile, "A name is written in full inline")
+        if (matching != 3) {
+            throw GradleException(
+                "qualifiedNameInline found $matching violations in QualifiedNameFixture.java, expected 3 " +
+                    "(a field type, a return type and a new expression); " +
+                    "the rule is missing from checkstyle.xml or does not match one of the forms"
+            )
+        }
+        logger.lifecycle("qualifiedNameInline found all 3 inline names in the fixture")
+    }
+}
+
 tasks.named("check") {
-    dependsOn(verifyKafkaClients, verifyClosedSetRule)
+    dependsOn(verifyKafkaClients, verifyClosedSetRule, verifyQualifiedNameRule)
 }

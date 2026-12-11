@@ -25,6 +25,18 @@
       <property name="illegalClassNames" value="Exception, Throwable"/>
     </module>
 
+    <!-- A class is imported and written by its simple name, never in full inline. Matches a name that
+         starts with one of these package roots and ends in a capitalised class, on a line that is not
+         an import or package line. Comments and string literals are skipped (the prefix consumes each
+         whole literal, so a match cannot start inside one); a name wrapped over two lines is not seen. -->
+    <module name="RegexpSinglelineJava">
+      <property name="id" value="qualifiedNameInline"/>
+      <property name="format"
+                value="^(?!\s*(?:import|package)\b)(?:[^&quot;]|&quot;(?:[^&quot;\\]|\\.)*&quot;)*?\b(?:java|javax|org|com|dev)(?:\.[a-z][a-z0-9_]*)+\.[A-Z]"/>
+      <property name="ignoreComments" value="true"/>
+      <property name="message" value="A name is written in full inline: import the class and use its simple name."/>
+    </module>
+
     <!-- Closed sets are matched without default (VER-01). The compiler's exhaustiveness check and
          Error Prone's MissingCasesInEnumSwitch both accept a default label, which silently takes
          a member added later; ArchUnit reads bytecode, where the label is not visible. This rule
