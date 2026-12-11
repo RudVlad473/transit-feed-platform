@@ -542,6 +542,8 @@ def test_a_message_is_reported_as_produced_without_waiting_for_its_delivery(
     producer.send_rejected(DEAD_LETTER)
 
     assert events == ["produced"]
+    # Delivered before the case ends, or it lands in the topic while a later case is counting.
+    producer.flush()
 
 
 @pytest.mark.integration
