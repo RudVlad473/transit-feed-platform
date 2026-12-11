@@ -132,7 +132,7 @@ function check_overlay --argument-names overlay
     end
     printf '%s\n' $rendered | uv run python scripts/checks/check_workload_spec.py
     set -l spec_status $pipestatus[-1]
-    printf '%s\n' $rendered | kubeconform -ignore-missing-schemas
+    printf '%s\n' $rendered | kubeconform -ignore-missing-schemas -summary
     set -l schema_status $pipestatus[-1]
     test $spec_status -eq 0 -a $schema_status -eq 0
 end
@@ -200,6 +200,10 @@ end
 function check_service_accounts
     for overlay in $scan_overlays
         set -l rendered (kustomize build $overlay); or return 1
+        if test (count $rendered) -eq 0
+            echo "check_service_accounts: $overlay rendered nothing" >&2
+            return 1
+        end
         set -l missing (printf '%s\n' $rendered | yq ea -r '
             [select(.kind == "Deployment") | .spec.template.spec.serviceAccountName] as $used
             | [select(.kind == "ServiceAccount") | .metadata.name] as $made
@@ -374,6 +378,12 @@ end
 # is shared with the remote image scan (render_scan_overlays).
 function check_trivy_config
     render_scan_overlays; or return 1
+    for overlay in $scan_overlays
+        if not test -s build/scan/(path basename $overlay).yaml
+            echo "check_trivy_config: $overlay rendered nothing" >&2
+            return 1
+        end
+    end
     set -l failed 0
     trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL build/scan; or set failed 1
     trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL services; or set failed 1
