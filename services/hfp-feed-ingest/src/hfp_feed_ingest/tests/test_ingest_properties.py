@@ -12,15 +12,16 @@ from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
+from typing import cast
 
 import pytest
+from confluent_kafka import Producer
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroSerializer
 from hypothesis import event, given, settings
 from hypothesis import strategies as st
 
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, ValueSerializer
-from hfp_feed_ingest.adapters.outbound.tests.test_event_log import StubProducer
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,
@@ -42,6 +43,19 @@ from hypothesis import strategies as st
 def test_probe(number: int) -> None:
     print(f"drawn {number}")
 """
+
+
+class StubProducer:
+    """Counts what the event log hands the Kafka client, without a client."""
+
+    def __init__(self) -> None:
+        self.produced: list[str] = []
+
+    def produce(self, topic: str, **message: object) -> None:
+        self.produced.append(topic)
+
+    def poll(self, timeout: float) -> int:
+        return 0
 
 
 def journey_topic(levels: list[str]) -> str:
@@ -253,7 +267,9 @@ def test_the_event_log_takes_or_refuses_every_position_report_without_raising(
     serialize_value: ValueSerializer, fields: dict[str, object]
 ) -> None:
     producer = StubProducer()
-    event_log = EventLogProducer(producer, EVENT_LOG_TOPIC, "hfp.dlq.v1", serialize_value)
+    event_log = EventLogProducer(
+        cast("Producer", producer), EVENT_LOG_TOPIC, "hfp.dlq.v1", serialize_value
+    )
     payload = json.dumps({"VP": fields}).encode("utf-8")
     set_aside: list[object] = []
     log = StringIO()

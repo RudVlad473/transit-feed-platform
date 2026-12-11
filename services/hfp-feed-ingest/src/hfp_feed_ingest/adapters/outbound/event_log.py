@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol, Self
+from typing import Self
 
 from confluent_kafka import KafkaError, Message, Producer
 from confluent_kafka.schema_registry import SchemaRegistryClient
@@ -35,29 +35,9 @@ class Header(StrEnum):
     PAYLOAD_BYTES = "payload_bytes"
 
 
-DeliveryCallback = Callable[[KafkaError | None, Message], None]
 ValueSerializer = Callable[[object, SerializationContext | None], bytes | None]
 # As wide as the client's own parameter: a narrower list type would not match it.
 Headers = list[tuple[str, str | bytes | None]]
-
-
-class Producing(Protocol):
-    """What the Kafka client's `Producer` provides, named so a test can drive the branches
-    (a full queue) that a healthy broker never reaches."""
-
-    def produce(
-        self,
-        topic: str,
-        *,
-        key: bytes | None,
-        value: bytes | None,
-        headers: Headers | None,
-        on_delivery: DeliveryCallback,
-    ) -> None: ...
-
-    def poll(self, timeout: float) -> int: ...
-
-    def flush(self, timeout: float) -> int: ...
 
 
 @dataclass(frozen=True)
@@ -79,7 +59,7 @@ def to_avro(normalized: VehiclePosition | StopEvent) -> dict[str, object]:
 class EventLogProducer:
     def __init__(
         self,
-        producer: Producing,
+        producer: Producer,
         topic: str,
         dlq_topic: str,
         serialize_value: ValueSerializer,

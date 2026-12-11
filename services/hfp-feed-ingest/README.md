@@ -57,15 +57,16 @@ The defaults are the fields of `Settings` in `src/hfp_feed_ingest/settings.py`.
 
 All commands run from the repository root.
 
-Unit tests. They need no broker and no Docker, any test that opens a socket fails, and the
-integration tests are left out:
+Unit tests. They need no broker and no Docker, any test that opens a socket fails (the health
+server's tests may reach `127.0.0.1`), and the integration tests are left out:
 
 ```bash
 uv --directory services/hfp-feed-ingest run pytest
 ```
 
-Integration tests: the service as a process against a real Mosquitto, Kafka and Schema Registry that
-the tests start and remove. They need Docker, and the broker image `mosquitto:dev` built first:
+Integration tests: the service as a process, and the event log and MQTT adapters on their own,
+against a real Mosquitto, Kafka and Schema Registry that the tests start and remove. They need
+Docker, and the broker image `mosquitto:dev` built first:
 
 ```bash
 mise run build:images mosquitto
