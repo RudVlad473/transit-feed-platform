@@ -2,12 +2,14 @@ package dev.transitfeed.console.adapter.inbound.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.application.records.StageAgeReadingRecord;
+import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
+import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -108,17 +110,17 @@ class VehiclePositionDispatchTest {
         }
     }
 
-    /** A consumer of its own, so that both ports and the observer can be read. */
+    /** A consumer of its own, so that both ports can be read; its observer is the real chain on a registry of its own. */
     @Test
     void dispatch_historyThenLiveStopEvent_reachesOnlyTheStopPortWithItsOriginAndIsNotObserved() {
         List<String> positions = new ArrayList<>();
         List<String> stops = new ArrayList<>();
-        List<StageAgeReadingRecord> observed = new ArrayList<>();
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
         VehicleReportConsumer reading = new VehicleReportConsumer(
                 settings,
                 (report, origin) -> positions.add(report.vehicleId().vehicleNumber()),
                 (event, origin) -> stops.add(event.vehicle().vehicleNumber() + " " + origin),
-                observed::add);
+                new ObserveStageAgeService(new StageAgeMetrics(registry)));
         ReportHistoryRead replay =
                 new ReportHistoryRead(Map.of(new TopicPartition(STOP_TOPIC, 0), END_OFFSET_AT_START_UP));
 
@@ -126,7 +128,7 @@ class VehiclePositionDispatchTest {
 
         assertThat(stops).containsExactly("70010 HISTORY", "70011 LIVE");
         assertThat(positions).isEmpty();
-        assertThat(observed).isEmpty();
+        assertThat(registry.get("stage.age").tag("stage", "ingest_receipt").timer().count()).isEqualTo(0L);
     }
 
     private static ConsumerRecord<String, StopEvent> departure(long offset, String vehicleNumber) {

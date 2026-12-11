@@ -10,7 +10,6 @@ import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
-import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.application.service.HandleStopEventService;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
@@ -23,8 +22,8 @@ import dev.transitfeed.console.config.records.StopEventSettingsRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.VehiclePosition;
-import io.micrometer.prometheusmetrics.PrometheusConfig;
-import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -33,8 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
@@ -52,8 +50,10 @@ class VehicleReportConsumerTest {
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final TopicPartition PARTITION = new TopicPartition(TOPIC, 0);
 
-    private final PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    /** The real chain: the inbound port, its service, the outbound port and the metrics adapter on the test's registry. One, because a second would not own the staleness gauge. */
+    private final ObserveStageAgePort stageAge = new ObserveStageAgeService(new StageAgeMetrics(registry));
     private final VehicleReportConsumer consumer = consumer();
 
     @AfterEach
@@ -93,98 +93,80 @@ class VehicleReportConsumerTest {
 
     @Test
     void dispatch_observationThrowsOnALiveRecord_doesNotThrowAndStillObservesTheNext() {
-        AtomicInteger attempts = new AtomicInteger();
-        VehicleReportConsumer failing = consumer(reading -> {
-            attempts.incrementAndGet();
-            throw new IllegalStateException("the observation failed");
-        });
+        VehicleReportConsumer failing = consumer(stageAge, (report, origin) -> {});
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        assertThatCode(() -> failing.dispatch(List.of(record(10L, 60.1699), record(11L, 60.1699)), replay))
+        assertThatCode(() -> failing.dispatch(List.of(unrecordable(10L), record(11L, 60.1699)), replay))
                 .doesNotThrowAnyException();
 
-        assertThat(attempts.get()).isEqualTo(2);
+        assertThat(registry.get("staleness.seconds").gauge().value()).isNotNaN();
     }
 
     @Test
     void dispatch_observationThrowsOnALiveRecord_stillHandsTheRecordOn() {
-        AtomicInteger attempts = new AtomicInteger();
         List<String> handedOn = new ArrayList<>();
         VehicleReportConsumer failing = consumer(
-                reading -> {
-                    attempts.incrementAndGet();
-                    throw new IllegalStateException("the observation failed");
-                },
-                (report, origin) -> handedOn.add(report.vehicleId().vehicleNumber() + " " + origin));
+                stageAge, (report, origin) -> handedOn.add(report.vehicleId().vehicleNumber() + " " + origin));
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        failing.dispatch(List.of(record(10L, 60.1699)), replay);
+        failing.dispatch(List.of(unrecordable(10L)), replay);
 
-        assertThat(attempts.get()).isEqualTo(1);
+        assertThat(registry.get("staleness.seconds").gauge().value()).isNaN();
         assertThat(handedOn).containsExactly("01216 LIVE");
     }
 
     @Test
     void dispatch_liveRecordWithNoValue_isSkippedAndNotObserved() {
-        List<StageAgeReadingRecord> readings = new ArrayList<>();
-        VehicleReportConsumer reading = consumer(readings::add);
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
         ConsumerRecord<String, CleanVehiclePosition> tombstone = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/01216", null);
 
-        reading.dispatch(List.of(tombstone), replay);
+        consumer.dispatch(List.of(tombstone), replay);
 
-        assertThat(readings).isEmpty();
+        assertThat(ingestReceiptCount()).isEqualTo(0.0);
     }
 
     @Test
-    void dispatch_liveRecordStampedByTheBroker_passesItsEventTimeIngestTimeAndAppendTime() {
-        List<StageAgeReadingRecord> readings = new ArrayList<>();
-        VehicleReportConsumer reading = consumer(readings::add);
+    void dispatch_liveRecordStampedByTheBroker_observesItsEventTimeIngestTimeAndAppendTime() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        reading.dispatch(
+        consumer.dispatch(
                 List.of(stamped(10L, Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(), TimestampType.LOG_APPEND_TIME)),
                 replay);
 
-        assertThat(readings).containsExactly(new StageAgeReadingRecord(
-                Instant.parse("2026-11-25T10:00:00Z"),
-                Instant.parse("2026-11-25T10:00:00.250Z"),
-                Instant.parse("2026-11-25T10:00:00.400Z")));
+        assertThat(stageAge("ingest_receipt").totalTime(TimeUnit.SECONDS)).isEqualTo(0.25);
+        assertThat(stageAge("after_produce").count()).isEqualTo(1L);
+        assertThat(stageAge("after_produce").totalTime(TimeUnit.SECONDS)).isEqualTo(0.4);
     }
 
     @Test
-    void dispatch_liveRecordStampedByTheBrokerAtEpochZero_passesTheEpochAsItsAppendTime() {
-        List<StageAgeReadingRecord> readings = new ArrayList<>();
-        VehicleReportConsumer reading = consumer(readings::add);
+    void dispatch_liveRecordStampedByTheBrokerAtEpochZero_observesTheEpochAsItsAppendTime() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        reading.dispatch(List.of(stamped(10L, 0L, TimestampType.LOG_APPEND_TIME)), replay);
+        consumer.dispatch(List.of(stamped(10L, 0L, TimestampType.LOG_APPEND_TIME)), replay);
 
-        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly(Instant.parse("1970-01-01T00:00:00Z"));
+        assertThat(stageAge("after_produce").count()).isEqualTo(1L);
     }
 
     @Test
-    void dispatch_liveRecordStampedByItsProducer_passesNoAppendTime() {
-        List<StageAgeReadingRecord> readings = new ArrayList<>();
-        VehicleReportConsumer reading = consumer(readings::add);
+    void dispatch_liveRecordStampedByItsProducer_observesNoAppendTime() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        reading.dispatch(
+        consumer.dispatch(
                 List.of(stamped(10L, Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(), TimestampType.CREATE_TIME)),
                 replay);
 
-        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly((Instant) null);
+        assertThat(stageAge("ingest_receipt").count()).isEqualTo(1L);
+        assertThat(stageAge("after_produce").count()).isEqualTo(0L);
     }
 
     @Test
-    void dispatch_liveRecordWithNoTimestamp_passesNoAppendTime() {
-        List<StageAgeReadingRecord> readings = new ArrayList<>();
-        VehicleReportConsumer reading = consumer(readings::add);
+    void dispatch_liveRecordWithNoTimestamp_observesNoAppendTime() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        reading.dispatch(List.of(stamped(10L, -1L, TimestampType.NO_TIMESTAMP_TYPE)), replay);
+        consumer.dispatch(List.of(stamped(10L, -1L, TimestampType.NO_TIMESTAMP_TYPE)), replay);
 
-        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly((Instant) null);
+        assertThat(stageAge("ingest_receipt").count()).isEqualTo(1L);
+        assertThat(stageAge("after_produce").count()).isEqualTo(0L);
     }
 
     // The record is raw because the case is a value whose type breaks the consumer's declared one.
@@ -220,7 +202,7 @@ class VehicleReportConsumerTest {
     @Test
     void start_brokerNameDoesNotResolve_keepsRunningAndTriesAgain(CapturedOutput output)
             throws InterruptedException {
-        VehicleReportConsumer unresolved = consumer(realStageAge(), "kafka.invalid:9092");
+        VehicleReportConsumer unresolved = consumer(stageAge, "kafka.invalid:9092");
 
         unresolved.start();
 
@@ -241,13 +223,8 @@ class VehicleReportConsumerTest {
         return text.split(Pattern.quote(part), -1).length - 1;
     }
 
-    /** The real chain: the inbound port, its service, the outbound port and the metrics adapter on the test's registry. */
-    private ObserveStageAgePort realStageAge() {
-        return new ObserveStageAgeService(new StageAgeMetrics(registry));
-    }
-
     private VehicleReportConsumer consumer() {
-        return consumer(realStageAge());
+        return consumer(stageAge);
     }
 
     private VehicleReportConsumer consumer(ObserveStageAgePort observeStageAge) {
@@ -305,17 +282,28 @@ class VehicleReportConsumerTest {
     }
 
     private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, @Nullable Double latitude) {
+        return record(offset, latitude, Instant.parse("2026-11-25T10:00:00.250Z"));
+    }
+
+    /** An Ingest time the real stage age metrics cannot take: its epoch milliseconds overflow a long. */
+    private static ConsumerRecord<String, CleanVehiclePosition> unrecordable(long offset) {
+        return record(offset, 60.1699, Instant.MAX);
+    }
+
+    private static ConsumerRecord<String, CleanVehiclePosition> record(
+            long offset, @Nullable Double latitude, Instant ingestTime) {
         CleanVehiclePosition value = new CleanVehiclePosition(
                 "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
-                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
+                Instant.parse("2026-11-25T10:00:00Z"), ingestTime,
                 latitude, 24.9384, 90, 5.5, 57, 1);
         return new ConsumerRecord<>(TOPIC, 0, offset, "0055/01216", value);
     }
 
     private double ingestReceiptCount() {
-        Matcher found = Pattern.compile("^stage_age_seconds_count\\{[^}]*\\bstage=\"ingest_receipt\"[^}]*\\} (\\S+)$", Pattern.MULTILINE)
-                .matcher(registry.scrape());
-        assertThat(found.find()).as("a stage_age_seconds_count line for stage ingest_receipt").isTrue();
-        return Double.parseDouble(found.group(1));
+        return stageAge("ingest_receipt").count();
+    }
+
+    private Timer stageAge(String stage) {
+        return registry.get("stage.age").tag("stage", stage).timer();
     }
 }

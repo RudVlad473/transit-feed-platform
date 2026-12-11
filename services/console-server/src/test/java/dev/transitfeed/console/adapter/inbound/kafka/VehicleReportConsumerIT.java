@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
+import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.PushContract;
@@ -13,8 +15,10 @@ import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
+import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.RecordNameStrategy;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -238,7 +242,7 @@ class VehicleReportConsumerIT {
                     }
                 },
                 (event, origin) -> {},
-                reading -> {});
+                new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
 
         starting.start();
 
@@ -281,6 +285,27 @@ class VehicleReportConsumerIT {
             assertThat(data.get("halted").asBoolean()).isTrue();
             assertThat(data.get("latitude").asDouble()).isEqualTo(60.17);
             assertThat(data.get("longitude").asDouble()).isEqualTo(24.94);
+        }
+    }
+
+    /** The consumer's own client settings against the real registry: what comes out is the generated record, never a GenericRecord. */
+    @Test
+    void consumerProperties_avroBytes_deserializeToTheGeneratedVehiclePosition() {
+        CleanVehiclePosition record = new CleanVehiclePosition(
+                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
+                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:01.250Z"),
+                60.1699, 24.9384, 90, 5.5, null, 1);
+        Map<String, Object> consumerProperties = VehicleReportConsumer.consumerProperties(settings.kafka());
+
+        try (KafkaAvroSerializer serializer = new KafkaAvroSerializer();
+                KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {
+            serializer.configure(
+                    Map.of(AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()), false);
+            deserializer.configure(consumerProperties, false);
+
+            Object decoded = deserializer.deserialize(TOPIC, serializer.serialize(TOPIC, record));
+
+            assertThat(decoded).isInstanceOf(CleanVehiclePosition.class).isEqualTo(record);
         }
     }
 
