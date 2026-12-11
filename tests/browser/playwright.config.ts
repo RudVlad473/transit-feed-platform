@@ -34,7 +34,7 @@ export default defineConfig({
      * Each has its own folder, so a spec belongs to a project by where it is; a spec outside these folders
      * runs in none. A `timeout` is the project's slowest passing case measured on nonprod (2026-12-09 and
      * 10) times 1.5, rounded up to 10 s and at most 180 s; a case that sets its own longer budget keeps it.
-     * A machine that gives the browser too little CPU, or stalls on its disk, makes a case exceed it.
+     * A machine that gives the browser too little CPU, or stalls on its disk, can make a case exceed it.
      */
     projects: [
         /*
