@@ -12,7 +12,7 @@
 # gone and the next open made a new one). Not tried: a dropped network, this machine's sleep.
 
 set -g cluster_host netcup-hsl
-set -g cluster_tunnel_ports 18473 6550 5111
+set -g cluster_tunnel_ports $cluster_console_port 6550 5111
 set -g cluster_tunnel_socket $cluster_state_dir/tunnel.sock
 
 function tunnel_is_open

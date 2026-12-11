@@ -50,14 +50,31 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
+
+
+class Command(StrEnum):
+    """The subcommands of this script; each value is what the command line spells."""
+
+    REGISTER = "register"
+    REGISTER_ALL = "register-all"
+    CHECK_COMPAT = "check-compat"
+
+
+@dataclass(frozen=True)
+class Baseline:
+    """Where the baseline schema comes from: an environment variable, else a default git ref."""
+
+    ref_variable: str
+    default_ref: str
+
 
 CONTENT_TYPE = "application/vnd.schemaregistry.v1+json"
 TIMEOUT_SECONDS = 30
 REGISTERED_PHASES = frozenset({1, 3, 4})
-DEFAULT_BASELINE_REF = "HEAD"
-BASELINE_REF_VARIABLE = "SCHEMA_BASELINE_REF"
+BASELINE = Baseline(ref_variable="SCHEMA_BASELINE_REF", default_ref="HEAD")
 
 
 class RegistryError(Exception):
@@ -262,7 +279,7 @@ def add_registry_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--repo-root", type=Path, default=Path())
     parser.add_argument(
         "--baseline-ref",
-        help=f"git ref of the baseline schema; default ${BASELINE_REF_VARIABLE}, else HEAD",
+        help=f"git ref of the baseline schema; default ${BASELINE.ref_variable}, else HEAD",
     )
 
 
@@ -270,18 +287,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     register_parser = commands.add_parser(
-        "register", help="set compatibility on a subject and register a schema file"
+        Command.REGISTER, help="set compatibility on a subject and register a schema file"
     )
     register_parser.add_argument("--registry-url", required=True)
     register_parser.add_argument("--subject", required=True)
     register_parser.add_argument("--schema-file", required=True, type=Path)
     register_parser.add_argument("--compatibility")
     add_registry_options(
-        commands.add_parser("register-all", help="register every subject of phase 1, 3 or 4")
+        commands.add_parser(Command.REGISTER_ALL, help="register every subject of phase 1, 3 or 4")
     )
     add_registry_options(
         commands.add_parser(
-            "check-compat",
+            Command.CHECK_COMPAT,
             help="fail unless each phase 1, 3 or 4 subject has its own mode and is compatible",
         )
     )
@@ -291,7 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str]) -> int:
     arguments = build_parser().parse_args(argv)
     try:
-        if arguments.command == "register":
+        if arguments.command == Command.REGISTER:
             print(
                 register(
                     arguments.registry_url,
@@ -303,9 +320,9 @@ def main(argv: list[str]) -> int:
             return 0
         subjects = subjects_to_register(arguments.event_log, arguments.repo_root)
         ref = (
-            arguments.baseline_ref or os.environ.get(BASELINE_REF_VARIABLE) or DEFAULT_BASELINE_REF
+            arguments.baseline_ref or os.environ.get(BASELINE.ref_variable) or BASELINE.default_ref
         )
-        if arguments.command == "register-all":
+        if arguments.command == Command.REGISTER_ALL:
             ids = register_all(arguments.registry_url, subjects, ref, arguments.repo_root)
             for name, schema_id in ids.items():
                 print(f"{name} {schema_id}")

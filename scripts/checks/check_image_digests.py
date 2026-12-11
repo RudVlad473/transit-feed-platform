@@ -33,11 +33,7 @@ from pathlib import Path
 import yaml
 
 DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
-FIRST_PARTY_YAML = frozenset(
-    {"hfp-feed-ingest", "console-server", "console-client", "mosquitto", "refinement-processor"}
-)
 SKAFFOLD_REGISTRY = "localhost:5111/"
-SKAFFOLD_ARTIFACT_IMAGES = frozenset(SKAFFOLD_REGISTRY + name for name in FIRST_PARTY_YAML)
 FIRST_PARTY_TESTCONTAINERS = frozenset({"mosquitto:dev", "refinement-processor:dev"})
 UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
 JAVA_PARSE = re.compile(
@@ -51,6 +47,21 @@ class Scan:
     root: Path
     references: int = 0
     violations: list[str] = field(default_factory=list)
+    # The images this repository builds are the services with a Dockerfile, the list that
+    # build_images.fish builds from. A root with no `services/` yields none, so every first-party
+    # reference is then reported, never passed.
+    first_party_images: frozenset[str] = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.first_party_images = frozenset(
+            dockerfile.parent.name for dockerfile in (self.root / "services").glob("*/Dockerfile")
+        )
+
+    def is_skaffold_artifact_image(self, image: str) -> bool:
+        return (
+            image.startswith(SKAFFOLD_REGISTRY)
+            and image.removeprefix(SKAFFOLD_REGISTRY) in self.first_party_images
+        )
 
     def record_violation(self, path: Path, line: int, reason: str) -> None:
         self.violations.append(f"{path.relative_to(self.root).as_posix()}:{line}: {reason}")
@@ -128,8 +139,8 @@ def scan_yaml_container(
     image = get_scalar_text(fields.get("image"))
     if image is not None and (node := fields["image"]) is not None:
         policy = get_scalar_text(fields.get("imagePullPolicy"))
-        exempt = extract_first_party_name(image) in FIRST_PARTY_YAML and policy == "Never"
-        exempt = exempt or (is_artifact and image in SKAFFOLD_ARTIFACT_IMAGES)
+        exempt = extract_first_party_name(image) in scan.first_party_images and policy == "Never"
+        exempt = exempt or (is_artifact and scan.is_skaffold_artifact_image(image))
         scan.check(path, node.start_mark.line + 1, image, allowed_first_party=exempt)
     name = get_scalar_text(fields.get("name"))
     value_node = fields.get("value")

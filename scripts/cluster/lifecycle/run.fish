@@ -3,20 +3,21 @@
 #
 # Holds the cluster lock, opens the tunnel (and leaves it open), refuses a clock too far from the
 # server's, waits until the cluster is healthy and runs the command with the test broker reachable at
-# 127.0.0.1:18883, through a port-forward that lives as long as the command. The command is an
-# external program (run through env), run from the caller's directory with its arguments untouched.
+# 127.0.0.1 on the `test_broker_port` of project.toml, through a port-forward that lives as long as
+# the command. The command is an external program (run through env), run from the caller's
+# directory with its arguments untouched.
 # The status is the command's; 2 for bad usage; 1 when the lock is held or the setup failed, and then
 # the command is not run. The messages of `run` go to stderr, so stdout is the command's. After a
 # failing command the logs of the ingest, console-server and mosquitto are written to
 # build/stack-test-logs/. The forward is killed after the command, also after a failing one and after
 # an INT or TERM to the process group.
 #
-# Tried against the cluster: a command that succeeds and one that fails, a taken port 18883, a clock
-# ahead of the server's (a `date` that adds 5 s), INT during the command, a deploy refused meanwhile.
+# Tried against the cluster: a command that succeeds and one that fails, a taken test broker port,
+# a clock ahead of the server's (a `date` that adds 5 s), INT during the command, a deploy refused
+# meanwhile.
 # Not tried: TERM, INT during the setup, a clock really skewed by WSL sleep, a forward that dies while
 # the command runs, SIGHUP and SIGKILL (which can leave the port-forward behind).
 
-set -g cluster_broker_port 18883
 set -g cluster_broker_listen_limit 30
 set -g cluster_clock_limit 2
 
@@ -75,7 +76,7 @@ function cluster_run
     end
 
     _note_stop_signals
-    kubectl --context $cluster_context -n hsl-platform port-forward --address 127.0.0.1 svc/mosquitto $port:1883 >/dev/null &
+    kubectl --context $cluster_context -n $cluster_namespace port-forward --address 127.0.0.1 svc/mosquitto $port:1883 >/dev/null &
     set -l forward_pid $last_pid
 
     set -l listening no
@@ -97,7 +98,7 @@ function cluster_run
             set -l logs $repo_root/build/stack-test-logs
             mkdir -p $logs
             for deployment in hfp-feed-ingest console-server mosquitto
-                timeout 60 kubectl --context $cluster_context -n hsl-platform logs deploy/$deployment --all-containers >$logs/$deployment.log 2>&1
+                timeout 60 kubectl --context $cluster_context -n $cluster_namespace logs deploy/$deployment --all-containers >$logs/$deployment.log 2>&1
             end
             echo "the command exited $result; deployment logs are in $logs/" >&2
         end

@@ -8,51 +8,35 @@ naming an earlier report, hold only here.
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from enum import StrEnum
 from typing import Annotated, Literal, Self, assert_never
 
+from message_kind import MessageKind
+from mode import Mode
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from raw_direction import RawDirection
+from stop_event import StopEvent
 
-# One day and one hour: far past any use, and low enough that no accepted value overflows a
-# datetime or a sleep.
-MAX_SECONDS_BEFORE_START = 86400
-MAX_WAIT_SECONDS = 3600
+
+@dataclass(frozen=True)
+class Limits:
+    """The most a scenario may ask for: one day and one hour, far past any use, and low enough that
+    no accepted value overflows a datetime or a sleep."""
+
+    seconds_before_start: int
+    wait_seconds: int
+
+
+LIMITS = Limits(seconds_before_start=86400, wait_seconds=3600)
 
 # The topic levels the platform does not test: route, direction, headsign, start time, next stop.
 _UNTESTED_TOPIC_LEVELS = "1069/1/Emulator/00:00/0"
 
 
-class Mode(StrEnum):
-    BUS = "bus"
-    TRAM = "tram"
-    TRAIN = "train"
-    METRO = "metro"
-    FERRY = "ferry"
-
-
-class RawDirection(StrEnum):
-    ONE = "1"
-    TWO = "2"
-
-
-class MessageKind(StrEnum):
-    POSITION_REPORT = "position_report"
-    STOP_REPORT = "stop_report"
-    REPEAT = "repeat"
-    RAW = "raw"
-
-
-class StopEvent(StrEnum):
-    ARRIVAL = "arrival"
-    RADIUS_ENTRY = "radius_entry"
-    DEPARTURE = "departure"
-
-
-class _Strict(BaseModel):
+class _StrictModel(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True, extra="forbid", allow_inf_nan=False)
 
 
-class Vehicle(_Strict):
+class Vehicle(_StrictModel):
     """A Vehicle's identity and Mode, as the topic carries them."""
 
     operator_id: Annotated[str, Field(pattern=r"^[0-9]{4}$")]
@@ -62,7 +46,9 @@ class Vehicle(_Strict):
 
 WaitSeconds = Annotated[
     float,
-    Field(ge=0, le=MAX_WAIT_SECONDS, description="Seconds to wait before publishing the message."),
+    Field(
+        ge=0, le=LIMITS.wait_seconds, description="Seconds to wait before publishing the message."
+    ),
 ]
 
 
@@ -70,13 +56,13 @@ EventSecondsBeforeStart = Annotated[
     float,
     Field(
         ge=0,
-        le=MAX_SECONDS_BEFORE_START,
+        le=LIMITS.seconds_before_start,
         description="Event time, as seconds before the moment the publishing starts.",
     ),
 ]
 
 
-class PositionReport(_Strict):
+class PositionReport(_StrictModel):
     """A Position report. `id` only lets a later repeat name it and is not published."""
 
     kind: Literal[MessageKind.POSITION_REPORT]
@@ -94,7 +80,7 @@ class PositionReport(_Strict):
     designation: Annotated[str | None, Field(description="Published as `desi`.")] = None
 
 
-class StopReport(_Strict):
+class StopReport(_StrictModel):
     """An Arrival, a Departure or a Vehicle entering a Stop's radius."""
 
     kind: Literal[MessageKind.STOP_REPORT]
@@ -107,7 +93,7 @@ class StopReport(_Strict):
     longitude: float | None
 
 
-class Repeat(_Strict):
+class Repeat(_StrictModel):
     """An earlier Position report sent again, byte for byte."""
 
     kind: Literal[MessageKind.REPEAT]
@@ -115,7 +101,7 @@ class Repeat(_Strict):
     repeats: Annotated[str, Field(description="The `id` of an earlier position_report.")]
 
 
-class RawMessage(_Strict):
+class RawMessage(_StrictModel):
     """Any text under a Vehicle's valid topic, for a malformed message."""
 
     kind: Literal[MessageKind.RAW]
@@ -131,7 +117,7 @@ class RawMessage(_Strict):
 Message = Annotated[PositionReport | StopReport | Repeat | RawMessage, Field(discriminator="kind")]
 
 
-class Scenario(_Strict):
+class Scenario(_StrictModel):
     """Messages the feed emulator publishes, in list order."""
 
     model_config = ConfigDict(

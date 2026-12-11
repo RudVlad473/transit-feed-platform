@@ -120,7 +120,7 @@ end
 # is read by yq (pinned in mise.toml; yq reads JSON), so no unpinned jq is needed.
 function cluster_metric --argument-names query
     set -l encoded (string escape --style=url -- $query)
-    set -l body (timeout 30 kubectl --context $cluster_context get --raw "/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query=$encoded")
+    set -l body (timeout 30 kubectl --context $cluster_context get --raw "/api/v1/namespaces/$cluster_namespace/services/prometheus:http/proxy/api/v1/query?query=$encoded")
     or begin
         echo "Prometheus refused or did not answer the query: $query" >&2
         return 1

@@ -28,19 +28,22 @@ switch "$subcommand"
         cd $repo_root; or exit 1
     case run status
         # no cd: the command runs from the caller's directory
-        ensure_tools $entry_point kubectl -- $subcommand $argv
+        ensure_tools $entry_point kubectl yq -- $subcommand $argv
     case metric
         test (count $argv) -eq 1; or usage_error "cluster.fish metric <query> (one argument: quote a query that has spaces)"
         ensure_tools $entry_point kubectl yq -- $subcommand $argv
     case stream
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
+        ensure_tools $entry_point yq -- $subcommand $argv
     case open close
+        ensure_tools $entry_point yq -- $subcommand $argv
     case '*'
         usage_error "cluster.fish deploy | run -- <command> | open | close | status | metric <query> | stream <seconds>"
 end
 
 source $here/lifecycle/state.fish; or exit 1
+source $here/lifecycle/health.fish; or exit 1
 source $here/lifecycle/tunnel.fish; or exit 1
 if test $subcommand = run
     source $here/lifecycle/run.fish; or exit 1

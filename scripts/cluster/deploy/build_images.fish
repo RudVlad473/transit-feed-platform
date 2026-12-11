@@ -18,8 +18,15 @@
 mkdir -p build; or exit 1
 
 set -l services $argv
+# Every service with a Dockerfile is a first-party image; check_image_digests.py reads the same list.
 if test (count $services) -eq 0
-    set services hfp-feed-ingest refinement-processor console-server console-client mosquitto
+    for dockerfile in services/*/Dockerfile
+        set -a services (path basename (path dirname $dockerfile))
+    end
+    test (count $services) -gt 0; or begin
+        echo "no services/*/Dockerfile found: run it from the repository root" >&2
+        exit 1
+    end
 end
 
 for service in $services

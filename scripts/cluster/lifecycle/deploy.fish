@@ -47,7 +47,7 @@ end
 # An ingest image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's broker and logs no
 # broker_selected line, so a missing line fails too.
 function ingest_names_test_broker
-    set -l lines (kubectl --context $cluster_context -n hsl-platform logs deploy/hfp-feed-ingest); or return 1
+    set -l lines (kubectl --context $cluster_context -n $cluster_namespace logs deploy/hfp-feed-ingest); or return 1
     # `count` first, so an empty log never leaves `string match` without an operand, where it can
     # read standard input instead.
     if not count $lines >/dev/null
@@ -69,7 +69,7 @@ function wait_for_test_ingest
         sleep 2
     end
     echo "no warm-up report reached the console stream in $cluster_health_limit s" >&2
-    echo "look at: kubectl --context $cluster_context -n hsl-platform get pods, then deploy again" >&2
+    echo "look at: kubectl --context $cluster_context -n $cluster_namespace get pods, then deploy again" >&2
     return 1
 end
 
@@ -81,9 +81,9 @@ function cluster_deploy
         exit $status
     end
 
-    set -l namespace hsl-platform
+    set -l namespace $cluster_namespace
     set -l started (date +%s)
-    for part in stages registry_subjects
+    for part in stages waits registry_subjects
         source (status dirname)/../deploy/$part.fish; or exit 1
     end
     set -g stage_total 10

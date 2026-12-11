@@ -5,12 +5,13 @@
 # ///
 """The feed emulator: publish a scenario to the test broker as HSL's producer would.
 
-    scripts/feed/publish_scenario.py SCENARIO                  # to 127.0.0.1:18883
+    scripts/feed/publish_scenario.py SCENARIO                  # to the test broker
     scripts/feed/publish_scenario.py SCENARIO --dry-run        # one JSON line per message
     scripts/feed/publish_scenario.py --schema                  # the scenario's JSON Schema
 
 The test broker is the nonprod cluster's, reached through
-`fish scripts/cluster/cluster.fish run -- <this command>`. The format is
+`fish scripts/cluster/cluster.fish run -- <this command>` on the `test_broker_port` that
+`project.toml` records under `[nonprod]`. The format is
 `contracts/scenario.schema.json`. Event times count back from the moment the publishing starts, once
 the broker has accepted the connection.
 
@@ -24,6 +25,8 @@ import json
 import sys
 import threading
 import time
+import tomllib
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -31,9 +34,26 @@ import paho.mqtt.client as mqtt
 from feed_scenario import Scenario, parse_scenario, render_scenario, scenario_schema
 from pydantic import ValidationError
 
-DEFAULT_BROKER = "127.0.0.1:18883"
-CONNECT_SECONDS = 10
-ACKNOWLEDGE_SECONDS = 10
+PROJECT_SETTINGS_FILE = Path(__file__).resolve().parents[2] / "project.toml"
+
+
+@dataclass(frozen=True)
+class Timeouts:
+    """How long the publisher waits for the broker, in seconds."""
+
+    connect_seconds: int
+    acknowledge_seconds: int
+
+
+TIMEOUTS = Timeouts(connect_seconds=10, acknowledge_seconds=10)
+
+
+def load_test_broker_port() -> int:
+    settings = tomllib.loads(PROJECT_SETTINGS_FILE.read_text(encoding="utf-8"))
+    return int(settings["nonprod"]["test_broker_port"])
+
+
+DEFAULT_BROKER = f"127.0.0.1:{load_test_broker_port()}"
 
 
 def broker_address(value: str) -> tuple[str, int]:
@@ -56,17 +76,17 @@ def publish(scenario: Scenario, host: str, port: int) -> int:
     client.connect(host, port)
     client.loop_start()
     try:
-        if not connected.wait(CONNECT_SECONDS):
-            raise TimeoutError(f"{host}:{port} did not accept in {CONNECT_SECONDS} s")
+        if not connected.wait(TIMEOUTS.connect_seconds):
+            raise TimeoutError(f"{host}:{port} did not accept in {TIMEOUTS.connect_seconds} s")
         messages = render_scenario(scenario, datetime.now(UTC))
         for number, message in enumerate(messages, 1):
             time.sleep(message.wait_seconds)
             sent = client.publish(message.topic, message.payload, qos=1)
-            sent.wait_for_publish(ACKNOWLEDGE_SECONDS)
+            sent.wait_for_publish(TIMEOUTS.acknowledge_seconds)
             if not sent.is_published():
                 raise TimeoutError(
                     f"message {number} of {len(messages)} was not acknowledged in"
-                    f" {ACKNOWLEDGE_SECONDS} s"
+                    f" {TIMEOUTS.acknowledge_seconds} s"
                 )
     finally:
         client.disconnect()

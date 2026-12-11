@@ -83,3 +83,13 @@ delay_seconds = 3
 # the playhead faster or slower (map/playhead-correction.ts caps how much). The reports arrive in batches, so
 # the target moves unevenly; 0.2 is a guess, judged by eye on one recording (2026-12-07).
 ease = 0.2
+
+[nonprod]
+# The ports the nonprod cluster's scripts reach on this machine, read by fish with `yq -p toml` and by
+# Python with `tomllib`: scripts/cluster/lifecycle/state.fish and tunnel.fish, scripts/feed/. The console's
+# port is the SSH tunnel's, the same here as on the server. The test broker's is the port-forward that
+# `cluster.fish run` holds for the length of the command. The console client's build injects this file
+# whole and does not read this table. tests/browser/playwright.config.ts and
+# tests/browser/drivers/perf/visible-window.ts still write the console's port by hand.
+console_port = 18473
+test_broker_port = 18883

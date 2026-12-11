@@ -1,13 +1,13 @@
-"""Show what the ingest process is doing during a lag stall, window by window.
+"""Show what the ingest process is doing during a Stage age stall, window by window.
 
-Per WINDOW seconds it prints: the arrival lag of the reports in that window (ingest_time -
+Per WINDOW seconds it prints: the Stage age at ingest of the reports in that window (ingest_time -
 event_time, from the console SSE stream), the unread bytes on the ingest process's MQTT socket
 (peak), the ingest cgroup's CPU use and throttled share, the MAIN thread's own scheduler state
 (share of 50 Hz samples in R running, S sleeping, D uninterruptible) and its CPU / run-queue
 delay, and the host's memory, io and cpu pressure-stall time in the window (PSI totals, in
 percent of the window). Read-only: /proc, /sys/fs/cgroup, one HTTP GET.
 
-It reads this host's /proc and the lag of a live feed, so it runs on the host the cluster runs
+It reads this host's /proc and the Stage age of a live feed, so it runs on the host the cluster runs
 on, against a live feed. The nonprod cluster on netcup-hsl is in test mode and carries none,
 and from the developer's machine the ingest's process is not in /proc.
 
@@ -22,8 +22,10 @@ import json
 import statistics
 import sys
 import time
+import tomllib
 from collections import Counter
 from datetime import datetime
+from pathlib import Path
 
 MQTT_PORT_HEX = "075B"  # 1883
 
@@ -106,10 +108,16 @@ def snapshot(pid: int) -> dict:
     }
 
 
+def load_console_port() -> int:
+    settings_file = Path(__file__).resolve().parents[2] / "project.toml"
+    settings = tomllib.loads(settings_file.read_text(encoding="utf-8"))
+    return int(settings["nonprod"]["console_port"])
+
+
 def main() -> None:
     total = float(sys.argv[1])
     window = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
-    conn = http.client.HTTPConnection("127.0.0.1", 18473, timeout=60)
+    conn = http.client.HTTPConnection("127.0.0.1", load_console_port(), timeout=60)
     conn.request("GET", "/api/v1/vehicle-positions/stream")
     resp = conn.getresponse()
     start = time.time()
@@ -118,12 +126,12 @@ def main() -> None:
         print("no hfp-feed-ingest process found on this host", flush=True)
         return
     prev = snapshot(pid)
-    lags: list[float] = []
+    stage_ages: list[float] = []
     states: Counter[str] = Counter()
     rx_peak = 0
     last_sample = 0.0
     print(
-        "utc     n/s  med_lag p90_lag max_lag  load1 cores thr%  |"
+        "utc     n/s  med_age p90_age max_age  load1 cores thr%  |"
         " main thr: R% S% D%  cpu_s delay_s | rxq_max_B |"
         " PSI% of window: mem some/full  io some/full  cpu some",
         flush=True,
@@ -135,7 +143,7 @@ def main() -> None:
             break
         if raw.startswith(b"data: {") and b'"event_time"' in raw:
             d = json.loads(raw[6:])
-            lags.append(seconds(d["ingest_time"]) - seconds(d["event_time"]))
+            stage_ages.append(seconds(d["ingest_time"]) - seconds(d["event_time"]))
         now = time.time()
         if now - last_sample >= 0.02:
             last_sample = now
@@ -167,22 +175,29 @@ def main() -> None:
                 for idx in (0, 1)
             }
 
-            if lags:
-                q = statistics.quantiles(lags, n=10) if len(lags) >= 10 else [max(lags)] * 9
-                lagtxt = f"{statistics.median(lags):7.2f} {q[8]:7.2f} {max(lags):7.2f}"
+            if stage_ages:
+                q = (
+                    statistics.quantiles(stage_ages, n=10)
+                    if len(stage_ages) >= 10
+                    else [max(stage_ages)] * 9
+                )
+                stage_age_text = (
+                    f"{statistics.median(stage_ages):7.2f} {q[8]:7.2f} {max(stage_ages):7.2f}"
+                )
             else:
-                lagtxt = "    n/a     n/a     n/a"
+                stage_age_text = "    n/a     n/a     n/a"
             stamp = time.strftime("%H:%M:%S", time.gmtime(now))
             r, s, d_state = (states[k] / n * 100 for k in ("R", "S", "D"))
             print(
-                f"{stamp} {len(lags) / dt:5.0f} {lagtxt} {load1:>6} {cores:5.2f} {thr:4.0f}  |"
+                f"{stamp} {len(stage_ages) / dt:5.0f} {stage_age_text}"
+                f" {load1:>6} {cores:5.2f} {thr:4.0f}  |"
                 f"  {r:3.0f} {s:3.0f} {d_state:3.0f} {cpu_s:6.2f} {delay_s:6.2f} |"
                 f" {rx_peak:8d} | {psi['mem', 0]:5.0f} {psi['mem', 1]:5.0f}"
                 f"  {psi['io', 0]:5.0f} {psi['io', 1]:5.0f}  {psi['cpu', 0]:5.0f}",
                 flush=True,
             )
             prev = cur
-            lags = []
+            stage_ages = []
             states = Counter()
             rx_peak = 0
 

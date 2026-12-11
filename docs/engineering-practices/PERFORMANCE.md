@@ -445,7 +445,7 @@ Each query below returned a series on 2026-12-01 against the then-local cluster;
 | Ingest CFS throttled share | `rate(container_cpu_cfs_throttled_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / rate(container_cpu_cfs_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m])` | the share of scheduling periods in which the pod was throttled |
 
 Read an Event-time Stage age beside its clamped share. Report timestamps come out ahead of the host's clock (the
-median lag column of the cost script reads about -0.45 s in most windows; whether the host's clock is behind or the
+median age column of the cost script reads about -0.45 s in most windows; whether the host's clock is behind or the
 vehicles' are ahead was not isolated), so most of those ages are negative and set to 0: 84.3 to 84.5 % of the samples of the three stages in
 the plan 10 reading, and 57.9 % in the minute after the ingest restarted. With that share, the median is the lower
 edge of the lowest bucket and not a measured age; only the tail (the p95) shows the unclamped reports.
