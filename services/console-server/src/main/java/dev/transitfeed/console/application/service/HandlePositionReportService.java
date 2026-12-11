@@ -6,7 +6,6 @@ import dev.transitfeed.console.application.port.outbound.PublishPositionPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 
-/** Delivers one Position report: it is kept for the next viewer's backlog, and sent on when it is live. */
 public final class HandlePositionReportService implements HandlePositionReportPort {
 
     private final StreamBacklogBuffer backlog;

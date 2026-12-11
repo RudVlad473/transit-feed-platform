@@ -323,7 +323,7 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterALiveArs_backlogListsThatHalt() throws Exception {
-            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -333,8 +333,8 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterTheDepOfThatHalt_backlogListsNoHalt() throws Exception {
-            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
-            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -342,18 +342,18 @@ class VehicleStreamBacklogTest {
         }
 
         /**
-         * The other Vehicle's report sets the sweeps so that one falls more than a window after the ARS,
-         * and its DEP brings one also when positions reach the halt state no more.
+         * The other Vehicle's report sets the sweeps so that one falls more than a window after the Arrival,
+         * and its Departure brings one also when positions reach the halt state no more.
          */
         @Test
         void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
             haltPositions.handle(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
-            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             for (int second = 3; second <= 240; second += 3) {
                 haltPositions.handle(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
             }
             haltStops.handle(
-                    stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEP, SIX.plusSeconds(210)),
+                    stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(210)),
                     OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
@@ -363,9 +363,9 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterAnArsWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
-            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             haltStops.handle(new StopEventRecord(
-                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, SIX, null, null),
+                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARRIVAL, "tram", SIX, SIX, null, null),
                     OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);

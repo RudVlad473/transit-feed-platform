@@ -4,6 +4,7 @@ import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort
 import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
 import dev.transitfeed.console.application.records.StageAgeReadingRecord;
+import dev.transitfeed.console.config.records.ConsumerTimingSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
@@ -51,13 +52,8 @@ public class VehicleReportConsumer implements SmartLifecycle {
 
     private static final Logger LOG = LoggerFactory.getLogger(VehicleReportConsumer.class);
 
-    private static final Duration POLL_TIMEOUT = Duration.ofMillis(500);
-    private static final Duration METADATA_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration FIRST_BACKOFF = Duration.ofMillis(500);
-    private static final Duration LONGEST_BACKOFF = Duration.ofSeconds(10);
-    private static final Duration STOP_WAIT = Duration.ofSeconds(10);
-
     private final KafkaSettingsRecord settings;
+    private final ConsumerTimingSettingsRecord timing;
     private final Duration backlogWindow;
     private final VehiclePositionMapper positionMapper = new VehiclePositionMapper();
     private final StopEventMapper stopEventMapper = new StopEventMapper();
@@ -75,6 +71,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             HandleStopEventPort handleStopEvent,
             ObserveStageAgePort observeStageAge) {
         this.settings = settings.kafka();
+        this.timing = settings.consumerTiming();
         this.backlogWindow = settings.backlog().window();
         this.handleStopEvent = handleStopEvent;
         this.handlePositionReport = handlePositionReport;
@@ -124,8 +121,8 @@ public class VehicleReportConsumer implements SmartLifecycle {
         Thread consumerThread = thread;
         if (consumerThread != null) {
             try {
-                if (!consumerThread.join(STOP_WAIT)) {
-                    LOG.warn("the vehicle report consumer did not stop within {}", STOP_WAIT);
+                if (!consumerThread.join(timing.stopWait())) {
+                    LOG.warn("the vehicle report consumer did not stop within {}", timing.stopWait());
                 }
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
@@ -150,7 +147,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
      * ready and serving an empty stream. The new consumer replays the backlog window again.
      */
     private void run() {
-        Duration backoff = FIRST_BACKOFF;
+        Duration backoff = timing.firstBackoff();
         try {
             while (running) {
                 try {
@@ -189,9 +186,9 @@ public class VehicleReportConsumer implements SmartLifecycle {
         }
     }
 
-    private static Duration longer(Duration backoff) {
+    private Duration longer(Duration backoff) {
         Duration doubled = backoff.multipliedBy(2);
-        return doubled.compareTo(LONGEST_BACKOFF) > 0 ? LONGEST_BACKOFF : doubled;
+        return doubled.compareTo(timing.longestBackoff()) > 0 ? timing.longestBackoff() : doubled;
     }
 
     /**
@@ -212,7 +209,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             timestamps.put(partition, startsAt.toEpochMilli());
         }
         try {
-            Map<TopicPartition, OffsetAndTimestamp> found = kafka.offsetsForTimes(timestamps, METADATA_TIMEOUT);
+            Map<TopicPartition, OffsetAndTimestamp> found = kafka.offsetsForTimes(timestamps, timing.metadataTimeout());
             for (TopicPartition partition : partitions) {
                 @Nullable OffsetAndTimestamp start = found.get(partition);
                 if (start == null) {
@@ -221,9 +218,9 @@ public class VehicleReportConsumer implements SmartLifecycle {
                     kafka.seek(partition, start.offset());
                 }
             }
-            return ReportHistoryRead.begin(kafka, partitions, METADATA_TIMEOUT);
+            return ReportHistoryRead.begin(kafka, partitions, timing.metadataTimeout());
         } catch (TimeoutException unanswered) {
-            LOG.warn("no offsets for the backlog window within {}; consuming new records only, with no history", METADATA_TIMEOUT, unanswered);
+            LOG.warn("no offsets for the backlog window within {}; consuming new records only, with no history", timing.metadataTimeout(), unanswered);
             kafka.seekToEnd(partitions);
             return ReportHistoryRead.none();
         }
@@ -231,13 +228,13 @@ public class VehicleReportConsumer implements SmartLifecycle {
 
     /** Waits, with a growing delay, until both topics exist; empty when stopped meanwhile. */
     private List<TopicPartition> awaitPartitions(KafkaConsumer<String, SpecificRecord> kafka) {
-        Duration backoff = FIRST_BACKOFF;
+        Duration backoff = timing.firstBackoff();
         while (running) {
             List<TopicPartition> found = new ArrayList<>();
             boolean allExist = true;
             for (String topic : topics()) {
                 try {
-                    List<PartitionInfo> partitions = kafka.partitionsFor(topic, METADATA_TIMEOUT);
+                    List<PartitionInfo> partitions = kafka.partitionsFor(topic, timing.metadataTimeout());
                     if (partitions.isEmpty()) {
                         allExist = false;
                         LOG.info("topic {} does not exist yet; retrying in {}", topic, backoff);
@@ -245,7 +242,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
                     partitions.forEach(partition -> found.add(new TopicPartition(partition.topic(), partition.partition())));
                 } catch (TimeoutException unreachable) {
                     allExist = false;
-                    LOG.warn("no metadata for {} within {}; retrying in {}", topic, METADATA_TIMEOUT, backoff);
+                    LOG.warn("no metadata for {} within {}; retrying in {}", topic, timing.metadataTimeout(), backoff);
                 }
             }
             if (allExist) {
@@ -275,11 +272,11 @@ public class VehicleReportConsumer implements SmartLifecycle {
     private void pollOnce(KafkaConsumer<String, SpecificRecord> kafka, ReportHistoryRead replay) {
         ConsumerRecords<String, SpecificRecord> records;
         try {
-            records = kafka.poll(POLL_TIMEOUT);
-        } catch (RecordDeserializationException poison) {
-            TopicPartition where = poison.topicPartition();
-            LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), poison.offset(), poison);
-            kafka.seek(where, poison.offset() + 1);
+            records = kafka.poll(timing.pollTimeout());
+        } catch (RecordDeserializationException undecodable) {
+            TopicPartition where = undecodable.topicPartition();
+            LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), undecodable.offset(), undecodable);
+            kafka.seek(where, undecodable.offset() + 1);
             return;
         }
         dispatch(records, replay);

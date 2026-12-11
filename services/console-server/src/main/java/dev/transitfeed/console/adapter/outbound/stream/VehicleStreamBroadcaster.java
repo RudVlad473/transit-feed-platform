@@ -40,6 +40,11 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
 
     private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
+    /** A stalled send is looked for this many times within the send timeout, and never more often than every 10 ms. */
+    private static final int STALLED_SEND_SWEEPS_PER_TIMEOUT = 4;
+
+    private static final long SHORTEST_STALLED_SEND_SWEEP_MILLIS = 10;
+
     private final StreamSettingsRecord settings;
     private final StreamBacklogBuffer backlog;
     private final long backlogBudgetPoints;
@@ -105,7 +110,8 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         periodicTasks.add(
                 scheduler.scheduleWithFixedDelay(
                         this::enqueueHeartbeats, heartbeatMillis, heartbeatMillis, TimeUnit.MILLISECONDS));
-        long sweepMillis = Math.max(settings.sendTimeout().toMillis() / 4, 10);
+        long sweepMillis = Math.max(
+                settings.sendTimeout().toMillis() / STALLED_SEND_SWEEPS_PER_TIMEOUT, SHORTEST_STALLED_SEND_SWEEP_MILLIS);
         periodicTasks.add(
                 scheduler.scheduleWithFixedDelay(
                         this::abandonStalledSends, sweepMillis, sweepMillis, TimeUnit.MILLISECONDS));

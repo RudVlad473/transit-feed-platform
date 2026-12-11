@@ -13,7 +13,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The halted Vehicles: those whose newest ARS or DEP by Event time is an ARS.
+ * The halted Vehicles: those whose newest Arrival or Departure by Event time is an Arrival.
  *
  * <p>A Vehicle is dropped by its silence, since dropping by the stop event's age would lose every halt
  * longer than the window. Event times are not bounded here: one far in the future empties the buffer.
@@ -40,8 +40,8 @@ public final class HaltedVehiclesBuffer {
             long lastHeard = held == null ? time : Math.max(time, held.lastHeardMillis());
             vehicles.put(event.vehicle(), new HeldStopEventRecord(event, lastHeard));
             change = switch (event.type()) {
-                case ARS -> Optional.of(haltBegunBy(event));
-                case DEP -> endOfHalt(held, event);
+                case ARRIVAL -> Optional.of(haltBegunBy(event));
+                case DEPARTURE -> endOfHalt(held, event);
             };
         }
         see(time);
@@ -68,8 +68,8 @@ public final class HaltedVehiclesBuffer {
 
     private static boolean isArrival(StopEventRecord event) {
         return switch (event.type()) {
-            case ARS -> true;
-            case DEP -> false;
+            case ARRIVAL -> true;
+            case DEPARTURE -> false;
         };
     }
 

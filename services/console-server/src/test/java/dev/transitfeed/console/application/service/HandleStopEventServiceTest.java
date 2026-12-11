@@ -104,7 +104,7 @@ class HandleStopEventServiceTest {
     private static StopEventRecord arrival(Instant eventTime, Instant ingestTime) {
         return new StopEventRecord(
                 new VehicleIdRecord("0055", "01216"),
-                StopEventTypeEnum.ARS,
+                StopEventTypeEnum.ARRIVAL,
                 "tram",
                 eventTime,
                 ingestTime,

@@ -57,8 +57,8 @@ dependencies {
     // 1.12.1 is the Avro that io.confluent:kafka-avro-serializer 8.4.1 declares in its parent POM
     // (avro.version). The runtime must be at least as new as the Avro plugin's compiler.
     implementation("org.apache.avro:avro:1.12.1")
-    // 8.4.1 is the Confluent release of the pinned Schema Registry image. The
-    // deserializer returns the generated VehiclePosition because specific.avro.reader is on.
+    // 8.4.1 is the Confluent release of the pinned Schema Registry image. The deserializer returns
+    // the generated CleanVehiclePosition and StopEvent because specific.avro.reader is on.
     implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
     // Guava arrives transitively through io.confluent:kafka-avro-serializer at 32.0.1-jre, which has
@@ -86,11 +86,8 @@ tasks.withType<JavaCompile>().configureEach {
         error("NullAway", "FutureReturnValueIgnored", "ReturnValueIgnored", "MissingCasesInEnumSwitch")
         option("NullAway:AnnotatedPackages", "dev.transitfeed")
         option("NullAway:JSpecifyMode", "true")
-        // The generated Avro records carry no nullness annotations; their optional fields are null.
-        // Treating the package as unannotated lets the mapper and its tests handle those nulls.
-        option("NullAway:UnannotatedSubPackages", "dev.transitfeed.events")
-        // Generated Avro classes under src/generated are not edited by a human.
-        excludedPaths = ".*/src/generated/.*"
+        option("NullAway:UnannotatedSubPackages", "dev.transitfeed.events") // generated Avro records carry no nullness annotations, and their optional fields are null
+        excludedPaths = ".*/src/generated/.*" // generated Avro classes under src/generated are not edited by a human
     }
 }
 
@@ -109,10 +106,8 @@ sourceSets.main {
     java.srcDir("src/generated/java")
 }
 
-// Generated classes contain `default` labels in switches, which the closed-set rule bans.
-// The path is matched on the file, because an exclude pattern is relative to its source root.
 tasks.named<Checkstyle>("checkstyleMain") {
-    exclude { it.file.path.contains("/src/generated/") }
+    exclude { it.file.path.contains("/src/generated/") } // generated classes hold `default` labels, which the closed-set rule bans; matched on the file path because an exclude pattern is relative to its source root
 }
 
 checkstyle {
@@ -173,13 +168,12 @@ val verifyKafkaClients = tasks.register("verifyKafkaClients") {
 
 // The closed-set rule has no natural failing input in the source sets, so a fixture outside them
 // holds all three forms of a default label; the rule is gone or blind to a form when the count is
-// not three. The same configFile and toolVersion as checkstyleMain, ignoreFailures so the report
-// is read by verifyClosedSetRule and not by the build.
+// not three. The same configFile and toolVersion as checkstyleMain.
 val checkstyleRuleFixtures = tasks.register<Checkstyle>("checkstyleRuleFixtures") {
     source("src/ruleFixtures/java")
     include("**/*.java")
     classpath = files()
-    isIgnoreFailures = true
+    isIgnoreFailures = true // the fixture violates the rule on purpose; verifyClosedSetRule reads the report, not the build
     reports {
         xml.required = true
         html.required = false

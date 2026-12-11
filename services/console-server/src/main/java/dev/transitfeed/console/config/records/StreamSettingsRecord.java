@@ -11,4 +11,5 @@ public record StreamSettingsRecord(
         @DurationMin(millis = 1) @DefaultValue("15s") Duration heartbeatInterval,
         @Min(1) @DefaultValue("8") int sendPoolSize,
         @DurationMin(millis = 1) @DefaultValue("10s") Duration sendTimeout,
-        @DurationMin(millis = 1) @DefaultValue("30m") Duration emitterTimeout) {}
+        @DurationMin(millis = 1) @DefaultValue("30m") Duration emitterTimeout,
+        @DurationMin(seconds = 1) @DefaultValue("5s") Duration retryAfter) {}

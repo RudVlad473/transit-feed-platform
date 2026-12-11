@@ -52,6 +52,9 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Emitter` (`OpeningSseEmitter`)                                    | Java       | a Spring `SseEmitter` subclass that runs a hook when its response is attached | listed     |
 | `Lease` (`SendPermitLease`)                                        | Java       | a held send permit that is given back once                                    | listed     |
 | `Producer` (`EventLogProducer`)                                    | Python     | writes records to a topic                                                     | listed     |
+| `Item` (`StreamItem`)                                              | Java       | one of the closed set of things a subscriber sends                            | unapproved |
+| `Window` (`SweepWindow`)                                           | Java       | decides when a buffer's next sweep is due, counted in Event time              | unapproved |
+| `Fixture` (`SwitchDefaultFixture`)                                 | Java       | source that exists only to trip a build rule, under `src/ruleFixtures`        | unapproved |
 | `Processor` (`VehicleCleaningProcessor`)                           | Python     | the per-key operator Spark runs, `application/vehicle_cleaning_processor.py`  | unapproved |
 | `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | unapproved |
 | `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | unapproved |

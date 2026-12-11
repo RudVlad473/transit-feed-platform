@@ -22,7 +22,7 @@ class StopEventMapperTest {
         assertThat(mapper.toDomain(arrival))
                 .contains(new StopEventRecord(
                         VEHICLE,
-                        StopEventTypeEnum.ARS,
+                        StopEventTypeEnum.ARRIVAL,
                         "tram",
                         Instant.parse("2026-12-07T18:00:00Z"),
                         Instant.parse("2026-12-07T18:00:01Z"),
@@ -37,7 +37,7 @@ class StopEventMapperTest {
         assertThat(mapper.toDomain(departure))
                 .contains(new StopEventRecord(
                         VEHICLE,
-                        StopEventTypeEnum.DEP,
+                        StopEventTypeEnum.DEPARTURE,
                         "tram",
                         Instant.parse("2026-12-07T18:00:00Z"),
                         Instant.parse("2026-12-07T18:00:01Z"),

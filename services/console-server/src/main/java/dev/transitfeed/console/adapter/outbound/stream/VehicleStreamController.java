@@ -1,6 +1,7 @@
 package dev.transitfeed.console.adapter.outbound.stream;
 
 import dev.transitfeed.console.adapter.outbound.stream.exceptions.CapacityExceededException;
+import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -12,12 +13,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 public class VehicleStreamController {
 
-    private static final String RETRY_AFTER_SECONDS = "5";
-
     private final VehicleStreamBroadcaster broadcaster;
+    private final String retryAfterSeconds;
 
-    public VehicleStreamController(VehicleStreamBroadcaster broadcaster) {
+    public VehicleStreamController(VehicleStreamBroadcaster broadcaster, PlatformSettingsRecord settings) {
         this.broadcaster = broadcaster;
+        this.retryAfterSeconds = Long.toString(settings.stream().retryAfter().toSeconds());
     }
 
     @GetMapping(path = "/api/v1/vehicle-positions/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -26,7 +27,7 @@ public class VehicleStreamController {
             return ResponseEntity.ok(broadcaster.subscribe());
         } catch (CapacityExceededException full) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+                    .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds)
                     .build();
         }
     }

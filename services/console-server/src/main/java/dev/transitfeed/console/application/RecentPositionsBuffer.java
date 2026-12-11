@@ -1,6 +1,5 @@
 package dev.transitfeed.console.application;
 
-import dev.transitfeed.console.application.records.TrailPointRecord;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
@@ -9,7 +8,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The recent positions of every Vehicle, bounded by time, by points per Vehicle and by silence, so
@@ -39,32 +37,19 @@ public final class RecentPositionsBuffer {
      * ahead of ingest by that cap at most.
      */
     public void add(PositionReportRecord report) {
-        long time = report.eventTime().toEpochMilli();
-        VehicleTrailBuffer trail = trails.computeIfAbsent(report.vehicleId(), id -> new VehicleTrailBuffer(report.mode()));
-        trail.ingestTimeMillis = Math.max(trail.ingestTimeMillis, report.ingestTime().toEpochMilli());
-        @Nullable TrailPointRecord newest = trail.points.peekLast();
-        if (newest == null || (time > newest.timeMillis() && time - newest.timeMillis() >= minSpacingMillis)) {
-            trail.points.addLast(new TrailPointRecord(time, report.latitude(), report.longitude()));
-            trail.mode = report.mode();
-            while (trail.points.getFirst().timeMillis() < time - windowMillis) {
-                trail.points.removeFirst();
-            }
-            while (trail.points.size() > maxPointsPerVehicle) {
-                trail.points.removeFirst();
-            }
-        }
-        sweepWindow.see(time)
-                .ifPresent(oldestKept ->
-                        trails.values().removeIf(held -> held.points.getLast().timeMillis() < oldestKept));
+        VehicleTrailBuffer trail = trails.computeIfAbsent(
+                report.vehicleId(),
+                id -> new VehicleTrailBuffer(report.mode(), windowMillis, maxPointsPerVehicle, minSpacingMillis));
+        trail.add(report);
+        sweepWindow.see(report.eventTime().toEpochMilli())
+                .ifPresent(oldestKept -> trails.values().removeIf(held -> held.newestPointMillis() < oldestKept));
     }
 
     /** Every Vehicle with at least one point, each with its own copy of the points; no order. */
     public List<VehicleTrailRecord> snapshot() {
         List<VehicleTrailRecord> snapshot = new ArrayList<>(trails.size());
         for (Map.Entry<VehicleIdRecord, VehicleTrailBuffer> entry : trails.entrySet()) {
-            VehicleTrailBuffer trail = entry.getValue();
-            snapshot.add(new VehicleTrailRecord(
-                    entry.getKey(), trail.mode, trail.ingestTimeMillis, List.copyOf(trail.points)));
+            snapshot.add(entry.getValue().snapshot(entry.getKey()));
         }
         return snapshot;
     }

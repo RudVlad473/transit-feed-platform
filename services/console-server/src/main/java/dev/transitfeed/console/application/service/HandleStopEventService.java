@@ -8,10 +8,6 @@ import dev.transitfeed.console.domain.records.StopEventRecord;
 import java.time.Duration;
 import java.time.Instant;
 
-/**
- * Delivers one stop event: its Event time is capped, it is applied to the backlog's halts, and the change it
- * makes is sent on when it is live.
- */
 public final class HandleStopEventService implements HandleStopEventPort {
 
     private final StreamBacklogBuffer backlog;

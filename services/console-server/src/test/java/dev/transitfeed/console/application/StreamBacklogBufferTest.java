@@ -44,7 +44,7 @@ class StreamBacklogBufferTest {
     private static StopEventRecord arrival() {
         return new StopEventRecord(
                 new VehicleIdRecord("0055", "01216"),
-                StopEventTypeEnum.ARS,
+                StopEventTypeEnum.ARRIVAL,
                 "tram",
                 Instant.parse("2026-12-07T18:00:00Z"),
                 Instant.parse("2026-12-07T18:00:00Z"),
