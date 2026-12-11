@@ -22,12 +22,12 @@ from refinement_processor.tests.conftest import (
     raw_report,
     wait_until_ready,
 )
+from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
 
 # Over the default limit: starting the containers and the processor took 60 s of setup (2026-12-07),
 # and a slow host has taken far longer.
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
 
-REASONS = ["too_old", "duplicate", "not_newer", "same_position", "impossible_jump", "undecodable"]
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=1.0.0; charset=utf-8"
 COUNTS_TIMEOUT_SECONDS = 30
 
@@ -69,7 +69,7 @@ def test_a_processor_that_has_seen_no_report_is_ready_live_and_counts_zero(
     assert before_any_report.live.status == 200
     assert before_any_report.metrics.status == 200
     assert before_any_report.metrics.content_type == PROMETHEUS_CONTENT_TYPE
-    assert drop_counts(before_any_report.metrics) == dict.fromkeys(REASONS, 0.0)
+    assert drop_counts(before_any_report.metrics) == dict.fromkeys(DROP_REASON_LABELS, 0.0)
 
 
 @pytest.mark.usefixtures("before_any_report")
@@ -92,8 +92,10 @@ def test_one_report_dropped_for_each_reason_is_counted_once_under_that_reason(
 
     deadline = time.monotonic() + COUNTS_TIMEOUT_SECONDS
     counts = drop_counts(get_from_processor(processor, "/metrics"))
-    while not all(counts[reason] > 0 for reason in REASONS) and time.monotonic() < deadline:
+    while (
+        not all(counts[reason] > 0 for reason in DROP_REASON_LABELS) and time.monotonic() < deadline
+    ):
         time.sleep(0.5)
         counts = drop_counts(get_from_processor(processor, "/metrics"))
 
-    assert counts == dict.fromkeys(REASONS, 1.0)
+    assert counts == dict.fromkeys(DROP_REASON_LABELS, 1.0)
