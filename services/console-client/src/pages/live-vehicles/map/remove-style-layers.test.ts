@@ -24,7 +24,9 @@ describe("removeStyleLayers", () => {
     });
 
     it("keeps the layers whole when nothing is dropped", () => {
-        expect(removeStyleLayers(STYLE, []).layers).toHaveLength(5);
+        const trimmed = removeStyleLayers(STYLE, []);
+
+        expect(trimmed.layers).toHaveLength(5);
     });
 
     it("leaves the rest of the style as it was", () => {

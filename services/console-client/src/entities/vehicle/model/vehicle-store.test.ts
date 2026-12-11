@@ -43,7 +43,11 @@ const eventTimeAtSecond = (seconds: number): string =>
 
 describe("VehicleStore", () => {
     it("is empty before any message", () => {
-        expect(heldVehicles(createVehicleStore().getState())).toEqual([]);
+        const store = createVehicleStore();
+
+        const vehicles = heldVehicles(store.getState());
+
+        expect(vehicles).toEqual([]);
     });
 
     it("keeps one entry for the key operator_id/vehicle_number", () => {
@@ -77,6 +81,7 @@ describe("VehicleStore", () => {
     it("gives two vehicles two entries under their own keys", () => {
         const store = createVehicleStore();
         store.getState().receiveReports([position({ operator_id: "0055", vehicle_number: "01216" })], 0);
+
         store.getState().receiveReports([position({ operator_id: "0012", vehicle_number: "00431" })], 0);
 
         expect(heldVehicles(store.getState()).map((p) => `${p.operator_id}/${p.vehicle_number}`)).toEqual([
@@ -88,6 +93,7 @@ describe("VehicleStore", () => {
     it("does not merge vehicles whose number is equal under different operators", () => {
         const store = createVehicleStore();
         store.getState().receiveReports([position({ operator_id: "0055", vehicle_number: "00001" })], 0);
+
         store.getState().receiveReports([position({ operator_id: "0012", vehicle_number: "00001" })], 0);
 
         expect(heldVehicles(store.getState())).toHaveLength(2);
@@ -413,7 +419,11 @@ describe("VehicleStore trails", () => {
     });
 
     it("has no newest event time before any report", () => {
-        expect(selectNewestEventSeconds(createVehicleStore().getState())).toBeNull();
+        const store = createVehicleStore();
+
+        const newestEventSeconds = selectNewestEventSeconds(store.getState());
+
+        expect(newestEventSeconds).toBeNull();
     });
 
     it("reports the newest event time of any vehicle in seconds from the first report", () => {

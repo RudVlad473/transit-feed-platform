@@ -16,10 +16,11 @@ const startedPlayhead = (): Playhead => {
 describe("createPlayhead", () => {
     it("is 0 before any vehicle has reported", () => {
         const playhead = createPlayhead(SETTINGS);
-
         playhead.anchor({ newestEventSeconds: null, takenAtMs: 0 });
 
-        expect(playhead.at(5000)).toBe(0);
+        const position = playhead.at(5000);
+
+        expect(position).toBe(0);
     });
 
     it("starts 3 seconds behind the newest event time", () => {

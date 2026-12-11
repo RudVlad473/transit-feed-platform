@@ -10,13 +10,17 @@ describe("getTrailColour", () => {
         ["metro", [255, 87, 170]],
         ["ferry", [190, 214, 70]],
     ])("colours a %s trail %j", (mode, expected) => {
-        expect(getTrailColour(mode)).toEqual(expected);
+        const colour = getTrailColour(mode);
+
+        expect(colour).toEqual(expected);
     });
 
     it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
         "draws the Object.prototype name %s in the neutral colour, not a crash",
         (mode) => {
-            expect(getTrailColour(mode)).toEqual([200, 200, 210]);
+            const colour = getTrailColour(mode);
+
+            expect(colour).toEqual([200, 200, 210]);
         },
     );
 

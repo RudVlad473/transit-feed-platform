@@ -260,18 +260,25 @@ describe("useVehicleStream", () => {
         expect(selectArrivalsMs(held())).toEqual([2500]);
     });
 
-    it("warns once and applies nothing when a position event carries no text data", async () => {
+    it("warns once, naming the reason, when a position event carries no text data", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
         const stream = await mountHook();
 
+        await stream.deliver("vehicle-position", null);
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]?.[0]).toContain("rejected: event carried no text data");
+    });
+
+    it("applies nothing at the tick when a position event carries no text data", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const stream = await mountHook();
         await stream.deliver("vehicle-position", null);
 
         act(() => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(warn).toHaveBeenCalledTimes(1);
-        expect(warn.mock.calls[0]?.[0]).toContain("rejected: event carried no text data");
         expect(heldVehicles()).toEqual([]);
     });
 
@@ -328,11 +335,11 @@ describe("useVehicleStream", () => {
     it("adds a live message later than the backlog to the backlog's trail at the tick", async () => {
         const stream = await mountHook();
         await stream.send(["vehicle-backlog", BACKLOG_OF_THREE]);
-
         await stream.send([
             "vehicle-position",
             VALID.replace("10:00:00Z", "10:00:03Z").replace("10:00:01Z", "10:00:04Z").replace("60.1699", "60.1702"),
         ]);
+
         act(() => {
             vi.advanceTimersByTime(1000);
         });
@@ -375,14 +382,13 @@ describe("useVehicleStream", () => {
 
     it("replaces the trail with the points of a second backlog of older points", async () => {
         const stream = await mountHook();
-        await stream.send(
-            ["vehicle-backlog", BACKLOG_OF_THREE],
-            [
-                "vehicle-backlog",
-                '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","ingest_time_ms":1795600802000,' +
-                    '"points":[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}',
-            ],
-        );
+        await stream.send(["vehicle-backlog", BACKLOG_OF_THREE]);
+
+        await stream.send([
+            "vehicle-backlog",
+            '{"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"tram","ingest_time_ms":1795600802000,' +
+                '"points":[[1795600801000,60.17,24.9384],[1795600802000,60.1701,24.9384]]}],"halts":[]}',
+        ]);
 
         expect(selectTrails(held()).map((trail) => trail.eventSeconds)).toEqual([[1, 2]]);
     });
@@ -428,7 +434,6 @@ describe("useVehicleStream", () => {
                 VALID.replace("10:00:00Z", "10:00:03Z").replace("10:00:01Z", "10:00:04Z").replace("60.1699", "60.1702"),
             ],
         );
-
         await stream.send(["vehicle-backlog", "{not json"]);
 
         act(() => {

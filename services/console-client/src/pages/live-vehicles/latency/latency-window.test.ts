@@ -156,10 +156,14 @@ describe("createLatencyWindow", () => {
 
 describe("formatLatency", () => {
     it("gives a dash for a missing figure", () => {
-        expect(formatLatency(null)).toBe("–");
+        const text = formatLatency(null);
+
+        expect(text).toBe("–");
     });
 
     it("gives one decimal and the unit for a figure", () => {
-        expect(formatLatency(7.44)).toBe("7.4 s");
+        const text = formatLatency(7.44);
+
+        expect(text).toBe("7.4 s");
     });
 });

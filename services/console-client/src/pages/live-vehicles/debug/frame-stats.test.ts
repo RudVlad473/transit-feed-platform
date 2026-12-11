@@ -17,20 +17,28 @@ const feed = (window: ReturnType<typeof createFrameWindow>, intervals: readonly 
 };
 
 describe("percentile", () => {
-    it("takes the nearest rank, index ceil(p * n) - 1", () => {
-        expect(calculatePercentile(range(20), 0.95)).toBe(19);
-        expect(calculatePercentile(range(10), 0.95)).toBe(10);
-        expect(calculatePercentile([5], 0.95)).toBe(5);
+    it.each([
+        { name: "20 values", values: range(20), expected: 19 },
+        { name: "10 values", values: range(10), expected: 10 },
+        { name: "a single value", values: [5], expected: 5 },
+    ])("takes the nearest rank, index ceil(p * n) - 1, of $name", ({ values, expected }) => {
+        const percentile = calculatePercentile(values, 0.95);
+
+        expect(percentile).toBe(expected);
     });
 });
 
 describe("median", () => {
     it("is the middle value of an odd count", () => {
-        expect(calculateMedian([3, 1, 2])).toBe(2);
+        const median = calculateMedian([3, 1, 2]);
+
+        expect(median).toBe(2);
     });
 
     it("is the mean of the two middle values of an even count", () => {
-        expect(calculateMedian([4, 1, 3, 2])).toBe(2.5);
+        const median = calculateMedian([4, 1, 3, 2]);
+
+        expect(median).toBe(2.5);
     });
 });
 
@@ -47,21 +55,31 @@ describe("createFrameWindow", () => {
     it("returns null until the window has run its length", () => {
         const window = createFrameWindow({ windowMs: 1000 });
 
-        expect(feed(window, [400, 400])).toBeNull();
+        const result = feed(window, [400, 400]);
+
+        expect(result).toBeNull();
     });
 
-    it("reports n/a for a window of 29 frames and numbers for exactly 30", () => {
-        const underFilled = feed(
-            createFrameWindow({ windowMs: 290 }),
+    it("reports n/a for every figure of a window of 29 frames", () => {
+        const window = createFrameWindow({ windowMs: 290 });
+
+        const result = feed(
+            window,
             Array.from({ length: 29 }, () => 10),
         );
-        const filled = feed(
-            createFrameWindow({ windowMs: 300 }),
+
+        expect(result).toEqual({ frames: 29, frameP95Ms: null, frameMaxMs: null, drawMedianMs: null });
+    });
+
+    it("reports the frame figures of a window of exactly 30 frames", () => {
+        const window = createFrameWindow({ windowMs: 300 });
+
+        const result = feed(
+            window,
             Array.from({ length: 30 }, () => 10),
         );
 
-        expect(underFilled).toEqual({ frames: 29, frameP95Ms: null, frameMaxMs: null, drawMedianMs: null });
-        expect(filled).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
+        expect(result).toEqual({ frames: 30, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
     });
 
     it("starts the next window from the frames after the closed one", () => {

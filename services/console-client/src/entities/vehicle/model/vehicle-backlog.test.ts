@@ -140,7 +140,9 @@ describe("parseBacklog", () => {
         ["a number", "7"],
         ["an object whose vehicles is not an array", '{"vehicles":{}}'],
     ])("rejects a top level that is %s, naming the missing list", (_name, text) => {
-        expect(parseBacklog(text)).toEqual({ kind: "rejected", reason: "no vehicles list" });
+        const result = parseBacklog(text);
+
+        expect(result).toEqual({ kind: "rejected", reason: "no vehicles list" });
     });
 
     it.each([
@@ -199,6 +201,7 @@ describe("parseBacklog", () => {
 
     it("keeps a time at the last instant a Date can hold and skips one millisecond past it", () => {
         const lastInstant = 8.64e15;
+
         const result = parseBacklog(
             backlog(
                 vehicle("A", [
