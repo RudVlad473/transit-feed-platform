@@ -9,6 +9,10 @@
 The goal, success criteria and added scope of "Phase 3" in `.planning/ROADMAP.md` (SPIKE-06, CLEAN-01 to CLEAN-03,
 the refactor to hexagonal architecture, naming by kind, no nested types, no `package-info.java`, diagrams showing
 test stand-ins, no SQL in strings).
+
+Note: on 2026-12-06 the user reversed the DataFrame-only half of "no SQL in strings": a query is written in a
+`.sql` file (todo `2026-12-06-write-spark-queries-as-sql-files.md`, Phase 04.2 plans 04.2-12 and 04.2-13). SQL text
+in a Python string stays forbidden.
 </domain>
 
 <decisions>

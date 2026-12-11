@@ -6,9 +6,6 @@ the plain Avro payload.
 
 from dataclasses import dataclass
 
-from pyspark.sql import Column
-from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
-
 MAGIC_BYTE = b"\x00"
 
 
@@ -23,8 +20,3 @@ class RegisteredSchema:
 def header_bytes(schema: RegisteredSchema) -> bytearray:
     """The bytes in front of every payload written with `schema`."""
     return bytearray(MAGIC_BYTE + schema.schema_id.to_bytes(4, "big"))
-
-
-def header_column(schema: RegisteredSchema) -> Column:
-    """`header_bytes` as a literal column."""
-    return F.lit(header_bytes(schema))

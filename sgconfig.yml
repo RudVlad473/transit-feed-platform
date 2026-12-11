@@ -1,7 +1,8 @@
 # ast-grep (scripts/checks/gate.fish, step `sql-strings`): the rules that keep SQL out of Python
 # strings, stream input and output out of the refinement-processor core, and the starting of its
-# query out of the use case. The DataFrame API is the way to write a query and a condition, so an
-# agent cannot write SQL by accident.
+# query out of the use case. A query is a `.sql` file run with `run_sql_file` of the processor's
+# `adapters/sql_query.py`: the rules refuse SQL text in a Python string, and a `spark.sql` call
+# anywhere but in that loader.
 #
 # What the rules do not see, so a review still has to:
 #   - a condition held in a variable and passed to filter() or where() later

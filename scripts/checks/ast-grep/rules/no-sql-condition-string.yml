@@ -2,8 +2,8 @@ id: no-sql-condition-string
 language: python
 severity: error
 message: >-
-  `filter` and `where` given a string read it as SQL. Pass a `Column` condition instead:
-  `df.filter(F.col("speed") > 0)`.
+  `filter` and `where` given a string read it as SQL. Write the condition in the query's `.sql`
+  file, or, where the step stays in Python, pass a `Column`: `df.filter(F.col("speed") > 0)`.
 rule:
   kind: call
   all:

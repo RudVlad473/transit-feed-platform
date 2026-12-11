@@ -33,7 +33,8 @@ and what it asks, after the "Which side" table of
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
   `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
   `sql_query.py` (runs a query kept in a `.sql` file beside the module that asks, the one place
-  `spark.sql` is called; `adapters/inbound/decode_positions.sql` is such a query).
+  `spark.sql` is called; `adapters/inbound/decode_positions.sql` and
+  `adapters/outbound/encode_clean_records.sql` are the two such queries).
 - `application/ports/inbound.py` holds `CleanPositions` (the use case's signature, which the Kafka
   adapter is given), `application/ports/outbound.py` holds `WritePositions`.
 
