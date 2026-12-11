@@ -186,7 +186,7 @@ def registry_url(
         subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
             [
                 sys.executable,
-                str(REPO_ROOT / "scripts" / "cluster" / "deploy" / "manage_schema_registry.py"),
+                str(REPO_ROOT / "scripts" / "cluster" / "deploy" / "schema_registry.py"),
                 "register-all",
                 "--registry-url",
                 url,

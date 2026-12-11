@@ -1,13 +1,15 @@
-"""Measure feed lag outside the ingest pod, for comparison with the pod's own lag.
+"""Measure the Stage age of the feed outside the ingest pod, for comparison with the pod's own.
 
-A cheap direct subscription to HSL's MQTT feed: per WINDOW seconds, the lag of each message at
-the moment this process's callback sees it (wall clock - payload tst), with no parsing beyond tst.
-The same feed and clock as the ingest pod, and its `vp` filter, but outside the pod: no CPU quota,
-no Kafka, no Avro. If it stays low while the ingest pod's lag rises, the delay is inside the pod.
+A cheap direct subscription to HSL's MQTT feed: per WINDOW seconds, the Stage age of each message
+at the moment this process's callback sees it (wall clock - payload tst), with no parsing beyond
+tst. The same feed and clock as the ingest pod, and its `vp` filter, but outside the pod: no CPU
+quota, no Kafka, no Avro. If it stays low while the ingest pod's Stage age rises, the delay is
+inside the pod.
 
 usage (paho comes from the ingest project):
+  mise run feed:measure-stage-age TOTAL_SECONDS [WINDOW_SECONDS]
   uv run --project services/hfp-feed-ingest python \\
-    scripts/feed/measure_broker_lag.py TOTAL_SECONDS [WINDOW_SECONDS]
+    scripts/feed/measure_stage_age.py TOTAL_SECONDS [WINDOW_SECONDS]
 """
 
 import json
@@ -26,23 +28,28 @@ FILTER = "/hfp/v2/journey/ongoing/vp/#"
 def main() -> None:
     total = float(sys.argv[1])
     window = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
-    lags: list[float] = []
+    stage_ages: list[float] = []
     state = {"t": time.time()}
     start = time.time()
-    print("utc      n/s  med_lag p90_lag max_lag", flush=True)
+    print("utc      n/s  med_age p90_age max_age", flush=True)
 
     def emit() -> None:
         now = time.time()
         dt = now - state["t"]
-        if lags:
-            q = statistics.quantiles(lags, n=10) if len(lags) >= 10 else [max(lags)] * 9
-            txt = f"{statistics.median(lags):7.2f} {q[8]:7.2f} {max(lags):7.2f}"
+        if stage_ages:
+            q = (
+                statistics.quantiles(stage_ages, n=10)
+                if len(stage_ages) >= 10
+                else [max(stage_ages)] * 9
+            )
+            txt = f"{statistics.median(stage_ages):7.2f} {q[8]:7.2f} {max(stage_ages):7.2f}"
         else:
             txt = "    n/a     n/a     n/a"
         print(
-            f"{time.strftime('%H:%M:%S', time.gmtime(now))} {len(lags) / dt:5.0f} {txt}", flush=True
+            f"{time.strftime('%H:%M:%S', time.gmtime(now))} {len(stage_ages) / dt:5.0f} {txt}",
+            flush=True,
         )
-        lags.clear()
+        stage_ages.clear()
         state["t"] = now
 
     def on_connect(client, userdata, flags, reason_code, properties):
@@ -54,7 +61,7 @@ def main() -> None:
             tst = json.loads(message.payload)["VP"]["tst"]
         except (ValueError, KeyError, TypeError):
             return
-        lags.append(now - datetime.fromisoformat(tst.replace("Z", "+00:00")).timestamp())
+        stage_ages.append(now - datetime.fromisoformat(tst.replace("Z", "+00:00")).timestamp())
         if now - state["t"] >= window:
             emit()
 

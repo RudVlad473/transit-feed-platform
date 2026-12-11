@@ -9,7 +9,7 @@ from refinement_processor.settings import Settings
 def _latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSchema:
     """The latest version of the subject `<topic>-value`.
 
-    The subject must already be registered (scripts/cluster/deploy/manage_schema_registry.py): the
+    The subject must already be registered (scripts/cluster/deploy/schema_registry.py): the
     processor never registers a schema. A missing subject or an unreachable registry raises, which
     stops the process at start.
     """

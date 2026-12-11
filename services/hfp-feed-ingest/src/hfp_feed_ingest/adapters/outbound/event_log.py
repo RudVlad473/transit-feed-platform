@@ -88,7 +88,7 @@ class EventLogProducer:
         """Build the real producer and the registry-backed Avro serializers.
 
         The subject `<topic>-value` of each Avro topic must already be registered
-        (scripts/cluster/deploy/manage_schema_registry.py): a producer cannot register an unreviewed
+        (scripts/cluster/deploy/schema_registry.py): a producer cannot register an unreviewed
         schema. Fetching them here stops the process at start if a subject is missing or the
         registry unreachable; the cached version then survives a later registry restart.
         """

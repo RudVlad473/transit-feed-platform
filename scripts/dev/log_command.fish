@@ -2,8 +2,8 @@
 # Run one command with its whole output in build/<log-name>.log and print only what a session needs:
 # memory and load before, then the exit status, the seconds and the log's last FAIL lines after.
 #
-#   mise run dev:logged <log-name> -- <command>
-#   fish scripts/dev/run_logged.fish <log-name> [--] <command...>
+#   mise run dev:log-command <log-name> -- <command>
+#   fish scripts/dev/log_command.fish <log-name> [--] <command...>
 #
 # mise drops the first `--`, so it is optional here. Exit status is the command's own. A failed run
 # with no FAIL line shows the log's last 15 lines (Playwright marks failures with no `FAIL`).
@@ -15,7 +15,7 @@ set -l name $argv[1]
 set -l cmd $argv[2..-1]
 test "$cmd[1]" = --; and set -e cmd[1]
 if not string match -qr '^[A-Za-z0-9][A-Za-z0-9._-]*$' -- "$name"; or test (count $cmd) -eq 0
-    echo "usage: run_logged.fish <log-name> [--] <command...>   (log-name: letters, digits, . _ -)" >&2
+    echo "usage: log_command.fish<log-name> [--] <command...>   (log-name: letters, digits, . _ -)" >&2
     exit 2
 end
 

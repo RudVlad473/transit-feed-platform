@@ -1,10 +1,10 @@
 #!/usr/bin/env fish
 # Schema compatibility gate: register every recorded subject (phase 1, 3 or 4) twice in a throwaway registry and
-# check its compatibility with scripts/cluster/deploy/manage_schema_registry.py. Exit 0 clean, 1 on
+# check its compatibility with scripts/cluster/deploy/schema_registry.py. Exit 0 clean, 1 on
 # a violation, 2 when nothing could be checked (no docker or uv, or the containers did not become
 # healthy).
 #
-# The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the management script reads
+# The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the registry script reads
 # itself. A working-tree schema that breaks it is refused by the registry in register-all;
 # check-compat then holds that each subject has its own recorded mode.
 #
@@ -43,16 +43,16 @@ function check_registry
         echo "check_schema_compat: no host port for the registry, so nothing was checked" >&2
         return 2
     end
-    set -l manage uv run scripts/cluster/deploy/manage_schema_registry.py
+    set -l registry_script uv run scripts/cluster/deploy/schema_registry.py
     set -l registry --registry-url http://$address
 
     # The cluster start runs register-all on every start, so a second run must answer the same ids.
-    set -l first ($manage register-all $registry)
+    set -l first ($registry_script register-all $registry)
     if test $status -ne 0
         echo "FAIL schema-compat: register-all failed; the reason is above" >&2
         return 1
     end
-    set -l second ($manage register-all $registry)
+    set -l second ($registry_script register-all $registry)
     if test $status -ne 0
         echo "FAIL schema-compat: the second register-all failed; the reason is above" >&2
         return 1
@@ -63,7 +63,7 @@ function check_registry
     end
     printf 'registered twice: %s\n' $first
 
-    if not $manage check-compat $registry
+    if not $registry_script check-compat $registry
         echo "FAIL schema-compat: check-compat" >&2
         return 1
     end

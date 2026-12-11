@@ -51,7 +51,7 @@ run = "fish scripts/cluster/cluster.fish open"
 description = "Close the SSH tunnel to nonprod; the cluster stays on (scripts/cluster/cluster.fish close)"
 run = "fish scripts/cluster/cluster.fish close"
 
-[tasks."nonprod:console-assets"]
+[tasks."nonprod:check-console-assets"]
 description = "Check that nonprod serves the console bundle a build of the working tree produces (scripts/cluster/deploy/check_console_assets.fish)"
 run = "fish scripts/cluster/cluster.fish run -- fish scripts/cluster/deploy/check_console_assets.fish"
 
@@ -111,24 +111,24 @@ run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec pl
 
 # A look at the console runs a probe module in a visible window against nonprod (tests/browser/look.ts), and a
 # perf: task is a probe the repository keeps. They report; no gate step runs them.
-[tasks.look]
-description = "Run a probe module in a visible Chromium window against nonprod: mise run look <probe module> [arguments] (tests/browser/look.ts)"
+[tasks."probe:look"]
+description = "Run a probe module in a visible Chromium window against nonprod: mise run probe:look <probe module> [arguments] (tests/browser/look.ts)"
 run = "fish scripts/cluster/cluster.fish run -- node tests/browser/look.ts"
 
 [tasks."perf:frame-baseline"]
 description = "Frame times of the console on this host's GPU, against nonprod (tests/browser/drivers/perf/frame-baseline.mjs; variables in PERFORMANCE.md)"
-run = "mise run look tests/browser/drivers/perf/frame-baseline.mjs"
+run = "mise run probe:look tests/browser/drivers/perf/frame-baseline.mjs"
 
 [tasks."perf:trace-zoom"]
 description = "Where the zoom's time goes, from a Chromium trace on this host's GPU, against nonprod (tests/browser/drivers/perf/trace-zoom.mjs; variables in PERFORMANCE.md)"
-run = "mise run look tests/browser/drivers/perf/trace-zoom.mjs"
+run = "mise run probe:look tests/browser/drivers/perf/trace-zoom.mjs"
 
 # Paths given to these tasks are read from the repository root.
-[tasks."build:images"]
-description = "Build the first-party images on this machine, all of them or those named: mise run build:images [service...] (scripts/cluster/deploy/build_images.fish)"
+[tasks."image:build"]
+description = "Build the first-party images on this machine, all of them or those named: mise run image:build [service...] (scripts/cluster/deploy/build_images.fish)"
 run = "fish scripts/cluster/deploy/build_images.fish"
 
-[tasks."generate:python-models"]
+[tasks."schema:generate-python-models"]
 description = "Regenerate the Python event models from the Avro schemas in schemas/ (scripts/generate/generate_python_models.py)"
 run = "uv run --script scripts/generate/generate_python_models.py"
 
@@ -139,6 +139,14 @@ run = "fish scripts/cluster/cluster.fish run -- uv run --script scripts/feed/pub
 [tasks."feed:sample"]
 description = "Print messages from HSL's public HFP feed: mise run feed:sample [-t vp] [-n 5] [-s 10] [-o file.jsonl] (scripts/feed/sample_hfp.py)"
 run = "uv run --script scripts/feed/sample_hfp.py"
+
+[tasks."feed:measure-stage-age"]
+description = "Subscribe to HSL's public HFP feed directly and print, per window, the Stage age of its reports at this process's callback: mise run feed:measure-stage-age <total seconds> [window seconds] (scripts/feed/measure_stage_age.py)"
+run = "uv run --project services/hfp-feed-ingest python scripts/feed/measure_stage_age.py"
+
+[tasks."feed:measure-ingest-threads"]
+description = "Print, per window, what the ingest process and its host do during a stall; reads this host's /proc, so run it on the host the cluster runs on: mise run feed:measure-ingest-threads <total seconds> [window seconds] (scripts/feed/measure_ingest_threads.py)"
+run = "python3 -I scripts/feed/measure_ingest_threads.py"
 
 # The server: tasks change a server over SSH. They are for a fresh one, in this order.
 [tasks."server:harden"]
@@ -152,12 +160,12 @@ usage = 'arg "<host>" help="SSH alias of the hardened server"'
 run = 'ssh "$usage_host" bash -s < scripts/server/bootstrap.sh'
 
 # The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
-[tasks."dev:logged"]
-description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:logged <log-name> -- <command> (scripts/dev/run_logged.fish)"
-run = "fish scripts/dev/run_logged.fish"
+[tasks."dev:log-command"]
+description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:log-command <log-name> -- <command> (scripts/dev/log_command.fish)"
+run = "fish scripts/dev/log_command.fish"
 
-[tasks."dev:diagram"]
-description = "Render every mermaid block of a Markdown file to PNG under build/diagrams/<file name>/ and print each PNG's absolute path: mise run dev:diagram <file> (merman-cli, no script)"
+[tasks."dev:render-diagram"]
+description = "Render every mermaid block of a Markdown file to PNG under build/diagrams/<file name>/ and print each PNG's absolute path: mise run dev:render-diagram <file> (merman-cli, no script)"
 usage = 'arg "<file>" help="Markdown file with mermaid blocks, a path read from the repository root"'
 shell = "fish -c"
 run = '''
@@ -165,7 +173,7 @@ set -l out build/diagrams/(path basename -E $usage_file)
 merman-cli batch $usage_file --output-dir $out -f png; or exit $status
 set -l pngs $out/*.png
 if test (count $pngs) -eq 0
-    echo "dev:diagram: no mermaid block in $usage_file" >&2
+    echo "dev:render-diagram: no mermaid block in $usage_file" >&2
     exit 1
 end
 printf '%s\n' $PWD/$pngs

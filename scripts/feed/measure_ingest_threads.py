@@ -11,8 +11,9 @@ It reads this host's /proc and the lag of a live feed, so it runs on the host th
 on, against a live feed. The nonprod cluster on netcup-hsl is in test mode and carries none,
 and from the developer's machine the ingest's process is not in /proc.
 
-usage: python -I scripts/feed/measure_ingest_threads.py TOTAL_SECONDS [WINDOW_SECONDS]
-Run it beside measure_broker_lag.py at a busy hour (07:00-09:00 or 15:30-17:00 Helsinki).
+usage: mise run feed:measure-ingest-threads TOTAL_SECONDS [WINDOW_SECONDS]
+       python -I scripts/feed/measure_ingest_threads.py TOTAL_SECONDS [WINDOW_SECONDS]
+Run it beside measure_stage_age.py at a busy hour (07:00-09:00 or 15:30-17:00 Helsinki).
 """
 
 import glob

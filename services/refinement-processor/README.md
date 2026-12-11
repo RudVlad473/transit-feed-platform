@@ -61,7 +61,7 @@ image is built from the repository root and needs a Kafka broker and a Schema Re
 holds the subjects `<topic>-value` of both topics: the processor never registers a schema.
 
 ```bash
-mise run build:images refinement-processor
+mise run image:build refinement-processor
 docker run --rm -e KAFKA_BOOTSTRAP_SERVERS=<host:port> -e SCHEMA_REGISTRY_URL=<url> refinement-processor:dev
 ```
 
@@ -110,7 +110,7 @@ Integration tests: the built image against a real Kafka and Schema Registry that
 remove. They need Docker and the image built first, and about 2.5 GB of free memory:
 
 ```bash
-mise run build:images refinement-processor
+mise run image:build refinement-processor
 uv --directory services/refinement-processor run pytest -m integration
 ```
 

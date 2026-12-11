@@ -6,7 +6,7 @@
 # com.github.imflog.kafka-schema-registry-gradle-plugin 2.7.0, from its README and not run;
 # recorded answer Q4c 1, which the orchestrator gave under the user's standing instruction, not
 # the user's own reply): the plugin's tasks would replace only the HTTP calls of
-# manage_schema_registry.py. The port-forward and the retry on the registry's 500 "leader is
+# schema_registry.py. The port-forward and the retry on the registry's 500 "leader is
 # unknown" below are not part of it, and the deploy's registration would start a JVM. No plugin
 # was installed or pinned.
 
@@ -36,9 +36,9 @@ function register_subjects --argument-names namespace
         # pair is retried for up to a minute.
         for attempt in (seq 1 6)
             set registry_status 0
-            uv run scripts/cluster/deploy/manage_schema_registry.py register-all --registry-url $registry_url; or set registry_status 1
+            uv run scripts/cluster/deploy/schema_registry.py register-all --registry-url $registry_url; or set registry_status 1
             if test $registry_status -eq 0
-                uv run scripts/cluster/deploy/manage_schema_registry.py check-compat --registry-url $registry_url; or set registry_status 1
+                uv run scripts/cluster/deploy/schema_registry.py check-compat --registry-url $registry_url; or set registry_status 1
             end
             test $registry_status -eq 0; and break
             echo "      registration attempt $attempt of 6 failed; retrying in 10 s" >&2

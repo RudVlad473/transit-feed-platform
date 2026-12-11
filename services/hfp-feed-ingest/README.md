@@ -69,7 +69,7 @@ against a real Mosquitto, Kafka and Schema Registry that the tests start and rem
 Docker, and the broker image `mosquitto:dev` built first:
 
 ```bash
-mise run build:images mosquitto
+mise run image:build mosquitto
 uv --directory services/hfp-feed-ingest run pytest -m integration
 ```
 
@@ -142,7 +142,7 @@ passes. The tests under `application/` are held by them too, so a test that need
 
 `generated/events.py` is committed although it is generated: the service imports it at run time and
 the image build runs no generator. Regenerate it with
-`mise run generate:python-models`; `scripts/checks/check_schema_regen.fish`
+`mise run schema:generate-python-models`; `scripts/checks/check_schema_regen.fish`
 regenerates it and fails on a difference. Do not edit it.
 
 ## Differences from the Python layout reference
