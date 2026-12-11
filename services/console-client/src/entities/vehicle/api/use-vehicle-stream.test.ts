@@ -20,10 +20,12 @@ const heldVehicles = () => [...held().latest.values()];
  */
 class FakeEventSource {
     static instances: FakeEventSource[] = [];
+    readonly url: string;
     closed = false;
     private listeners = new Map<string, ((event: Event) => void)[]>();
 
-    constructor(readonly url: string) {
+    constructor(url: string) {
+        this.url = url;
         FakeEventSource.instances.push(this);
     }
 

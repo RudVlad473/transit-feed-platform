@@ -1,4 +1,5 @@
 import { type BrowserContext, type PlaywrightWorkerArgs } from "@playwright/test";
+import { isNil } from "es-toolkit";
 
 const NO_WEBGL_ARGS = ["--disable-gpu", "--disable-3d-apis", "--disable-software-rasterizer"];
 
@@ -13,7 +14,7 @@ export const useContextWithoutWebGl = async (
 ): Promise<void> => {
     const browser = await playwright.chromium.launch({ args: NO_WEBGL_ARGS });
     try {
-        await use(await browser.newContext({ baseURL }));
+        await use(await browser.newContext(isNil(baseURL) ? {} : { baseURL }));
     } finally {
         await browser.close();
     }
