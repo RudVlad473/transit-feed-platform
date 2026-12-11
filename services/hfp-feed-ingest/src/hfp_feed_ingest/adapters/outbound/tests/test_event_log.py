@@ -220,11 +220,12 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
     )
 
     producer.send(KEY, VEHICLE_POSITION)
+
     producer.send(KEY, VEHICLE_POSITION)
 
-    assert events == []
     lines = log_lines(capsys.readouterr().out)
     refusal = "required argument is not an integer"
+    assert events == []
     assert [(line["event"], line["reason"], line["key"], line["detail"]) for line in lines] == [
         ("record_dropped", "serialization_failed", "0055/01216", refusal)
     ] * 2

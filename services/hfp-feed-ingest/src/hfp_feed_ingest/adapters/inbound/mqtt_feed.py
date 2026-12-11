@@ -2,8 +2,9 @@
 
 The produce work stays inside the MQTT callback. SPIKE-01 (docs/spikes/C-015-ingest-libraries.md)
 ran this shape for 10 minutes at 1106 messages/s with no loss and no disconnect, although the
-callback stalled for up to 12.6 s; a stall past paho's 60 s keepalive drops the connection, which
-`on_connect` answers by subscribing again, and a loop that hangs for good fails the liveness probe.
+callback stalled for up to 12.6 s. A stall past 1.5 times paho's 60 s keepalive drops the
+connection (Mosquitto 2.0.23 dropped one at 91 s and not a 70 s one), which `on_connect` answers by
+subscribing again; outside test mode a loop that hangs for good fails the liveness probe.
 """
 
 from collections.abc import Callable

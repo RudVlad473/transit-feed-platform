@@ -12,9 +12,11 @@ from hypothesis import HealthCheck, settings
 
 def pytest_configure(config: pytest.Config) -> None:
     # derandomize: when CI is set, hypothesis 6.170.27 loads a derandomized profile, which ignores
-    # the seed (seeds 1 and 2 drew the same examples, observed).
+    # the seed (seeds 1 and 2 drew the same examples, observed); a test holds it:
+    # test_hypothesis_draws_other_examples_from_another_seed_also_under_ci.
     # too_slow and deadline: with no .hypothesis/ directory the first text strategy builds its
-    # character tables, and that failed a property as "input generation is slow" (observed).
+    # character tables (1.5 s against 0.07 s with the directory filled), and that failed a property
+    # as "input generation is slow" (observed once, not reproduced in 5 runs, so no test holds it).
     settings.register_profile(
         "seeded",
         settings.default,

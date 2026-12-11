@@ -34,7 +34,9 @@ def state(clock: SteppedClock) -> HealthState:
 
 
 def test_a_new_state_is_not_ready(state: HealthState) -> None:
-    assert not state.is_ready()
+    ready = state.is_ready()
+
+    assert not ready
 
 
 def test_connected_is_ready(state: HealthState) -> None:
@@ -45,6 +47,7 @@ def test_connected_is_ready(state: HealthState) -> None:
 
 def test_a_disconnect_makes_it_not_ready_again(state: HealthState) -> None:
     state.connected()
+
     state.disconnected()
 
     assert not state.is_ready()
@@ -53,13 +56,16 @@ def test_a_disconnect_makes_it_not_ready_again(state: HealthState) -> None:
 def test_a_reconnect_makes_it_ready_again(state: HealthState) -> None:
     state.connected()
     state.disconnected()
+
     state.connected()
 
     assert state.is_ready()
 
 
 def test_a_new_state_is_live(state: HealthState) -> None:
-    assert state.is_live()
+    live = state.is_live()
+
+    assert live
 
 
 def test_live_at_exactly_the_timeout(state: HealthState, clock: SteppedClock) -> None:
@@ -106,6 +112,7 @@ def test_liveness_does_not_need_a_connection(state: HealthState, clock: SteppedC
 
 def test_a_shorter_timeout_is_honoured(clock: SteppedClock) -> None:
     state = HealthState(clock, liveness_timeout=timedelta(seconds=10))
+
     clock.advance(timedelta(seconds=11))
 
     assert not state.is_live()
@@ -115,6 +122,7 @@ def test_a_produced_message_that_is_never_delivered_ends_liveness_while_the_feed
     state: HealthState, clock: SteppedClock
 ) -> None:
     state.produced()
+
     for _ in range(13):
         clock.advance(timedelta(seconds=10))
         state.message_seen()
@@ -127,6 +135,7 @@ def test_a_message_undelivered_for_exactly_the_timeout_is_still_live(
 ) -> None:
     state.produced()
     clock.advance(TIMEOUT)
+
     state.message_seen()
 
     assert state.is_live()
@@ -140,6 +149,7 @@ def test_a_delivery_report_ends_the_wait_for_delivery(
     state.delivered()
     state.produced()
     clock.advance(timedelta(seconds=100))
+
     state.message_seen()
 
     assert state.is_live()
@@ -152,6 +162,7 @@ def test_only_the_first_undelivered_message_starts_the_wait(
     clock.advance(timedelta(seconds=100))
     state.produced()
     clock.advance(timedelta(seconds=21))
+
     state.message_seen()
 
     assert not state.is_live()
@@ -179,7 +190,9 @@ def test_an_undelivered_message_past_the_timeout_ends_liveness_when_idleness_doe
 
 
 def test_live_endpoint_answers_200_ok_when_live(state: HealthState) -> None:
-    assert health_response(state, "/healthz/live") == (HTTPStatus.OK, b"ok")
+    response = health_response(state, "/healthz/live")
+
+    assert response == (HTTPStatus.OK, b"ok")
 
 
 def test_live_endpoint_answers_503_when_not_live(state: HealthState, clock: SteppedClock) -> None:
@@ -188,18 +201,28 @@ def test_live_endpoint_answers_503_when_not_live(state: HealthState, clock: Step
     assert health_response(state, "/healthz/live") == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
 
 
-def test_ready_endpoint_answers_503_until_ready_then_200(state: HealthState) -> None:
-    assert health_response(state, "/healthz/ready") == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
+def test_ready_endpoint_answers_503_when_not_ready(state: HealthState) -> None:
+    response = health_response(state, "/healthz/ready")
 
+    assert response == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
+
+
+def test_ready_endpoint_answers_200_ok_when_ready(state: HealthState) -> None:
     state.connected()
 
-    assert health_response(state, "/healthz/ready") == (HTTPStatus.OK, b"ok")
+    response = health_response(state, "/healthz/ready")
+
+    assert response == (HTTPStatus.OK, b"ok")
 
 
 @pytest.mark.parametrize("path", ["/", "/healthz", "/healthz/", "/healthz/live/x", "/metrics"])
 def test_any_other_path_answers_404(state: HealthState, path: str) -> None:
-    assert health_response(state, path) == (HTTPStatus.NOT_FOUND, b"unknown")
+    response = health_response(state, path)
+
+    assert response == (HTTPStatus.NOT_FOUND, b"unknown")
 
 
 def test_a_query_string_does_not_change_the_answer(state: HealthState) -> None:
-    assert health_response(state, "/healthz/live?verbose=1") == (HTTPStatus.OK, b"ok")
+    response = health_response(state, "/healthz/live?verbose=1")
+
+    assert response == (HTTPStatus.OK, b"ok")

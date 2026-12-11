@@ -51,9 +51,12 @@ def test_accept_returns_a_stop_report_read_under_its_own_wrapper(
 
 
 def test_accept_rejects_a_stop_report_under_the_position_report_wrapper() -> None:
-    assert accept(example_stop_topic("arr"), example_stop_payload("VP")) == Rejected(
-        FailureReason.MISSING_WRAPPER, "0055/01216"
-    )
+    topic = example_stop_topic("arr")
+    payload = example_stop_payload("VP")
+
+    result = accept(topic, payload)
+
+    assert result == Rejected(FailureReason.MISSING_WRAPPER, "0055/01216")
 
 
 @pytest.mark.parametrize(
@@ -66,9 +69,11 @@ def test_accept_rejects_a_stop_report_under_the_position_report_wrapper() -> Non
     ids=["null", "missing", "empty"],
 )
 def test_accept_rejects_a_stop_report_that_names_no_stop(payload: bytes) -> None:
-    assert accept(example_stop_topic("dep"), payload) == Rejected(
-        FailureReason.INVALID_PAYLOAD, "0055/01216"
-    )
+    topic = example_stop_topic("dep")
+
+    result = accept(topic, payload)
+
+    assert result == Rejected(FailureReason.INVALID_PAYLOAD, "0055/01216")
 
 
 def test_accept_takes_a_stop_report_with_a_delay_beyond_the_bound() -> None:
@@ -84,16 +89,26 @@ def test_accept_ignores_an_unwanted_event_type_before_reading_the_payload() -> N
 
 
 def test_accept_rejects_a_malformed_topic_without_a_key_before_reading_the_payload() -> None:
-    assert accept("/not/an/hfp/topic", b"") == Rejected(FailureReason.INVALID_TOPIC, None)
+    result = accept("/not/an/hfp/topic", b"")
+
+    assert result == Rejected(FailureReason.INVALID_TOPIC, None)
 
 
 def test_accept_rejects_an_empty_payload_as_a_json_decode_error_under_the_vehicle_key() -> None:
-    assert accept(example_topic(), b"") == Rejected(FailureReason.JSON_DECODE_ERROR, "0055/01216")
+    topic = example_topic()
+
+    result = accept(topic, b"")
+
+    assert result == Rejected(FailureReason.JSON_DECODE_ERROR, "0055/01216")
 
 
 @pytest.mark.parametrize("payload", [b"{}", b'{"ARR":{"tst":"2019-05-23T14:15:16.000Z"}}'])
 def test_accept_rejects_an_object_without_the_position_report_wrapper(payload: bytes) -> None:
-    assert accept(example_topic(), payload) == Rejected(FailureReason.MISSING_WRAPPER, "0055/01216")
+    topic = example_topic()
+
+    result = accept(topic, payload)
+
+    assert result == Rejected(FailureReason.MISSING_WRAPPER, "0055/01216")
 
 
 def test_accept_takes_a_payload_of_exactly_the_size_limit() -> None:
@@ -111,18 +126,31 @@ def test_accept_rejects_a_payload_one_byte_over_the_size_limit() -> None:
 
 
 def test_accept_rejects_an_invalid_field_as_an_invalid_payload() -> None:
-    assert accept(example_topic(), example_payload(dir="3")) == Rejected(
-        FailureReason.INVALID_PAYLOAD, "0055/01216"
-    )
+    topic = example_topic()
+    payload = example_payload(dir="3")
+
+    result = accept(topic, payload)
+
+    assert result == Rejected(FailureReason.INVALID_PAYLOAD, "0055/01216")
 
 
 def test_accept_takes_a_report_without_a_delay() -> None:
-    assert isinstance(accept(example_topic(), example_payload_without("dl")), Accepted)
+    topic = example_topic()
+    payload = example_payload_without("dl")
+
+    result = accept(topic, payload)
+
+    assert isinstance(result, Accepted)
 
 
 @pytest.mark.parametrize("wire_delay", [7201, -7201])
 def test_accept_takes_a_delay_one_second_beyond_the_bound(wire_delay: int) -> None:
-    assert isinstance(accept(example_topic(), example_payload(dl=wire_delay)), Accepted)
+    topic = example_topic()
+    payload = example_payload(dl=wire_delay)
+
+    result = accept(topic, payload)
+
+    assert isinstance(result, Accepted)
 
 
 def test_accept_takes_a_report_without_coordinates() -> None:

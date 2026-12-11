@@ -26,7 +26,9 @@ def exposed(registry: CollectorRegistry, name: str) -> list[str]:
 def test_every_rejected_reason_is_exported_at_zero_before_any_message(
     registry: CollectorRegistry, metrics: IngestMetrics
 ) -> None:
-    assert exposed(registry, "rejected_total") == [
+    lines = exposed(registry, "rejected_total")
+
+    assert lines == [
         'rejected_total{reason="invalid_payload"} 0.0',
         'rejected_total{reason="invalid_topic"} 0.0',
         'rejected_total{reason="json_decode_error"} 0.0',
@@ -38,7 +40,9 @@ def test_every_rejected_reason_is_exported_at_zero_before_any_message(
 def test_every_unwanted_event_type_is_exported_at_zero_before_any_message(
     registry: CollectorRegistry, metrics: IngestMetrics
 ) -> None:
-    assert exposed(registry, "ignored_total") == [
+    lines = exposed(registry, "ignored_total")
+
+    assert lines == [
         'ignored_total{event_type="BA"} 0.0',
         'ignored_total{event_type="BOUT"} 0.0',
         'ignored_total{event_type="DA"} 0.0',

@@ -43,7 +43,11 @@ def failure_reason(raw_topic: str) -> FailureReason:
 
 
 def test_parse_topic_reads_the_documented_example() -> None:
-    assert descriptors(example_topic()) == TopicDescriptors(
+    raw_topic = example_topic()
+
+    result = descriptors(raw_topic)
+
+    assert result == TopicDescriptors(
         event_type=EventType.POSITION_REPORT,
         mode=Mode.BUS,
         operator_id="0055",
@@ -72,12 +76,20 @@ def test_parse_topic_keeps_the_zero_padding_of_operator_and_vehicle() -> None:
     ],
 )
 def test_parse_topic_reads_every_mode(level: str, mode: Mode) -> None:
-    assert descriptors(topic(mode=level)).mode is mode
+    raw_topic = topic(mode=level)
+
+    result = descriptors(raw_topic)
+
+    assert result.mode is mode
 
 
 @pytest.mark.parametrize("level", ["BUS", "", "plane"])
 def test_unknown_mode_is_an_invalid_topic(level: str) -> None:
-    assert failure_reason(topic(mode=level)) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(mode=level)
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 @pytest.mark.parametrize(
@@ -86,7 +98,11 @@ def test_unknown_mode_is_an_invalid_topic(level: str) -> None:
 def test_a_mode_of_the_feed_that_is_not_mapped_is_returned_as_ignored(
     level: str, mode: IgnoredMode
 ) -> None:
-    assert parse_topic(topic(mode=level)) is mode
+    raw_topic = topic(mode=level)
+
+    result = parse_topic(raw_topic)
+
+    assert result is mode
 
 
 @pytest.mark.parametrize(
@@ -96,7 +112,11 @@ def test_a_mode_of_the_feed_that_is_not_mapped_is_returned_as_ignored(
 def test_parse_topic_reads_the_three_supported_event_types(
     level: str, event_type: EventType
 ) -> None:
-    assert descriptors(topic(event=level)).event_type is event_type
+    raw_topic = topic(event=level)
+
+    result = descriptors(raw_topic)
+
+    assert result.event_type is event_type
 
 
 @pytest.mark.parametrize(
@@ -121,28 +141,48 @@ def test_parse_topic_reads_the_three_supported_event_types(
 def test_parse_topic_names_each_unwanted_event_type(
     level: str, event_type: IgnoredEventType
 ) -> None:
-    assert parse_topic(topic(event=level)) is event_type
+    raw_topic = topic(event=level)
+
+    result = parse_topic(raw_topic)
+
+    assert result is event_type
 
 
 @pytest.mark.parametrize("level", ["VP", "DUE", "vpx", "", "nonsense"])
 def test_a_level_that_is_no_event_type_is_an_invalid_topic(level: str) -> None:
-    assert failure_reason(topic(event=level)) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(event=level)
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 @pytest.mark.parametrize(
     "operator", ["55", "00055", "abcd", "", "005 ", "\u0660\u0660\u0665\u0665"]
 )
 def test_operator_id_that_is_not_four_digits_is_invalid(operator: str) -> None:
-    assert failure_reason(topic(operator=operator)) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(operator=operator)
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 @pytest.mark.parametrize("vehicle", ["1216", "001216", "0121a", "", "-1216"])
 def test_vehicle_number_that_is_not_five_digits_is_invalid(vehicle: str) -> None:
-    assert failure_reason(topic(vehicle=vehicle)) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(vehicle=vehicle)
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 def test_trailing_newline_in_a_level_is_invalid() -> None:
-    assert failure_reason(topic(vehicle="01216\n")) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(vehicle="01216\n")
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 @pytest.mark.parametrize(
@@ -159,7 +199,9 @@ def test_trailing_newline_in_a_level_is_invalid() -> None:
     ],
 )
 def test_malformed_topic_is_invalid(raw_topic: str) -> None:
-    assert failure_reason(raw_topic) is FailureReason.INVALID_TOPIC
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 def test_topic_with_exactly_the_levels_up_to_next_stop_parses() -> None:
@@ -169,7 +211,11 @@ def test_topic_with_exactly_the_levels_up_to_next_stop_parses() -> None:
 
 
 def test_upcoming_journey_is_an_invalid_topic() -> None:
-    assert failure_reason(topic(temporal="upcoming")) is FailureReason.INVALID_TOPIC
+    raw_topic = topic(temporal="upcoming")
+
+    reason = failure_reason(raw_topic)
+
+    assert reason is FailureReason.INVALID_TOPIC
 
 
 def test_empty_levels_after_the_vehicle_are_carried_as_absence() -> None:
