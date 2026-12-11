@@ -474,7 +474,7 @@ function print_stall_time --argument-names seconds
     set -l after (read_stall_totals)
     set -l waits "some tasks waited for CPU" "some tasks waited for disk" "all tasks waited for disk" \
         "some tasks waited for memory" "all tasks waited for memory"
-    echo "this machine's stall time during the failed browser run of $seconds s (/proc/pressure):"
+    echo "this machine's stall time during the failed browser step of $seconds s, cluster checks included (/proc/pressure):"
     for index in (seq (count $waits))
         set -l stalled (math -s1 "($after[$index] - $before[$index]) / 1000000")
         echo "  $waits[$index]: $stalled s ("(math -s0 "100 * $stalled / $seconds")" %)"

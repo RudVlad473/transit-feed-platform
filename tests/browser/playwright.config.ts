@@ -33,20 +33,14 @@ export default defineConfig({
      *
      * Each has its own folder, so a spec belongs to a project by where it is; a spec outside these folders
      * runs in none. A `timeout` is the project's slowest passing case measured on nonprod (2026-12-09 and
-     * 10) times 1.5, rounded up to 10 s and at most 180 s; a case that sets its own longer budget keeps it.
-     * A machine that gives the browser too little CPU, or stalls on its disk, can make a case exceed it.
+     * 10) times 1.5, rounded up to 10 s and at most 180 s. A case that sets its own longer budget keeps it
+     * and is not counted. A machine that gives the browser too little CPU, or stalls on its disk, can make a
+     * case exceed its limit.
      */
     projects: [
-        /*
-         * Opens the page only: slowest 20.0 s, setup and body of "axe finds no violation with the Staleness
-         * banner up" in a browser gate run right after `gate:full` (build/browser-timeouts-041/R01).
-         */
+        // Opens the page only: slowest 20.0 s (setup and body), on a machine still busy from `gate:full`.
         { name: "page-load", testDir: "specs/page-load", timeout: 30_000, retries: 0, use: CHROMIUM },
-        /*
-         * Publishes a scenario and waits for it on the page: slowest 66 s, "axe finds no violation with the
-         * Staleness banner down" in a browser gate run
-         * (build/browser-timeouts-041/2026-12-10/gate-browser-041.log).
-         */
+        // Publishes a scenario and waits for it on the page: slowest about 66 s.
         { name: "scenario-map", testDir: "specs/scenario-map", timeout: 100_000, retries: 0, use: CHROMIUM },
         // Runs a property over generated scenarios, each through the whole stack: slowest 49.7 s.
         { name: "property", testDir: "specs/property", timeout: 80_000, retries: 0, use: CHROMIUM },
