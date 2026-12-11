@@ -29,7 +29,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  * so every case has vehicle numbers of its own.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class VehiclePositionDispatchTest {
+class VehicleReportConsumerDispatchTest {
 
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final String STOP_TOPIC = "hfp.stop-event.v1";
@@ -49,7 +49,7 @@ class VehiclePositionDispatchTest {
 
             consumer.dispatch(records, replay);
 
-            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
             assertThat(first.data()).contains("\"vehicle_number\":\"70002\"");
         }
     }
@@ -76,7 +76,7 @@ class VehiclePositionDispatchTest {
 
             consumer.dispatch(records, replay);
 
-            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
             assertThat(first.data()).contains("\"vehicle_number\":\"70005\"");
         }
     }
@@ -90,7 +90,7 @@ class VehiclePositionDispatchTest {
 
             consumer.dispatch(records, replay);
 
-            Frame first = client.awaitFrame(VehiclePositionDispatchTest::isPosition, WAIT);
+            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
             assertThat(first.data()).contains("\"vehicle_number\":\"70007\"");
         }
     }

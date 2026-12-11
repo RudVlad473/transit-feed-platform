@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
-import dev.transitfeed.console.testsupport.SamplePositions;
+import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import java.io.IOException;
@@ -28,7 +28,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 /**
  * Viewers that attach while reports are being published lose no report and see none twice: the
  * backlog and the live events of every viewer meet at one point. The queue capacity differs from
- * VehicleStreamBacklogTest's so that this class gets its own context and its own playhead.
+ * VehicleStreamBroadcasterBacklogTest's so that this class gets its own context and its own playhead.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -36,7 +36,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
             "platform.stream.queue-capacity=20001",
             "platform.backlog.min-point-spacing=0s",
         })
-class VehicleStreamSubscribeDuringPublishTest {
+class VehicleStreamBroadcasterSubscribeDuringPublishTest {
 
     private static final Duration RACE_WAIT = Duration.ofSeconds(10);
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -63,7 +63,7 @@ class VehicleStreamSubscribeDuringPublishTest {
                                         long step = steps.get();
                                         for (String vehicle : VEHICLES) {
                                             positions.handle(
-                                                    SamplePositions.report(vehicle, BASE.plusSeconds(step), 60.0, 24.0),
+                                                    SamplePositionFactory.report(vehicle, BASE.plusSeconds(step), 60.0, 24.0),
                                                     OriginEnum.LIVE);
                                         }
                                         steps.incrementAndGet();

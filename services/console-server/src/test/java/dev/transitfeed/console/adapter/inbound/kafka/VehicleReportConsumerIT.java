@@ -8,7 +8,7 @@ import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
-import dev.transitfeed.console.testsupport.PushContract;
+import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.CleanVehiclePosition;
@@ -129,7 +129,7 @@ class VehicleReportConsumerIT {
                             && !isPositionOf(candidate, PROBE_VEHICLE),
                     BROKER_WAIT);
 
-            assertThat(PushContract.violations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
             JsonNode data = JSON.readTree(frame.data());
             assertThat(data.get("operator_id").asText()).isEqualTo("0055");
             assertThat(data.get("vehicle_number").asText()).isEqualTo("01216");
@@ -177,7 +177,7 @@ class VehicleReportConsumerIT {
 
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), BROKER_WAIT);
 
-            assertThat(PushContract.violations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
         }
     }
 
@@ -198,7 +198,7 @@ class VehicleReportConsumerIT {
 
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), BROKER_WAIT);
 
-            assertThat(PushContract.violations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
         }
     }
 
@@ -278,7 +278,7 @@ class VehicleReportConsumerIT {
 
             Frame frame = stream.awaitFrame(candidate -> candidate.event().equals("vehicle-halt"), BROKER_WAIT);
 
-            assertThat(PushContract.haltViolations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.haltViolations(frame.data())).isEmpty();
             JsonNode data = JSON.readTree(frame.data());
             assertThat(data.get("operator_id").asText()).isEqualTo("0055");
             assertThat(data.get("vehicle_number").asText()).isEqualTo("01011");

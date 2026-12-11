@@ -13,8 +13,8 @@ import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
-import dev.transitfeed.console.testsupport.PushContract;
-import dev.transitfeed.console.testsupport.SamplePositions;
+import dev.transitfeed.console.testsupport.PushContractValidator;
+import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import java.io.IOException;
@@ -42,7 +42,7 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
             // Every published report is kept, whatever the default spacing; RecentPositionsBufferTest holds the thinning.
             "platform.backlog.min-point-spacing=0s",
         })
-class VehicleStreamBacklogTest {
+class VehicleStreamBroadcasterBacklogTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Instant TEN = Instant.parse("2026-11-25T10:00:00Z");
@@ -69,14 +69,14 @@ class VehicleStreamBacklogTest {
 
     @Test
     void connect_afterReportsWerePublished_firstEventIsTheBacklogWithTheirPoints() throws Exception {
-        positions.handle(SamplePositions.report("BL001", TEN, 60.1, 24.9), OriginEnum.LIVE);
-        positions.handle(SamplePositions.report("BL001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("BL001", TEN, 60.1, 24.9), OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("BL001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
 
         try (SseTestClient client = SseTestClient.open(port)) {
             Frame first = client.nextFrame(WAIT);
 
             assertThat(first.event()).isEqualTo("vehicle-backlog");
-            assertThat(PushContract.backlogViolations(first.data())).isEmpty();
+            assertThat(PushContractValidator.backlogViolations(first.data())).isEmpty();
             JsonNode vehicle = vehicleOf(JSON.readTree(first.data()), "BL001");
             assertThat(vehicle.get("operator_id").asText()).isEqualTo("0055");
             assertThat(vehicle.get("mode").asText()).isEqualTo("bus");
@@ -86,7 +86,7 @@ class VehicleStreamBacklogTest {
 
     @Test
     void remember_reportOfHistory_appearsInTheBacklogOfTheNextConnection() throws Exception {
-        positions.handle(SamplePositions.report("RM003", TEN, 60.3, 25.3), OriginEnum.HISTORY);
+        positions.handle(SamplePositionFactory.report("RM003", TEN, 60.3, 25.3), OriginEnum.HISTORY);
 
         try (SseTestClient client = SseTestClient.open(port)) {
             Frame first = client.nextFrame(WAIT);
@@ -102,9 +102,9 @@ class VehicleStreamBacklogTest {
         try (SseTestClient client = SseTestClient.open(port)) {
             client.nextFrame(WAIT);
 
-            positions.handle(SamplePositions.report("RM001", TEN, 60.1, 24.9), OriginEnum.HISTORY);
-            positions.handle(SamplePositions.report("RM002", TEN, 60.2, 25.0), OriginEnum.LIVE);
-            Frame live = client.awaitFrame(VehicleStreamBacklogTest::isPosition, WAIT);
+            positions.handle(SamplePositionFactory.report("RM001", TEN, 60.1, 24.9), OriginEnum.HISTORY);
+            positions.handle(SamplePositionFactory.report("RM002", TEN, 60.2, 25.0), OriginEnum.LIVE);
+            Frame live = client.awaitFrame(VehicleStreamBroadcasterBacklogTest::isPosition, WAIT);
 
             assertThat(JSON.readTree(live.data()).get("vehicle_number").asText()).isEqualTo("RM002");
         }
@@ -124,7 +124,7 @@ class VehicleStreamBacklogTest {
                                         long step = steps.get();
                                         for (String vehicle : vehicles) {
                                             positions.handle(
-                                                    SamplePositions.report(vehicle, base.plusSeconds(step), 60.0, 24.0),
+                                                    SamplePositionFactory.report(vehicle, base.plusSeconds(step), 60.0, 24.0),
                                                     OriginEnum.LIVE);
                                         }
                                         steps.incrementAndGet();
@@ -147,7 +147,7 @@ class VehicleStreamBacklogTest {
                     }
 
                     for (int live = 0; live < LIVE_EVENTS_READ; live++) {
-                        JsonNode event = JSON.readTree(client.awaitFrame(VehicleStreamBacklogTest::isPosition, WAIT).data());
+                        JsonNode event = JSON.readTree(client.awaitFrame(VehicleStreamBroadcasterBacklogTest::isPosition, WAIT).data());
                         String vehicle = event.get("vehicle_number").asText();
                         long eventMillis = Instant.parse(event.get("event_time").asText()).toEpochMilli();
                         assertThat(eventMillis)
@@ -176,9 +176,9 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_backlogOfThreePointsAgainstABudgetOfTwo_gets503() throws Exception {
-            budgetPositions.handle(SamplePositions.report("BG001", TEN, 60.1, 24.9), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG001", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG001", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG001", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient client = SseTestClient.open(budgetPort)) {
                 assertThat(client.status()).isEqualTo(503);
@@ -199,9 +199,9 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterAnEarlierConnectionsBacklogWasSent_isAdmittedAgain() throws Exception {
-            budgetPositions.handle(SamplePositions.report("BG002", TEN, 60.1, 24.9), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG002", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG002", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG002", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG002", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG002", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient first = SseTestClient.open(budgetPort)) {
                 Frame backlog = first.nextFrame(WAIT);
@@ -232,9 +232,9 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_backlogOfThreePointsAgainstABudgetOfThree_isAdmitted() throws Exception {
-            budgetPositions.handle(SamplePositions.report("BG003", TEN, 60.1, 24.9), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG003", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
-            budgetPositions.handle(SamplePositions.report("BG003", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG003", TEN, 60.1, 24.9), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG003", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
+            budgetPositions.handle(SamplePositionFactory.report("BG003", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient client = SseTestClient.open(budgetPort)) {
                 assertThat(client.status()).isEqualTo(200);
@@ -266,7 +266,7 @@ class VehicleStreamBacklogTest {
     void backlogContract_messageWithoutHalts_isRefused() {
         String withoutHalts = "{\"vehicles\":[]}";
 
-        List<String> violations = PushContract.backlogViolations(withoutHalts);
+        List<String> violations = PushContractValidator.backlogViolations(withoutHalts);
 
         assertThat(violations).singleElement().asString().contains("halts");
     }
@@ -279,7 +279,7 @@ class VehicleStreamBacklogTest {
                               "points":[[1796666400000,60.17,24.94]]}],"halts":[]}
                 """;
 
-        List<String> violations = PushContract.backlogViolations(withoutIngestTime);
+        List<String> violations = PushContractValidator.backlogViolations(withoutIngestTime);
 
         assertThat(violations).singleElement().asString().contains("ingest_time_ms");
     }
@@ -315,7 +315,7 @@ class VehicleStreamBacklogTest {
 
             String backlog = backlogOf(haltPort);
 
-            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            assertThat(PushContractValidator.backlogViolations(backlog)).isEmpty();
             JsonNode ingestTime = vehicleOf(JSON.readTree(backlog), "01216").get("ingest_time_ms");
             assertThat(ingestTime.isIntegralNumber()).isTrue();
             assertThat(ingestTime.asLong()).isEqualTo(1796666401000L);
@@ -327,7 +327,7 @@ class VehicleStreamBacklogTest {
 
             String backlog = backlogOf(haltPort);
 
-            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            assertThat(PushContractValidator.backlogViolations(backlog)).isEmpty();
             assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree(THE_HALT_OF_THE_TRAM));
         }
 
@@ -347,10 +347,10 @@ class VehicleStreamBacklogTest {
          */
         @Test
         void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
-            haltPositions.handle(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
+            haltPositions.handle(SamplePositionFactory.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             for (int second = 3; second <= 240; second += 3) {
-                haltPositions.handle(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
             }
             haltStops.handle(
                     stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(210)),
@@ -370,7 +370,7 @@ class VehicleStreamBacklogTest {
 
             String backlog = backlogOf(haltPort);
 
-            assertThat(PushContract.backlogViolations(backlog)).isEmpty();
+            assertThat(PushContractValidator.backlogViolations(backlog)).isEmpty();
             assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree(THE_HALT_OF_THE_TRAM));
         }
 

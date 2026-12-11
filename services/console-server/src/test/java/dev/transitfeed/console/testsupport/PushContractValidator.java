@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /** The contracts of what console-server sends, read from the repository files and not restated here. */
-public final class PushContract {
+public final class PushContractValidator {
 
     private static final Schema POSITION_SCHEMA = load("vehicle-position-event");
     private static final Schema BACKLOG_SCHEMA = load("vehicle-backlog-event");
@@ -21,7 +21,7 @@ public final class PushContract {
 
     private static final Schema SERVER_TIME_SCHEMA = load("server-time");
 
-    private PushContract() {}
+    private PushContractValidator() {}
 
     public static List<String> serverTimeViolations(String json) {
         return violations(SERVER_TIME_SCHEMA, json);

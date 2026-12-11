@@ -8,8 +8,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
-import dev.transitfeed.console.testsupport.PushContract;
-import dev.transitfeed.console.testsupport.SamplePositions;
+import dev.transitfeed.console.testsupport.PushContractValidator;
+import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import java.net.URI;
@@ -46,11 +46,11 @@ class VehicleStreamControllerTest {
     void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
 
-            positions.handle(SamplePositions.report(), OriginEnum.LIVE);
+            positions.handle(SamplePositionFactory.report(), OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
             assertThat(frame.event()).isEqualTo("vehicle-position");
-            assertThat(PushContract.violations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
             JsonNode data = JSON.readTree(frame.data());
             assertThat(data.get("operator_id").asText()).isEqualTo("0055");
             assertThat(data.get("vehicle_number").asText()).isEqualTo("01216");
@@ -62,14 +62,14 @@ class VehicleStreamControllerTest {
 
     @Test
     void stream_reportWithoutDelay_pushesNullDelayNotZero() throws Exception {
-        PositionReportRecord withoutDelay = SamplePositions.report();
+        PositionReportRecord withoutDelay = SamplePositionFactory.report();
         withoutDelay = withNullDelay(withoutDelay);
         try (SseTestClient client = SseTestClient.open(port)) {
 
             positions.handle(withoutDelay, OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
-            assertThat(PushContract.violations(frame.data())).isEmpty();
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
             JsonNode delay = JSON.readTree(frame.data()).get("delay_seconds");
             assertThat(delay).isNotNull();
             assertThat(delay.isNull()).isTrue();
@@ -101,7 +101,7 @@ class VehicleStreamControllerTest {
                  "longitude":24.9,"event_time":"yesterday","ingest_time":"2026-11-25T10:00:00Z",
                  "extra":1}""";
 
-        assertThat(PushContract.violations(bad)).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(PushContractValidator.violations(bad)).hasSizeGreaterThanOrEqualTo(2);
     }
 
     private static PositionReportRecord withNullDelay(PositionReportRecord report) {

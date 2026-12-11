@@ -6,12 +6,12 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /** Position reports with the example values the Avro doc strings give (operator 0055, vehicle 01216). */
-public final class SamplePositions {
+public final class SamplePositionFactory {
 
     public static final String OPERATOR_ID = "0055";
     public static final String VEHICLE_NUMBER = "01216";
 
-    private SamplePositions() {}
+    private SamplePositionFactory() {}
 
     public static PositionReportRecord report() {
         return report(VEHICLE_NUMBER, null);

@@ -18,7 +18,7 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
 
 /** The two ends of a stream's life that no connected client brings about: never attached, and shutdown. */
 @SpringBootTest(properties = "platform.stream.send-timeout=1s")
-class VehicleStreamLifecycleTest {
+class VehicleStreamBroadcasterLifecycleTest {
 
     @Autowired private VehicleStreamBroadcaster broadcaster;
 

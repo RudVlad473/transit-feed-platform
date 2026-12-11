@@ -2,7 +2,7 @@ package dev.transitfeed.console.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.testsupport.PushContract;
+import dev.transitfeed.console.testsupport.PushContractValidator;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -21,11 +21,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(ServerTimeControllerTest.StoppedClock.class)
+@Import(ServerTimeControllerTest.StoppedClockConfig.class)
 class ServerTimeControllerTest {
 
     @TestConfiguration(proxyBeanMethods = false)
-    static class StoppedClock {
+    static class StoppedClockConfig {
 
         @Bean
         @Primary
@@ -50,14 +50,14 @@ class ServerTimeControllerTest {
     void serverTime_answerMatchesItsContract() throws Exception {
         HttpResponse<String> response = get();
 
-        assertThat(PushContract.serverTimeViolations(response.body())).isEmpty();
+        assertThat(PushContractValidator.serverTimeViolations(response.body())).isEmpty();
     }
 
     @Test
     void serverTimeContract_answerWithAnExtraKey_isRefused() {
         String extra = "{\"server_time_ms\":1796666400123,\"zone\":\"UTC\"}";
 
-        List<String> violations = PushContract.serverTimeViolations(extra);
+        List<String> violations = PushContractValidator.serverTimeViolations(extra);
 
         assertThat(violations).singleElement().asString().contains("zone");
     }

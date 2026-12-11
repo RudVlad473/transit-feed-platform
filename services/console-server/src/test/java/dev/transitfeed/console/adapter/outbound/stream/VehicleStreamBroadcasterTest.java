@@ -11,8 +11,8 @@ import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
-import dev.transitfeed.console.testsupport.PushContract;
-import dev.transitfeed.console.testsupport.SamplePositions;
+import dev.transitfeed.console.testsupport.PushContractValidator;
+import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import java.io.BufferedReader;
@@ -91,7 +91,7 @@ class VehicleStreamBroadcasterTest {
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 2);
 
             publishUntilTheStalledClientsSendBlocks();
-            positions.handle(SamplePositions.report("MARKER", null), OriginEnum.LIVE);
+            positions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
             Frame marker =
                     reader.awaitFrame(
                             frame -> frame.data().contains("\"vehicle_number\":\"MARKER\""), Duration.ofSeconds(2));
@@ -136,9 +136,9 @@ class VehicleStreamBroadcasterTest {
             String bulky = "x".repeat(100_000);
             int published = 300;
             for (int i = 0; i < published; i++) {
-                positions.handle(SamplePositions.report(String.format("S%03d", i), bulky), OriginEnum.LIVE);
+                positions.handle(SamplePositionFactory.report(String.format("S%03d", i), bulky), OriginEnum.LIVE);
             }
-            positions.handle(SamplePositions.report("MARKER", null), OriginEnum.LIVE);
+            positions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
 
             stalled.setSoTimeout(5_000);
             List<String> received = new ArrayList<>();
@@ -244,10 +244,10 @@ class VehicleStreamBroadcasterTest {
 
                 String bulky = "x".repeat(100_000);
                 for (int i = 0; i < 400; i++) {
-                    watchdogPositions.handle(SamplePositions.report("W" + i, bulky), OriginEnum.LIVE);
+                    watchdogPositions.handle(SamplePositionFactory.report("W" + i, bulky), OriginEnum.LIVE);
                     Thread.sleep(2);
                 }
-                watchdogPositions.handle(SamplePositions.report("MARKER", null), OriginEnum.LIVE);
+                watchdogPositions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
 
                 // The send timeout is 1 s; without the watchdog the one permit stays held until Tomcat's 120 s.
                 Frame marker =
@@ -284,12 +284,12 @@ class VehicleStreamBroadcasterTest {
                     SseTestClient second = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
-                haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 for (SseTestClient client : List.of(first, second)) {
                     List<Frame> halts = haltFramesBeforeTheSentinel(client);
                     assertThat(halts).hasSize(1);
-                    assertThat(PushContract.haltViolations(halts.get(0).data())).isEmpty();
+                    assertThat(PushContractValidator.haltViolations(halts.get(0).data())).isEmpty();
                     assertThat(JSON.readTree(halts.get(0).data()))
                             .isEqualTo(JSON.readTree(
                                     """
@@ -309,12 +309,12 @@ class VehicleStreamBroadcasterTest {
                         new StopEventRecord(
                                 TRAM, StopEventTypeEnum.DEPARTURE, "tram", SIX.plusSeconds(30), SIX.plusSeconds(30), null, null),
                         OriginEnum.LIVE);
-                haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 List<Frame> halts = haltFramesBeforeTheSentinel(client);
 
                 assertThat(halts).hasSize(2);
-                assertThat(PushContract.haltViolations(halts.get(1).data())).isEmpty();
+                assertThat(PushContractValidator.haltViolations(halts.get(1).data())).isEmpty();
                 assertThat(JSON.readTree(halts.get(1).data()))
                         .isEqualTo(JSON.readTree(
                                 """
@@ -329,7 +329,7 @@ class VehicleStreamBroadcasterTest {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.HISTORY);
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
-                haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 List<Frame> halts = haltFramesBeforeTheSentinel(client);
 
@@ -344,12 +344,12 @@ class VehicleStreamBroadcasterTest {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
                 for (int second = 3; second <= 240; second += 3) {
                     haltPositions.handle(
-                            SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
+                            SamplePositionFactory.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
                 }
                 haltStops.handle(stopEvent(OTHER, StopEventTypeEnum.ARRIVAL, SIX.plusSeconds(210)), OriginEnum.LIVE);
 
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(245)), OriginEnum.LIVE);
-                haltPositions.handle(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
 
                 assertThat(haltFramesBeforeTheSentinel(client))
                         .filteredOn(halt -> halt.data().contains("\"vehicle_number\":\"01216\""))
@@ -364,12 +364,12 @@ class VehicleStreamBroadcasterTest {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.HISTORY);
                 for (int second = 3; second <= 240; second += 3) {
                     haltPositions.handle(
-                            SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.HISTORY);
+                            SamplePositionFactory.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.HISTORY);
                 }
                 haltStops.handle(stopEvent(OTHER, StopEventTypeEnum.ARRIVAL, SIX.plusSeconds(210)), OriginEnum.HISTORY);
 
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(245)), OriginEnum.LIVE);
-                haltPositions.handle(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
+                haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
 
                 assertThat(haltFramesBeforeTheSentinel(client))
                         .extracting(halt -> haltedOf(halt))
@@ -385,7 +385,7 @@ class VehicleStreamBroadcasterTest {
                      "event_time":"2026-12-07T18:00:00Z","latitude":60.17,"longitude":24.94,"stop_id":"1010101"}
                     """;
 
-            List<String> violations = PushContract.haltViolations(extra);
+            List<String> violations = PushContractValidator.haltViolations(extra);
 
             assertThat(violations).singleElement().asString().contains("stop_id");
         }
@@ -428,13 +428,13 @@ class VehicleStreamBroadcasterTest {
         // against buffers of a few MB) and its send blocks, whatever the speed of the drains.
         String bulky = "x".repeat(100_000);
         for (int i = 0; i < 400; i++) {
-            positions.handle(SamplePositions.report("B" + i, bulky), OriginEnum.LIVE);
+            positions.handle(SamplePositionFactory.report("B" + i, bulky), OriginEnum.LIVE);
             Thread.sleep(2);
         }
         // A few fixed vehicles: the history persists across the cases of this context, and 20,000
         // distinct vehicles would make the backlog of every later connection about 2 MB.
         for (int i = 0; i < 20_000; i++) {
-            positions.handle(SamplePositions.report(String.format("%05d", i % 5), null), OriginEnum.LIVE);
+            positions.handle(SamplePositionFactory.report(String.format("%05d", i % 5), null), OriginEnum.LIVE);
         }
     }
 
