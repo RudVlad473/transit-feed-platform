@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-03-PLAN.md
-last_updated: "2026-12-11T14:33:20.354Z"
+stopped_at: Completed 04.2-04-PLAN.md
+last_updated: "2026-12-11T14:45:09.127Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: fc3c19def8cfb4f344746d097d98017770f16b16
+state_head: 9d272716b811574b9bc341145df30e6143557c4f
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 124
+  completed_plans: 125
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 4 of 34
+Plan: 5 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -167,6 +167,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P01 | n/a (resumed after a checkpoint) | 2 tasks | 1 files |
 | Phase 04.2 P02 | 21min | 2 tasks | 23 files |
 | Phase 04.2 P03 | 14min | 2 tasks | 14 files |
+| Phase 04.2 P04 | 11min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -358,6 +359,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-02: the user accepted the lockfile merge's two changes in tests/browser (@types/estree 1.0.10, jiti 2.7.0 added), 2026-12-11; the requirement is now no newly locked version and an identical client package set
 - [Phase 04.2]: 04.2-03: typescript-pins accepts workspace:* beside catalog:, since @transit-feed/config is named by both manifests and is a link, not a version (taken without the user)
 - [Phase 04.2]: 04.2-03: the config package takes eslint, prettier and typescript from the catalog too; the gate step reads only the two consumer manifests (taken without the user)
+- [Phase 04.2]: 04.2-04: WR-02 is not a live hang in fish 4.2.1 at either call site; the count guards are a defensive change only
+- [Phase 04.2]: 04.2-04: harden.sh keeps the earlier rules backup while an earlier rollback is pending; the rollback is reviewed, never run on a server
 
 ### Pending Todos
 
@@ -425,6 +428,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T14:33:18.652Z
-Stopped at: Completed 04.2-03-PLAN.md
+Last session: 2026-12-11T14:45:07.514Z
+Stopped at: Completed 04.2-04-PLAN.md
 Resume file: None
