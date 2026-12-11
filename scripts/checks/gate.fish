@@ -222,9 +222,8 @@ end
 # because the ingest reads it that way), and the broker it then connects to: an object named or
 # labelled mosquitto, or a mosquitto image. yq exits 0 on a finding, so the step fails on any output,
 # and on a render that holds no Kubernetes object, because a scan that found nothing proves nothing.
-# Four yq traps shaped the expression: each branch is parenthesised, since a comma binds tighter than
-# a pipe; a name list is compared with test("^(a|b)$"), since `. == "a" or . == "b"` matched
-# nothing; `-f` is not a file flag; and the finding is proven only by a violating input.
+# The image name is compared with test("^(a|b)$"): in yq 4.54.1 a pipe binds before `or`, so
+# `x | . == "a" or . == "b"` never compares x with "b". A branch is proven only by a violating input.
 function check_test_mode
     set -l rendered
     for overlay in $real_overlays

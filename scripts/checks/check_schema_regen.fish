@@ -1,7 +1,7 @@
 #!/usr/bin/env fish
 # EVT-04 gate: regenerate the Java and Python event classes from schemas/*.avsc and the TypeScript
 # message types from contracts/, and exit 1 when the result differs from the index, or when a
-# generated file is untracked.
+# generated file is untracked; exit 2 when the generated paths hold no file, so nothing was compared.
 #
 # The comparison is against the index and not HEAD, so a pre-commit run with the regenerated files
 # staged passes. fish has no `set -e`, so every step ends in `or exit 1`.
@@ -24,6 +24,15 @@ uv run scripts/generate/generate_python_models.py; or exit 1
 # missing json2ts fails the gate and never passes it.
 pnpm install --frozen-lockfile; or exit 1
 pnpm --dir services/console-client run generate:contracts; or exit 1
+
+set -l generated_files
+for generated_path in $generated_paths
+    test -e $generated_path; and set -a generated_files (find $generated_path -type f)
+end
+if test (count $generated_files) -eq 0
+    echo "check_schema_regen: no generated file found, so nothing was checked" >&2
+    exit 2
+end
 
 set -l untracked (git ls-files --others --exclude-standard -- $generated_paths); or exit 1
 if test -n "$untracked"

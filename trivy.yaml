@@ -27,6 +27,6 @@ scan:
     - .gradle
 
 vulnerability:
-  # A finding with no fixed release cannot be acted on, so it does not fail the gate. The images
-  # step prints the unfixed count so it stays visible.
+  # A finding with no fixed release cannot be acted on, so it does not fail the gate. It is not
+  # listed or counted either: a run's output says nothing about it.
   ignore-unfixed: true
