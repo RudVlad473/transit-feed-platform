@@ -1,6 +1,7 @@
-package dev.transitfeed.console.adapter.inbound.kafka;
+package dev.transitfeed.console.adapter.outbound.metrics;
 
-import dev.transitfeed.events.CleanVehiclePosition;
+import dev.transitfeed.console.application.port.outbound.RecordStageAgePort;
+import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -8,8 +9,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicLong;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.common.record.TimestampType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +19,7 @@ import org.springframework.stereotype.Component;
  * record".
  */
 @Component
-public class StageAgeMetrics {
+public class StageAgeMetrics implements RecordStageAgePort {
 
     static final String STAGE_AGE = "stage.age";
     static final String INGEST_TO_CONSOLE = "ingest.to.console";
@@ -56,19 +55,16 @@ public class StageAgeMetrics {
                 .register(registry);
     }
 
-    /** Records the ages of one live record; a record with no value is not a report and adds nothing. */
-    public void observeLive(ConsumerRecord<String, CleanVehiclePosition> record) {
-        CleanVehiclePosition value = record.value();
-        if (value == null) {
-            return;
-        }
+    /** Records the ages of one live report. */
+    @Override
+    public void record(StageAgeReadingRecord reading) {
         Instant now = clock.instant();
-        Instant eventTime = value.getEventTime();
-        Instant ingestTime = value.getIngestTime();
+        Instant eventTime = reading.eventTime();
+        Instant ingestTime = reading.ingestTime();
+        Instant brokerAppendTime = reading.brokerAppendTime();
         ingestReceipt.record(Duration.between(eventTime, ingestTime));
-        // A CreateTime stamp is the producer's send time and -1 means none: neither is a broker append time.
-        if (record.timestampType() == TimestampType.LOG_APPEND_TIME && record.timestamp() >= 0) {
-            afterProduce.record(Duration.between(eventTime, Instant.ofEpochMilli(record.timestamp())));
+        if (brokerAppendTime != null) {
+            afterProduce.record(Duration.between(eventTime, brokerAppendTime));
         }
         consoleReceipt.record(Duration.between(eventTime, now));
         ingestToConsole.record(Duration.between(ingestTime, now));

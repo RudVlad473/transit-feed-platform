@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.inbound.kafka;
+package dev.transitfeed.console.adapter.outbound.metrics;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;

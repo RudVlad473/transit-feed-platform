@@ -3,12 +3,17 @@ package dev.transitfeed.console.adapter.inbound.kafka;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.HaltedVehiclesBuffer;
 import dev.transitfeed.console.application.RecentPositionsBuffer;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
+import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
+import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.application.service.HandleStopEventService;
+import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.config.records.BacklogSettingsRecord;
 import dev.transitfeed.console.config.records.CspSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
@@ -20,14 +25,19 @@ import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.header.internals.RecordHeaders;
+import org.apache.kafka.common.record.TimestampType;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -80,15 +90,99 @@ class VehicleReportConsumerTest {
     }
 
     @Test
-    void dispatch_observerThrowsOnALiveRecord_doesNotThrowAndStillObservesTheNext() {
-        FailingObserver observer = new FailingObserver(registry);
-        VehicleReportConsumer failing = consumer(observer);
+    void dispatch_observationThrowsOnALiveRecord_doesNotThrowAndStillObservesTheNext() {
+        AtomicInteger attempts = new AtomicInteger();
+        VehicleReportConsumer failing = consumer(reading -> {
+            attempts.incrementAndGet();
+            throw new IllegalStateException("the observation failed");
+        });
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
         assertThatCode(() -> failing.dispatch(List.of(record(10L, 60.1699), record(11L, 60.1699)), replay))
                 .doesNotThrowAnyException();
 
-        assertThat(observer.attempts).isEqualTo(2);
+        assertThat(attempts.get()).isEqualTo(2);
+    }
+
+    @Test
+    void dispatch_observationThrowsOnALiveRecord_stillHandsTheRecordOn() {
+        AtomicInteger attempts = new AtomicInteger();
+        List<String> handedOn = new ArrayList<>();
+        VehicleReportConsumer failing = consumer(
+                reading -> {
+                    attempts.incrementAndGet();
+                    throw new IllegalStateException("the observation failed");
+                },
+                (report, origin) -> handedOn.add(report.vehicleId().vehicleNumber() + " " + origin));
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+
+        failing.dispatch(List.of(record(10L, 60.1699)), replay);
+
+        assertThat(attempts.get()).isEqualTo(1);
+        assertThat(handedOn).containsExactly("01216 LIVE");
+    }
+
+    @Test
+    void dispatch_liveRecordWithNoValue_isSkippedAndNotObserved() {
+        List<StageAgeReadingRecord> readings = new ArrayList<>();
+        VehicleReportConsumer reading = consumer(readings::add);
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+        ConsumerRecord<String, CleanVehiclePosition> tombstone = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/01216", null);
+
+        reading.dispatch(List.of(tombstone), replay);
+
+        assertThat(readings).isEmpty();
+    }
+
+    @Test
+    void dispatch_liveRecordStampedByTheBroker_passesItsEventTimeIngestTimeAndAppendTime() {
+        List<StageAgeReadingRecord> readings = new ArrayList<>();
+        VehicleReportConsumer reading = consumer(readings::add);
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+
+        reading.dispatch(
+                List.of(stamped(10L, Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(), TimestampType.LOG_APPEND_TIME)),
+                replay);
+
+        assertThat(readings).containsExactly(new StageAgeReadingRecord(
+                Instant.parse("2026-11-25T10:00:00Z"),
+                Instant.parse("2026-11-25T10:00:00.250Z"),
+                Instant.parse("2026-11-25T10:00:00.400Z")));
+    }
+
+    @Test
+    void dispatch_liveRecordStampedByTheBrokerAtEpochZero_passesTheEpochAsItsAppendTime() {
+        List<StageAgeReadingRecord> readings = new ArrayList<>();
+        VehicleReportConsumer reading = consumer(readings::add);
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+
+        reading.dispatch(List.of(stamped(10L, 0L, TimestampType.LOG_APPEND_TIME)), replay);
+
+        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly(Instant.parse("1970-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void dispatch_liveRecordStampedByItsProducer_passesNoAppendTime() {
+        List<StageAgeReadingRecord> readings = new ArrayList<>();
+        VehicleReportConsumer reading = consumer(readings::add);
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+
+        reading.dispatch(
+                List.of(stamped(10L, Instant.parse("2026-11-25T10:00:00.400Z").toEpochMilli(), TimestampType.CREATE_TIME)),
+                replay);
+
+        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly((Instant) null);
+    }
+
+    @Test
+    void dispatch_liveRecordWithNoTimestamp_passesNoAppendTime() {
+        List<StageAgeReadingRecord> readings = new ArrayList<>();
+        VehicleReportConsumer reading = consumer(readings::add);
+        ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
+
+        reading.dispatch(List.of(stamped(10L, -1L, TimestampType.NO_TIMESTAMP_TYPE)), replay);
+
+        assertThat(readings).extracting(StageAgeReadingRecord::brokerAppendTime).containsExactly((Instant) null);
     }
 
     // The record is raw because the case is a value whose type breaks the consumer's declared one.
@@ -124,7 +218,7 @@ class VehicleReportConsumerTest {
     @Test
     void start_brokerNameDoesNotResolve_keepsRunningAndTriesAgain(CapturedOutput output)
             throws InterruptedException {
-        VehicleReportConsumer unresolved = consumer(new StageAgeMetrics(registry), "kafka.invalid:9092");
+        VehicleReportConsumer unresolved = consumer(realStageAge(), "kafka.invalid:9092");
 
         unresolved.start();
 
@@ -145,38 +239,36 @@ class VehicleReportConsumerTest {
         return text.split(Pattern.quote(part), -1).length - 1;
     }
 
-    /** An observer whose every call fails, as one with a later defect would. */
-    private static final class FailingObserver extends StageAgeMetrics {
-
-        private int attempts;
-
-        FailingObserver(PrometheusMeterRegistry registry) {
-            super(registry);
-        }
-
-        @Override
-        public void observeLive(ConsumerRecord<String, CleanVehiclePosition> record) {
-            attempts++;
-            throw new IllegalStateException("the observer failed");
-        }
+    /** The real chain: the inbound port, its service, the outbound port and the metrics adapter on the test's registry. */
+    private ObserveStageAgePort realStageAge() {
+        return new ObserveStageAgeService(new StageAgeMetrics(registry));
     }
 
     private VehicleReportConsumer consumer() {
-        return consumer(new StageAgeMetrics(registry));
+        return consumer(realStageAge());
     }
 
-    private VehicleReportConsumer consumer(StageAgeMetrics observer) {
-        return consumer(observer, "localhost:9092");
+    private VehicleReportConsumer consumer(ObserveStageAgePort observeStageAge) {
+        return consumer(observeStageAge, "localhost:9092");
     }
 
-    private VehicleReportConsumer consumer(StageAgeMetrics observer, String bootstrapServers) {
-        PlatformSettingsRecord settings =
-                new PlatformSettingsRecord(
-                        new KafkaSettingsRecord(bootstrapServers,"http://localhost:8081", TOPIC, "hfp.stop-event.v1", false),
-                        new StreamSettingsRecord(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
-                        new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
-                        "/srv/console-client",
-                        new CspSettingsRecord(""));
+    /** A consumer that hands each position report to the recorder given, not to a backlog. */
+    private static VehicleReportConsumer consumer(
+            ObserveStageAgePort observeStageAge, HandlePositionReportPort handlePositionReport) {
+        return new VehicleReportConsumer(settings("localhost:9092"), handlePositionReport, (event, origin) -> {}, observeStageAge);
+    }
+
+    private static PlatformSettingsRecord settings(String bootstrapServers) {
+        return new PlatformSettingsRecord(
+                new KafkaSettingsRecord(bootstrapServers, "http://localhost:8081", TOPIC, "hfp.stop-event.v1", false),
+                new StreamSettingsRecord(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
+                new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
+                "/srv/console-client",
+                new CspSettingsRecord(""));
+    }
+
+    private VehicleReportConsumer consumer(ObserveStageAgePort observeStageAge, String bootstrapServers) {
+        PlatformSettingsRecord settings = settings(bootstrapServers);
         BacklogSettingsRecord backlog = settings.backlog();
         StreamBacklogBuffer streamBacklog =
                 new StreamBacklogBuffer(
@@ -191,7 +283,16 @@ class VehicleReportConsumerTest {
                         scheduler);
         HandlePositionReportService service = new HandlePositionReportService(streamBacklog, broadcaster);
         return new VehicleReportConsumer(
-                settings, service, new HandleStopEventService(streamBacklog, broadcaster), observer);
+                settings, service, new HandleStopEventService(streamBacklog, broadcaster), observeStageAge);
+    }
+
+    private static ConsumerRecord<String, CleanVehiclePosition> stamped(long offset, long timestamp, TimestampType type) {
+        CleanVehiclePosition value = new CleanVehiclePosition(
+                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
+                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
+                60.1699, 24.9384, 90, 5.5, 57, 1);
+        return new ConsumerRecord<>(
+                TOPIC, 0, offset, timestamp, type, -1, -1, "0055/01216", value, new RecordHeaders(), Optional.empty());
     }
 
     private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, @Nullable Double latitude) {

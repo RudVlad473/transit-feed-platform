@@ -2,12 +2,12 @@ package dev.transitfeed.console.adapter.inbound.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -113,17 +113,12 @@ class VehiclePositionDispatchTest {
     void dispatch_historyThenLiveStopEvent_reachesOnlyTheStopPortWithItsOriginAndIsNotObserved() {
         List<String> positions = new ArrayList<>();
         List<String> stops = new ArrayList<>();
-        List<Long> observed = new ArrayList<>();
+        List<StageAgeReadingRecord> observed = new ArrayList<>();
         VehicleReportConsumer reading = new VehicleReportConsumer(
                 settings,
                 (report, origin) -> positions.add(report.vehicleId().vehicleNumber()),
                 (event, origin) -> stops.add(event.vehicle().vehicleNumber() + " " + origin),
-                new StageAgeMetrics(new SimpleMeterRegistry()) {
-                    @Override
-                    public void observeLive(ConsumerRecord<String, CleanVehiclePosition> record) {
-                        observed.add(record.offset());
-                    }
-                });
+                observed::add);
         ReportHistoryRead replay =
                 new ReportHistoryRead(Map.of(new TopicPartition(STOP_TOPIC, 0), END_OFFSET_AT_START_UP));
 

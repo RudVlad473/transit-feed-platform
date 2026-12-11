@@ -2,6 +2,8 @@ package dev.transitfeed.console.adapter.inbound.kafka;
 
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
+import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
+import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
@@ -30,6 +32,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.RecordDeserializationException;
 import org.apache.kafka.common.errors.TimeoutException;
 import org.apache.kafka.common.errors.WakeupException;
+import org.apache.kafka.common.record.TimestampType;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -60,7 +63,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
     private final StopEventMapper stopEventMapper = new StopEventMapper();
     private final HandlePositionReportPort handlePositionReport;
     private final HandleStopEventPort handleStopEvent;
-    private final StageAgeMetrics observer;
+    private final ObserveStageAgePort observeStageAge;
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private volatile boolean running;
     private volatile @Nullable Thread thread;
@@ -70,12 +73,12 @@ public class VehicleReportConsumer implements SmartLifecycle {
             PlatformSettingsRecord settings,
             HandlePositionReportPort handlePositionReport,
             HandleStopEventPort handleStopEvent,
-            StageAgeMetrics observer) {
+            ObserveStageAgePort observeStageAge) {
         this.settings = settings.kafka();
         this.backlogWindow = settings.backlog().window();
         this.handleStopEvent = handleStopEvent;
         this.handlePositionReport = handlePositionReport;
-        this.observer = observer;
+        this.observeStageAge = observeStageAge;
     }
 
     static Map<String, Object> consumerProperties(KafkaSettingsRecord settings) {
@@ -298,7 +301,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             OriginEnum origin = replay.isHistory(record) ? OriginEnum.HISTORY : OriginEnum.LIVE;
             if (read instanceof CleanVehiclePosition position) {
                 if (origin == OriginEnum.LIVE) {
-                    observe(record);
+                    observe(record, position);
                 }
                 positionMapper.toDomain(position).ifPresent(report -> handlePositionReport.handle(report, origin));
             } else if (read instanceof StopEvent stop) {
@@ -316,13 +319,15 @@ public class VehicleReportConsumer implements SmartLifecycle {
 
     /**
      * A failure of the metrics must not end the consumer thread, which would stop the live stream.
-     * The cast is safe: the caller has checked the value's type.
+     * The broker append time is passed on only when the broker stamped the record: a CreateTime stamp
+     * is the producer's send time and -1 means none, and neither is a broker append time.
      */
-    @SuppressWarnings("unchecked")
-    private void observe(ConsumerRecord<String, ?> read) {
-        ConsumerRecord<String, CleanVehiclePosition> record = (ConsumerRecord<String, CleanVehiclePosition>) read;
+    private void observe(ConsumerRecord<String, ?> record, CleanVehiclePosition position) {
+        @Nullable Instant brokerAppendTime = record.timestampType() == TimestampType.LOG_APPEND_TIME && record.timestamp() >= 0
+                ? Instant.ofEpochMilli(record.timestamp())
+                : null;
         try {
-            observer.observeLive(record);
+            observeStageAge.observe(new StageAgeReadingRecord(position.getEventTime(), position.getIngestTime(), brokerAppendTime));
         } catch (RuntimeException failure) {
             LOG.warn("the stage age observer failed on topic {} partition {} offset {}; the record is still published",
                     record.topic(), record.partition(), record.offset(), failure);

@@ -15,7 +15,6 @@ import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.RecordNameStrategy;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -239,7 +238,7 @@ class VehicleReportConsumerIT {
                     }
                 },
                 (event, origin) -> {},
-                new StageAgeMetrics(new SimpleMeterRegistry()));
+                reading -> {});
 
         starting.start();
 
