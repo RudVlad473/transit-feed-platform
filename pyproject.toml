@@ -18,6 +18,8 @@ dev = [
     "pytest-randomly==5.1.0",
     "pytest-socket==0.8.1",
     "pytest-timeout==2.4.0",
+    # Lints the tracked .sql files (config .sqlfluff), in the gate step sql-files.
+    "sqlfluff==4.6.0",
 ]
 
 [tool.uv]

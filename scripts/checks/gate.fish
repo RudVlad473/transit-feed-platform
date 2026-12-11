@@ -447,6 +447,17 @@ function check_sql_strings
     ast-grep scan
 end
 
+# sqlfluff (.sqlfluff) over every .sql file. sqlfluff exits 0 when it is given nothing to lint, so a
+# run that found no .sql file is a failure here.
+function check_sql_files
+    set -l files (git ls-files --cached --others --exclude-standard -- '*.sql')
+    if test (count $files) -eq 0
+        echo "check_sql_files: no .sql file found, so nothing was checked" >&2
+        return 2
+    end
+    uv run sqlfluff lint $files
+end
+
 function build_client
     pnpm --dir services/console-client run build
 end
@@ -504,6 +515,7 @@ if test $mode = fast -o $mode = full
     step no-ignored-source check_no_ignored_source
     step ruff check_style
     step sql-strings check_sql_strings
+    step sql-files check_sql_files
     step mypy check_types
     step mypy-refinement-processor check_processor_types
     step import-linter check_imports
