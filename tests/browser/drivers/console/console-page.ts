@@ -145,6 +145,11 @@ export class ConsolePage {
         return errors;
     }
 
+    /** Lets the page run for a fixed time, to see that something does not happen: an absence has no event to wait for. */
+    async observeFor(milliseconds: number): Promise<void> {
+        await this.#page.waitForTimeout(milliseconds);
+    }
+
     /** Returns the list that the text of every console message from now on, of one type or of any, is added to. */
     collectConsoleTexts(type?: "error" | "warning"): string[] {
         const texts: string[] = [];
