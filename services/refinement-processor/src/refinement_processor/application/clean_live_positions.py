@@ -8,9 +8,9 @@ it. The field names of an observation are the `DropReason` values.
 from pyspark.sql import Column, DataFrame
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 
+from refinement_processor.application.vehicle_cleaning_processor import clean_positions
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 from refinement_processor.domain.drop_reason import DropReason
-from refinement_processor.domain.vehicle_cleaning_processor import clean_positions
 
 DECODING_OBSERVATION = "decoding"
 RULES_OBSERVATION = "rules"

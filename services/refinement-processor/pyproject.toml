@@ -100,6 +100,14 @@ source_modules = ["refinement_processor.application", "refinement_processor.doma
 # ast-grep rule `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
 forbidden_modules = ["confluent_kafka", "prometheus_client"]
 
+[[tool.importlinter.contracts]]
+name = "the domain imports no Spark and no schema registry"
+type = "forbidden"
+source_modules = ["refinement_processor.domain"]
+# The rules stay plain Python. `application/` may import PySpark (phase 04.2 D-06), so this
+# contract names the domain alone.
+forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka"]
+
 [tool.mypy]
 mypy_path = "src"
 strict = true

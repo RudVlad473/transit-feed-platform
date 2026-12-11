@@ -2,7 +2,7 @@
 
 from confluent_kafka.schema_registry import SchemaRegistryClient
 
-from refinement_processor.domain.registered_schema import RegisteredSchema
+from refinement_processor.adapters.confluent_wire import RegisteredSchema
 from refinement_processor.settings import Settings
 
 

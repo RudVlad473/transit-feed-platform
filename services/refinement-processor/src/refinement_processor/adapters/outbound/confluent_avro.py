@@ -1,24 +1,17 @@
 """Encoding Confluent's wire format over Spark's Avro functions.
 
-A Confluent record is a zero byte, the 4-byte big-endian id of the schema it was written with, and
-the plain Avro payload. Spark's `to_avro` gives the plain payload, so the 5 bytes are put in front
-of it on the way out.
+Spark's `to_avro` gives the plain Avro payload, so Confluent's header
+(`adapters/confluent_wire.py`) is put in front of it on the way out.
 """
 
 import json
 
-from pyspark.sql import Column, DataFrame
+from pyspark.sql import DataFrame
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 from pyspark.sql.avro.functions import from_avro, to_avro
 
+from refinement_processor.adapters.confluent_wire import RegisteredSchema, header_column
 from refinement_processor.domain.cleaning_rules import RULE_VERSION
-from refinement_processor.domain.registered_schema import RegisteredSchema
-
-MAGIC_BYTE = b"\x00"
-
-
-def _header(schema: RegisteredSchema) -> Column:
-    return F.lit(bytearray(MAGIC_BYTE + schema.schema_id.to_bytes(4, "big")))
 
 
 def encode_clean_records(
@@ -40,5 +33,5 @@ def encode_clean_records(
     clean_record = F.struct(*columns, F.lit(RULE_VERSION).alias("rule_version"))
     return frame.select(
         F.col("key"),
-        F.concat(_header(clean), to_avro(clean_record, clean.schema_text)).alias("value"),
+        F.concat(header_column(clean), to_avro(clean_record, clean.schema_text)).alias("value"),
     )

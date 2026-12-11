@@ -5,6 +5,6 @@ from collections.abc import Callable
 from pyspark.sql import DataFrame
 
 # The use case's signature: the decoded raw reports (the columns of
-# `domain.vehicle_cleaning_processor`'s INPUT_COLUMNS, and `decodable`, true for a report that
+# `application.vehicle_cleaning_processor`'s INPUT_COLUMNS, and `decodable`, true for a report that
 # could be read) in, the kept reports (`key`, `payload`, `time_ms`) out.
 CleanPositions = Callable[[DataFrame], DataFrame]
