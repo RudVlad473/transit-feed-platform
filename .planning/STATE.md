@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-29-PLAN.md
-last_updated: "2026-12-11T22:01:46.150Z"
+stopped_at: Completed 04.2-30-PLAN.md
+last_updated: "2026-12-11T22:43:29.505Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 3e755d2387b8e5d40ddc8bc35afcffaf005135de
+state_head: 9e76e27de7c14cff4f0673c111cb663ed8efc1b1
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 150
+  completed_plans: 151
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 30 of 34
+Plan: 31 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -193,6 +193,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P27 | 14 min | 2 tasks | 21 files |
 | Phase 04.2 P28 | 40 min | 2 tasks | 40 files |
 | Phase 04.2 P29 | 55 min | 1 tasks | 14 files |
+| Phase 04.2 P30 | 60min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -438,6 +439,9 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-28: file names repeating their folder (map-trails.ts, console-page.ts, dsl/console/console.ts) kept after the rushmore review, with reasons in the SUMMARY
 - [Phase 04.2]: 04.2-29: a raised per-case browser timeout is removed when the case measured at most about a third of its project's limit; the eight such calls in tests/browser are gone
 - [Phase 04.2]: 04.2-29: two-act browser cases are split (trips layer and layer order; banner up and down); multi-step walks whose title names the walk stay one case
+- [Phase 04.2]: 04.2-30: the latency meter is right and the browser case's assumption was wrong; the case waits for the backlog to age and loads the page again, as the playhead is set at load
+- [Phase 04.2]: 04.2-30: 'trail head' means where the drawn trail stands at the playhead; a halt ring's drawn trail points inside its span stay within 20 m of it
+- [Phase 04.2]: 04.2-30: the debug readout's no-flag case is a browser case again, as debug-flag.test.ts covers only the flag parser
 
 ### Pending Todos
 
@@ -505,6 +509,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T22:01:44.566Z
-Stopped at: Completed 04.2-29-PLAN.md
+Last session: 2026-12-11T22:43:26.924Z
+Stopped at: Completed 04.2-30-PLAN.md
 Resume file: None
