@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page } from "@playwright/test";
 import { isNil } from "es-toolkit";
 
-import { type DrawnHaltRing, type DrawnTrail, readHaltRings, readLayerIds, readMapTrails } from "./map-trails";
-import { readMapView } from "./map-view";
+import { type DrawnHaltRing, type DrawnTrail, readHaltRings, readLayerIds, readMapTrails } from "./map/map-trails";
+import { readMapView } from "./map/map-view";
 
 /*
  * The page object of the console's one page: how its parts are found and what can be done with it.

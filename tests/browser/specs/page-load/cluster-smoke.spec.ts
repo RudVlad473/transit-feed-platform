@@ -1,5 +1,5 @@
 import { FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
-import { waitForVectorTile } from "../../drivers/map-tiles";
+import { waitForVectorTile } from "../../drivers/map/map-tiles";
 import { openConsoleAndWaitForMap } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 

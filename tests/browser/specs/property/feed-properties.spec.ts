@@ -3,7 +3,7 @@ import { isNil } from "es-toolkit";
 import fc from "fast-check";
 
 import { type ConsolePage } from "../../drivers/console-page";
-import { type DrawnTrail } from "../../drivers/map-trails";
+import { type DrawnTrail } from "../../drivers/map/map-trails";
 import {
     createFreshVehicles,
     createPositionReport,

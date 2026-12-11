@@ -1,13 +1,13 @@
 import { type Page } from "@playwright/test";
 
 import { type ConsolePage, FIRST_LOAD_TIMEOUT_MS } from "../../drivers/console-page";
-import { movePointer, panUntilNewTile, type Point, wheelUntilZoom } from "../../drivers/map-gestures";
+import { movePointer, panUntilNewTile, type Point, wheelUntilZoom } from "../../drivers/map/map-gestures";
 import {
     countBuildingTileRequests,
     type ReadBuildingTiles,
     waitForBuildingTile,
     watchBuildingTiles,
-} from "../../drivers/map-tiles";
+} from "../../drivers/map/map-tiles";
 import { openConsoleAndWaitForMap } from "../../dsl/console";
 import { expect, test } from "../../fixtures";
 

@@ -1,6 +1,6 @@
 import { useContextWithoutWebGl } from "./drivers/browser-without-webgl";
 import { ConsolePage } from "./drivers/console-page";
-import { expect, routeMapOrigin, test as base } from "./drivers/map-origin";
+import { expect, routeMapOrigin, test as base } from "./drivers/map/map-origin";
 
 /*
  * What a spec is handed: the map-origin driver's `test`, so that no case reaches a host outside the console,
