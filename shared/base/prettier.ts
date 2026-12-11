@@ -1,12 +1,8 @@
 /*
- * The Prettier options of the project's TypeScript packages (services/console-client and tests/browser). A
- * package extends this object in its own prettier.config.mjs and adds only what is its own. Prettier's
- * documentation names no way to extend a shared config from package.json or a string in .prettierrc, so the
- * package's JavaScript config imports this file and spreads it.
- *
- * The module imports no package at run time: it sits outside both packages, which each have their own
- * node_modules, and Prettier resolves a plugin from the package's own config. The `Config` import is a type
- * and Node strips it.
+ * The Prettier options of the project's TypeScript packages (services/console-client and tests/browser),
+ * exported as `@transit-feed/config/prettier`. A package with nothing of its own names that export in the
+ * `prettier` key of its package.json; one that adds options imports it in its prettier.config.mjs and spreads
+ * it, since the key takes no overrides.
  */
 import type { Config } from "prettier";
 

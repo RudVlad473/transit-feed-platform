@@ -1,4 +1,4 @@
-import base from "../../shared/base/prettier.ts";
+import base from "@transit-feed/config/prettier";
 
 export default {
     ...base,

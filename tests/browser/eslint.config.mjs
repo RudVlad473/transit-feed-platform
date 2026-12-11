@@ -1,17 +1,11 @@
 /*
- * Lints the browser specs on the project's shared TypeScript rules (shared/base/eslint.ts, the same base the
- * console client extends) and adds the Playwright plugin. The perf scripts in drivers/perf/ are plain JavaScript
- * run by node, so, like the config files, they get only the base's untyped rules.
+ * Lints the browser specs on the project's shared TypeScript rules (@transit-feed/config/eslint, the same base
+ * the console client extends) and adds the Playwright plugin. The perf scripts in drivers/perf/ are plain
+ * JavaScript run by node, so, like the config files, they get only the base's untyped rules.
  */
-import stylistic from "@stylistic/eslint-plugin";
+import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "@transit-feed/config/eslint";
 import { defineConfig } from "eslint/config";
-import checkFile from "eslint-plugin-check-file";
-import importX from "eslint-plugin-import-x";
 import playwright from "eslint-plugin-playwright";
-import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
-import tseslint from "typescript-eslint";
-
-import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
 
 /*
  * The layers call downwards only: specs/ say what must be true, dsl/ holds the steps they share, drivers/
@@ -37,11 +31,6 @@ export default defineConfig([
     { ignores: ["playwright-report/**", "test-results/**"] },
 
     ...eslintBase({
-        tseslint,
-        importX,
-        stylistic,
-        preferArrowFunctions,
-        checkFile,
         tsconfigRootDir: import.meta.dirname,
         allowDefaultProject: ["*.config.mjs", "drivers/perf/*.mjs"],
         untypedFiles: ["*.config.mjs", "drivers/perf/*.mjs"],

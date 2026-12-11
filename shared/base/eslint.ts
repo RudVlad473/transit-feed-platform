@@ -1,14 +1,14 @@
 /*
- * The ESLint rules that apply to any TypeScript of this project (services/console-client and tests/browser).
- *
- * A package calls `eslintBase` in its own eslint.config.mjs, spreads the result and adds only what is its own.
- *
- * The module imports no package at run time: it sits outside both packages, which each have their own
- * node_modules, so an import here would resolve from neither. The caller imports the plugins and hands the
- * modules in; the `import type` lines are erased by Node.
+ * The ESLint rules for any TypeScript of this project, exported as `@transit-feed/config/eslint`.
+ * A package spreads `eslintBase` in its own eslint.config.mjs and adds only what is its own.
+ * This package owns the plugins and the parser (its `dependencies`); `eslint` is a peer.
  */
-import type { ESLint, Linter } from "eslint";
-import type tseslint from "typescript-eslint";
+import stylistic from "@stylistic/eslint-plugin";
+import type { Linter } from "eslint";
+import checkFile from "eslint-plugin-check-file";
+import importX from "eslint-plugin-import-x";
+import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
+import tseslint from "typescript-eslint";
 
 const EQUALITY = "BinaryExpression[operator=/^[!=]==?$/]";
 
@@ -44,11 +44,6 @@ export const TEST_TITLE_OPTIONS = {
  * `sourceGlob` and `folderGlob` name the files and folders held to kebab-case.
  */
 export type EslintBaseOptions = {
-    tseslint: typeof tseslint;
-    importX: ESLint.Plugin;
-    stylistic: ESLint.Plugin;
-    preferArrowFunctions: ESLint.Plugin;
-    checkFile: ESLint.Plugin;
     tsconfigRootDir: string;
     allowDefaultProject: string[];
     untypedFiles: string[];
@@ -61,17 +56,12 @@ export type EslintBaseOptions = {
  * into a literal turns the whole literal into `any[]`, which hides every other element from the type check.
  * Naming the tiers as `Linter.Config[]` first keeps the literal in `eslintBase` checked.
  */
-const typeCheckedTiers = (module: typeof tseslint): Linter.Config[] => [
-    ...module.configs.strictTypeChecked,
-    ...module.configs.stylisticTypeChecked,
+const typeCheckedTiers: Linter.Config[] = [
+    ...tseslint.configs.strictTypeChecked,
+    ...tseslint.configs.stylisticTypeChecked,
 ];
 
 export const eslintBase = ({
-    tseslint: tseslintModule,
-    importX,
-    stylistic,
-    preferArrowFunctions,
-    checkFile,
     tsconfigRootDir,
     allowDefaultProject,
     untypedFiles,
@@ -79,7 +69,7 @@ export const eslintBase = ({
     folderGlob,
 }: EslintBaseOptions): Linter.Config[] => [
     // Type-aware strict and stylistic tiers; projectService supplies real type information.
-    ...typeCheckedTiers(tseslintModule),
+    ...typeCheckedTiers,
     {
         name: "project/base/project-service",
         languageOptions: {
@@ -90,7 +80,7 @@ export const eslintBase = ({
         },
     },
     // Tooling scripts get only a synthetic default project, so type-aware rules add noise there.
-    { ...tseslintModule.configs.disableTypeChecked, name: "project/base/untyped-files", files: untypedFiles },
+    { ...tseslint.configs.disableTypeChecked, name: "project/base/untyped-files", files: untypedFiles },
 
     {
         name: "project/base/general-rules",

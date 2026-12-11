@@ -2,23 +2,18 @@
  * The TypeScript + React preset (custom-ai-skills/docs/reference/language-presets/typescript/eslint.config.mjs),
  * with the Next.js parts replaced by React's own rules, the app folder treated as Feature-Sliced Design's layer
  * (a plain kebab-case folder), the Tailwind rules added, and the generated contract type left out. The rules
- * that apply to any TypeScript of the project come from shared/base/eslint.ts.
+ * that apply to any TypeScript of the project come from @transit-feed/config/eslint.
  */
-import stylistic from "@stylistic/eslint-plugin";
+import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "@transit-feed/config/eslint";
 import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
-import checkFile from "eslint-plugin-check-file";
-import importX from "eslint-plugin-import-x";
-import preferArrowFunctions from "eslint-plugin-prefer-arrow-functions";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 import tailwindcss from "eslint-plugin-tailwindcss";
 import testingLibrary from "eslint-plugin-testing-library";
 import zustandRules from "eslint-plugin-zustand-rules";
-import tseslint from "typescript-eslint";
 
-import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "../../shared/base/eslint.ts";
 import pkg from "./package.json" with { type: "json" };
 
 // A top-level statement that declares an `as const` object holding no function.
@@ -38,11 +33,6 @@ export default defineConfig([
     },
 
     ...eslintBase({
-        tseslint,
-        importX,
-        stylistic,
-        preferArrowFunctions,
-        checkFile,
         tsconfigRootDir: import.meta.dirname,
         allowDefaultProject: ["*.config.mjs", "*.config.js", "scripts/*.mjs"],
         /*

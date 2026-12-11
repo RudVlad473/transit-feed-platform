@@ -1,0 +1,27 @@
+# The one pnpm workspace of the repository: both TypeScript packages and the config package they share,
+# with one lockfile beside this file.
+packages:
+    - services/console-client
+    - tests/browser
+    - shared/base
+
+# Off, so each package keeps the peers it declares. On (the default), pnpm folds the browser tests'
+# eslint and TypeScript parser into the client's variants, which gives them jiti and TypeScript 7.
+dedupePeerDependents: false
+
+# pnpm 11 reads its settings only from this file, not from the pnpm field of package.json.
+# Exact-version overrides pin transitive packages past advisories that have a fixed version
+# (Constitution Section 4: a fixed version is upgraded, never ignored). fflate and image-size are
+# transitive packages of @deck.gl/geo-layers; cross-spawn and minimatch are eslint's.
+overrides:
+    # GHSA-ghv9-86vm-4v8m fixed in 7.1.0, GHSA-w3gc-668g-rf8f in 7.1.1
+    cross-spawn: 7.1.1
+    # GHSA-3924-r96c-gp9w, fixed in 11.0.10; the 3.x copy is not affected and stays
+    "minimatch@11.0.9": 11.0.10
+    # GHSA-px8p-9vwx-vf98, fixed in 0.7.5
+    fflate: 0.7.5
+    # GHSA-w3rx-r6r6-pgpr and CVE-2025-71330, fixed in 2.0.3
+    image-size: 2.0.3
+    # Not an advisory: holds the version approved with the console client's locked tree. A fresh
+    # resolution picked 4.14.7, a version no lockfile of the repository held.
+    get-tsconfig: 4.14.3
