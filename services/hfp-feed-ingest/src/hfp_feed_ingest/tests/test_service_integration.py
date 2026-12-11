@@ -154,7 +154,7 @@ def test_one_published_report_is_recorded_under_its_vehicle_with_the_documented_
     assert record["delay_seconds"] == -600
 
 
-def test_a_report_without_dl_is_recorded_with_an_unknown_delay_and_timestamps(
+def test_a_report_without_a_delay_is_recorded_with_an_unknown_delay_and_timestamps(
     platform: Platform,
 ) -> None:
     # A second of slack, because the record holds the Ingest time in whole milliseconds.
@@ -188,11 +188,11 @@ def test_values_the_record_cannot_hold_are_dropped_and_the_service_keeps_running
     platform: Platform, ingest_service: subprocess.Popen[bytes]
 ) -> None:
     topic = vehicle_topic("00002")
-    oper_beyond_int32 = example_payload(oper=2147483648)
+    contractor_id_beyond_int32 = example_payload(oper=2147483648)
     instant_beyond_utc = example_payload(tst="9999-12-31T23:59:59-01:00")
     report = example_payload()
 
-    for payload in (oper_beyond_int32, instant_beyond_utc, report):
+    for payload in (contractor_id_beyond_int32, instant_beyond_utc, report):
         platform.publish(topic, payload)
 
     [record] = platform.recorded("0055/00002")

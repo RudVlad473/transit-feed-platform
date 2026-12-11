@@ -69,7 +69,7 @@ def test_ingest_message_sends_the_normalized_record_under_the_vehicle_key() -> N
     assert outbound.ignored == []
 
 
-def test_ingest_message_sends_an_ars_report_to_the_stop_event_port_only() -> None:
+def test_ingest_message_sends_an_arrival_report_to_the_stop_event_port_only() -> None:
     outbound = ingest(EXAMPLE_TOPIC.replace("/vp/", "/ars/"), example_stop_payload("ARS"))
 
     [(key, stop_event)] = outbound.sent_stop_events

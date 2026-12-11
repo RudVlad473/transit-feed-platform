@@ -25,49 +25,54 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
         operator_id=descriptors.operator_id,
         vehicle_number=descriptors.vehicle_number,
         mode=descriptors.mode.value,
-        event_time=payload.tst.astimezone(UTC),
+        event_time=payload.event_time.astimezone(UTC),
         ingest_time=clock().astimezone(UTC),
         operating_contractor_id=payload.operating_contractor_id,
         route_id=descriptors.route_id,
-        designation=payload.desi,
+        designation=payload.designation,
         direction=None if raw_direction is None else normalize_direction(raw_direction),
         headsign=descriptors.headsign,
-        operating_day=payload.oday,
-        start_time=payload.start,
-        stop_id=None if payload.stop is None else str(payload.stop),
-        latitude=payload.lat,
-        longitude=payload.long,
-        heading_degrees=payload.hdg,
-        speed_ms=payload.spd,
+        operating_day=payload.operating_day,
+        start_time=payload.start_time,
+        stop_id=None if payload.stop_id is None else str(payload.stop_id),
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        heading_degrees=payload.heading_degrees,
+        speed_ms=payload.speed_ms,
         delay_seconds=normalize_delay(payload.raw_delay_seconds),
     )
 
 
 def normalize_stop(accepted: AcceptedStopEvent, clock: Clock) -> StopEvent:
-    """As `normalize`, for a stop report; a `DEP` is scheduled by `ttdep`, the others by `ttarr`."""
+    """As `normalize`, for a stop report; a `DEP` is scheduled by the departure's time, the others
+    by the arrival's."""
     descriptors = accepted.descriptors
     payload = accepted.payload
     raw_direction = payload.raw_direction
-    scheduled = payload.ttdep if descriptors.event_type is EventType.DEP else payload.ttarr
+    scheduled = (
+        payload.scheduled_departure_time
+        if descriptors.event_type is EventType.DEP
+        else payload.scheduled_arrival_time
+    )
     return StopEvent(
         event_type=descriptors.event_type.value,
         operator_id=descriptors.operator_id,
         vehicle_number=descriptors.vehicle_number,
         mode=descriptors.mode.value,
-        stop_id=str(payload.stop),
-        event_time=payload.tst.astimezone(UTC),
+        stop_id=str(payload.stop_id),
+        event_time=payload.event_time.astimezone(UTC),
         ingest_time=clock().astimezone(UTC),
         operating_contractor_id=payload.operating_contractor_id,
         route_id=descriptors.route_id,
-        designation=payload.desi,
+        designation=payload.designation,
         direction=None if raw_direction is None else normalize_direction(raw_direction),
         headsign=descriptors.headsign,
-        operating_day=payload.oday,
-        start_time=payload.start,
+        operating_day=payload.operating_day,
+        start_time=payload.start_time,
         scheduled_time=None if scheduled is None else scheduled.astimezone(UTC),
         delay_seconds=normalize_delay(payload.raw_delay_seconds),
-        latitude=payload.lat,
-        longitude=payload.long,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
     )
 
 

@@ -48,19 +48,19 @@ def padded_to(raw: bytes, size: int) -> bytes:
 def test_parse_feed_payload_reads_the_documented_example() -> None:
     payload = parsed(example_payload())
 
-    assert payload.desi == "551"
+    assert payload.designation == "551"
     assert payload.raw_direction == "1"
     assert payload.operating_contractor_id == 12
-    assert payload.tst == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
-    assert payload.tsi == 1416308975
-    assert payload.spd == 12.5
-    assert payload.hdg == 354
-    assert payload.lat == 24.9435
-    assert payload.long == 60.1967
+    assert payload.event_time == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
+    assert payload.event_time_unix_seconds == 1416308975
+    assert payload.speed_ms == 12.5
+    assert payload.heading_degrees == 354
+    assert payload.latitude == 24.9435
+    assert payload.longitude == 60.1967
     assert payload.raw_delay_seconds == 600
-    assert payload.oday == date(2019, 5, 23)
-    assert payload.start == "13:40"
-    assert payload.stop is None
+    assert payload.operating_day == date(2019, 5, 23)
+    assert payload.start_time == "13:40"
+    assert payload.stop_id is None
 
 
 @pytest.mark.parametrize("raw", [b"", b" ", b"\n"])
@@ -79,7 +79,7 @@ def test_payload_that_is_not_utf8_is_a_json_decode_error() -> None:
 
 
 @pytest.mark.parametrize("raw", [b'{"ARR":{"tst":"2019-05-23T14:15:16.000Z"}}', b"{}"])
-def test_payload_without_the_vp_wrapper_is_a_missing_wrapper(raw: bytes) -> None:
+def test_payload_without_the_position_report_wrapper_is_a_missing_wrapper(raw: bytes) -> None:
     assert failure_reason(raw) is FailureReason.MISSING_WRAPPER
 
 
@@ -99,24 +99,26 @@ def test_wrapper_that_is_not_an_object_is_invalid() -> None:
 
 
 @pytest.mark.parametrize("direction", ["3", "0", "", 1, 2])
-def test_dir_outside_the_literals_one_and_two_is_invalid(direction: object) -> None:
+def test_a_raw_direction_outside_the_literals_one_and_two_is_invalid(direction: object) -> None:
     assert failure_reason(example_payload(dir=direction)) is FailureReason.INVALID_PAYLOAD
 
 
 @pytest.mark.parametrize("delay", ["57", "late", 1.5, True])
-def test_dl_that_is_not_an_integer_is_invalid(delay: object) -> None:
+def test_a_raw_delay_that_is_not_an_integer_is_invalid(delay: object) -> None:
     assert failure_reason(example_payload(dl=delay)) is FailureReason.INVALID_PAYLOAD
 
 
 @pytest.mark.parametrize(
-    "tst",
+    "event_time",
     ["yesterday", "", "2019-05-23", "2019-05-23T14:15:16", 1416308975, None],
 )
-def test_tst_that_is_not_an_aware_iso_8601_instant_is_invalid(tst: object) -> None:
-    assert failure_reason(example_payload(tst=tst)) is FailureReason.INVALID_PAYLOAD
+def test_an_event_time_that_is_not_an_aware_iso_8601_instant_is_invalid(
+    event_time: object,
+) -> None:
+    assert failure_reason(example_payload(tst=event_time)) is FailureReason.INVALID_PAYLOAD
 
 
-def test_missing_tst_is_invalid() -> None:
+def test_a_payload_without_an_event_time_is_invalid() -> None:
     assert failure_reason(example_payload_without("tst")) is FailureReason.INVALID_PAYLOAD
 
 
@@ -133,11 +135,11 @@ def test_a_number_that_is_not_finite_is_invalid(field: bytes, number: bytes) -> 
     assert failure_reason(raw) is FailureReason.INVALID_PAYLOAD
 
 
-def test_oper_that_is_not_an_integer_is_invalid() -> None:
+def test_an_operating_contractor_id_that_is_not_an_integer_is_invalid() -> None:
     assert failure_reason(example_payload(oper="0012")) is FailureReason.INVALID_PAYLOAD
 
 
-def test_oday_that_is_not_a_date_is_invalid() -> None:
+def test_an_operating_day_that_is_not_a_date_is_invalid() -> None:
     assert failure_reason(example_payload(oday="23.5.2019")) is FailureReason.INVALID_PAYLOAD
 
 
@@ -145,7 +147,7 @@ def test_payload_of_exactly_the_cap_parses() -> None:
     raw = padded_to(example_payload(), MAX_PAYLOAD_BYTES)
 
     assert len(raw) == 8192
-    assert parsed(raw).desi == "551"
+    assert parsed(raw).designation == "551"
 
 
 def test_payload_one_byte_over_the_cap_is_too_large() -> None:
@@ -162,15 +164,15 @@ def test_oversize_payload_is_too_large_even_when_it_is_not_json() -> None:
 def test_null_latitude_and_longitude_are_carried_as_absence() -> None:
     payload = parsed(example_payload(lat=None, long=None))
 
-    assert payload.lat is None
-    assert payload.long is None
+    assert payload.latitude is None
+    assert payload.longitude is None
 
 
 def test_missing_latitude_and_longitude_are_carried_as_absence() -> None:
     payload = parsed(example_payload_without("lat", "long"))
 
-    assert payload.lat is None
-    assert payload.long is None
+    assert payload.latitude is None
+    assert payload.longitude is None
 
 
 def test_null_delay_is_carried_as_absence_and_zero_is_not() -> None:
@@ -179,17 +181,17 @@ def test_null_delay_is_carried_as_absence_and_zero_is_not() -> None:
 
 
 def test_an_integer_latitude_is_a_float_number() -> None:
-    assert parsed(example_payload(lat=60)).lat == 60.0
+    assert parsed(example_payload(lat=60)).latitude == 60.0
 
 
 def test_fields_the_platform_does_not_carry_are_ignored() -> None:
-    assert parsed(example_payload(brand_new_hsl_field="x")).desi == "551"
+    assert parsed(example_payload(brand_new_hsl_field="x")).designation == "551"
 
 
 def test_stop_is_accepted_as_text_or_as_an_integer() -> None:
     """Both shapes are the contract (domain ADR 0003)."""
-    assert parsed(example_payload(stop="1130435")).stop == "1130435"
-    assert parsed(example_payload(stop=1130435)).stop == 1130435
+    assert parsed(example_payload(stop="1130435")).stop_id == "1130435"
+    assert parsed(example_payload(stop=1130435)).stop_id == 1130435
 
 
 @pytest.mark.parametrize("stop", [1130435.5, True, [], {}])
@@ -197,33 +199,37 @@ def test_stop_that_is_neither_text_nor_an_integer_is_invalid(stop: object) -> No
     assert failure_reason(example_payload(stop=stop)) is FailureReason.INVALID_PAYLOAD
 
 
-def test_offset_tst_is_parsed_as_the_same_instant() -> None:
+def test_an_event_time_with_an_offset_is_parsed_as_the_same_instant() -> None:
     payload = parsed(example_payload(tst="2019-05-23T17:15:16.000+03:00"))
 
-    assert payload.tst == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
+    assert payload.event_time == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
 
 
-@pytest.mark.parametrize("oper", [2147483647, -2147483648])
-def test_oper_at_an_int32_bound_is_accepted(oper: int) -> None:
-    raw = example_payload(oper=oper)
-
-    payload = parsed(raw)
-
-    assert payload.operating_contractor_id == oper
-
-
-@pytest.mark.parametrize("hdg", [2147483647, -2147483648])
-def test_hdg_at_an_int32_bound_is_accepted(hdg: int) -> None:
-    raw = example_payload(hdg=hdg)
+@pytest.mark.parametrize("operating_contractor_id", [2147483647, -2147483648])
+def test_an_operating_contractor_id_at_an_int32_bound_is_accepted(
+    operating_contractor_id: int,
+) -> None:
+    raw = example_payload(oper=operating_contractor_id)
 
     payload = parsed(raw)
 
-    assert payload.hdg == hdg
+    assert payload.operating_contractor_id == operating_contractor_id
+
+
+@pytest.mark.parametrize("heading_degrees", [2147483647, -2147483648])
+def test_a_heading_at_an_int32_bound_is_accepted(heading_degrees: int) -> None:
+    raw = example_payload(hdg=heading_degrees)
+
+    payload = parsed(raw)
+
+    assert payload.heading_degrees == heading_degrees
 
 
 @pytest.mark.parametrize("value", [2147483648, -2147483649])
 @pytest.mark.parametrize("field", ["oper", "hdg"])
-def test_oper_or_hdg_one_beyond_int32_is_invalid(field: str, value: int) -> None:
+def test_an_operating_contractor_id_or_heading_one_beyond_int32_is_invalid(
+    field: str, value: int
+) -> None:
     raw = example_payload(**{field: value})
 
     reason = failure_reason(raw)
@@ -233,7 +239,7 @@ def test_oper_or_hdg_one_beyond_int32_is_invalid(field: str, value: int) -> None
 
 # The record stores the negation of dl, so int32's minimum is refused and its negation is not.
 @pytest.mark.parametrize("delay", [2147483647, -2147483647])
-def test_dl_whose_negation_fits_int32_is_accepted(delay: int) -> None:
+def test_a_raw_delay_whose_negation_fits_int32_is_accepted(delay: int) -> None:
     raw = example_payload(dl=delay)
 
     payload = parsed(raw)
@@ -242,7 +248,7 @@ def test_dl_whose_negation_fits_int32_is_accepted(delay: int) -> None:
 
 
 @pytest.mark.parametrize("delay", [2147483648, -2147483648])
-def test_dl_whose_negation_or_value_leaves_int32_is_invalid(delay: int) -> None:
+def test_a_raw_delay_whose_negation_or_value_leaves_int32_is_invalid(delay: int) -> None:
     raw = example_payload(dl=delay)
 
     reason = failure_reason(raw)
@@ -250,41 +256,41 @@ def test_dl_whose_negation_or_value_leaves_int32_is_invalid(delay: int) -> None:
     assert reason is FailureReason.INVALID_PAYLOAD
 
 
-@pytest.mark.parametrize("tst", ["9999-12-31T23:59:59-01:00", "0001-01-01T00:00:00+01:00"])
-def test_tst_that_utc_cannot_hold_is_invalid(tst: str) -> None:
-    raw = example_payload(tst=tst)
+@pytest.mark.parametrize("event_time", ["9999-12-31T23:59:59-01:00", "0001-01-01T00:00:00+01:00"])
+def test_an_event_time_that_utc_cannot_hold_is_invalid(event_time: str) -> None:
+    raw = example_payload(tst=event_time)
 
     reason = failure_reason(raw)
 
     assert reason is FailureReason.INVALID_PAYLOAD
 
 
-def test_tst_at_the_last_second_utc_holds_is_accepted() -> None:
+def test_an_event_time_at_the_last_second_utc_holds_is_accepted() -> None:
     raw = example_payload(tst="9999-12-31T23:59:59Z")
 
     payload = parsed(raw)
 
-    assert payload.tst == datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
+    assert payload.event_time == datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
 
 
 def test_a_stop_payload_reads_its_scheduled_times_and_day_from_json_strings() -> None:
     payload = parsed_stop(example_stop_payload("ARS"))
 
-    assert payload.ttarr == datetime(2026, 12, 7, 18, 0, tzinfo=UTC)
-    assert payload.ttdep == datetime(2026, 12, 7, 18, 1, 30, tzinfo=UTC)
-    assert payload.oday == date(2019, 5, 23)
+    assert payload.scheduled_arrival_time == datetime(2026, 12, 7, 18, 0, tzinfo=UTC)
+    assert payload.scheduled_departure_time == datetime(2026, 12, 7, 18, 1, 30, tzinfo=UTC)
+    assert payload.operating_day == date(2019, 5, 23)
 
 
 def test_a_stop_payload_may_carry_no_scheduled_time() -> None:
     payload = parsed_stop(example_stop_payload("ARS", ttarr=None, without=("ttdep",)))
 
-    assert payload.ttarr is None
-    assert payload.ttdep is None
+    assert payload.scheduled_arrival_time is None
+    assert payload.scheduled_departure_time is None
 
 
 def test_a_stop_payload_takes_its_stop_as_text() -> None:
     """Both shapes are the contract (domain ADR 0003)."""
-    assert parsed_stop(example_stop_payload("ARS", stop="1040129")).stop == "1040129"
+    assert parsed_stop(example_stop_payload("ARS", stop="1040129")).stop_id == "1040129"
 
 
 @pytest.mark.parametrize("field", ["ttarr", "ttdep"])

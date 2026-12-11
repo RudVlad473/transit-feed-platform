@@ -62,15 +62,15 @@ def test_normalize_direction_maps_one_and_two_to_zero_and_one(
     assert normalize_direction(raw_direction) == direction
 
 
-def test_normalize_carries_a_null_dl_as_none_not_zero() -> None:
+def test_normalize_carries_a_null_delay_as_none_not_zero() -> None:
     assert normalized(example_payload(dl=None)).delay_seconds is None
 
 
-def test_normalize_carries_a_missing_dl_as_none_not_zero() -> None:
+def test_normalize_carries_a_missing_delay_as_none_not_zero() -> None:
     assert normalized(example_payload_without("dl")).delay_seconds is None
 
 
-def test_normalize_keeps_an_on_time_dl_of_zero_as_zero() -> None:
+def test_normalize_keeps_an_on_time_delay_of_zero_as_zero() -> None:
     assert normalized(example_payload(dl=0)).delay_seconds == 0
 
 
@@ -140,7 +140,7 @@ def test_normalize_gives_a_position_whose_record_key_is_the_topics_vehicle() -> 
     assert record_key(position.operator_id, position.vehicle_number) == "0055/01216"
 
 
-def test_normalize_keeps_the_record_key_when_the_payload_oper_differs() -> None:
+def test_normalize_keeps_the_record_key_when_the_operating_contractor_differs() -> None:
     for oper in (12, 55, 6, 195):
         position = normalized(example_payload(oper=oper))
 
@@ -154,7 +154,7 @@ def normalized_stop(level: str, payload: bytes) -> StopEvent:
     return normalize_stop(accepted, fixed_clock)
 
 
-def test_normalize_stop_builds_the_stop_event_of_an_ars_report() -> None:
+def test_normalize_stop_builds_the_stop_event_of_an_arrival_report() -> None:
     stop_event = normalized_stop("ars", example_stop_payload("ARS"))
 
     assert stop_event == StopEvent(

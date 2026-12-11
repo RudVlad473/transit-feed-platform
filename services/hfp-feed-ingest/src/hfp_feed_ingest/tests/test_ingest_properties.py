@@ -90,7 +90,7 @@ INSTANTS = st.one_of(
 ).map(datetime.isoformat)
 TEXTS = st.one_of(st.none(), st.text(max_size=20))
 NUMBERS = st.one_of(st.none(), st.floats())
-VP_FIELDS = st.fixed_dictionaries(
+POSITION_REPORT_FIELDS = st.fixed_dictionaries(
     {"tst": INSTANTS},
     optional={
         "dir": st.sampled_from(["1", "2", None]),
@@ -114,7 +114,7 @@ ONE_INTEGER = st.builds(
     st.sampled_from(["dl", "oper", "hdg"]),
     st.integers(),
 )
-VP_MESSAGES = st.one_of(VP_FIELDS, ONE_INTEGER)
+POSITION_REPORTS = st.one_of(POSITION_REPORT_FIELDS, ONE_INTEGER)
 
 
 @pytest.fixture(scope="module")
@@ -195,13 +195,16 @@ def test_ingest_message_sends_or_logs_exactly_once_under_any_topic_and_payload(
 @given(
     operator_id=OPERATOR_IDS,
     vehicle_number=VEHICLE_NUMBERS,
-    oper=CONTRACTOR_IDS,
+    operating_contractor_id=CONTRACTOR_IDS,
     copies=st.integers(min_value=2, max_value=20),
 )
 def test_ingest_message_sends_each_copy_of_a_valid_message_once_under_one_key(
-    operator_id: str, vehicle_number: str, oper: int, copies: int
+    operator_id: str, vehicle_number: str, operating_contractor_id: int, copies: int
 ) -> None:
-    message = (vehicle_topic(operator_id, vehicle_number), example_payload(oper=oper))
+    message = (
+        vehicle_topic(operator_id, vehicle_number),
+        example_payload(oper=operating_contractor_id),
+    )
 
     keys = sent_keys([message] * copies)
 
@@ -212,14 +215,16 @@ def test_ingest_message_sends_each_copy_of_a_valid_message_once_under_one_key(
 @given(
     operator_id=OPERATOR_IDS,
     vehicle_number=VEHICLE_NUMBERS,
-    opers=st.lists(CONTRACTOR_IDS, min_size=2, max_size=2, unique=True),
+    operating_contractor_ids=st.lists(CONTRACTOR_IDS, min_size=2, max_size=2, unique=True),
 )
-def test_ingest_message_keeps_the_key_when_only_the_payload_oper_changes(
-    operator_id: str, vehicle_number: str, opers: list[int]
+def test_ingest_message_keeps_the_key_when_only_the_operating_contractor_changes(
+    operator_id: str, vehicle_number: str, operating_contractor_ids: list[int]
 ) -> None:
     topic = vehicle_topic(operator_id, vehicle_number)
 
-    keys = sent_keys([(topic, example_payload(oper=oper)) for oper in opers])
+    keys = sent_keys(
+        [(topic, example_payload(oper=contractor_id)) for contractor_id in operating_contractor_ids]
+    )
 
     assert len(keys) == 2
     assert len(set(keys)) == 1
@@ -228,12 +233,12 @@ def test_ingest_message_keeps_the_key_when_only_the_payload_oper_changes(
 @given(
     operator_ids=st.lists(OPERATOR_IDS, min_size=2, max_size=2, unique=True),
     vehicle_number=VEHICLE_NUMBERS,
-    oper=CONTRACTOR_IDS,
+    operating_contractor_id=CONTRACTOR_IDS,
 )
 def test_ingest_message_changes_the_key_when_the_topic_operator_changes(
-    operator_ids: list[str], vehicle_number: str, oper: int
+    operator_ids: list[str], vehicle_number: str, operating_contractor_id: int
 ) -> None:
-    payload = example_payload(oper=oper)
+    payload = example_payload(oper=operating_contractor_id)
 
     keys = sent_keys(
         [(vehicle_topic(operator_id, vehicle_number), payload) for operator_id in operator_ids]
@@ -243,8 +248,8 @@ def test_ingest_message_changes_the_key_when_the_topic_operator_changes(
 
 
 @settings(max_examples=500)
-@given(fields=VP_MESSAGES)
-def test_the_event_log_takes_or_refuses_every_vp_message_without_raising(
+@given(fields=POSITION_REPORTS)
+def test_the_event_log_takes_or_refuses_every_position_report_without_raising(
     serialize_value: ValueSerializer, fields: dict[str, object]
 ) -> None:
     producer = StubProducer()

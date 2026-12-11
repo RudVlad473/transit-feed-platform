@@ -23,13 +23,13 @@ def padded_to(payload: bytes, size: int) -> bytes:
     return payload + b" " * (size - len(payload))
 
 
-def test_accept_returns_the_descriptors_and_the_payload_of_a_vp_message() -> None:
+def test_accept_returns_the_descriptors_and_the_payload_of_a_position_report() -> None:
     result = accept(example_topic(), example_payload())
 
     assert isinstance(result, Accepted)
     assert result.descriptors.event_type is EventType.VP
     assert result.descriptors.operator_id == "0055"
-    assert result.payload.desi == "551"
+    assert result.payload.designation == "551"
 
 
 @pytest.mark.parametrize(
@@ -43,10 +43,10 @@ def test_accept_returns_a_stop_report_read_under_its_own_wrapper(
 
     assert isinstance(result, AcceptedStopEvent)
     assert result.descriptors.event_type is event_type
-    assert result.payload.stop == 1040129
+    assert result.payload.stop_id == 1040129
 
 
-def test_accept_rejects_a_stop_report_under_the_vp_wrapper() -> None:
+def test_accept_rejects_a_stop_report_under_the_position_report_wrapper() -> None:
     assert accept(example_stop_topic("arr"), example_stop_payload("VP")) == Rejected(
         FailureReason.MISSING_WRAPPER, "0055/01216"
     )
@@ -88,7 +88,7 @@ def test_accept_rejects_an_empty_payload_as_a_json_decode_error_under_the_vehicl
 
 
 @pytest.mark.parametrize("payload", [b"{}", b'{"ARR":{"tst":"2019-05-23T14:15:16.000Z"}}'])
-def test_accept_rejects_an_object_without_the_vp_wrapper(payload: bytes) -> None:
+def test_accept_rejects_an_object_without_the_position_report_wrapper(payload: bytes) -> None:
     assert accept(example_topic(), payload) == Rejected(FailureReason.MISSING_WRAPPER, "0055/01216")
 
 

@@ -46,31 +46,31 @@ class JourneyPayload(BaseModel):
 
     model_config = ConfigDict(strict=True, frozen=True, allow_inf_nan=False)
 
-    tst: UtcInstant
+    event_time: Annotated[UtcInstant, Field(alias="tst")]
     raw_direction: Annotated[Literal["1", "2"] | None, Field(alias="dir")] = None
     raw_delay_seconds: Annotated[NegatableInt32 | None, Field(alias="dl")] = None
     operating_contractor_id: Annotated[Int32 | None, Field(alias="oper")] = None
-    desi: str | None = None
-    lat: float | None = None
-    long: float | None = None
-    oday: date | None = None
-    start: str | None = None
+    designation: Annotated[str | None, Field(alias="desi")] = None
+    latitude: Annotated[float | None, Field(alias="lat")] = None
+    longitude: Annotated[float | None, Field(alias="long")] = None
+    operating_day: Annotated[date | None, Field(alias="oday")] = None
+    start_time: Annotated[str | None, Field(alias="start")] = None
 
 
 class FeedPayload(JourneyPayload):
-    tsi: int | None = None
-    spd: float | None = None
-    hdg: Int32 | None = None
+    event_time_unix_seconds: Annotated[int | None, Field(alias="tsi")] = None
+    speed_ms: Annotated[float | None, Field(alias="spd")] = None
+    heading_degrees: Annotated[Int32 | None, Field(alias="hdg")] = None
     # The HSL page types `stop` as a String; the live feed sends integers too (domain ADR 0003).
-    stop: str | int | None = None
+    stop_id: Annotated[str | int | None, Field(alias="stop")] = None
 
 
 class StopPayload(JourneyPayload):
     """An `ARR`, `ARS` or `DEP` report, which is worth nothing without its Stop."""
 
-    stop: Annotated[str, Field(min_length=1)] | int
-    ttarr: UtcInstant | None = None
-    ttdep: UtcInstant | None = None
+    stop_id: Annotated[Annotated[str, Field(min_length=1)] | int, Field(alias="stop")]
+    scheduled_arrival_time: Annotated[UtcInstant | None, Field(alias="ttarr")] = None
+    scheduled_departure_time: Annotated[UtcInstant | None, Field(alias="ttdep")] = None
 
 
 _WRAPPER_CONFIG = ConfigDict(strict=True, frozen=True)
