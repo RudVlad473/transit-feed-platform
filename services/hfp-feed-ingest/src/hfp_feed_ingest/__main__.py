@@ -15,7 +15,6 @@ from hfp_feed_ingest.adapters.inbound.health_server import serve_health
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
-from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
@@ -32,7 +31,6 @@ def main() -> None:
     producer = EventLogProducer.from_settings(
         settings, on_produced=health.produced, on_delivered=health.delivered
     )
-    health.producer_ready()
 
     registry = CollectorRegistry()
     metrics = IngestMetrics(registry)
@@ -47,10 +45,6 @@ def main() -> None:
         health.disconnected()
         log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
 
-    def reject(letter: DeadLetter) -> None:
-        producer.send_rejected(letter)
-        metrics.count_rejected(letter.reason)
-
     def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
         health.message_seen()
         ingest_message(
@@ -60,7 +54,8 @@ def main() -> None:
             clock=utc_now,
             send=producer.send,
             send_stop_event=producer.send_stop_event,
-            reject=reject,
+            reject=producer.send_rejected,
+            count_rejected=metrics.count_rejected,
             ignore=metrics.count_ignored,
         )
 

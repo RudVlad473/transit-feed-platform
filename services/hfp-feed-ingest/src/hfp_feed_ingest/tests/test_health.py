@@ -1,5 +1,5 @@
-"""HealthState and the two endpoint answers: ready needs a connection and a producer, live needs
-a recent event. The clock is injected, so no test waits."""
+"""HealthState and the two endpoint answers: ready needs a connection, live needs a recent event.
+The clock is injected, so no test waits."""
 
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
@@ -37,27 +37,13 @@ def test_a_new_state_is_not_ready(state: HealthState) -> None:
     assert not state.is_ready()
 
 
-def test_connected_without_a_producer_is_not_ready(state: HealthState) -> None:
-    state.connected()
-
-    assert not state.is_ready()
-
-
-def test_a_producer_without_a_connection_is_not_ready(state: HealthState) -> None:
-    state.producer_ready()
-
-    assert not state.is_ready()
-
-
-def test_connected_with_a_producer_is_ready(state: HealthState) -> None:
-    state.producer_ready()
+def test_connected_is_ready(state: HealthState) -> None:
     state.connected()
 
     assert state.is_ready()
 
 
 def test_a_disconnect_makes_it_not_ready_again(state: HealthState) -> None:
-    state.producer_ready()
     state.connected()
     state.disconnected()
 
@@ -65,7 +51,6 @@ def test_a_disconnect_makes_it_not_ready_again(state: HealthState) -> None:
 
 
 def test_a_reconnect_makes_it_ready_again(state: HealthState) -> None:
-    state.producer_ready()
     state.connected()
     state.disconnected()
     state.connected()
@@ -112,9 +97,7 @@ def test_liveness_expires_again_after_the_last_event(
     assert not state.is_live()
 
 
-def test_liveness_does_not_need_a_connection_or_a_producer(
-    state: HealthState, clock: SteppedClock
-) -> None:
+def test_liveness_does_not_need_a_connection(state: HealthState, clock: SteppedClock) -> None:
     clock.advance(timedelta(seconds=60))
 
     assert state.is_live()
@@ -208,7 +191,6 @@ def test_live_endpoint_answers_503_when_not_live(state: HealthState, clock: Step
 def test_ready_endpoint_answers_503_until_ready_then_200(state: HealthState) -> None:
     assert health_response(state, "/healthz/ready") == (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
 
-    state.producer_ready()
     state.connected()
 
     assert health_response(state, "/healthz/ready") == (HTTPStatus.OK, b"ok")

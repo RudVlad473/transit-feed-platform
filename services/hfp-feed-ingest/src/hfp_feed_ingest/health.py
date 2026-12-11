@@ -3,7 +3,7 @@
 Live means the process saw something recently (a connect, a disconnect or a message), so a hung
 MQTT loop is restarted, and that no produced message has waited longer than the timeout for its
 delivery report, so a producer that cannot reach the broker is restarted too. Ready means it is
-connected and has a producer, so traffic is not routed to a pod that cannot yet do its job.
+connected, so traffic is not routed to a pod that cannot yet do its job.
 
 In test mode the first half is off: the test broker is quiet between scenarios, and a restart
 for that would be wrong. The wait for a delivery report still counts.
@@ -31,7 +31,6 @@ class HealthState:
         self._newest_event = clock()
         self._undelivered_since: datetime | None = None
         self._is_connected = False
-        self._has_producer = False
 
     def connected(self) -> None:
         self._is_connected = True
@@ -43,9 +42,6 @@ class HealthState:
 
     def message_seen(self) -> None:
         self._newest_event = self._clock()
-
-    def producer_ready(self) -> None:
-        self._has_producer = True
 
     def produced(self) -> None:
         """A message went to the producer; the first since the last delivery starts the wait."""
@@ -68,7 +64,7 @@ class HealthState:
         return not (idle_too_long or waiting_too_long)
 
     def is_ready(self) -> bool:
-        return self._is_connected and self._has_producer
+        return self._is_connected
 
 
 def health_response(state: HealthState, path: str) -> tuple[HTTPStatus, bytes]:

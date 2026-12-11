@@ -7,6 +7,7 @@ from hfp_feed_ingest.application.dead_letter import dead_letter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.application.ports.outbound import (
     Clock,
+    CountRejected,
     Ignore,
     Reject,
     Send,
@@ -27,6 +28,7 @@ def ingest_message(
     send: Send,
     send_stop_event: SendStopEvent,
     reject: Reject,
+    count_rejected: CountRejected,
     ignore: Ignore,
 ) -> None:
     """`topic_is_utf8` is false when `topic` is the escaped text of bytes that were not UTF-8.
@@ -44,7 +46,9 @@ def ingest_message(
             record_stop(normalize_stop(outcome, clock), send_stop_event)
         case Rejected(reason=reason):
             log_event(LogEvent.PARSE_FAILURE, reason=reason.value, topic=topic)
-            reject(dead_letter(outcome, topic, payload, clock()))
+            letter = dead_letter(outcome, topic, payload, clock())
+            reject(letter)
+            count_rejected(letter.reason)
         case Ignored(what=what):
             field = "mode" if isinstance(what, IgnoredMode) else "event_type"
             log_event(LogEvent.IGNORED, **{field: what.value}, topic=topic)

@@ -101,7 +101,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/record.py`           | the `record` stage: the record's key and its send                 |
 | `application/dead_letter.py`      | the dead-letter record of a Rejected message                      |
 | `application/ports/inbound.py`    | `IngestMessage`: what the use case offers its callers             |
-| `application/ports/outbound.py`   | `Clock`, `Send`, `SendStopEvent`, `Reject`, `Ignore`: outbound    |
+| `application/ports/outbound.py`   | the outbound ports, as function types                             |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | `mqtt_feed` and `health_server`                                   |
 | `adapters/outbound/`              | `event_log` and `ingest_metrics`                                  |
@@ -112,7 +112,8 @@ Everything below is under `src/hfp_feed_ingest/`.
 
 The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.md` in
 `custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
-what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
+what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`,
+`CountRejected`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
 word; its module is named for the system it talks to, as are the other adapters.
 
 Inbound is what the service consumes as its work and what it is asked, outbound what it produces and

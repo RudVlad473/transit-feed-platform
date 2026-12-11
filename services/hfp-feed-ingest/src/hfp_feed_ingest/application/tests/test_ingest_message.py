@@ -28,7 +28,18 @@ class Outbound:
         self.sent: list[tuple[str, VehiclePosition]] = []
         self.sent_stop_events: list[tuple[str, StopEvent]] = []
         self.rejected: list[DeadLetter] = []
+        self.counted_rejections: list[FailureReason] = []
         self.ignored: list[str] = []
+        self.rejection_steps: list[str] = []
+        """Which of the two ports of a Rejected message was called, in call order."""
+
+    def reject(self, letter: DeadLetter) -> None:
+        self.rejected.append(letter)
+        self.rejection_steps.append("reject")
+
+    def count_rejected(self, reason: FailureReason) -> None:
+        self.counted_rejections.append(reason)
+        self.rejection_steps.append("count_rejected")
 
 
 def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outbound:
@@ -40,7 +51,8 @@ def ingest(topic: str, payload: bytes, *, topic_is_utf8: bool = True) -> Outboun
         clock=fixed_clock,
         send=lambda key, position: outbound.sent.append((key, position)),
         send_stop_event=lambda key, event: outbound.sent_stop_events.append((key, event)),
-        reject=outbound.rejected.append,
+        reject=outbound.reject,
+        count_rejected=outbound.count_rejected,
         ignore=outbound.ignored.append,
     )
     return outbound
@@ -53,6 +65,7 @@ def test_ingest_message_sends_the_normalized_record_under_the_vehicle_key() -> N
     assert key == "0055/01216"
     assert position.delay_seconds == -600
     assert outbound.rejected == []
+    assert outbound.counted_rejections == []
     assert outbound.ignored == []
 
 
@@ -90,6 +103,13 @@ def test_ingest_message_hands_a_rejected_message_to_the_reject_port_and_logs_it(
         "reason": "json_decode_error",
         "topic": EXAMPLE_TOPIC,
     }
+
+
+def test_ingest_message_counts_a_rejected_message_after_handing_it_to_the_reject_port() -> None:
+    outbound = ingest(example_topic(), b"")
+
+    assert outbound.counted_rejections == [FailureReason.JSON_DECODE_ERROR]
+    assert outbound.rejection_steps == ["reject", "count_rejected"]
 
 
 def test_ingest_message_hands_an_ignored_event_type_to_the_ignore_port_and_logs_it(
