@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-24-PLAN.md
-last_updated: "2026-12-11T20:11:38.168Z"
+stopped_at: Completed 04.2-25-PLAN.md
+last_updated: "2026-12-11T20:41:28.571Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 944b3ca80b80790cc07f9ed5a4931e2f44602e46
+state_head: 90c858e70a2f6fd1d25bd98370ebf961d85197f0
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 145
+  completed_plans: 146
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 25 of 34
+Plan: 26 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -188,6 +188,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P22 | 50 min | 1 tasks | 11 files |
 | Phase 04.2 P23 | 75 min | 1 tasks | 14 files |
 | Phase 04.2 P24 | 50 min | 1 tasks | 19 files |
+| Phase 04.2 P25 | 40 min | 2 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -425,6 +426,7 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-22: the halt path needed no new StreamBacklogBuffer operations (plan 21 added them); HandleStopEventService calls keep and keepThen and the broadcaster's halt methods became one fan-out
 - [Phase 04.2]: 04.2-23: the Kafka adapter decides the broker append time and passes a nullable Instant; the metrics adapter no longer sees a ConsumerRecord
 - [Phase 04.2]: 04.2-24: the Event-time cap is a core rule in HandleStopEventService with its limit from platform.stop-event.max-event-ahead; StopEventSettingsTest holds the default equal to project.toml
+- [Phase 04.2]: 04.2-25: console-server logs ECS JSON (logging.structured.format.console: ecs, D-13); Item, Window and Fixture added as unapproved Java role words; consumer waits and Retry-After became settings
 
 ### Pending Todos
 
@@ -492,6 +494,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T20:11:36.324Z
-Stopped at: Completed 04.2-24-PLAN.md
+Last session: 2026-12-11T20:41:26.831Z
+Stopped at: Completed 04.2-25-PLAN.md
 Resume file: None
