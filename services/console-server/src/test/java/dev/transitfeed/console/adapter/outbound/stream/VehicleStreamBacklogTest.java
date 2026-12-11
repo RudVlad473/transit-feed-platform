@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.stream;
 
+import static dev.transitfeed.console.testsupport.SseTestClient.WAIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -43,7 +44,6 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
         })
 class VehicleStreamBacklogTest {
 
-    private static final Duration WAIT = Duration.ofSeconds(5);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Instant TEN = Instant.parse("2026-11-25T10:00:00Z");
     private static final long PUBLISH_PAUSE_NANOS = 20_000;
@@ -322,7 +322,7 @@ class VehicleStreamBacklogTest {
         }
 
         @Test
-        void connect_afterALiveArs_backlogListsThatHalt() throws Exception {
+        void connect_afterALiveArrival_backlogListsThatHalt() throws Exception {
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
@@ -332,7 +332,7 @@ class VehicleStreamBacklogTest {
         }
 
         @Test
-        void connect_afterTheDepOfThatHalt_backlogListsNoHalt() throws Exception {
+        void connect_afterTheDepartureOfThatHalt_backlogListsNoHalt() throws Exception {
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
 
@@ -362,7 +362,7 @@ class VehicleStreamBacklogTest {
         }
 
         @Test
-        void connect_afterAnArsWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
+        void connect_afterAnArrivalWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             haltStops.handle(new StopEventRecord(
                     new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARRIVAL, "tram", SIX, SIX, null, null),

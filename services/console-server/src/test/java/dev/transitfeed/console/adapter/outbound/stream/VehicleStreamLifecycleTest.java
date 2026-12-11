@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.stream;
 
+import static dev.transitfeed.console.testsupport.SseTestClient.WAIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
@@ -18,8 +19,6 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
 /** The two ends of a stream's life that no connected client brings about: never attached, and shutdown. */
 @SpringBootTest(properties = "platform.stream.send-timeout=1s")
 class VehicleStreamLifecycleTest {
-
-    private static final Duration WAIT = Duration.ofSeconds(5);
 
     @Autowired private VehicleStreamBroadcaster broadcaster;
 

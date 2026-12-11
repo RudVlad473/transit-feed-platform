@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.stream;
 
+import static dev.transitfeed.console.testsupport.SseTestClient.WAIT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -47,7 +48,6 @@ import org.springframework.test.context.NestedTestConfiguration.EnclosingConfigu
         })
 class VehicleStreamBroadcasterTest {
 
-    private static final Duration WAIT = Duration.ofSeconds(5);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @LocalServerPort private int port;
@@ -65,6 +65,7 @@ class VehicleStreamBroadcasterTest {
     @Test
     void heartbeat_idleConnection_arrivesAgainWithinTheInterval() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
+
             // The first heartbeat opens the stream at once; the scheduled ones follow every 300 ms,
             // the first of them at any point within that interval.
             Frame opening = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
@@ -82,37 +83,35 @@ class VehicleStreamBroadcasterTest {
     }
 
     @Test
-    void slowClient_neverReading_doesNotDelayAnotherClientAndIsClosed() throws Exception {
+    void slowClient_neverReading_doesNotDelayAnotherClient() throws Exception {
         int before = broadcaster.subscriberCount();
         try (Socket stalled = openClientThatNeverReads(port);
                 SseTestClient reader = SseTestClient.open(port)) {
             reader.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 2);
 
-            // Bulky events, paced, so that the stalled client's socket buffers certainly fill (about 40 MB
-            // against buffers of a few MB) and its send blocks, whatever the speed of the drains.
-            String bulky = "x".repeat(100_000);
-            for (int i = 0; i < 400; i++) {
-                positions.handle(SamplePositions.report("B" + i, bulky), OriginEnum.LIVE);
-                Thread.sleep(2);
-            }
-            // A few fixed vehicles: the history persists across the cases of this context, and 20,000
-            // distinct vehicles would make the backlog of every later connection about 2 MB.
-            for (int i = 0; i < 20_000; i++) {
-                positions.handle(SamplePositions.report(String.format("%05d", i % 5), null), OriginEnum.LIVE);
-            }
+            publishUntilTheStalledClientsSendBlocks();
             positions.handle(SamplePositions.report("MARKER", null), OriginEnum.LIVE);
-
             Frame marker =
                     reader.awaitFrame(
                             frame -> frame.data().contains("\"vehicle_number\":\"MARKER\""), Duration.ofSeconds(2));
+
             assertThat(marker.event()).isEqualTo("vehicle-position");
+        }
+    }
+
+    @Test
+    void slowClient_neverReading_isClosedAndItsSlotInTheCapGivenBack() throws Exception {
+        int before = broadcaster.subscriberCount();
+        try (Socket stalled = openClientThatNeverReads(port)) {
+            await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 1);
+
+            publishUntilTheStalledClientsSendBlocks();
 
             // The stalled client's stream is closed by the watchdog and Tomcat's write timeout, and
             // its slot in the cap is given back only then.
-            await().atMost(Duration.ofSeconds(30)).until(() -> broadcaster.subscriberCount() == before + 1);
+            await().atMost(Duration.ofSeconds(30)).until(() -> broadcaster.subscriberCount() == before);
         }
-        await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before);
     }
 
     @Test
@@ -133,6 +132,7 @@ class VehicleStreamBroadcasterTest {
         int before = broadcaster.subscriberCount();
         try (Socket stalled = openClientThatNeverReads(port)) {
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 1);
+
             String bulky = "x".repeat(100_000);
             int published = 300;
             for (int i = 0; i < published; i++) {
@@ -203,6 +203,7 @@ class VehicleStreamBroadcasterTest {
             try (SseTestClient first = SseTestClient.open(capPort);
                     SseTestClient second = SseTestClient.open(capPort);
                     SseTestClient third = SseTestClient.open(capPort)) {
+
                 assertThat(first.status()).isEqualTo(200);
                 assertThat(second.status()).isEqualTo(200);
                 assertThat(third.status()).isEqualTo(503);
@@ -278,7 +279,7 @@ class VehicleStreamBroadcasterTest {
         @Autowired private HandlePositionReportPort haltPositions;
 
         @Test
-        void publish_theSameLiveArsTwice_sendsOneVehicleHaltEventToEveryClient() throws Exception {
+        void publish_theSameLiveArrivalTwice_sendsOneVehicleHaltEventToEveryClient() throws Exception {
             try (SseTestClient first = openedClient(haltPort);
                     SseTestClient second = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
@@ -300,7 +301,7 @@ class VehicleStreamBroadcasterTest {
         }
 
         @Test
-        void publish_depOfAHaltWithoutCoordinates_sendsNullsThatMatchTheContract() throws Exception {
+        void publish_departureOfAHaltWithoutCoordinates_sendsNullsThatMatchTheContract() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(
                         new StopEventRecord(TRAM, StopEventTypeEnum.ARRIVAL, "tram", SIX, SIX, null, null), OriginEnum.LIVE);
@@ -324,7 +325,7 @@ class VehicleStreamBroadcasterTest {
         }
 
         @Test
-        void remember_historyArs_sendsNothingButTheLaterLiveDepEndsThatHalt() throws Exception {
+        void remember_historyArrival_sendsNothingButTheLaterLiveDepartureEndsThatHalt() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.HISTORY);
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
@@ -338,7 +339,7 @@ class VehicleStreamBroadcasterTest {
 
         /** The other Vehicle's stop event is later than the window after the Arrival, so it brings a sweep. */
         @Test
-        void publish_depAfterLivePositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+        void publish_departureAfterLivePositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
                 for (int second = 3; second <= 240; second += 3) {
@@ -358,7 +359,7 @@ class VehicleStreamBroadcasterTest {
         }
 
         @Test
-        void publish_depAfterRememberedPositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+        void publish_departureAfterRememberedPositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.HISTORY);
                 for (int second = 3; second <= 240; second += 3) {
@@ -420,6 +421,21 @@ class VehicleStreamBroadcasterTest {
 
     private static boolean isHeartbeat(Frame frame) {
         return frame.comment().equals("heartbeat");
+    }
+
+    private void publishUntilTheStalledClientsSendBlocks() throws InterruptedException {
+        // Bulky events, paced, so that the stalled client's socket buffers certainly fill (about 40 MB
+        // against buffers of a few MB) and its send blocks, whatever the speed of the drains.
+        String bulky = "x".repeat(100_000);
+        for (int i = 0; i < 400; i++) {
+            positions.handle(SamplePositions.report("B" + i, bulky), OriginEnum.LIVE);
+            Thread.sleep(2);
+        }
+        // A few fixed vehicles: the history persists across the cases of this context, and 20,000
+        // distinct vehicles would make the backlog of every later connection about 2 MB.
+        for (int i = 0; i < 20_000; i++) {
+            positions.handle(SamplePositions.report(String.format("%05d", i % 5), null), OriginEnum.LIVE);
+        }
     }
 
     /** Sends the request and then never reads, with a small receive buffer so that the server's send blocks. */

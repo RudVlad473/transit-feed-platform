@@ -38,7 +38,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
         })
 class VehicleStreamSubscribeDuringPublishTest {
 
-    private static final Duration WAIT = Duration.ofSeconds(10);
+    private static final Duration RACE_WAIT = Duration.ofSeconds(10);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Instant BASE = Instant.parse("2026-11-26T00:00:00Z");
     private static final List<String> VEHICLES = List.of("SD1", "SD2", "SD3");
@@ -74,7 +74,7 @@ class VehicleStreamSubscribeDuringPublishTest {
         List<Thread> viewers = new ArrayList<>();
         publisher.start();
         try {
-            await().atMost(WAIT).until(() -> steps.get() >= 1);
+            await().atMost(RACE_WAIT).until(() -> steps.get() >= 1);
             for (int viewer = 0; viewer < VIEWERS_AT_ONCE; viewer++) {
                 int number = viewer;
                 Thread thread =
@@ -99,7 +99,7 @@ class VehicleStreamSubscribeDuringPublishTest {
         for (int connection = 0; connection < CONNECTIONS_PER_VIEWER; connection++) {
             String who = "viewer " + viewer + ", connection " + connection;
             try (SseTestClient client = SseTestClient.open(port)) {
-                Frame first = client.nextFrame(WAIT);
+                Frame first = client.nextFrame(RACE_WAIT);
                 if (!first.event().equals("vehicle-backlog")) {
                     problems.add(who + ": the first event was " + first.event());
                     return;
@@ -108,7 +108,7 @@ class VehicleStreamSubscribeDuringPublishTest {
                 for (int live = 0; live < LIVE_EVENTS_READ; live++) {
                     JsonNode event =
                             JSON.readTree(
-                                    client.awaitFrame(frame -> frame.event().equals("vehicle-position"), WAIT).data());
+                                    client.awaitFrame(frame -> frame.event().equals("vehicle-position"), RACE_WAIT).data());
                     String vehicle = event.get("vehicle_number").asText();
                     long eventMillis = Instant.parse(event.get("event_time").asText()).toEpochMilli();
                     Long expected = expectedNext.get(vehicle);

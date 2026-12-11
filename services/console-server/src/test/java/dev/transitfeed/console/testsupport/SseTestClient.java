@@ -20,6 +20,9 @@ public final class SseTestClient implements AutoCloseable {
 
     public static final String STREAM_PATH = "/api/v1/vehicle-positions/stream";
 
+    /** How long a stream test waits for a frame, or for the broadcaster's subscribers to change. */
+    public static final Duration WAIT = Duration.ofSeconds(5);
+
     /**
      * One SSE frame: the last event, data and comment field it carried. As the SSE specification
      * says, an absent event is "message"; an absent data or comment field is the empty string.

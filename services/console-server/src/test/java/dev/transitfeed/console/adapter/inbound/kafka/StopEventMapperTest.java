@@ -7,6 +7,7 @@ import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.events.StopEvent;
 import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class StopEventMapperTest {
@@ -19,7 +20,9 @@ class StopEventMapperTest {
     void toDomain_arrivalAtAPassengerStop_carriesTheVehicleModeEventTimeAndCoordinates() {
         StopEvent arrival = report("ARS").setLatitude(60.17).setLongitude(24.94).build();
 
-        assertThat(mapper.toDomain(arrival))
+        Optional<StopEventRecord> mapped = mapper.toDomain(arrival);
+
+        assertThat(mapped)
                 .contains(new StopEventRecord(
                         VEHICLE,
                         StopEventTypeEnum.ARRIVAL,
@@ -34,7 +37,9 @@ class StopEventMapperTest {
     void toDomain_departureWithoutCoordinates_carriesNone() {
         StopEvent departure = report("DEP").build();
 
-        assertThat(mapper.toDomain(departure))
+        Optional<StopEventRecord> mapped = mapper.toDomain(departure);
+
+        assertThat(mapped)
                 .contains(new StopEventRecord(
                         VEHICLE,
                         StopEventTypeEnum.DEPARTURE,
@@ -49,37 +54,45 @@ class StopEventMapperTest {
     void toDomain_arrivalAtTheRadius_isEmpty() {
         StopEvent entered = report("ARR").setLatitude(60.17).setLongitude(24.94).build();
 
-        assertThat(mapper.toDomain(entered)).isEmpty();
+        Optional<StopEventRecord> mapped = mapper.toDomain(entered);
+
+        assertThat(mapped).isEmpty();
     }
 
     @Test
     void toDomain_arrivalAtAPassengerStopWithoutALatitude_isEmpty() {
         StopEvent arrival = report("ARS").setLongitude(24.94).build();
 
-        assertThat(mapper.toDomain(arrival)).isEmpty();
+        Optional<StopEventRecord> mapped = mapper.toDomain(arrival);
+
+        assertThat(mapped).isEmpty();
     }
 
     @Test
     void toDomain_arrivalAtAPassengerStopWithoutALongitude_isEmpty() {
         StopEvent arrival = report("ARS").setLatitude(60.17).build();
 
-        assertThat(mapper.toDomain(arrival)).isEmpty();
+        Optional<StopEventRecord> mapped = mapper.toDomain(arrival);
+
+        assertThat(mapped).isEmpty();
     }
 
     @Test
     void toDomain_unknownEventType_isEmpty() {
         StopEvent unknown = report("PDE").setLatitude(60.17).setLongitude(24.94).build();
 
-        assertThat(mapper.toDomain(unknown)).isEmpty();
+        Optional<StopEventRecord> mapped = mapper.toDomain(unknown);
+
+        assertThat(mapped).isEmpty();
     }
 
     @Test
     void toDomain_eventTimeAnHourAheadOfTheIngestTime_isCarriedAsReported() {
         StopEvent departure = report("DEP").setEventTime(Instant.parse("2026-12-07T19:00:00Z")).build();
 
-        assertThat(mapper.toDomain(departure))
-                .map(StopEventRecord::eventTime)
-                .contains(Instant.parse("2026-12-07T19:00:00Z"));
+        Optional<StopEventRecord> mapped = mapper.toDomain(departure);
+
+        assertThat(mapped).map(StopEventRecord::eventTime).contains(Instant.parse("2026-12-07T19:00:00Z"));
     }
 
     private static StopEvent.Builder report(String eventType) {

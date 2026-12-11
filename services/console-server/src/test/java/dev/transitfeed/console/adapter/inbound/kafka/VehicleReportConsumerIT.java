@@ -74,7 +74,7 @@ class VehicleReportConsumerIT {
     private static final String PROBE_OPERATOR = "0099";
     private static final String PROBE_VEHICLE = "09999";
     private static final Duration PATIENCE = Duration.ofSeconds(60);
-    private static final Duration WAIT = Duration.ofSeconds(15);
+    private static final Duration BROKER_WAIT = Duration.ofSeconds(15);
     private static final Duration PROBE_INTERVAL = Duration.ofMillis(500);
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -127,7 +127,7 @@ class VehicleReportConsumerIT {
             Frame frame = stream.awaitFrame(
                     candidate -> candidate.event().equals("vehicle-position")
                             && !isPositionOf(candidate, PROBE_VEHICLE),
-                    WAIT);
+                    BROKER_WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
             JsonNode data = JSON.readTree(frame.data());
@@ -152,7 +152,7 @@ class VehicleReportConsumerIT {
                         received.add(candidate);
                         return isPositionOf(candidate, "01003");
                     },
-                    WAIT);
+                    BROKER_WAIT);
         }
 
         assertThat(received).noneMatch(frame -> frame.data().contains("\"01002\""));
@@ -175,7 +175,7 @@ class VehicleReportConsumerIT {
             }
             produce(report("0055", "01005").build());
 
-            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), WAIT);
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), BROKER_WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
         }
@@ -196,7 +196,7 @@ class VehicleReportConsumerIT {
             produceOfAnotherSchema("0055/01006", arrival);
             produce(report("0055", "01007").build());
 
-            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), WAIT);
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01007"), BROKER_WAIT);
 
             assertThat(PushContract.violations(frame.data())).isEmpty();
         }
@@ -224,7 +224,7 @@ class VehicleReportConsumerIT {
                         received.add(candidate);
                         return isPositionOf(candidate, "01010");
                     },
-                    WAIT);
+                    BROKER_WAIT);
         }
 
         assertThat(received).noneMatch(frame -> frame.data().contains("\"01009\""));
@@ -247,7 +247,7 @@ class VehicleReportConsumerIT {
         starting.start();
 
         try {
-            assertThat(handedOn.poll(WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(OriginEnum.HISTORY);
+            assertThat(handedOn.poll(BROKER_WAIT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(OriginEnum.HISTORY);
         } finally {
             starting.stop();
         }
@@ -276,7 +276,7 @@ class VehicleReportConsumerIT {
             stopEvents.flush();
             sent.resultNow();
 
-            Frame frame = stream.awaitFrame(candidate -> candidate.event().equals("vehicle-halt"), WAIT);
+            Frame frame = stream.awaitFrame(candidate -> candidate.event().equals("vehicle-halt"), BROKER_WAIT);
 
             assertThat(PushContract.haltViolations(frame.data())).isEmpty();
             JsonNode data = JSON.readTree(frame.data());

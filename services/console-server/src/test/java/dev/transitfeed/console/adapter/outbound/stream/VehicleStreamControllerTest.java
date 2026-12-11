@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.stream;
 
+import static dev.transitfeed.console.testsupport.SseTestClient.WAIT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,7 +16,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,7 +26,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class VehicleStreamControllerTest {
 
-    private static final Duration WAIT = Duration.ofSeconds(5);
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @LocalServerPort private int port;
@@ -34,11 +33,18 @@ class VehicleStreamControllerTest {
     @Autowired private HandlePositionReportPort positions;
 
     @Test
-    void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
+    void stream_connection_answers200AsAnEventStream() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
+
             assertThat(client.status()).isEqualTo(200);
             assertThat(client.response().headers().firstValue("Content-Type").orElse(""))
                     .startsWith("text/event-stream");
+        }
+    }
+
+    @Test
+    void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port)) {
 
             positions.handle(SamplePositions.report(), OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
@@ -59,6 +65,7 @@ class VehicleStreamControllerTest {
         PositionReportRecord withoutDelay = SamplePositions.report();
         withoutDelay = withNullDelay(withoutDelay);
         try (SseTestClient client = SseTestClient.open(port)) {
+
             positions.handle(withoutDelay, OriginEnum.LIVE);
             Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 

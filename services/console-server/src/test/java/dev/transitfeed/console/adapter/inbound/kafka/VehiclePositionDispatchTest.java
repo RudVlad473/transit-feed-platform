@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.inbound.kafka;
 
+import static dev.transitfeed.console.testsupport.SseTestClient.WAIT;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
@@ -10,7 +11,6 @@ import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +31,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class VehiclePositionDispatchTest {
 
-    private static final Duration WAIT = Duration.ofSeconds(5);
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final String STOP_TOPIC = "hfp.stop-event.v1";
     private static final long END_OFFSET_AT_START_UP = 10L;

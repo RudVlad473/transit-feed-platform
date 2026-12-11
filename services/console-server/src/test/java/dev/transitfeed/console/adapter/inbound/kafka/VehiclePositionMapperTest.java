@@ -40,12 +40,16 @@ class VehiclePositionMapperTest {
 
     @Test
     void toDomain_nullLatitude_isNotAReport() {
-        assertThat(mapper.toDomain(record(null, 24.9384, 57))).isEmpty();
+        Optional<PositionReportRecord> report = mapper.toDomain(record(null, 24.9384, 57));
+
+        assertThat(report).isEmpty();
     }
 
     @Test
     void toDomain_nullLongitude_isNotAReport() {
-        assertThat(mapper.toDomain(record(60.1699, null, 57))).isEmpty();
+        Optional<PositionReportRecord> report = mapper.toDomain(record(60.1699, null, 57));
+
+        assertThat(report).isEmpty();
     }
 
     @Test

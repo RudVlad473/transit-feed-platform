@@ -44,6 +44,7 @@ class ArchitectureTest {
                         .dependOnClassesThat()
                         .haveFullyQualifiedName("org.apache.avro.generic.GenericRecord")
                         .because("foreign Avro data is converted to non-null types in the boundary mapper only");
+
         rule.check(CLASSES);
     }
 
@@ -61,6 +62,7 @@ class ArchitectureTest {
                         .withOptionalLayers(true)
                         .ignoreDependency(resideInAPackage(ROOT + ".config.."), alwaysTrue())
                         .ensureAllClassesAreContainedInArchitectureIgnoring(ROOT, ROOT + ".config..");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -84,6 +86,7 @@ class ArchitectureTest {
                                 "com.fasterxml.jackson..",
                                 "tools.jackson..")
                         .because("the core is given its outside effects as ports");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -97,6 +100,7 @@ class ArchitectureTest {
                         .beInterfaces()
                         .andShould()
                         .haveSimpleNameEndingWith("Port");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -110,6 +114,7 @@ class ArchitectureTest {
                         .resideInAPackage("..enums..")
                         .andShould()
                         .haveSimpleNameEndingWith("Enum");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -123,6 +128,7 @@ class ArchitectureTest {
                         .resideInAPackage("..records..")
                         .andShould()
                         .haveSimpleNameEndingWith("Record");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -136,6 +142,7 @@ class ArchitectureTest {
                         .resideInAPackage("..exceptions..")
                         .andShould()
                         .haveSimpleNameEndingWith("Exception");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -147,6 +154,7 @@ class ArchitectureTest {
                         .areAnnotatedWith("org.springframework.context.annotation.Configuration")
                         .should()
                         .haveSimpleNameEndingWith("Config");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -159,6 +167,7 @@ class ArchitectureTest {
                         .should()
                         .beNestedClasses()
                         .because("main code declares every type at the top level; tests and anonymous classes are exempt");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -169,6 +178,7 @@ class ArchitectureTest {
                         .should()
                         .beAnnotatedWith("org.springframework.beans.factory.annotation.Autowired")
                         .because("dependencies come in through the constructor, so they can be final");
+
         rule.check(PRODUCTION_CLASSES);
     }
 
@@ -178,12 +188,13 @@ class ArchitectureTest {
                 methods()
                         .should(haveEveryRequestParamValidated())
                         .because("data crossing the boundary is parsed over its whole shape");
+
         rule.check(CLASSES);
     }
 
     @Test
-    void controllerAndFilter_withWrongSuffix_failsTheBuild() {
-        ArchRule controllers =
+    void controller_withWrongSuffixOrPackage_failsTheBuild() {
+        ArchRule rule =
                 classes()
                         .that()
                         .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
@@ -191,7 +202,13 @@ class ArchitectureTest {
                         .resideInAnyPackage(WEB_ADAPTER, STREAM_ADAPTER)
                         .andShould()
                         .haveSimpleNameEndingWith("Controller");
-        ArchRule filters =
+
+        rule.check(CLASSES);
+    }
+
+    @Test
+    void filter_withWrongSuffixOrPackage_failsTheBuild() {
+        ArchRule rule =
                 classes()
                         .that()
                         .areAssignableTo("org.springframework.web.filter.OncePerRequestFilter")
@@ -199,8 +216,8 @@ class ArchitectureTest {
                         .resideInAPackage(WEB_ADAPTER)
                         .andShould()
                         .haveSimpleNameEndingWith("Filter");
-        controllers.check(CLASSES);
-        filters.check(CLASSES);
+
+        rule.check(CLASSES);
     }
 
     private static ArchCondition<JavaMethod> haveEveryRequestParamValidated() {

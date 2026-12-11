@@ -67,8 +67,7 @@ class RecentPositionsBufferPropertyTest {
 
     private static void check(Generator<List<PositionReportRecord>> reports, Predicate<List<PositionReportRecord>> property) {
         long seed = Long.parseLong(System.getProperty("property.seed"));
-        // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it.
-        @SuppressWarnings("deprecation")
+        @SuppressWarnings("deprecation") // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it
         PropertyChecker.Parameters checker = PropertyChecker.customized().withSeed(seed).withIterationCount(200);
         checker.forAll(reports, property);
     }
@@ -79,18 +78,18 @@ class RecentPositionsBufferPropertyTest {
         return positions.snapshot();
     }
 
-    /** One report relative to the one before it: how far the clock moves, and Ingest time minus Event time. */
-    private record Step(VehicleIdRecord vehicleId, int advanceSeconds, int lagSeconds) {}
+    /** One report relative to the one before it: how far the clock moves, and its Stage age at ingest receipt (Ingest time minus Event time). */
+    private record Step(VehicleIdRecord vehicleId, int advanceSeconds, int stageAgeSeconds) {}
 
     /**
      * Lists whose clock mostly moves forward, so trails grow past the cap, and sometimes stands still
      * or steps back, so equal and out-of-order times occur.
      */
-    private static Generator<List<PositionReportRecord>> reportLists(int leastLagSeconds, int mostLagSeconds) {
+    private static Generator<List<PositionReportRecord>> reportLists(int leastStageAgeSeconds, int mostStageAgeSeconds) {
         Generator<Step> step = Generator.from(data -> new Step(
                 data.generate(VEHICLES),
                 data.generate(Generator.integers(-1, 3)),
-                data.generate(Generator.integers(leastLagSeconds, mostLagSeconds))));
+                data.generate(Generator.integers(leastStageAgeSeconds, mostStageAgeSeconds))));
         return Generator.listsOf(IntDistribution.uniform(0, LONGEST_LIST), step).map(steps -> {
             List<PositionReportRecord> reports = new ArrayList<>(steps.size());
             Instant eventTime = BASE;
@@ -99,7 +98,7 @@ class RecentPositionsBufferPropertyTest {
                 reports.add(new PositionReportRecord(
                         next.vehicleId(), "bus", null, null, null, null, null, null,
                         60.0 + reports.size() / 1000.0, 24.9,
-                        eventTime, eventTime.plusSeconds(next.lagSeconds())));
+                        eventTime, eventTime.plusSeconds(next.stageAgeSeconds())));
             }
             return reports;
         });

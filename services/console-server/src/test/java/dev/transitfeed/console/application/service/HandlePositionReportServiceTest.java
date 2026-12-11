@@ -56,8 +56,7 @@ class HandlePositionReportServiceTest {
     @Test
     void handle_anyReports_keepsEachOnceAndPublishesExactlyTheLiveOnes() {
         long seed = Long.parseLong(System.getProperty("property.seed"));
-        // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it.
-        @SuppressWarnings("deprecation")
+        @SuppressWarnings("deprecation") // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it
         PropertyChecker.Parameters checker = PropertyChecker.customized().withSeed(seed).withIterationCount(200);
 
         checker.forAll(ORIGINS, origins -> {

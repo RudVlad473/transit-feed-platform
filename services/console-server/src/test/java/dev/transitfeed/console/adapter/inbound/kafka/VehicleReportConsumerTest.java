@@ -1,7 +1,7 @@
 package dev.transitfeed.console.adapter.inbound.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
@@ -96,9 +96,9 @@ class VehicleReportConsumerTest {
         VehicleReportConsumer failing = consumer(stageAge, (report, origin) -> {});
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
 
-        assertThatCode(() -> failing.dispatch(List.of(unrecordable(10L), record(11L, 60.1699)), replay))
-                .doesNotThrowAnyException();
+        Throwable thrown = catchThrowable(() -> failing.dispatch(List.of(unrecordable(10L), record(11L, 60.1699)), replay));
 
+        assertThat(thrown).isNull();
         assertThat(registry.get("staleness.seconds").gauge().value()).isNotNaN();
     }
 
@@ -169,8 +169,7 @@ class VehicleReportConsumerTest {
         assertThat(stageAge("after_produce").count()).isEqualTo(0L);
     }
 
-    // The record is raw because the case is a value whose type breaks the consumer's declared one.
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({"unchecked", "rawtypes"}) // the record is raw because the case is a value whose type breaks the consumer's declared one
     @Test
     void dispatch_historyRecordOfAnotherType_isSkippedAndTheNextIsHandled() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
@@ -181,8 +180,7 @@ class VehicleReportConsumerTest {
         assertThat(ingestReceiptCount()).isEqualTo(1.0);
     }
 
-    // A raw type, because the deserializer returns a record of the raw schema by its writer's schema.
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({"unchecked", "rawtypes"}) // a raw type, because the deserializer returns a record of the raw schema by its writer's schema
     @Test
     void dispatch_liveRecordOfTheRawSchema_isNeitherObservedNorHandedOn() {
         ReportHistoryRead replay = new ReportHistoryRead(Map.of(PARTITION, 10L));
@@ -204,19 +202,34 @@ class VehicleReportConsumerTest {
             throws InterruptedException {
         VehicleReportConsumer unresolved = consumer(stageAge, "kafka.invalid:9092");
 
-        unresolved.start();
-
         try {
-            long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
-            while (System.nanoTime() < deadline && occurrences(output.toString(), "consumer failed") < 2) {
-                Thread.sleep(50);
-            }
+            unresolved.start();
+            waitForTwoFailures(output);
+
             assertThat(occurrences(output.toString(), "consumer failed")).isGreaterThanOrEqualTo(2);
             assertThat(unresolved.isRunning()).isTrue();
         } finally {
             unresolved.stop();
         }
+    }
+
+    @ExtendWith(OutputCaptureExtension.class)
+    @Test
+    void stop_consumerThatKeepsFailingToConnect_isNoLongerRunning(CapturedOutput output) throws InterruptedException {
+        VehicleReportConsumer unresolved = consumer(stageAge, "kafka.invalid:9092");
+        unresolved.start();
+        waitForTwoFailures(output);
+
+        unresolved.stop();
+
         assertThat(unresolved.isRunning()).isFalse();
+    }
+
+    private static void waitForTwoFailures(CapturedOutput output) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        while (System.nanoTime() < deadline && occurrences(output.toString(), "consumer failed") < 2) {
+            Thread.sleep(50);
+        }
     }
 
     private static int occurrences(String text, String part) {
