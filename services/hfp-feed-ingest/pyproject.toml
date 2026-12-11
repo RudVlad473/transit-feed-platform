@@ -96,7 +96,7 @@ forbidden_modules = ["hfp_feed_ingest.adapters.inbound"]
 name = "the core imports no transport library"
 type = "forbidden"
 source_modules = ["hfp_feed_ingest.application", "hfp_feed_ingest.domain"]
-forbidden_modules = ["paho", "confluent_kafka"]
+forbidden_modules = ["paho", "confluent_kafka", "prometheus_client"]
 
 [[tool.importlinter.contracts]]
 name = "the leaf modules import no adapter"

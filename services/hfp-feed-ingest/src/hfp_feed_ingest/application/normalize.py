@@ -7,7 +7,7 @@ from datetime import UTC
 from typing import Literal, assert_never
 
 from hfp_feed_ingest.application.accept import Accepted, AcceptedStop
-from hfp_feed_ingest.application.ports.inbound import Clock
+from hfp_feed_ingest.application.ports.outbound import Clock
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS

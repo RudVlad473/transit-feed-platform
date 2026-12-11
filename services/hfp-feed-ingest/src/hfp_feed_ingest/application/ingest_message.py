@@ -5,8 +5,13 @@ from typing import assert_never
 from hfp_feed_ingest.application.accept import Accepted, AcceptedStop, Ignored, Rejected, accept
 from hfp_feed_ingest.application.dead_letter import dead_letter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
-from hfp_feed_ingest.application.ports.inbound import Clock
-from hfp_feed_ingest.application.ports.outbound import Ignore, Reject, Send, SendStopEvent
+from hfp_feed_ingest.application.ports.outbound import (
+    Clock,
+    Ignore,
+    Reject,
+    Send,
+    SendStopEvent,
+)
 from hfp_feed_ingest.application.record import record, record_stop
 from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason

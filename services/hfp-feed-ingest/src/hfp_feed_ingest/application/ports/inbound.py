@@ -1,6 +1,7 @@
-"""What brings data into the use case, as function types matched by shape."""
+"""What the use case offers its callers: its own signature, which an inbound adapter is given."""
 
 from collections.abc import Callable
-from datetime import datetime
 
-Clock = Callable[[], datetime]
+IngestMessage = Callable[[str, bytes, bool], None]
+"""What the use case offers its callers: takes a feed message's topic, its payload and whether the
+topic was UTF-8."""

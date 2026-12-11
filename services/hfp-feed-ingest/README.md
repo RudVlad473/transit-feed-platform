@@ -100,8 +100,8 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/normalize.py`        | the `normalize` stage                                             |
 | `application/record.py`           | the `record` stage: the record's key and its send                 |
 | `application/dead_letter.py`      | the dead-letter record of a Rejected message                      |
-| `application/ports/inbound.py`    | `Clock`, what brings data into the use case                       |
-| `application/ports/outbound.py`   | `Send`, `SendStopEvent`, `Reject`, `Ignore`: what goes out        |
+| `application/ports/inbound.py`    | `IngestMessage`: what the use case offers its callers             |
+| `application/ports/outbound.py`   | `Clock`, `Send`, `SendStopEvent`, `Reject`, `Ignore`: outbound    |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | `mqtt_feed` and `health_server`                                   |
 | `adapters/outbound/`              | `event_log` and `ingest_metrics`                                  |
@@ -128,7 +128,8 @@ Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 - `independence`: no adapter module imports another.
 - `forbidden`: nothing in `adapters/inbound` imports from `adapters/outbound`.
 - `forbidden`: nothing in `adapters/outbound` imports from `adapters/inbound`.
-- `forbidden`: `application` and `domain` import neither `paho` nor `confluent_kafka`.
+- `forbidden`: `application` and `domain` import none of `paho`, `confluent_kafka` and
+  `prometheus_client`.
 - `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
 
 The contracts see static imports only: `importlib`, `__import__` or an object handed in at run time
