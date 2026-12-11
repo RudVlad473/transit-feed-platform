@@ -81,6 +81,6 @@ Where the fix lives: `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` with `
 
 What happened: plan 01-24 put the trails' playhead 3 s behind the newest report so each vehicle would have a point to move towards. Nobody checked that the stagger was a lateness problem. The user later recorded the page and said it still looked staggered. The captured stream showed the delay worked, and the stagger was in the data: metro and tram reports often repeat the previous position, so an interpolated head stood still until the next report moved it.
 
-What would have caught it: looking at the reports of the vehicles that stagger, per mode, before choosing a fix. A setting chosen from a guess ("so there is a point ahead") is a claim, and its premise could have been read off the data in one pass (`scripts/feed/analyse_report_capture.py`).
+What would have caught it: looking at the reports of the vehicles that stagger, per mode, before choosing a fix. A setting chosen from a guess ("so there is a point ahead") is a claim, and its premise could have been read off the data in one pass (`scripts/feed/analyse_report_capture.py`, deleted since; it exists at commit `2005162`).
 
 Where the fix lives: `trail.max_repeat_seconds` in `project.toml` and `withPoint` in `vehicle-state.ts` (`5dc266d`), with four tests, each shown red by flipping one line. The numbers, and the two questions it raised (PQ-12, PQ-13), are in `PERFORMANCE.md`.

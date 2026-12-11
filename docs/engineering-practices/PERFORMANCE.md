@@ -222,7 +222,8 @@ crop around the pink trail showed no pixel change in 51% of the frames, in runs 
 its end moved 0 to 4 px per frame with many zeros. A recording cannot tell a page that missed frames from a
 trail that did not move, and the pink is the colour of the metro (`TRAIL_STYLE.COLOURS.metro`). So the stream
 itself was captured (`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream`, 64,817
-reports, 1,217 vehicles, 45 s) and analysed with `scripts/feed/analyse_report_capture.py`:
+reports, 1,217 vehicles, 45 s) and analysed with `scripts/feed/analyse_report_capture.py` (deleted since; it
+exists at commit `2005162`):
 
 | Question | Answer |
 | --- | --- |
@@ -382,11 +383,15 @@ the deployed one, so function names are readable: `pnpm exec vite build --minify
 node_modules/.cache/dist-debug` in `services/console-client`, then trash that folder.
 
 **Motion that looks staggered is a question about the data before the renderer.** Capture the stream
-(`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream > /tmp/stream.txt`) and run
-`scripts/feed/analyse_report_capture.py /tmp/stream.txt`: arrival lag, each mode's cadence and share of repeated
-positions, whether the playhead delay leaves a report ahead, and the simulated pauses of a trail head at 60
-frames a second. A screen recording (`docs/videos/`) can be read frame by frame with `ffmpeg`, but cannot tell a
-page that missed frames from a trail that did not move.
+(`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream > /tmp/stream.txt`) and read the
+`data:` lines of its vehicle-position events (those with an `event_time`) with `duckdb` or `jq`. Four questions
+answer it: how late each report arrives after its own timestamp and whether that grows; how often each vehicle
+reports, per mode, and what share repeats the position before it; whether the playhead delay leaves every
+vehicle a report to move towards; and how a trail head moves at 60 frames a second with and without the repeats
+`trail.max_repeat_seconds` drops. The 2026-11-30 answers are the table above. The script that computed them,
+`scripts/feed/analyse_report_capture.py`, was deleted in phase 04.2 and exists at commit `2005162`. A screen
+recording (`docs/videos/`) can be read frame by frame with `ffmpeg`, but cannot tell a page that missed frames
+from a trail that did not move.
 
 **Hygiene.** Run each configuration at least twice and keep both numbers: one configuration gave 56 and then 10
 frames over 33 ms in 6 s. Start nothing else while it runs; a lint, a Docker build or the cluster's own Java
