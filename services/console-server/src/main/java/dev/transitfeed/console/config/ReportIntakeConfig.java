@@ -22,8 +22,9 @@ public class ReportIntakeConfig {
     }
 
     @Bean
-    HandleStopEventPort handleStopEventPort(VehicleStreamBroadcaster broadcaster) {
-        return new HandleStopEventService(broadcaster, broadcaster);
+    HandleStopEventPort handleStopEventPort(
+            StreamBacklogBuffer streamBacklog, VehicleStreamBroadcaster broadcaster) {
+        return new HandleStopEventService(streamBacklog, broadcaster);
     }
 
     @Bean

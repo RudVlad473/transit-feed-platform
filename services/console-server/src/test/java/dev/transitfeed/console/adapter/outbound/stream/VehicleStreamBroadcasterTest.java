@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.StopEventRecord;
@@ -272,7 +273,7 @@ class VehicleStreamBroadcasterTest {
 
         @LocalServerPort private int haltPort;
 
-        @Autowired private VehicleStreamBroadcaster haltBroadcaster;
+        @Autowired private HandleStopEventPort haltStops;
 
         @Autowired private HandlePositionReportPort haltPositions;
 
@@ -280,8 +281,8 @@ class VehicleStreamBroadcasterTest {
         void publish_theSameLiveArsTwice_sendsOneVehicleHaltEventToEveryClient() throws Exception {
             try (SseTestClient first = openedClient(haltPort);
                     SseTestClient second = openedClient(haltPort)) {
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 for (SseTestClient client : List.of(first, second)) {
@@ -301,9 +302,10 @@ class VehicleStreamBroadcasterTest {
         @Test
         void publish_depOfAHaltWithoutCoordinates_sendsNullsThatMatchTheContract() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
-                haltBroadcaster.publish(new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", SIX, null, null));
-                haltBroadcaster.publish(
-                        new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", SIX.plusSeconds(30), null, null));
+                haltStops.handle(new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", SIX, null, null), OriginEnum.LIVE);
+                haltStops.handle(
+                        new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", SIX.plusSeconds(30), null, null),
+                        OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 List<Frame> halts = haltFramesBeforeTheSentinel(client);
@@ -322,8 +324,8 @@ class VehicleStreamBroadcasterTest {
         @Test
         void remember_historyArs_sendsNothingButTheLaterLiveDepEndsThatHalt() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
-                haltBroadcaster.remember(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.HISTORY);
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)), OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 List<Frame> halts = haltFramesBeforeTheSentinel(client);
@@ -336,14 +338,14 @@ class VehicleStreamBroadcasterTest {
         @Test
         void publish_depAfterLivePositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
                 for (int second = 3; second <= 240; second += 3) {
                     haltPositions.handle(
                             SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
                 }
-                haltBroadcaster.publish(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)));
+                haltStops.handle(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)), OriginEnum.LIVE);
 
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)), OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
 
                 assertThat(haltFramesBeforeTheSentinel(client))
@@ -356,14 +358,14 @@ class VehicleStreamBroadcasterTest {
         @Test
         void publish_depAfterRememberedPositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
-                haltBroadcaster.remember(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.HISTORY);
                 for (int second = 3; second <= 240; second += 3) {
                     haltPositions.handle(
                             SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.HISTORY);
                 }
-                haltBroadcaster.remember(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)));
+                haltStops.handle(stopEvent(OTHER, StopEventTypeEnum.ARS, SIX.plusSeconds(210)), OriginEnum.HISTORY);
 
-                haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)));
+                haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(245)), OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX.plusSeconds(245), 60.1, 24.9), OriginEnum.LIVE);
 
                 assertThat(haltFramesBeforeTheSentinel(client))

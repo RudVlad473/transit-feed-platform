@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
+import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
@@ -302,7 +303,7 @@ class VehicleStreamBacklogTest {
 
         @LocalServerPort private int haltPort;
 
-        @Autowired private VehicleStreamBroadcaster haltBroadcaster;
+        @Autowired private HandleStopEventPort haltStops;
 
         @Autowired private HandlePositionReportPort haltPositions;
 
@@ -322,7 +323,7 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterALiveArs_backlogListsThatHalt() throws Exception {
-            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -332,8 +333,8 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterTheDepOfThatHalt_backlogListsNoHalt() throws Exception {
-            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
-            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)));
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEP, SIX.plusSeconds(30)), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -347,12 +348,13 @@ class VehicleStreamBacklogTest {
         @Test
         void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
             haltPositions.handle(SamplePositions.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
-            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
             for (int second = 3; second <= 240; second += 3) {
                 haltPositions.handle(SamplePositions.report("01216", SIX.plusSeconds(second), 60.17, 24.94), OriginEnum.LIVE);
             }
-            haltBroadcaster.publish(
-                    stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEP, SIX.plusSeconds(210)));
+            haltStops.handle(
+                    stopEvent(new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.DEP, SIX.plusSeconds(210)),
+                    OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
@@ -361,9 +363,10 @@ class VehicleStreamBacklogTest {
 
         @Test
         void connect_afterAnArsWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
-            haltBroadcaster.publish(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX));
-            haltBroadcaster.publish(new StopEventRecord(
-                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, null, null));
+            haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
+            haltStops.handle(new StopEventRecord(
+                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, null, null),
+                    OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 

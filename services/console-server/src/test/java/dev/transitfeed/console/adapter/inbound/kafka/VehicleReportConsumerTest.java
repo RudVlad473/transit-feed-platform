@@ -191,7 +191,7 @@ class VehicleReportConsumerTest {
                         scheduler);
         HandlePositionReportService service = new HandlePositionReportService(streamBacklog, broadcaster);
         return new VehicleReportConsumer(
-                settings, service, new HandleStopEventService(broadcaster, broadcaster), observer);
+                settings, service, new HandleStopEventService(streamBacklog, broadcaster), observer);
     }
 
     private static ConsumerRecord<String, CleanVehiclePosition> record(long offset, @Nullable Double latitude) {

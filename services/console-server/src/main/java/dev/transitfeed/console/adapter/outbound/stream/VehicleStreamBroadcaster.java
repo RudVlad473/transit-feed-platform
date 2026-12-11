@@ -11,12 +11,10 @@ import dev.transitfeed.console.adapter.outbound.stream.records.VehiclePositionEv
 import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.outbound.PublishHaltPort;
 import dev.transitfeed.console.application.port.outbound.PublishPositionPort;
-import dev.transitfeed.console.application.port.outbound.RememberHaltPort;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
-import dev.transitfeed.console.domain.records.StopEventRecord;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,7 +36,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * queue. The lock that keeps a report, fans it out and takes a snapshot is the {@link StreamBacklogBuffer}'s,
  * so no report is lost or sent ahead of the snapshot. Sends are bounded and timed per ADR 0009, "Fan-out".
  */
-public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPositionPort, PublishHaltPort, RememberHaltPort {
+public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPositionPort, PublishHaltPort {
 
     private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
@@ -88,14 +86,10 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         fanOut(new PositionStreamItemRecord(VehiclePositionEventRecord.from(report)));
     }
 
+    /** Sends a live halt change to every subscriber; the caller has applied it and holds the backlog's lock. */
     @Override
-    public void publish(StopEventRecord event) {
-        backlog.keepThen(event, change -> fanOut(new HaltStreamItemRecord(VehicleHaltEventRecord.from(change))));
-    }
-
-    @Override
-    public void remember(StopEventRecord event) {
-        backlog.keep(event);
+    public void publish(HaltChangeRecord change) {
+        fanOut(new HaltStreamItemRecord(VehicleHaltEventRecord.from(change)));
     }
 
     public int subscriberCount() {
