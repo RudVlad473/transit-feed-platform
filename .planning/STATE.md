@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-17-PLAN.md
-last_updated: "2026-12-11T17:21:41.796Z"
+stopped_at: Completed 04.2-18-PLAN.md
+last_updated: "2026-12-11T17:51:43.996Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 28cc07502f8e6e7fdea15c7d536132d17b2d3c0c
+state_head: a141e430c6a8e0f4673b24e04703dd29e000da08
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 138
+  completed_plans: 139
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 18 of 34
+Plan: 19 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -181,6 +181,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P15 | 7 min | 2 tasks | 15 files |
 | Phase 04.2 P16 | 9 min | 2 tasks | 20 files |
 | Phase 04.2 P17 | 11 min | 2 tasks | 15 files |
+| Phase 04.2 P18 | 24 min | 1 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -404,6 +405,10 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-17: the wire tsi is event_time_unix_seconds, not an Ingest time; scheduled arrival and departure are scheduled_arrival_time and scheduled_departure_time (taken without the user)
 - [Phase 04.2]: 04.2-17: EventType.ARR and _ArrWrapper keep the wire name, the glossary has no word for it (taken without the user)
 - [Phase 04.2]: 04.2-17: DropReason is split into adapters/outbound/drop_reason.py, not domain/; the EventType and Mode enum pairs stay together (taken without the user)
+- [Phase 04.2]: 04.2-18: Producing is deleted; the one stub left moved into the property tests and is passed with a cast (taken without the user)
+- [Phase 04.2]: 04.2-18: the closed-port event-log cases send a dead letter, which needs no serializer; two pairs of cases that differed only through the stub were merged (taken without the user)
+- [Phase 04.2]: 04.2-18: the health server test binds 127.0.0.1 itself instead of calling serve_health, which binds every interface (taken without the user)
+- [Phase 04.2]: 04.2-18: four EP-01 exceptions written for the ingest, one of them (adapter callbacks) beyond the plan's list (taken without the user)
 
 ### Pending Todos
 
@@ -471,6 +476,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T17:21:40.297Z
-Stopped at: Completed 04.2-17-PLAN.md
+Last session: 2026-12-11T17:51:42.536Z
+Stopped at: Completed 04.2-18-PLAN.md
 Resume file: None
