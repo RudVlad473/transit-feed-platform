@@ -6,6 +6,8 @@ valid:
   - expression(df)
 invalid:
   - spark.sql("select 1")
+  # The loader's own call: only the rule's `ignores` path lets it through, so elsewhere it fails.
+  - session.sql(query, args=args, **frames)
   - df.selectExpr("a + 1 as b")
   - F.expr("a + 1")
   - df.withColumn("b", functions.expr("a + 1"))

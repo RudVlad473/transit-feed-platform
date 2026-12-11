@@ -30,8 +30,10 @@ and what it asks, after the "Which side" table of
   `drop_metrics` (the drop counters), `query_health` (the query's one listener: it feeds the health
   state and passes each batch's observed counts to the function `__main__` gives it, that of
   `drop_metrics`) and `schema_registry` (looks up the registered schemas).
-- Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory) and
-  `confluent_wire.py` (the registered schema and the header of Confluent's wire format).
+- Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
+  `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
+  `sql_query.py` (runs a query kept in a `.sql` file beside the module that asks, the one place
+  `spark.sql` is called; `adapters/inbound/decode_positions.sql` is such a query).
 - `application/ports/inbound.py` holds `CleanPositions` (the use case's signature, which the Kafka
   adapter is given), `application/ports/outbound.py` holds `WritePositions`.
 
@@ -44,7 +46,8 @@ The preset is `hexagonal/README.md` and `hexagonal/python.md` under
   log are process-wide, used by adapters and by `__main__`. The layers contract in `pyproject.toml`
   names them in `exhaustive_ignores`.
 - There is no `parsing` package: the input is decoded by Spark's `from_avro` in
-  `adapters/inbound/confluent_avro.py`, which hands the use case plain columns.
+  `adapters/inbound/decode_positions.sql`, which `adapters/inbound/confluent_avro.py` runs and
+  which hands the use case plain columns.
 - `application/` imports PySpark, because the use case builds the DataFrame query and holds the
   stateful operator Spark runs per Vehicle. `domain/` imports neither Spark nor the schema
   registry's client, and an import contract holds that. Reading and writing a stream stay in the

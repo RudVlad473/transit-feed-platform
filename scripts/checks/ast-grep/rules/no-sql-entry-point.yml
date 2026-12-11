@@ -2,8 +2,10 @@ id: no-sql-entry-point
 language: python
 severity: error
 message: >-
-  `sql`, `selectExpr` and `expr` take a SQL string. Write it with the DataFrame API: `select`,
-  `withColumn` and the functions of `pyspark.sql.functions` on `Column` values.
+  `sql`, `selectExpr` and `expr` take a SQL string. A query lives in a `.sql` file and is run
+  with `run_sql_file` of `adapters/sql_query.py`.
+ignores:
+  - services/refinement-processor/src/refinement_processor/adapters/sql_query.py
 rule:
   kind: call
   has:

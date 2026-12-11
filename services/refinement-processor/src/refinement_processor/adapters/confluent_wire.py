@@ -20,6 +20,11 @@ class RegisteredSchema:
     schema_text: str
 
 
+def header_bytes(schema: RegisteredSchema) -> bytearray:
+    """The bytes in front of every payload written with `schema`."""
+    return bytearray(MAGIC_BYTE + schema.schema_id.to_bytes(4, "big"))
+
+
 def header_column(schema: RegisteredSchema) -> Column:
-    """The bytes in front of every payload written with `schema`, as a literal column."""
-    return F.lit(bytearray(MAGIC_BYTE + schema.schema_id.to_bytes(4, "big")))
+    """`header_bytes` as a literal column."""
+    return F.lit(header_bytes(schema))
