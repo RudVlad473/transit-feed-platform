@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-15-PLAN.md
-last_updated: "2026-12-11T16:56:52.243Z"
+stopped_at: Completed 04.2-16-PLAN.md
+last_updated: "2026-12-11T17:07:41.273Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: b3896ed5df341a70553593fbc55208f4c14cf09a
+state_head: 07dfa4dc44e11b0e2a8c6f2f65c8aba335d2dbaa
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 136
+  completed_plans: 137
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 16 of 34
+Plan: 17 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -179,6 +179,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P13 | 8 min | 1 tasks | 10 files |
 | Phase 04.2 P14 | 6 min | 2 tasks | 7 files |
 | Phase 04.2 P15 | 7 min | 2 tasks | 15 files |
+| Phase 04.2 P16 | 9 min | 2 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -395,6 +396,10 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-14: the two docs/rushmore files that said sqlfluff is not installed were updated with the Constitution (taken without the user)
 - [Phase 04.2]: 04.2-15: the two Avro round-trip cases of test_tracer_one_report.py moved to the event-log adapter's tests, because importing to_avro into a test under application/ breaks two import contracts (taken without the user)
 - [Phase 04.2]: 04.2-15: the full literal Avro dicts that test_record.py asserted are now asserted at the serializer in test_event_log.py (taken without the user)
+- [Phase 04.2]: 04.2-16: CountRejected takes FailureReason, not the str the plan suggested (taken without the user)
+- [Phase 04.2]: 04.2-16: AcceptedStop is renamed AcceptedStopEvent; Recorder is added to the Constitution role words as unapproved (taken without the user)
+- [Phase 04.2]: 04.2-16: ONGOING_JOURNEY_PREFIX moved to settings.py; the producer waits and the test broker address are two frozen dataclasses, Settings fields unchanged (taken without the user)
+- [Phase 04.2]: 04.2-16: two health cases that tested the deleted producer flag are deleted (taken without the user)
 
 ### Pending Todos
 
@@ -462,6 +467,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:56:50.786Z
-Stopped at: Completed 04.2-15-PLAN.md
+Last session: 2026-12-11T17:07:39.698Z
+Stopped at: Completed 04.2-16-PLAN.md
 Resume file: None
