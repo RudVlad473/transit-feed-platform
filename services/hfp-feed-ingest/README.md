@@ -104,7 +104,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/ports/outbound.py`   | the outbound ports, as function types                             |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | `mqtt_feed` and `health_server`                                   |
-| `adapters/outbound/`              | `event_log` and `ingest_metrics`                                  |
+| `adapters/outbound/`              | `event_log` (its `drop_reason` beside it) and `ingest_metrics`    |
 | `health.py`                       | the health state and what each health path answers                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
@@ -166,7 +166,8 @@ and `general-python.md` for everything it does not state.
 - **`application/parsing/` holds the pydantic boundary models:** they are validation, so they stay
   with the use case, and `Accepted` pairs two of them. The topic's `Level` positions are a private
   wire detail, and the producer protocol and its callback aliases are the vendor client's shape and
-  stay in the adapter, as does `DropReason`, which only that adapter logs.
+  stay with the adapter, as does `DropReason` (`adapters/outbound/drop_reason.py`), which only
+  that adapter logs.
 - **Tests sit in a `tests/` folder beside their module:** the preset leaves test placement to
   `general-python.md`, whose rule this follows, so the tests of the use case are in
   `application/tests/`.

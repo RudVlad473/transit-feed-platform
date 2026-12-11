@@ -44,7 +44,7 @@ def failure_reason(raw_topic: str) -> FailureReason:
 
 def test_parse_topic_reads_the_documented_example() -> None:
     assert descriptors(example_topic()) == TopicDescriptors(
-        event_type=EventType.VP,
+        event_type=EventType.POSITION_REPORT,
         mode=Mode.BUS,
         operator_id="0055",
         vehicle_number="01216",
@@ -90,7 +90,8 @@ def test_a_mode_of_the_feed_that_is_not_mapped_is_returned_as_ignored(
 
 
 @pytest.mark.parametrize(
-    ("level", "event_type"), [("vp", EventType.VP), ("arr", EventType.ARR), ("dep", EventType.DEP)]
+    ("level", "event_type"),
+    [("vp", EventType.POSITION_REPORT), ("arr", EventType.ARR), ("dep", EventType.DEPARTURE)],
 )
 def test_parse_topic_reads_the_three_supported_event_types(
     level: str, event_type: EventType

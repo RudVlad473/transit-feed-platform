@@ -4,11 +4,12 @@ Delay is positive-is-late, Direction is 0 or 1, instants are UTC. No later stage
 """
 
 from datetime import UTC
-from typing import Literal, assert_never
+from typing import assert_never
 
 from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent
 from hfp_feed_ingest.application.ports.outbound import Clock
 from hfp_feed_ingest.domain.event_type import EventType
+from hfp_feed_ingest.domain.raw_direction import RawDirection
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS
 
@@ -44,14 +45,14 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
 
 
 def normalize_stop(accepted: AcceptedStopEvent, clock: Clock) -> StopEvent:
-    """As `normalize`, for a stop report; a `DEP` is scheduled by the departure's time, the others
-    by the arrival's."""
+    """As `normalize`, for a stop report; a Departure is scheduled by the departure's time, the
+    others by the arrival's."""
     descriptors = accepted.descriptors
     payload = accepted.payload
     raw_direction = payload.raw_direction
     scheduled = (
         payload.scheduled_departure_time
-        if descriptors.event_type is EventType.DEP
+        if descriptors.event_type is EventType.DEPARTURE
         else payload.scheduled_arrival_time
     )
     return StopEvent(
@@ -86,11 +87,11 @@ def normalize_delay(raw_delay_seconds: int | None) -> int | None:
     return -raw_delay_seconds
 
 
-def normalize_direction(raw_direction: Literal["1", "2"]) -> int:
+def normalize_direction(raw_direction: RawDirection) -> int:
     match raw_direction:
-        case "1":
+        case RawDirection.ONE:
             return 0
-        case "2":
+        case RawDirection.TWO:
             return 1
         case unreachable:
             assert_never(unreachable)

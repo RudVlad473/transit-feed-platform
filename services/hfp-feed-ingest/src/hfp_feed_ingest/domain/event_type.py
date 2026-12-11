@@ -4,10 +4,14 @@ from enum import StrEnum
 
 
 class EventType(StrEnum):
-    VP = "VP"
+    """The event types the platform takes. Each value is the payload's wrapper key."""
+
+    POSITION_REPORT = "VP"
+    # Entering a Stop's radius, which a Vehicle passing it also does: no Arrival, and the glossary
+    # has no other word for it.
     ARR = "ARR"
-    ARS = "ARS"
-    DEP = "DEP"
+    ARRIVAL = "ARS"
+    DEPARTURE = "DEP"
 
 
 class IgnoredEventType(StrEnum):

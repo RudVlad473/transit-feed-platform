@@ -4,7 +4,6 @@ The -57, 0 and 84 values and the direction values "1" and "2" are the ones CONVE
 """
 
 from datetime import UTC, date, datetime
-from typing import Literal
 
 import pytest
 
@@ -15,6 +14,7 @@ from hfp_feed_ingest.application.normalize import (
     normalize_direction,
     normalize_stop,
 )
+from hfp_feed_ingest.domain.raw_direction import RawDirection
 from hfp_feed_ingest.domain.record_key import record_key
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.tests.hsl_example import (
@@ -55,9 +55,11 @@ def test_normalize_delay_keeps_unknown_as_none() -> None:
     assert normalize_delay(None) is None
 
 
-@pytest.mark.parametrize(("raw_direction", "direction"), [("1", 0), ("2", 1)])
+@pytest.mark.parametrize(
+    ("raw_direction", "direction"), [(RawDirection.ONE, 0), (RawDirection.TWO, 1)]
+)
 def test_normalize_direction_maps_one_and_two_to_zero_and_one(
-    raw_direction: Literal["1", "2"], direction: int
+    raw_direction: RawDirection, direction: int
 ) -> None:
     assert normalize_direction(raw_direction) == direction
 

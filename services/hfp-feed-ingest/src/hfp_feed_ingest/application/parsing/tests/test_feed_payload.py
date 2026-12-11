@@ -14,6 +14,7 @@ from hfp_feed_ingest.application.parsing.feed_payload import (
 )
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
+from hfp_feed_ingest.domain.raw_direction import RawDirection
 from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 from hfp_feed_ingest.tests.hsl_example import (
     example_payload,
@@ -23,19 +24,19 @@ from hfp_feed_ingest.tests.hsl_example import (
 
 
 def parsed(raw: bytes) -> FeedPayload:
-    result = parse_feed_payload(raw, EventType.VP)
+    result = parse_feed_payload(raw, EventType.POSITION_REPORT)
     assert isinstance(result, FeedPayload)
     return result
 
 
 def failure_reason(raw: bytes) -> FailureReason:
-    result = parse_feed_payload(raw, EventType.VP)
+    result = parse_feed_payload(raw, EventType.POSITION_REPORT)
     assert isinstance(result, ParseFailure)
     return result.reason
 
 
 def parsed_stop(raw: bytes) -> StopPayload:
-    result = parse_feed_payload(raw, EventType.ARS)
+    result = parse_feed_payload(raw, EventType.ARRIVAL)
     assert isinstance(result, StopPayload)
     return result
 
@@ -49,7 +50,7 @@ def test_parse_feed_payload_reads_the_documented_example() -> None:
     payload = parsed(example_payload())
 
     assert payload.designation == "551"
-    assert payload.raw_direction == "1"
+    assert payload.raw_direction is RawDirection.ONE
     assert payload.operating_contractor_id == 12
     assert payload.event_time == datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)
     assert payload.event_time_unix_seconds == 1416308975
@@ -303,6 +304,6 @@ def test_a_scheduled_time_that_is_not_an_instant_utc_holds_is_invalid(
     overrides = {field: value}
     raw = example_stop_payload("ARS", without=(), **overrides)
 
-    result = parse_feed_payload(raw, EventType.ARS)
+    result = parse_feed_payload(raw, EventType.ARRIVAL)
 
     assert result == ParseFailure(FailureReason.INVALID_PAYLOAD)

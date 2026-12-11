@@ -27,14 +27,18 @@ def test_accept_returns_the_descriptors_and_the_payload_of_a_position_report() -
     result = accept(example_topic(), example_payload())
 
     assert isinstance(result, Accepted)
-    assert result.descriptors.event_type is EventType.VP
+    assert result.descriptors.event_type is EventType.POSITION_REPORT
     assert result.descriptors.operator_id == "0055"
     assert result.payload.designation == "551"
 
 
 @pytest.mark.parametrize(
     ("level", "wrapper", "event_type"),
-    [("arr", "ARR", EventType.ARR), ("ars", "ARS", EventType.ARS), ("dep", "DEP", EventType.DEP)],
+    [
+        ("arr", "ARR", EventType.ARR),
+        ("ars", "ARS", EventType.ARRIVAL),
+        ("dep", "DEP", EventType.DEPARTURE),
+    ],
 )
 def test_accept_returns_a_stop_report_read_under_its_own_wrapper(
     level: str, wrapper: str, event_type: EventType

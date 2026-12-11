@@ -23,6 +23,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from paho.mqtt.enums import CallbackAPIVersion
 
+from hfp_feed_ingest.log import LogEvent
 from hfp_feed_ingest.tests.hsl_example import (
     example_payload,
     example_payload_without,
@@ -446,5 +447,5 @@ def test_startup_output_says_the_service_is_not_in_a_test_environment(
 
     events = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
 
-    [selected] = [event for event in events if event["event"] == "broker_selected"]
+    [selected] = [event for event in events if event["event"] == LogEvent.BROKER_SELECTED]
     assert selected["test_environment"] == "false"

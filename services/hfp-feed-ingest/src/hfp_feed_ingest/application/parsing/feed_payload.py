@@ -6,7 +6,7 @@ where a number belongs is a failure, not a coerced number.
 """
 
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal, assert_never
+from typing import Annotated, assert_never
 
 from pydantic import (
     AfterValidator,
@@ -21,6 +21,7 @@ from pydantic import (
 
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.domain.parse_failure import FailureReason, ParseFailure
+from hfp_feed_ingest.domain.raw_direction import RawDirection
 from hfp_feed_ingest.settings import MAX_PAYLOAD_BYTES
 
 # The event log's integer fields are Avro `int`, which is 32 bits (schemas/VehiclePosition.avsc).
@@ -47,7 +48,7 @@ class JourneyPayload(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True, allow_inf_nan=False)
 
     event_time: Annotated[UtcInstant, Field(alias="tst")]
-    raw_direction: Annotated[Literal["1", "2"] | None, Field(alias="dir")] = None
+    raw_direction: Annotated[RawDirection | None, Field(alias="dir")] = None
     raw_delay_seconds: Annotated[NegatableInt32 | None, Field(alias="dl")] = None
     operating_contractor_id: Annotated[Int32 | None, Field(alias="oper")] = None
     designation: Annotated[str | None, Field(alias="desi")] = None
@@ -76,10 +77,10 @@ class StopPayload(JourneyPayload):
 _WRAPPER_CONFIG = ConfigDict(strict=True, frozen=True)
 
 
-class _VpWrapper(BaseModel):
+class _PositionReportWrapper(BaseModel):
     model_config = _WRAPPER_CONFIG
 
-    body: Annotated[FeedPayload, Field(alias=EventType.VP.value)]
+    body: Annotated[FeedPayload, Field(alias=EventType.POSITION_REPORT.value)]
 
 
 class _ArrWrapper(BaseModel):
@@ -88,16 +89,16 @@ class _ArrWrapper(BaseModel):
     body: Annotated[StopPayload, Field(alias=EventType.ARR.value)]
 
 
-class _ArsWrapper(BaseModel):
+class _ArrivalWrapper(BaseModel):
     model_config = _WRAPPER_CONFIG
 
-    body: Annotated[StopPayload, Field(alias=EventType.ARS.value)]
+    body: Annotated[StopPayload, Field(alias=EventType.ARRIVAL.value)]
 
 
-class _DepWrapper(BaseModel):
+class _DepartureWrapper(BaseModel):
     model_config = _WRAPPER_CONFIG
 
-    body: Annotated[StopPayload, Field(alias=EventType.DEP.value)]
+    body: Annotated[StopPayload, Field(alias=EventType.DEPARTURE.value)]
 
 
 _JSON = TypeAdapter[JsonValue](JsonValue)
@@ -130,13 +131,13 @@ def parse_feed_payload(
 
 def _unwrap(raw: bytes, event_type: EventType) -> FeedPayload | StopPayload:
     match event_type:
-        case EventType.VP:
-            return _VpWrapper.model_validate_json(raw).body
+        case EventType.POSITION_REPORT:
+            return _PositionReportWrapper.model_validate_json(raw).body
         case EventType.ARR:
             return _ArrWrapper.model_validate_json(raw).body
-        case EventType.ARS:
-            return _ArsWrapper.model_validate_json(raw).body
-        case EventType.DEP:
-            return _DepWrapper.model_validate_json(raw).body
+        case EventType.ARRIVAL:
+            return _ArrivalWrapper.model_validate_json(raw).body
+        case EventType.DEPARTURE:
+            return _DepartureWrapper.model_validate_json(raw).body
         case unreachable:
             assert_never(unreachable)

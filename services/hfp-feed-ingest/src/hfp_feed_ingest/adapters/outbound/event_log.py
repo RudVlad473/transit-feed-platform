@@ -19,15 +19,11 @@ from confluent_kafka.serialization import (
     StringSerializer,
 )
 
+from hfp_feed_ingest.adapters.outbound.drop_reason import DropReason
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import PRODUCER_WAIT, Settings
-
-
-class DropReason(StrEnum):
-    QUEUE_FULL = "queue_full"
-    SERIALIZATION_FAILED = "serialization_failed"
 
 
 class Header(StrEnum):
