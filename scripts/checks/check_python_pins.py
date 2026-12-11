@@ -53,34 +53,34 @@ class Scan:
     violations: list[str] = field(default_factory=list)
     _floor: Floor | None = None
 
-    def fail(self, path: Path, reason: str) -> None:
+    def record_violation(self, path: Path, reason: str) -> None:
         self.violations.append(f"{path.relative_to(self.root).as_posix()}: {reason}")
 
-    def floor(self) -> Floor:
+    def get_floor(self) -> Floor:
         if self._floor is None:
-            self._floor = read_floor(self.root / "pyproject.toml")
+            self._floor = load_floor(self.root / "pyproject.toml")
         return self._floor
 
     def check_dependency(self, path: Path, dependency: str) -> None:
         self.references += 1
         if not PINNED.fullmatch(dependency.strip()):
-            self.fail(path, f"{dependency} is not pinned as name==version")
+            self.record_violation(path, f"{dependency} is not pinned as name==version")
 
     def check_requires_python(self, path: Path, requires: object) -> None:
-        floor = self.floor()
+        floor = self.get_floor()
         if floor.error is not None:
-            self.fail(path, floor.error)
+            self.record_violation(path, floor.error)
         elif requires is None:
-            self.fail(path, "requires-python is missing")
+            self.record_violation(path, "requires-python is missing")
         elif str(requires).replace(" ", "") != floor.requires:
-            self.fail(
+            self.record_violation(
                 path,
                 f"requires-python {requires} differs from {floor.requires}"
                 f" (pyproject.toml tool.ruff target-version {floor.target})",
             )
 
 
-def read_floor(root_pyproject: Path) -> Floor:
+def load_floor(root_pyproject: Path) -> Floor:
     try:
         tool = tomllib.loads(root_pyproject.read_text(encoding="utf-8")).get("tool")
     except (OSError, tomllib.TOMLDecodeError) as error:
@@ -108,27 +108,27 @@ def is_locked_workspace_member(root: Path, directory: Path) -> bool:
     tool = data.get("tool")
     uv = tool.get("uv") if isinstance(tool, dict) else None
     workspace = uv.get("workspace") if isinstance(uv, dict) else None
-    patterns = string_entries(workspace.get("members")) if isinstance(workspace, dict) else []
+    patterns = extract_strings(workspace.get("members")) if isinstance(workspace, dict) else []
     return any(directory in set(root.glob(pattern)) for pattern in patterns)
 
 
-def string_entries(value: object) -> list[str]:
+def extract_strings(value: object) -> list[str]:
     """The string entries of a TOML list; tables such as `{include-group = ...}` are skipped."""
     return [entry for entry in value if isinstance(entry, str)] if isinstance(value, list) else []
 
 
-def pyproject_dependencies(data: dict[str, object]) -> list[str]:
+def extract_dependencies(data: dict[str, object]) -> list[str]:
     project = data.get("project")
     project = project if isinstance(project, dict) else {}
-    found = string_entries(project.get("dependencies"))
+    found = extract_strings(project.get("dependencies"))
     for table in (project.get("optional-dependencies"), data.get("dependency-groups")):
         if isinstance(table, dict):
             for entries in table.values():
-                found += string_entries(entries)
+                found += extract_strings(entries)
     tool = data.get("tool")
     uv = tool.get("uv") if isinstance(tool, dict) else None
     if isinstance(uv, dict):
-        found += string_entries(uv.get("dev-dependencies"))
+        found += extract_strings(uv.get("dev-dependencies"))
     return found
 
 
@@ -136,10 +136,10 @@ def scan_pyproject(scan: Scan, path: Path) -> None:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
-        scan.fail(path, f"cannot parse, so its dependencies are unchecked: {error}")
+        scan.record_violation(path, f"cannot parse, so its dependencies are unchecked: {error}")
         return
     scan.references += 1
-    dependencies = pyproject_dependencies(data)
+    dependencies = extract_dependencies(data)
     for dependency in dependencies:
         scan.check_dependency(path, dependency)
     project = data.get("project")
@@ -148,10 +148,10 @@ def scan_pyproject(scan: Scan, path: Path) -> None:
     if dependencies and not (
         (path.parent / "uv.lock").is_file() or is_locked_workspace_member(scan.root, path.parent)
     ):
-        scan.fail(path, "no uv.lock beside it")
+        scan.record_violation(path, "no uv.lock beside it")
 
 
-def comment_lines_only(text: str) -> str:
+def extract_comment_lines(text: str) -> str:
     """Blank every line that is not a column-0 comment, so string contents cannot form a block."""
     comments = {
         token.start[0]
@@ -168,9 +168,9 @@ def scan_script(scan: Scan, path: Path) -> None:
         text = path.read_text(encoding="utf-8")
         if "/// script" not in text:
             return
-        masked = comment_lines_only(text)
+        masked = extract_comment_lines(text)
     except (OSError, UnicodeDecodeError, tokenize.TokenError, SyntaxError) as error:
-        scan.fail(path, f"cannot read, so a PEP 723 block would be unchecked: {error}")
+        scan.record_violation(path, f"cannot read, so a PEP 723 block would be unchecked: {error}")
         return
     for block in PEP723_BLOCK.finditer(masked):
         if block["type"] != "script":
@@ -182,10 +182,10 @@ def scan_script(scan: Scan, path: Path) -> None:
         try:
             data = tomllib.loads(body)
         except tomllib.TOMLDecodeError as error:
-            scan.fail(path, f"PEP 723 block does not parse: {error}")
+            scan.record_violation(path, f"PEP 723 block does not parse: {error}")
             continue
         scan.references += 1
-        for dependency in string_entries(data.get("dependencies")):
+        for dependency in extract_strings(data.get("dependencies")):
             scan.check_dependency(path, dependency)
         scan.check_requires_python(path, data.get("requires-python"))
 

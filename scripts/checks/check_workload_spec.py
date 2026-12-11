@@ -37,8 +37,9 @@ import yaml
 
 
 class Kind(StrEnum):
-    """The manifest `kind` values this script decides on; each member equals the manifest string."""
+    """The manifest `kind` values the check scripts decide on; each equals the manifest string."""
 
+    KAFKA_TOPIC = "KafkaTopic"
     DEPLOYMENT = "Deployment"
     STATEFUL_SET = "StatefulSet"
     DAEMON_SET = "DaemonSet"

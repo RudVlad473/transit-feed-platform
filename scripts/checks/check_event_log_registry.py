@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from check_workload_spec import extract_documents
+from check_workload_spec import Kind, extract_documents
 
 TOPIC_NAME = re.compile(r"^(drill\.)?[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*(\.[a-z0-9-]+)?\.v[0-9]+$")
 MILLISECONDS_PER_DAY = 86_400_000
@@ -35,20 +35,20 @@ DECIDED_FIELDS = ("partitions", "retention_bytes", "timestamp_type")
 TIMESTAMP_TYPE_SETTING = "message.timestamp.type"
 
 
-def name_of(document: dict[str, Any]) -> str:
+def get_name(document: dict[str, Any]) -> str:
     metadata = document.get("metadata")
     return str(metadata.get("name", "<unnamed>")) if isinstance(metadata, dict) else "<unnamed>"
 
 
-def dict_of(value: object) -> dict[str, Any]:
+def select_mapping(value: object) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def phases_text() -> str:
+def format_phases() -> str:
     return ", ".join(str(phase) for phase in sorted(CHECKED_PHASES))
 
 
-def recorded_retention_ms(entry: dict[str, Any]) -> int | None:
+def get_retention_ms(entry: dict[str, Any]) -> int | None:
     if entry.get("retention_ms") is not None:
         return int(entry["retention_ms"])
     if entry.get("retention_days") is not None:
@@ -75,8 +75,8 @@ def check_manifest_setting(
 def check_manifest_topic(
     document: dict[str, Any], recorded: dict[str, dict[str, Any]], violations: list[str]
 ) -> None:
-    name = name_of(document)
-    label = f"KafkaTopic/{name}"
+    name = get_name(document)
+    label = f"{Kind.KAFKA_TOPIC}/{name}"
     check_topic_name(label, name, violations)
     entry = recorded.get(name)
     if entry is None:
@@ -85,16 +85,16 @@ def check_manifest_topic(
     if entry.get("created_in_phase") not in CHECKED_PHASES:
         violations.append(
             f"{label}: recorded for phase {entry.get('created_in_phase')}, "
-            f"not one of phases {phases_text()}"
+            f"not one of phases {format_phases()}"
         )
         return
-    spec = dict_of(document.get("spec"))
-    config = dict_of(spec.get("config"))
+    spec = select_mapping(document.get("spec"))
+    config = select_mapping(spec.get("config"))
     if entry.get("partitions") is not None:
         check_manifest_setting(
             label, "spec.partitions", spec.get("partitions"), entry["partitions"], violations
         )
-    retention_ms = recorded_retention_ms(entry)
+    retention_ms = get_retention_ms(entry)
     if retention_ms is not None:
         check_manifest_setting(
             label, "retention.ms", config.get("retention.ms"), retention_ms, violations
@@ -131,7 +131,7 @@ def check_recorded_topics(
             for field in DECIDED_FIELDS
             if entry.get(field) is None
         )
-        if recorded_retention_ms(entry) is None:
+        if get_retention_ms(entry) is None:
             violations.append(
                 f"{label}: neither retention_days nor retention_ms is set in the record"
             )
@@ -141,15 +141,17 @@ def check_recorded_topics(
 
 
 def check_kafka(document: dict[str, Any], violations: list[str]) -> None:
-    config = dict_of(dict_of(dict_of(document.get("spec")).get("kafka")).get("config"))
+    config = select_mapping(
+        select_mapping(select_mapping(document.get("spec")).get("kafka")).get("config")
+    )
     if str(config.get("auto.create.topics.enable", True)).lower() != "false":
         violations.append(
-            f"Kafka/{name_of(document)}: auto.create.topics.enable is not false, "
+            f"{Kind.KAFKA}/{get_name(document)}: auto.create.topics.enable is not false, "
             "so a topic could exist without a manifest"
         )
 
 
-def partitioner_literals(source: str) -> list[str]:
+def extract_partitioner_literals(source: str) -> list[str]:
     """Every string assigned to a `"partitioner"` key of a dict literal in the source."""
     literals: list[str] = []
     for node in ast.walk(ast.parse(source)):
@@ -167,7 +169,7 @@ def partitioner_literals(source: str) -> list[str]:
 
 def check_partitioner(record_path: Path, expected: object, violations: list[str]) -> None:
     try:
-        literals = partitioner_literals(record_path.read_text(encoding="utf-8"))
+        literals = extract_partitioner_literals(record_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, SyntaxError) as error:
         violations.append(f"ingest record: cannot read {record_path}: {error}")
         return
@@ -230,14 +232,14 @@ def main(argv: list[str]) -> int:
         if isinstance(entry, dict)
     }
     documents = load_documents(arguments.file, violations)
-    manifests = [document for document in documents if document.get("kind") == "KafkaTopic"]
+    manifests = [document for document in documents if document.get("kind") == Kind.KAFKA_TOPIC]
 
     for document in manifests:
         check_manifest_topic(document, recorded, violations)
     for document in documents:
-        if document.get("kind") == "Kafka":
+        if document.get("kind") == Kind.KAFKA:
             check_kafka(document, violations)
-    check_recorded_topics(recorded, {name_of(manifest) for manifest in manifests}, violations)
+    check_recorded_topics(recorded, {get_name(manifest) for manifest in manifests}, violations)
     if event_log:
         expected_partitioner = event_log.get("producer_partitioner")
         check_partitioner(arguments.ingest_record, expected_partitioner, violations)

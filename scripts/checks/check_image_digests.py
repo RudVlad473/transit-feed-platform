@@ -52,21 +52,23 @@ class Scan:
     references: int = 0
     violations: list[str] = field(default_factory=list)
 
-    def fail(self, path: Path, line: int, reason: str) -> None:
+    def record_violation(self, path: Path, line: int, reason: str) -> None:
         self.violations.append(f"{path.relative_to(self.root).as_posix()}:{line}: {reason}")
 
     def check(self, path: Path, line: int, reference: str, *, allowed_first_party: bool) -> None:
         self.references += 1
         if DIGEST_SUFFIX.search(reference) or allowed_first_party:
             return
-        self.fail(path, line, f"{reference} has no @sha256 digest")
+        self.record_violation(path, line, f"{reference} has no @sha256 digest")
 
-    def unverifiable(self, path: Path, line: int, what: str) -> None:
+    def record_unverifiable(self, path: Path, line: int, what: str) -> None:
         self.references += 1
-        self.fail(path, line, f"{what} cannot be verified; use one literal reference with a digest")
+        self.record_violation(
+            path, line, f"{what} cannot be verified; use one literal reference with a digest"
+        )
 
 
-def first_party_name(reference: str) -> str | None:
+def extract_first_party_name(reference: str) -> str | None:
     match = UNTAGGED_NAME.fullmatch(reference)
     return match["name"] if match else None
 
@@ -95,43 +97,43 @@ def scan_dockerfile(scan: Scan, path: Path, text: str) -> None:
         if image.lower() == "scratch" or image.lower() in stage_aliases:
             scan.references += 1
         elif "$" in image:
-            scan.unverifiable(path, start_line, image)
+            scan.record_unverifiable(path, start_line, image)
         else:
             scan.check(path, start_line, image, allowed_first_party=False)
         if len(operands) >= 3 and operands[1].upper() == "AS":
             stage_aliases.add(operands[2].lower())
 
 
-def scalar_text(node: yaml.Node | None) -> str | None:
+def get_scalar_text(node: yaml.Node | None) -> str | None:
     if isinstance(node, yaml.ScalarNode) and node.tag == STR_TAG:
         return str(node.value)
     return None
 
 
-def mapping_fields(node: yaml.Node | None) -> dict[str | None, yaml.Node]:
+def get_mapping_fields(node: yaml.Node | None) -> dict[str | None, yaml.Node]:
     if isinstance(node, yaml.MappingNode):
-        return {scalar_text(key): value for key, value in node.value}
+        return {get_scalar_text(key): value for key, value in node.value}
     return {}
 
 
-def skaffold_artifacts(document: yaml.Node) -> list[yaml.Node]:
-    artifacts = mapping_fields(mapping_fields(document).get("build")).get("artifacts")
+def select_skaffold_artifacts(document: yaml.Node) -> list[yaml.Node]:
+    artifacts = get_mapping_fields(get_mapping_fields(document).get("build")).get("artifacts")
     return artifacts.value if isinstance(artifacts, yaml.SequenceNode) else []
 
 
 def scan_yaml_container(
     scan: Scan, path: Path, mapping: yaml.MappingNode, *, is_artifact: bool
 ) -> None:
-    fields = mapping_fields(mapping)
-    image = scalar_text(fields.get("image"))
+    fields = get_mapping_fields(mapping)
+    image = get_scalar_text(fields.get("image"))
     if image is not None and (node := fields["image"]) is not None:
-        policy = scalar_text(fields.get("imagePullPolicy"))
-        exempt = first_party_name(image) in FIRST_PARTY_YAML and policy == "Never"
+        policy = get_scalar_text(fields.get("imagePullPolicy"))
+        exempt = extract_first_party_name(image) in FIRST_PARTY_YAML and policy == "Never"
         exempt = exempt or (is_artifact and image in SKAFFOLD_ARTIFACT_IMAGES)
         scan.check(path, node.start_mark.line + 1, image, allowed_first_party=exempt)
-    name = scalar_text(fields.get("name"))
+    name = get_scalar_text(fields.get("name"))
     value_node = fields.get("value")
-    value = scalar_text(value_node)
+    value = get_scalar_text(value_node)
     if name is not None and name.endswith(("_IMAGE", "_IMAGES")) and value and value_node:
         # A block scalar's content starts on the line after its `|` header.
         first_line = value_node.start_mark.line + (2 if value_node.style in ("|", ">") else 1)
@@ -141,14 +143,14 @@ def scan_yaml_container(
                 scan.check(path, first_line + offset, reference.strip(), allowed_first_party=False)
 
 
-def walk_yaml(scan: Scan, path: Path, node: yaml.Node, artifacts: list[yaml.Node]) -> None:
+def scan_yaml_node(scan: Scan, path: Path, node: yaml.Node, artifacts: list[yaml.Node]) -> None:
     if isinstance(node, yaml.MappingNode):
         scan_yaml_container(scan, path, node, is_artifact=node in artifacts)
         for _, value in node.value:
-            walk_yaml(scan, path, value, artifacts)
+            scan_yaml_node(scan, path, value, artifacts)
     elif isinstance(node, yaml.SequenceNode):
         for item in node.value:
-            walk_yaml(scan, path, item, artifacts)
+            scan_yaml_node(scan, path, item, artifacts)
 
 
 def scan_yaml(
@@ -160,13 +162,15 @@ def scan_yaml(
     try:
         for document in yaml.compose_all(text):
             if document is not None:
-                walk_yaml(scan, path, document, artifacts_of(document))
+                scan_yaml_node(scan, path, document, artifacts_of(document))
     except yaml.YAMLError as error:
-        scan.fail(path, 1, f"cannot parse YAML, so its image references are unchecked: {error}")
+        scan.record_violation(
+            path, 1, f"cannot parse YAML, so its image references are unchecked: {error}"
+        )
 
 
 def scan_skaffold(scan: Scan, path: Path, text: str) -> None:
-    scan_yaml(scan, path, text, skaffold_artifacts)
+    scan_yaml(scan, path, text, select_skaffold_artifacts)
 
 
 def scan_jvm_source(scan: Scan, path: Path, text: str) -> None:
@@ -174,14 +178,14 @@ def scan_jvm_source(scan: Scan, path: Path, text: str) -> None:
         line = text.count("\n", 0, match.start()) + 1
         literal = match["literal"]
         if literal is None:
-            scan.unverifiable(path, line, "DockerImageName.parse argument")
+            scan.record_unverifiable(path, line, "DockerImageName.parse argument")
         else:
             scan.check(
                 path, line, literal, allowed_first_party=literal in FIRST_PARTY_TESTCONTAINERS
             )
 
 
-def docker_container_calls(tree: ast.AST) -> Iterator[ast.Call]:
+def select_docker_container_calls(tree: ast.AST) -> Iterator[ast.Call]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             func = node.func
@@ -194,19 +198,21 @@ def scan_python_source(scan: Scan, path: Path, text: str) -> None:
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError) as error:
-        scan.fail(path, 1, f"cannot parse Python, so its image references are unchecked: {error}")
+        scan.record_violation(
+            path, 1, f"cannot parse Python, so its image references are unchecked: {error}"
+        )
         return
-    for call in docker_container_calls(tree):
+    for call in select_docker_container_calls(tree):
         argument = call.args[0] if call.args else None
         if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
             literal = argument.value
             allowed = literal in FIRST_PARTY_TESTCONTAINERS
             scan.check(path, call.lineno, literal, allowed_first_party=allowed)
         else:
-            scan.unverifiable(path, call.lineno, "DockerContainer argument")
+            scan.record_unverifiable(path, call.lineno, "DockerContainer argument")
 
 
-def scanner_for(path: Path) -> Callable[[Scan, Path, str], None] | None:
+def select_scanner(path: Path) -> Callable[[Scan, Path, str], None] | None:
     name = path.name
     if name == "Dockerfile" or name.startswith("Dockerfile.") or name.endswith(".Dockerfile"):
         return scan_dockerfile
@@ -231,13 +237,15 @@ def main(argv: list[str]) -> int:
 
     scan = Scan(arguments.root)
     for path in arguments.paths:
-        scanner = scanner_for(path)
+        scanner = select_scanner(path)
         if scanner is None:
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as error:
-            scan.fail(path, 1, f"cannot read, so its image references are unchecked: {error}")
+            scan.record_violation(
+                path, 1, f"cannot read, so its image references are unchecked: {error}"
+            )
             continue
         scanner(scan, path, text)
 
