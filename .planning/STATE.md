@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-22-PLAN.md
-last_updated: "2026-12-11T19:25:41.916Z"
+stopped_at: Completed 04.2-23-PLAN.md
+last_updated: "2026-12-11T19:53:00.691Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: df80d034fdd6845aa749d7d99e972391248a693a
+state_head: 0550263f8badbb3bee06bdb480c7f1da8aa40b44
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 143
+  completed_plans: 144
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 23 of 34
+Plan: 24 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -186,6 +186,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P20 | 70 min | 2 tasks | 59 files |
 | Phase 04.2 P21 | 95 min | 1 tasks | 12 files |
 | Phase 04.2 P22 | 50 min | 1 tasks | 11 files |
+| Phase 04.2 P23 | 75 min | 1 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -421,6 +422,7 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-20: docs/rushmore/entity-router-polyglot.md renamed with the Constitution rows, since the rows come from it (taken without the user)
 - [Phase 04.2]: 04.2-21: the lock over the backlog buffers lives in StreamBacklogBuffer (application, plain constructor); VehicleStreamBroadcaster keeps no lock of its own
 - [Phase 04.2]: 04.2-22: the halt path needed no new StreamBacklogBuffer operations (plan 21 added them); HandleStopEventService calls keep and keepThen and the broadcaster's halt methods became one fan-out
+- [Phase 04.2]: 04.2-23: the Kafka adapter decides the broker append time and passes a nullable Instant; the metrics adapter no longer sees a ConsumerRecord
 
 ### Pending Todos
 
@@ -488,6 +490,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T19:25:40.020Z
-Stopped at: Completed 04.2-22-PLAN.md
+Last session: 2026-12-11T19:52:58.826Z
+Stopped at: Completed 04.2-23-PLAN.md
 Resume file: None
