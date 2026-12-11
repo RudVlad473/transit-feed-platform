@@ -365,7 +365,7 @@ class VehicleStreamBacklogTest {
         void connect_afterAnArsWithoutCoordinates_backlogLeavesThatHaltOut() throws Exception {
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARS, SIX), OriginEnum.LIVE);
             haltStops.handle(new StopEventRecord(
-                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, null, null),
+                    new VehicleIdRecord("0055", "00901"), StopEventTypeEnum.ARS, "tram", SIX, SIX, null, null),
                     OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
@@ -375,7 +375,7 @@ class VehicleStreamBacklogTest {
         }
 
         private static StopEventRecord stopEvent(VehicleIdRecord vehicle, StopEventTypeEnum type, Instant eventTime) {
-            return new StopEventRecord(vehicle, type, "tram", eventTime, 60.17, 24.94);
+            return new StopEventRecord(vehicle, type, "tram", eventTime, eventTime, 60.17, 24.94);
         }
 
         private static String backlogOf(int port) throws IOException, InterruptedException {

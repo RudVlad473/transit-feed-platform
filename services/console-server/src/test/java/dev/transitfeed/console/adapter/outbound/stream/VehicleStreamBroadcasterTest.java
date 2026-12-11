@@ -302,9 +302,11 @@ class VehicleStreamBroadcasterTest {
         @Test
         void publish_depOfAHaltWithoutCoordinates_sendsNullsThatMatchTheContract() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
-                haltStops.handle(new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", SIX, null, null), OriginEnum.LIVE);
                 haltStops.handle(
-                        new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", SIX.plusSeconds(30), null, null),
+                        new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", SIX, SIX, null, null), OriginEnum.LIVE);
+                haltStops.handle(
+                        new StopEventRecord(
+                                TRAM, StopEventTypeEnum.DEP, "tram", SIX.plusSeconds(30), SIX.plusSeconds(30), null, null),
                         OriginEnum.LIVE);
                 haltPositions.handle(SamplePositions.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
@@ -388,7 +390,7 @@ class VehicleStreamBroadcasterTest {
         }
 
         private static StopEventRecord stopEvent(VehicleIdRecord vehicle, StopEventTypeEnum type, Instant eventTime) {
-            return new StopEventRecord(vehicle, type, "tram", eventTime, 60.17, 24.94);
+            return new StopEventRecord(vehicle, type, "tram", eventTime, eventTime, 60.17, 24.94);
         }
 
         /** Its first frame has been read, so the client is registered and misses nothing published after. */

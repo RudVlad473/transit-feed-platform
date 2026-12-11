@@ -47,6 +47,7 @@ class StreamBacklogBufferTest {
                 StopEventTypeEnum.ARS,
                 "tram",
                 Instant.parse("2026-12-07T18:00:00Z"),
+                Instant.parse("2026-12-07T18:00:00Z"),
                 60.17,
                 24.94);
     }

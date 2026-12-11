@@ -135,13 +135,17 @@ class HaltedVehiclesBufferTest {
     /** The Event times are distinct and within one window, so nothing ties and nothing is swept. */
     @Test
     void apply_anyOrderOfOneVehiclesStopEvents_haltsExactlyWhenTheNewestIsAnArs() {
-        Generator<StopEventRecord> event = Generator.from(data -> new StopEventRecord(
-                TRAM,
-                data.generate(Generator.sampledFrom(StopEventTypeEnum.ARS, StopEventTypeEnum.DEP)),
-                "tram",
-                SIX.plusSeconds(data.generate(Generator.integers(0, 170))),
-                60.17,
-                24.94));
+        Generator<StopEventRecord> event = Generator.from(data -> {
+            Instant eventTime = SIX.plusSeconds(data.generate(Generator.integers(0, 170)));
+            return new StopEventRecord(
+                    TRAM,
+                    data.generate(Generator.sampledFrom(StopEventTypeEnum.ARS, StopEventTypeEnum.DEP)),
+                    "tram",
+                    eventTime,
+                    eventTime,
+                    60.17,
+                    24.94);
+        });
         Generator<List<StopEventRecord>> events = Generator.listsOf(IntDistribution.uniform(1, 12), event)
                 .map(generated -> List.copyOf(generated.stream()
                         .collect(Collectors.toMap(
@@ -163,10 +167,10 @@ class HaltedVehiclesBufferTest {
     }
 
     private static StopEventRecord ars(Instant eventTime, double latitude, double longitude) {
-        return new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", eventTime, latitude, longitude);
+        return new StopEventRecord(TRAM, StopEventTypeEnum.ARS, "tram", eventTime, eventTime, latitude, longitude);
     }
 
     private static StopEventRecord dep(Instant eventTime, double latitude, double longitude) {
-        return new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", eventTime, latitude, longitude);
+        return new StopEventRecord(TRAM, StopEventTypeEnum.DEP, "tram", eventTime, eventTime, latitude, longitude);
     }
 }

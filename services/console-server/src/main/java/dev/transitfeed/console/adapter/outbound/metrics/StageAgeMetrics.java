@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.metrics;
 
+import dev.transitfeed.console.adapter.outbound.metrics.enums.StageEnum;
 import dev.transitfeed.console.application.port.outbound.RecordStageAgePort;
 import dev.transitfeed.console.application.records.StageAgeReadingRecord;
 import io.micrometer.core.instrument.Gauge;
@@ -24,10 +25,6 @@ public class StageAgeMetrics implements RecordStageAgePort {
     static final String STAGE_AGE = "stage.age";
     static final String INGEST_TO_CONSOLE = "ingest.to.console";
     static final String STALENESS = "staleness.seconds";
-    static final String INGEST_RECEIPT = "ingest_receipt";
-    static final String AFTER_PRODUCE = "after_produce";
-    static final String CONSOLE_RECEIPT = "console_receipt";
-    static final String INGEST_TO_CONSOLE_STAGE = "ingest_to_console";
 
     private static final long NO_RECORD_YET = Long.MIN_VALUE;
 
@@ -45,10 +42,11 @@ public class StageAgeMetrics implements RecordStageAgePort {
 
     StageAgeMetrics(MeterRegistry registry, Clock clock) {
         this.clock = clock;
-        this.ingestReceipt = stageSeries(registry, INGEST_RECEIPT);
-        this.afterProduce = stageSeries(registry, AFTER_PRODUCE);
-        this.consoleReceipt = stageSeries(registry, CONSOLE_RECEIPT);
-        this.ingestToConsole = new StageAgeSeries(registry, Timer.builder(INGEST_TO_CONSOLE), INGEST_TO_CONSOLE_STAGE);
+        this.ingestReceipt = stageSeries(registry, StageEnum.INGEST_RECEIPT);
+        this.afterProduce = stageSeries(registry, StageEnum.AFTER_PRODUCE);
+        this.consoleReceipt = stageSeries(registry, StageEnum.CONSOLE_RECEIPT);
+        this.ingestToConsole =
+                new StageAgeSeries(registry, Timer.builder(INGEST_TO_CONSOLE), StageEnum.INGEST_TO_CONSOLE);
         Gauge.builder(STALENESS, this, StageAgeMetrics::stalenessSeconds)
                 .baseUnit("seconds")
                 .strongReference(true)
@@ -80,7 +78,8 @@ public class StageAgeMetrics implements RecordStageAgePort {
         return (clock.millis() - newest) / 1000.0;
     }
 
-    private static StageAgeSeries stageSeries(MeterRegistry registry, String stage) {
-        return new StageAgeSeries(registry, Timer.builder(STAGE_AGE).tag(StageAgeSeries.STAGE_TAG, stage), stage);
+    private static StageAgeSeries stageSeries(MeterRegistry registry, StageEnum stage) {
+        return new StageAgeSeries(
+                registry, Timer.builder(STAGE_AGE).tag(StageAgeSeries.STAGE_TAG, stage.label()), stage);
     }
 }

@@ -18,6 +18,7 @@ import dev.transitfeed.console.config.records.BacklogSettingsRecord;
 import dev.transitfeed.console.config.records.CspSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
+import dev.transitfeed.console.config.records.StopEventSettingsRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.VehiclePosition;
@@ -263,6 +264,7 @@ class VehicleReportConsumerTest {
                 new KafkaSettingsRecord(bootstrapServers, "http://localhost:8081", TOPIC, "hfp.stop-event.v1", false),
                 new StreamSettingsRecord(500, 256, Duration.ofSeconds(15), 8, Duration.ofSeconds(10), Duration.ofMinutes(30)),
                 new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L),
+                new StopEventSettingsRecord(Duration.ofSeconds(5)),
                 "/srv/console-client",
                 new CspSettingsRecord(""));
     }
@@ -283,7 +285,10 @@ class VehicleReportConsumerTest {
                         scheduler);
         HandlePositionReportService service = new HandlePositionReportService(streamBacklog, broadcaster);
         return new VehicleReportConsumer(
-                settings, service, new HandleStopEventService(streamBacklog, broadcaster), observeStageAge);
+                settings,
+                service,
+                new HandleStopEventService(streamBacklog, broadcaster, settings.stopEvent().maxEventAhead()),
+                observeStageAge);
     }
 
     private static ConsumerRecord<String, CleanVehiclePosition> stamped(long offset, long timestamp, TimestampType type) {

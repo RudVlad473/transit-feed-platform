@@ -25,8 +25,8 @@ public class ReportIntakeConfig {
 
     @Bean
     HandleStopEventPort handleStopEventPort(
-            StreamBacklogBuffer streamBacklog, VehicleStreamBroadcaster broadcaster) {
-        return new HandleStopEventService(streamBacklog, broadcaster);
+            PlatformSettingsRecord settings, StreamBacklogBuffer streamBacklog, VehicleStreamBroadcaster broadcaster) {
+        return new HandleStopEventService(streamBacklog, broadcaster, settings.stopEvent().maxEventAhead());
     }
 
     @Bean

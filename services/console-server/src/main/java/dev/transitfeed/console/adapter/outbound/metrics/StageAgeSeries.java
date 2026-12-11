@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.metrics;
 
+import dev.transitfeed.console.adapter.outbound.metrics.enums.StageEnum;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -34,9 +35,9 @@ final class StageAgeSeries {
     private final Timer timer;
     private final Counter clamped;
 
-    StageAgeSeries(MeterRegistry registry, Timer.Builder timer, String stage) {
+    StageAgeSeries(MeterRegistry registry, Timer.Builder timer, StageEnum stage) {
         this.timer = timer.serviceLevelObjectives(BUCKETS).register(registry);
-        this.clamped = Counter.builder(STAGE_AGE_CLAMPED).tag(STAGE_TAG, stage).register(registry);
+        this.clamped = Counter.builder(STAGE_AGE_CLAMPED).tag(STAGE_TAG, stage.label()).register(registry);
     }
 
     void record(Duration age) {

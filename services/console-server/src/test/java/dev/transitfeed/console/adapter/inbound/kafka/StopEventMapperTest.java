@@ -7,7 +7,6 @@ import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.events.StopEvent;
 import java.time.Instant;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class StopEventMapperTest {
@@ -22,7 +21,13 @@ class StopEventMapperTest {
 
         assertThat(mapper.toDomain(arrival))
                 .contains(new StopEventRecord(
-                        VEHICLE, StopEventTypeEnum.ARS, "tram", Instant.parse("2026-12-07T18:00:00Z"), 60.17, 24.94));
+                        VEHICLE,
+                        StopEventTypeEnum.ARS,
+                        "tram",
+                        Instant.parse("2026-12-07T18:00:00Z"),
+                        Instant.parse("2026-12-07T18:00:01Z"),
+                        60.17,
+                        24.94));
     }
 
     @Test
@@ -31,7 +36,13 @@ class StopEventMapperTest {
 
         assertThat(mapper.toDomain(departure))
                 .contains(new StopEventRecord(
-                        VEHICLE, StopEventTypeEnum.DEP, "tram", Instant.parse("2026-12-07T18:00:00Z"), null, null));
+                        VEHICLE,
+                        StopEventTypeEnum.DEP,
+                        "tram",
+                        Instant.parse("2026-12-07T18:00:00Z"),
+                        Instant.parse("2026-12-07T18:00:01Z"),
+                        null,
+                        null));
     }
 
     @Test
@@ -63,32 +74,12 @@ class StopEventMapperTest {
     }
 
     @Test
-    void toDomain_eventTimeAnHourAheadOfTheIngestTime_isCappedAtFiveSecondsAfterIt() {
+    void toDomain_eventTimeAnHourAheadOfTheIngestTime_isCarriedAsReported() {
         StopEvent departure = report("DEP").setEventTime(Instant.parse("2026-12-07T19:00:00Z")).build();
 
         assertThat(mapper.toDomain(departure))
                 .map(StopEventRecord::eventTime)
-                .contains(Instant.parse("2026-12-07T18:00:06Z"));
-    }
-
-    @Test
-    void toDomain_eventTimeSixSecondsAheadOfTheIngestTime_isCappedAtFiveSecondsAfterIt() {
-        StopEvent departure = report("DEP").setEventTime(Instant.parse("2026-12-07T18:00:07Z")).build();
-
-        Optional<StopEventRecord> event = mapper.toDomain(departure);
-
-        assertThat(event)
-                .map(StopEventRecord::eventTime)
-                .contains(Instant.parse("2026-12-07T18:00:06Z"));
-    }
-
-    @Test
-    void toDomain_eventTimeFourSecondsAheadOfTheIngestTime_isKept() {
-        StopEvent departure = report("DEP").setEventTime(Instant.parse("2026-12-07T18:00:05Z")).build();
-
-        assertThat(mapper.toDomain(departure))
-                .map(StopEventRecord::eventTime)
-                .contains(Instant.parse("2026-12-07T18:00:05Z"));
+                .contains(Instant.parse("2026-12-07T19:00:00Z"));
     }
 
     private static StopEvent.Builder report(String eventType) {

@@ -14,5 +14,6 @@ public record PlatformSettingsRecord(
         @Valid @NotNull KafkaSettingsRecord kafka,
         @Valid @NotNull @DefaultValue StreamSettingsRecord stream,
         @Valid @NotNull @DefaultValue BacklogSettingsRecord backlog,
+        @Valid @NotNull @DefaultValue StopEventSettingsRecord stopEvent,
         @NotBlank @DefaultValue("/srv/console-client") String clientAssetsDir,
         @Valid @NotNull @DefaultValue CspSettingsRecord csp) {}
