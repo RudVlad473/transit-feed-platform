@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { selectNewestIngestMs, useVehicleStore } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { calculateStaleness, type Staleness } from "../lib/staleness";
-import { selectOffsetMs, useServerClockStore } from "./server-clock-store";
+import { selectOffsetMs, useServerClockStore } from "../model/server-clock-store";
+import { calculateStaleness, type Staleness } from "./staleness";
 
 const TICK_MS = 1000;
 

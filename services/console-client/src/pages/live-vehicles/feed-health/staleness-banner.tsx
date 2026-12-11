@@ -1,4 +1,4 @@
-import { useStaleness } from "../model/use-staleness";
+import { useStaleness } from "./use-staleness";
 
 /*
  * The status region stays mounted and only its text comes and goes, so a screen reader announces the change.

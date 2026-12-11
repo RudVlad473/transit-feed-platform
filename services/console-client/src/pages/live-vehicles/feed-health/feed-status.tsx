@@ -1,5 +1,5 @@
-import { FEED_STATE } from "../lib/feed-state";
-import { useStaleness } from "../model/use-staleness";
+import { FEED_STATE } from "./feed-state";
+import { useStaleness } from "./use-staleness";
 
 export const FeedStatus = () => {
     const { kind, labelSeconds } = useStaleness();
