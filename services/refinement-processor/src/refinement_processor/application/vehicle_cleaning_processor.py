@@ -6,7 +6,7 @@ holds, so it outlives a restart. `decide` is the pure rule; this module only fee
 """
 
 from collections.abc import Iterator
-from dataclasses import astuple
+from dataclasses import astuple, dataclass
 from typing import Any
 
 from pyspark.sql import DataFrame, Row
@@ -31,16 +31,25 @@ from refinement_processor.domain.cleaning_rules import (
     decide,
 )
 
-LAST_KEPT_STATE = "last_kept"
-# The fields of LastKeptReport, in its order.
-LAST_KEPT_SCHEMA = StructType(
-    [
-        StructField("event_ms", LongType(), nullable=False),
-        StructField("time_ms", LongType(), nullable=False),
-        StructField("latitude", DoubleType(), nullable=True),
-        StructField("longitude", DoubleType(), nullable=True),
-        StructField("position_time_ms", LongType(), nullable=True),
-    ]
+
+@dataclass(frozen=True)
+class _ValueStateDeclaration:
+    name: str
+    schema: StructType
+
+
+LAST_KEPT_STATE = _ValueStateDeclaration(
+    name="last_kept",
+    # The fields of LastKeptReport, in its order.
+    schema=StructType(
+        [
+            StructField("event_ms", LongType(), nullable=False),
+            StructField("time_ms", LongType(), nullable=False),
+            StructField("latitude", DoubleType(), nullable=True),
+            StructField("longitude", DoubleType(), nullable=True),
+            StructField("position_time_ms", LongType(), nullable=True),
+        ]
+    ),
 )
 
 # The columns the operator reads; the decoded record itself stays out of Python.
@@ -70,7 +79,7 @@ class VehicleCleaningProcessor(StatefulProcessor):
         self._thresholds = thresholds
 
     def init(self, handle: StatefulProcessorHandle) -> None:
-        self._last_kept = handle.getValueState(LAST_KEPT_STATE, LAST_KEPT_SCHEMA)
+        self._last_kept = handle.getValueState(LAST_KEPT_STATE.name, LAST_KEPT_STATE.schema)
 
     def handleInputRows(  # noqa: N802  # the name StatefulProcessor fixes
         self,

@@ -5,6 +5,8 @@ event of the micro-batch (`DataFrame.observe`), where `adapters/outbound/drop_me
 it. The field names of an observation are the `DropReason` values.
 """
 
+from enum import StrEnum
+
 from pyspark.sql import Column, DataFrame
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 
@@ -12,8 +14,12 @@ from refinement_processor.application.vehicle_cleaning_processor import clean_po
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 from refinement_processor.domain.drop_reason import DropReason
 
-DECODING_OBSERVATION = "decoding"
-RULES_OBSERVATION = "rules"
+
+class ObservationName(StrEnum):
+    """The observations of a micro-batch, as its progress event names them."""
+
+    DECODING = "decoding"
+    RULES = "rules"
 
 
 def _count_of(reason: DropReason, dropped: Column) -> Column:
@@ -22,13 +28,13 @@ def _count_of(reason: DropReason, dropped: Column) -> Column:
 
 def _observe_undecodable(frame: DataFrame) -> DataFrame:
     return frame.observe(
-        DECODING_OBSERVATION, _count_of(DropReason.UNDECODABLE, ~F.col("decodable"))
+        ObservationName.DECODING, _count_of(DropReason.UNDECODABLE, ~F.col("decodable"))
     )
 
 
 def _observe_rule_drops(frame: DataFrame) -> DataFrame:
     return frame.observe(
-        RULES_OBSERVATION,
+        ObservationName.RULES,
         *[
             _count_of(reason, F.col("drop_reason") == reason.value)
             for reason in DropReason

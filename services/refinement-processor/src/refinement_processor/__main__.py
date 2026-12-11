@@ -15,15 +15,13 @@ from refinement_processor.adapters.inbound.kafka_stream import run
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
+from refinement_processor.adapters.outbound.query_health import QueryHealthListener
 from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
 from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.clean_live_positions import clean_live_positions
 from refinement_processor.health import HealthState, health_response
 from refinement_processor.log import LogEvent, log_event
-from refinement_processor.settings import Settings, load_cleaning_thresholds
-
-# How often the wait for the query is interrupted to see whether the process was told to stop.
-STOP_POLL_SECONDS = 1
+from refinement_processor.settings import STOP_POLL_SECONDS, Settings, load_cleaning_thresholds
 
 
 def utc_now() -> datetime:
@@ -42,7 +40,7 @@ def main() -> None:
 
     raw, clean_schema = raw_and_clean_schemas(settings)
     spark = create_session()
-    spark.streams.addListener(DropMetrics(registry, health))
+    spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
 
     query = run(
         spark,

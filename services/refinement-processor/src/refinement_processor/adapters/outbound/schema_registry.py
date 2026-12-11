@@ -6,7 +6,7 @@ from refinement_processor.adapters.confluent_wire import RegisteredSchema
 from refinement_processor.settings import Settings
 
 
-def latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSchema:
+def _latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSchema:
     """The latest version of the subject `<topic>-value`.
 
     The subject must already be registered (scripts/cluster/deploy/manage_schema_registry.py): the
@@ -24,6 +24,6 @@ def latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSchem
 def raw_and_clean_schemas(settings: Settings) -> tuple[RegisteredSchema, RegisteredSchema]:
     registry = SchemaRegistryClient({"url": settings.schema_registry_url})
     return (
-        latest_schema(registry, settings.vehicle_position_topic),
-        latest_schema(registry, settings.clean_topic),
+        _latest_schema(registry, settings.vehicle_position_topic),
+        _latest_schema(registry, settings.clean_topic),
     )

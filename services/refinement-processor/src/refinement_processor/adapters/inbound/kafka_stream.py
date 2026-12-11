@@ -7,7 +7,7 @@ from pyspark.sql.streaming.query import StreamingQuery
 
 from refinement_processor.application.ports.inbound import CleanPositions
 from refinement_processor.application.ports.outbound import WritePositions
-from refinement_processor.settings import MAX_OFFSETS_PER_TRIGGER, Settings
+from refinement_processor.settings import MICRO_BATCH, Settings
 
 
 def _read_raw_records(spark: SparkSession, settings: Settings) -> DataFrame:
@@ -22,7 +22,7 @@ def _read_raw_records(spark: SparkSession, settings: Settings) -> DataFrame:
         .option("subscribe", settings.vehicle_position_topic)
         .option("startingOffsets", "latest")
         .option("failOnDataLoss", "false")
-        .option("maxOffsetsPerTrigger", MAX_OFFSETS_PER_TRIGGER)
+        .option("maxOffsetsPerTrigger", MICRO_BATCH.max_offsets)
         .load()
     )
 

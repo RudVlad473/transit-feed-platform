@@ -6,6 +6,7 @@ thresholds are read from project.toml.
 """
 
 import tomllib
+from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
@@ -15,23 +16,43 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 
+
+@dataclass(frozen=True)
+class SparkSessionSettings:
+    master: str
+    shuffle_partitions: int
+    state_store_provider: str
+    # Spark's warehouse and local directories.
+    scratch_dir: str
+
+
 # One query in one JVM (docs/spikes/SPIKE-06-pyspark-live-cleaning.md). One shuffle partition per
 # core, so a batch fits its trigger (docs/engineering-practices/PERFORMANCE.md). A checkpoint keeps
-# the partition count it started with.
-SPARK_MASTER = "local[2]"
-SPARK_SHUFFLE_PARTITIONS = 2
-STATE_STORE_PROVIDER = "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider"
-# Spark's warehouse and local directories; the pod's root filesystem is read-only and /tmp is not.
-SPARK_SCRATCH_DIR = "/tmp"  # noqa: S108  # the pod mounts a volume there
-# The driver's memory is set in the Dockerfile through PYSPARK_SUBMIT_ARGS,
-# because the JVM is already running when a session is built.
+# the partition count it started with. The driver's memory is set in the Dockerfile through
+# PYSPARK_SUBMIT_ARGS, because the JVM is already running when a session is built.
+SPARK_SESSION = SparkSessionSettings(
+    master="local[2]",
+    shuffle_partitions=2,
+    state_store_provider="org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider",
+    # The pod's root filesystem is read-only and /tmp is not.
+    scratch_dir="/tmp",  # noqa: S108  # the pod mounts a volume there
+)
 
-# Bounds a batch while the processor catches up; the spike read without a bound.
-MAX_OFFSETS_PER_TRIGGER = 10_000
-TRIGGER_INTERVAL = "1 second"
+
+@dataclass(frozen=True)
+class MicroBatchSettings:
+    max_offsets: int
+    trigger_interval: str
+
+
+# The offset bound keeps a batch small while the processor catches up; the spike read without one.
+MICRO_BATCH = MicroBatchSettings(max_offsets=10_000, trigger_interval="1 second")
 
 # The longest the query may go without a progress or idle event before the pod is restarted.
 LIVENESS_TIMEOUT = timedelta(seconds=120)
+
+# How often the wait for the query is interrupted to see whether the process was told to stop.
+STOP_POLL_SECONDS = 1
 
 Port = Annotated[int, Field(ge=1, le=65535)]
 NonEmpty = Annotated[str, Field(min_length=1)]

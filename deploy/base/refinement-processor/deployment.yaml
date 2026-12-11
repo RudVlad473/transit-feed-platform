@@ -33,7 +33,7 @@ spec:
             - name: health
               containerPort: 8080
           volumeMounts:
-            # Spark's warehouse and local directories (SPARK_SCRATCH_DIR); the root filesystem is read-only.
+            # Spark's warehouse and local directories (SPARK_SESSION.scratch_dir); the root filesystem is read-only.
             - name: tmp
               mountPath: /tmp
             # CHECKPOINT_DIR: the query's offsets and per-Vehicle state. It survives a container
