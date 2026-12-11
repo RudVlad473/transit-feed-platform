@@ -31,7 +31,7 @@ const EARTH_RADIUS_METRES = 6_371_000;
 const RADIANS_PER_DEGREE = Math.PI / 180;
 
 // Equirectangular approximation: far below a metre of error over the tens of metres a halt is judged on.
-const getDistanceMetres = (from: readonly [number, number], longitude: number, latitude: number): number => {
+const calculateDistanceMetres = (from: readonly [number, number], longitude: number, latitude: number): number => {
     const [fromLongitude, fromLatitude] = from;
     const meanLatitude = ((fromLatitude + latitude) / 2) * RADIANS_PER_DEGREE;
     const east = (longitude - fromLongitude) * RADIANS_PER_DEGREE * Math.cos(meanLatitude);
@@ -93,7 +93,7 @@ export const applyPositionsToHalts = (
         }
         const eventMs = Date.parse(report.event_time);
         const during = eventMs > held.startMs && eventMs < (held.endMs ?? Infinity);
-        if (during && getDistanceMetres(held.position, report.longitude, report.latitude) > departureMetres) {
+        if (during && calculateDistanceMetres(held.position, report.longitude, report.latitude) > departureMetres) {
             next.set(key, { ...held, endMs: eventMs });
         }
     }

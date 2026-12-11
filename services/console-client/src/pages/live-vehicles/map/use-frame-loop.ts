@@ -19,9 +19,8 @@ import { useLatencyStore } from "../latency/latency-store";
 import { createLatencyWindow } from "../latency/latency-window";
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
 import { createFrameLayers } from "./create-frame-layers";
+import { LATENCY_PUBLISHING } from "./latency-publishing";
 import { createPlayhead } from "./trail-playhead";
-
-const PUBLISH_MS = 1000;
 
 /*
  * One of each for the page, which has one map: a second caller would share them, and they outlive
@@ -32,7 +31,7 @@ const playhead = createPlayhead();
 const frameWindow = createFrameWindow();
 const latencyWindow = createLatencyWindow();
 
-const anchorPlayhead = (state: VehicleStore) => {
+const applySnapshotToPlayhead = (state: VehicleStore) => {
     playhead.anchor({ newestEventSeconds: selectNewestEventSeconds(state), takenAtMs: selectSnapshotAtMs(state) });
 };
 
@@ -58,14 +57,14 @@ export const useFrameLoop = ({
         let drawn = selectReceivedAtMs(useVehicleStore.getState());
         let publishedAtMs = 0;
         // A subscriber hears only later changes, so what the store already holds is anchored here.
-        anchorPlayhead(useVehicleStore.getState());
+        applySnapshotToPlayhead(useVehicleStore.getState());
         const unsubscribe = useVehicleStore.subscribe((state, previous) => {
             if (
                 selectTrails(state) !== selectTrails(previous) ||
                 selectNewestEventSeconds(state) !== selectNewestEventSeconds(previous) ||
                 selectSnapshotAtMs(state) !== selectSnapshotAtMs(previous)
             ) {
-                anchorPlayhead(state);
+                applySnapshotToPlayhead(state);
             }
             // Taken here and not in the tick, which would miss a batch when a frame lasts over a second.
             if (selectLastLiveBatch(state) !== selectLastLiveBatch(previous)) {
@@ -90,7 +89,7 @@ export const useFrameLoop = ({
             const serverNowMs = isNil(offsetMs) ? null : nowMs + offsetMs;
             latencyWindow.recordFrame(playheadSeconds, serverNowMs);
             // One state update a second, so the meter does not itself cost frames.
-            if (!isNil(serverNowMs) && nowMs - publishedAtMs >= PUBLISH_MS) {
+            if (!isNil(serverNowMs) && nowMs - publishedAtMs >= LATENCY_PUBLISHING.INTERVAL_MS) {
                 useLatencyStore.getState().receiveAverages(latencyWindow.averages(serverNowMs));
                 publishedAtMs = nowMs;
             }

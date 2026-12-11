@@ -2,9 +2,9 @@ import { isNil, sumBy } from "es-toolkit";
 
 import type { LiveReport } from "@/entities/vehicle";
 
-const WINDOW_SECONDS = 60;
+import { LATENCY_AVERAGING } from "./latency-averaging";
 
-/** Each is null when no report was counted in the last WINDOW_SECONDS. */
+/** Each is null when no report was counted in the last `LATENCY_AVERAGING.WINDOW_SECONDS`. */
 export type LatencyAverages = {
     readonly eventToScreenSeconds: number | null;
     readonly ingestToScreenSeconds: number | null;
@@ -53,7 +53,7 @@ export const createLatencyWindow = (): LatencyWindow => {
             count: held.count + reports.length,
         });
         for (const key of buckets.keys()) {
-            if (key <= second - WINDOW_SECONDS) {
+            if (key <= second - LATENCY_AVERAGING.WINDOW_SECONDS) {
                 buckets.delete(key);
             }
         }
@@ -79,7 +79,7 @@ export const createLatencyWindow = (): LatencyWindow => {
             }
         },
         averages: (serverNowMs) => {
-            const oldest = getSecond(serverNowMs) - WINDOW_SECONDS;
+            const oldest = getSecond(serverNowMs) - LATENCY_AVERAGING.WINDOW_SECONDS;
             const recent = [...buckets].filter(([second]) => second > oldest).map(([, bucket]) => bucket);
             const reports = sumBy(recent, (bucket) => bucket.count);
             if (reports === 0) {

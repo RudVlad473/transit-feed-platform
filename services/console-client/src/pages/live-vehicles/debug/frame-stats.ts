@@ -1,7 +1,7 @@
 import { isNil } from "es-toolkit";
 
-const DEFAULT_WINDOW_MS = 5000;
-const DEFAULT_MIN_FRAMES = 30;
+import { FRAME_WINDOW_DEFAULTS } from "./frame-window-defaults";
+
 const P95 = 0.95;
 
 /** The figures of one closed window; a figure is null when the window held too little to state it. */
@@ -43,11 +43,11 @@ export const calculateMedian = (values: readonly number[]): number => {
     return ((sorted[middle - 1] ?? Number.NaN) + upper) / 2;
 };
 
-const sortAscending = (values: readonly number[]): number[] => [...values].sort((a, b) => a - b);
+const createAscendingCopy = (values: readonly number[]): number[] => [...values].sort((a, b) => a - b);
 
 export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow => {
-    const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
-    const minFrames = options.minFrames ?? DEFAULT_MIN_FRAMES;
+    const windowMs = options.windowMs ?? FRAME_WINDOW_DEFAULTS.WINDOW_MS;
+    const minFrames = options.minFrames ?? FRAME_WINDOW_DEFAULTS.MIN_FRAMES;
     let windowStartMs: number | null = null;
     let previousMs: number | null = null;
     let intervals: number[] = [];
@@ -60,7 +60,7 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
 
     const close = (): FrameWindowResult => {
         const filled = intervals.length >= minFrames;
-        const sorted = sortAscending(intervals);
+        const sorted = createAscendingCopy(intervals);
         return {
             frames: intervals.length,
             frameP95Ms: filled ? calculatePercentile(sorted, P95) : null,

@@ -5,10 +5,9 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
 import { calculateStaleness, type Staleness } from "./staleness";
+import { STALENESS_CLOCK } from "./staleness-clock";
 
-const TICK_MS = 1000;
-
-const readClockAtMount = () => {
+const createClockAtMount = () => {
     const nowMs = Date.now();
     return { pageStartMs: nowMs, nowMs };
 };
@@ -22,13 +21,13 @@ const readClockAtMount = () => {
 export const useStaleness = (): Staleness => {
     const newestIngestMs = useVehicleStore(selectNewestIngestMs);
     const offsetMs = useServerClockStore(selectOffsetMs) ?? 0;
-    const [clock, setClock] = useState(readClockAtMount);
+    const [clock, setClock] = useState(createClockAtMount);
 
     useEffect(() => {
         const interval = setInterval(() => {
             const nowMs = Date.now();
             setClock((previous) => ({ ...previous, nowMs }));
-        }, TICK_MS);
+        }, STALENESS_CLOCK.TICK_MS);
         return () => {
             clearInterval(interval);
         };

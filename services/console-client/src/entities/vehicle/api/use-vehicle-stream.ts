@@ -7,10 +7,7 @@ import { BACKLOG_KIND } from "../model/backlog-kind";
 import { parseBacklog } from "../model/vehicle-backlog";
 import { useVehicleStore } from "../model/vehicle-store";
 import { STREAM_EVENT_NAME, type StreamEventName } from "./stream-event-name";
-
-// A relative URL, so the page contacts only its own origin.
-const STREAM_PATH = "/api/v1/vehicle-positions/stream";
-const TICK_MS = 1000;
+import { VEHICLE_STREAM_SETTINGS } from "./vehicle-stream-settings";
 
 /** The parsed JSON of a live message, or undefined, with a warning, for one that carries none. */
 const parseMessage = (name: StreamEventName, event: Event): unknown => {
@@ -45,7 +42,7 @@ export const useVehicleStream = (): void => {
         // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
         let receivedAtMs: number[] = [];
         let pendingHalts: VehicleHaltEvent[] = [];
-        const source = new EventSource(STREAM_PATH);
+        const source = new EventSource(VEHICLE_STREAM_SETTINGS.PATH);
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_BACKLOG, (event) => {
             const data: unknown = event instanceof MessageEvent ? event.data : undefined;
@@ -95,7 +92,7 @@ export const useVehicleStream = (): void => {
             // Halts first, so that the reports of the same second can already end them.
             useVehicleStore.getState().receiveHalts(halts);
             useVehicleStore.getState().receiveReports(batch, Date.now(), batchReceivedAtMs);
-        }, TICK_MS);
+        }, VEHICLE_STREAM_SETTINGS.TICK_MS);
 
         return () => {
             clearInterval(tick);

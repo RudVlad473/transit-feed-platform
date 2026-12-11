@@ -5,11 +5,11 @@ import { FeedStatus } from "../feed-health/feed-status";
 import { StalenessBanner } from "../feed-health/staleness-banner";
 import { LatencyMeter } from "../latency/latency-meter";
 import { useServerClockSync } from "../latency/use-server-clock-sync";
-import { supportsWebgl2 } from "../map/supports-webgl2";
+import { isWebgl2Supported } from "../map/is-webgl2-supported";
 import { VehicleMap } from "../map/vehicle-map";
 import { MapUnavailable } from "./map-unavailable";
 
-const HAS_WEBGL2 = supportsWebgl2();
+const HAS_WEBGL2 = isWebgl2Supported();
 
 export const LiveVehiclesPage = () => {
     useVehicleStream();

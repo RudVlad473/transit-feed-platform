@@ -3,8 +3,9 @@ import { isNil, isPlainObject } from "es-toolkit";
 import type { ServerTime } from "@/shared/api";
 
 import { calculateClockSample, type ClockSample } from "./clock-offset";
+import { SERVER_TIME_REQUEST } from "./server-time-request";
 
-const readServerTimeMs = (body: unknown): number | null => {
+const parseServerTimeMs = (body: unknown): number | null => {
     const value = isPlainObject(body) ? (body as Partial<ServerTime>).server_time_ms : null;
     return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
@@ -13,11 +14,11 @@ const readServerTimeMs = (body: unknown): number | null => {
 export const fetchServerTime = async (): Promise<ClockSample | null> => {
     try {
         const t0Ms = Date.now();
-        const response = await fetch("/api/v1/server-time", { cache: "no-store" });
+        const response = await fetch(SERVER_TIME_REQUEST.PATH, { cache: "no-store" });
         if (!response.ok) {
             return null;
         }
-        const serverMs = readServerTimeMs(await response.json());
+        const serverMs = parseServerTimeMs(await response.json());
         const t1Ms = Date.now();
         return isNil(serverMs) ? null : calculateClockSample(t0Ms, serverMs, t1Ms);
     } catch (error) {
