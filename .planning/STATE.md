@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-10-PLAN.md
-last_updated: "2026-12-11T16:07:09.367Z"
+stopped_at: Completed 04.2-11-PLAN.md
+last_updated: "2026-12-11T16:20:58.764Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 14b7de43aef3fcb6072fe41d63cbe3b7ea70b86b
+state_head: db6ce196f40e8999a2a066d5f8e4acf4bee1116a
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 131
+  completed_plans: 132
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 11 of 34
+Plan: 12 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -174,6 +174,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P08 | 5 min | 1 tasks | 10 files |
 | Phase 04.2 P09 | 15 min | 3 tasks | 33 files |
 | Phase 04.2 P10 | 15 min | 2 tasks | 21 files |
+| Phase 04.2 P11 | 10 min | 2 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -379,6 +380,9 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-09: fetchBasemapStyle rethrows unexpected errors; the client has no error boundary, so such an error would blank the page (not reproduced; whether to add one is open)
 - [Phase 04.2]: drop_metrics.py is split: DropMetrics counts, QueryHealthListener is the one Spark listener and is handed DropMetrics.record by __main__
 - [Phase 04.2]: Listener added to the Constitution role words as unapproved; STOP_POLL_SECONDS moved to settings.py as a tunable; both EP-13 question rows grouped (taken without the user)
+- [Phase 04.2]: 04.2-11: the processor's listener tests are split as the modules are, test_drop_metrics.py and test_query_health.py, and build events with pyspark's fromJson (taken without the user)
+- [Phase 04.2]: 04.2-11: the 1012 m jump integration case is deleted, held by the pure rule and the drop-counter integration case (taken without the user)
+- [Phase 04.2]: 04.2-11: the processor's one remaining test double, the injected clock, has a written EP-01 exception under D-02
 
 ### Pending Todos
 
@@ -446,6 +450,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:07:07.933Z
-Stopped at: Completed 04.2-10-PLAN.md
+Last session: 2026-12-11T16:20:57.320Z
+Stopped at: Completed 04.2-11-PLAN.md
 Resume file: None
