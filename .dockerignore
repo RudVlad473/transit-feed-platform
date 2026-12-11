@@ -3,6 +3,15 @@
 .git
 .planning
 .serena
+.claude
+.gsd
+.superpowers
+.worktrees
+.zed
+
+# A deploy sends this context to the server, so no file that can hold a secret goes with it.
+**/.env
+**/.env.*
 
 **/data
 **/docs

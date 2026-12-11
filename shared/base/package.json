@@ -16,9 +16,9 @@
         "typescript-eslint": "8.74.0"
     },
     "devDependencies": {
-        "eslint": "10.16.0",
-        "prettier": "3.10.1",
-        "typescript": "npm:@typescript/typescript6@6.0.2"
+        "eslint": "catalog:",
+        "prettier": "catalog:",
+        "typescript": "catalog:"
     },
     "peerDependencies": {
         "eslint": ">=10",

@@ -273,7 +273,7 @@ pnpm --dir services/console-client run format:check
 pnpm --dir tests/browser run lint
 pnpm --dir tests/browser run format:check
 pnpm --dir tests/browser exec tsc6 --noEmit
-pnpm --dir tests/browser exec tsc6 --project ../../shared/base/tsconfig.json
+pnpm --dir shared/base exec tsc6 --noEmit
 ```
 
 Only the rules no tool holds are written here; the rest are read from the tools' own configs, which the Command runs.
@@ -282,7 +282,7 @@ Only the rules no tool holds are written here; the rest are read from the tools'
 - A `tests/` folder in a package that an import-linter contract covers has an `__init__.py`: without one `lint-imports` does not see its modules and still passes. A Python core takes no adapter or transport library through `importlib` or `__import__`, which the contracts do not see.
 - A new library console-server's core must not see is added to `ArchitectureTest`.
 - The PySpark code writes a query and a condition with the DataFrame API; the `ast-grep` rules named in `sgconfig.yml` refuse SQL text in a string. What they do not see is listed in that file's header, and a review reads for it.
-- `shared/base/` is the private workspace package `@transit-feed/config`, with the options the two TypeScript packages share: it exports `./eslint` and `./prettier` as TypeScript files, which Node 24 runs by stripping the types, and owns the lint plugins in its `dependencies`. A TypeScript package depends on it as `workspace:*`, imports it by name and adds only what is its own. The `import type` lines resolve through the `paths` of `shared/base/tsconfig.json` to `tests/browser/node_modules`. The gate step `typescript-pins` holds every package both `package.json` files name to one version.
+- `shared/base/` is the private workspace package `@transit-feed/config`, with the options the two TypeScript packages share: it exports `./eslint` and `./prettier` as TypeScript files, which Node 24 runs by stripping the types, and owns the lint plugins in its `dependencies`. A TypeScript package depends on it as `workspace:*`, imports it by name and adds only what is its own; its `tsconfig.json` extends `@transit-feed/config/tsconfig.base.json`. The package resolves its own imports and is type-checked by itself. The gate step `typescript-pins` holds every package both `package.json` files name to `catalog:`, the one version written in the root `pnpm-workspace.yaml`.
 - The frontend uses no `innerHTML` and no `dangerouslySetInnerHTML`, and a `catch` names the error class it expects and rethrows any other.
 - The console reads its store through the bound hook (`useVehicleStore`); the frame loop reads it outside React with `getState` and `subscribe`, which the zustand rules do not see, so a review reads those calls.
 - `package.json` aliases `typescript` to `@typescript/typescript6` and `@typescript/native` to TypeScript 7, because `typescript-eslint` refuses 7.0, which ships no API; the alias goes when it supports TypeScript 7.1.

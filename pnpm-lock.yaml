@@ -4,6 +4,21 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    es-toolkit:
+      specifier: 1.53.2
+      version: 1.53.2
+    eslint:
+      specifier: 10.16.0
+      version: 10.16.0
+    prettier:
+      specifier: 3.10.1
+      version: 3.10.1
+    typescript:
+      specifier: npm:@typescript/typescript6@6.0.2
+      version: 6.0.2
+
 overrides:
   cross-spawn: 7.1.1
   minimatch@11.0.9: 11.0.10
@@ -36,7 +51,7 @@ importers:
         specifier: 4.5.5
         version: 4.5.5(@loaders.gl/core@4.5.5)
       es-toolkit:
-        specifier: 1.53.2
+        specifier: 'catalog:'
         version: 1.53.2
       maplibre-gl:
         specifier: 6.4.1
@@ -85,7 +100,7 @@ importers:
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0))(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0))(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0))(typescript@7.0.2)(vitest@5.1.1(@types/node@25.9.10)(jsdom@31.0.1)(vite@8.3.8(@types/node@25.9.10)(jiti@2.7.0)))
       eslint:
-        specifier: 10.16.0
+        specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
       eslint-plugin-react:
         specifier: 7.37.5
@@ -112,7 +127,7 @@ importers:
         specifier: 16.0.0
         version: 16.0.0
       prettier:
-        specifier: 3.10.1
+        specifier: 'catalog:'
         version: 3.10.1
       prettier-plugin-tailwindcss:
         specifier: 0.8.1
@@ -127,7 +142,7 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
       typescript:
-        specifier: npm:@typescript/typescript6@6.0.2
+        specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
       vite:
         specifier: 8.3.8
@@ -158,13 +173,13 @@ importers:
         version: 8.74.0(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0))
     devDependencies:
       eslint:
-        specifier: 10.16.0
+        specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
       prettier:
-        specifier: 3.10.1
+        specifier: 'catalog:'
         version: 3.10.1
       typescript:
-        specifier: npm:@typescript/typescript6@6.0.2
+        specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
   tests/browser:
@@ -189,10 +204,10 @@ importers:
         specifier: 3.0.1
         version: 3.0.1(ajv@8.20.0)
       es-toolkit:
-        specifier: 1.53.2
+        specifier: 'catalog:'
         version: 1.53.2
       eslint:
-        specifier: 10.16.0
+        specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
       eslint-plugin-playwright:
         specifier: 2.12.2
@@ -201,10 +216,10 @@ importers:
         specifier: 4.11.0
         version: 4.11.0
       prettier:
-        specifier: 3.10.1
+        specifier: 'catalog:'
         version: 3.10.1
       typescript:
-        specifier: npm:@typescript/typescript6@6.0.2
+        specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
 packages:

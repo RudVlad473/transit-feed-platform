@@ -5,6 +5,14 @@ packages:
     - tests/browser
     - shared/base
 
+# One version per package that more than one workspace package names; a package.json takes it as
+# "catalog:". The gate step typescript-pins fails when the client or the browser tests write their own.
+catalog:
+    es-toolkit: 1.53.2
+    eslint: 10.16.0
+    prettier: 3.10.1
+    typescript: "npm:@typescript/typescript6@6.0.2"
+
 # Off, so each package keeps the peers it declares. On (the default), pnpm folds the browser tests'
 # eslint and TypeScript parser into the client's variants, which gives them jiti and TypeScript 7.
 dedupePeerDependents: false

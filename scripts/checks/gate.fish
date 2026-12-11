@@ -143,38 +143,28 @@ end
 # For each pair, every Service of type NodePort or LoadBalancer, every Ingress, and every Kafka
 # listener that is not internal (Strimzi creates the Services of those itself, so they are not in
 # the render) is listed; the list must be exactly console-server.
-# The two TypeScript packages keep one version of every package they both name. With two arguments the
-# files are the client's and the browser tests' package.json; with none, the real ones.
+# A package both TypeScript packages name takes its version from the catalog of pnpm-workspace.yaml in
+# both, so the version is written once. A workspace package is named as workspace:* instead.
 function check_typescript_pins
-    set -l client services/console-client/package.json
-    set -l browser tests/browser/package.json
-    if test (count $argv) -eq 2
-        set client $argv[1]
-        set browser $argv[2]
-    end
-    set -l pins '((.dependencies // {}) + (.devDependencies // {})) | to_entries | .[] | .key + " " + .value'
-    set -l client_pins (yq -p json -oy -r $pins $client); or return 1
-    set -l browser_pins (yq -p json -oy -r $pins $browser); or return 1
-    set -l shared 0
-    set -l differing
-    for client_pin in $client_pins
-        set -l client_parts (string split ' ' -- $client_pin)
-        for browser_pin in $browser_pins
-            set -l browser_parts (string split ' ' -- $browser_pin)
-            if test "$client_parts[1]" = "$browser_parts[1]"
-                set shared (math $shared + 1)
-                if test "$client_parts[2]" != "$browser_parts[2]"
-                    set -a differing "$client_parts[1]: client $client_parts[2], browser tests $browser_parts[2]"
-                end
-            end
-        end
-    end
-    if test $shared -eq 0
-        echo "check_typescript_pins: $client and $browser name no package in common, so nothing was compared" >&2
+    # One "name: value" line per package both manifests name, with both values when they differ.
+    set -l shared (yq ea -p json -oy -r '
+        [(.dependencies, .devDependencies) | to_entries | .[]]
+        | group_by(.key) | .[] | select(length > 1)
+        | .[0].key + ": " + ([.[].value] | unique | join(", "))
+    ' services/console-client/package.json tests/browser/package.json); or return 1
+    if test (count $shared) -eq 0
+        echo "check_typescript_pins: the two package.json files name no package in common, so nothing was compared" >&2
         return 1
     end
-    if test (count $differing) -gt 0
-        printf 'check_typescript_pins: %s\n' $differing >&2
+    set -l from_catalog (yq -r '.catalog | keys | .[] | . + ": catalog:"' pnpm-workspace.yaml); or return 1
+    set -l stray
+    for line in $shared
+        if not contains -- $line $from_catalog; and not string match -qr ': workspace:\*$' -- $line
+            set -a stray $line
+        end
+    end
+    if test (count $stray) -gt 0
+        printf 'check_typescript_pins: not taken from the catalog in both: %s\n' $stray >&2
         return 1
     end
 end
