@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
-import { CLOCK_SYNC } from "../config/clock-sync";
-import { type ClockSample, selectBestSample } from "../lib/clock-offset";
+import { type ClockSample, selectBestSample } from "./clock-offset";
+import { CLOCK_SYNC } from "./clock-sync";
 
 type ServerClockStore = {
     /** The samples of the last CLOCK_SYNC.WINDOW_MS, `takenAtMs` by the browser's clock. */

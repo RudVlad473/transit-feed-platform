@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useVehicleStore } from "@/entities/vehicle";
 
-import { useServerClockStore } from "../model/server-clock-store";
+import { useServerClockStore } from "../latency/server-clock-store";
 import { useStaleness } from "./use-staleness";
 
 const report = (ingestTime: string) => ({

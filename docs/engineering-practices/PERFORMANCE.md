@@ -19,9 +19,9 @@ number recorded here keeps the environment it ran on, and "Where the live measur
 
 | Date | Decision | Where | How to undo it |
 | --- | --- | --- | --- |
-| 2026-11-30 | The page removes the basemap style's 15 `symbol` layers (every label and one-way arrow) before MapLibre draws it. The user chose this ("let's do v4") to cut frames dropped while zooming, and asked that the mapping be kept so it can be reconsidered | `BASEMAP.DROPPED_LAYER_TYPES` in `services/console-client/src/pages/live-vehicles/config/basemap.ts`; `removeStyleLayers` in `lib/remove-style-layers.ts`; fetched in `api/fetch-basemap-style.ts` | set `DROPPED_LAYER_TYPES` to `[]`: the page then draws the full 47-layer style. If the style cannot be fetched the page hands MapLibre the URL and draws it in full |
-| 2026-11-30 | The trail playhead moves through `deck.setProps`, not React state, and DeckGL is built once per style (commit `4477c31`) | the loop in `api/use-frame-loop.ts`; DeckGL built once in `ui/vehicle-map.tsx` | not meant to be undone: the React version held the opening view at about 30 frames a second |
-| 2026-11-30 | The 3D buildings are hidden below map zoom 14 with `visible: false`, not left out, and the layer has a world `extent` so deck.gl does not destroy its tiles' sub-layers. The user asked for exactly this ("instead of buildings unrendering they get hidden") because zooming in across zoom 14 lagged every time | `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` in `config/buildings.ts`; `visible` and `extent` on the `MVTLayer` in `lib/create-buildings-layer.ts`; the zoom comes from `onViewStateChange` in `ui/vehicle-map.tsx` | remove `extent` and `visible` from the layer: deck.gl then destroys the layers below zoom 14 and creates them all in one frame on the way back |
+| 2026-11-30 | The page removes the basemap style's 15 `symbol` layers (every label and one-way arrow) before MapLibre draws it. The user chose this ("let's do v4") to cut frames dropped while zooming, and asked that the mapping be kept so it can be reconsidered | `BASEMAP.DROPPED_LAYER_TYPES` in `services/console-client/src/pages/live-vehicles/map/basemap.ts`; `removeStyleLayers` in `map/remove-style-layers.ts`; fetched in `map/fetch-basemap-style.ts` | set `DROPPED_LAYER_TYPES` to `[]`: the page then draws the full 47-layer style. If the style cannot be fetched the page hands MapLibre the URL and draws it in full |
+| 2026-11-30 | The trail playhead moves through `deck.setProps`, not React state, and DeckGL is built once per style (commit `4477c31`) | the loop in `map/use-frame-loop.ts`; DeckGL built once in `map/vehicle-map.tsx` | not meant to be undone: the React version held the opening view at about 30 frames a second |
+| 2026-11-30 | The 3D buildings are hidden below map zoom 14 with `visible: false`, not left out, and the layer has a world `extent` so deck.gl does not destroy its tiles' sub-layers. The user asked for exactly this ("instead of buildings unrendering they get hidden") because zooming in across zoom 14 lagged every time | `BUILDINGS.VISIBLE_FROM_ZOOM` and `BUILDINGS.EXTENT` in `map/buildings.ts`; `visible` and `extent` on the `MVTLayer` in `map/create-buildings-layer.ts`; the zoom comes from `onViewStateChange` in `map/vehicle-map.tsx` | remove `extent` and `visible` from the layer: deck.gl then destroys the layers below zoom 14 and creates them all in one frame on the way back |
 | 2026-11-30 | A report whose position repeats the trail's last point, within `trail.max_repeat_seconds` (3 s, `project.toml`) of it, adds no point; a repeat after that holds the vehicle in place and each later repeat moves the hold's end. The user reported vehicles still looking staggered after the 3 s playhead delay; the data showed why | `withPoint` in `services/console-client/src/entities/vehicle/model/vehicle-state.ts`; four cases in `vehicle-store.test.ts` | set `max_repeat_seconds` to `-1`: no repeat is within it, so each repeat starts a hold and the metro's pauses return |
 | 2026-11-30 | The trail length is a slider from 10 s to 180 s, the store's retention (commit `8e30a4e`) | `trail-control.tsx` | remove the control; the length is then `trail.seconds` in `project.toml` |
 
@@ -82,7 +82,7 @@ today. OpenFreeMap can change this style without notice, so re-fetch it before r
 | 47 | symbol | `place_country_major` | place | - | 6 | dropped |
 
 By type: 1 background, 9 fill, 22 line, 15 symbol. Layer 10, `building`, draws flat building footprints from zoom
-12; deck.gl draws the 3D buildings itself from the same tiles (`BUILDINGS` in `config/buildings.ts`), so the page draws
+12; deck.gl draws the 3D buildings itself from the same tiles (`BUILDINGS` in `map/buildings.ts`), so the page draws
 buildings twice.
 
 What each removal measured is in the next section; the experiments were run by rewriting the style in flight
@@ -250,7 +250,7 @@ finding of the same capture).
 
 ## Building tiles
 
-`BUILDINGS` in `config/buildings.ts`.
+`BUILDINGS` in `map/buildings.ts`.
 
 **Zoom.** Heights exist only in zoom 14 tiles: the zoom 13 tile holds one merged polygon with no properties. With
 `ZOOM_OFFSET` 1 and a 512 px tile, a map at zoom 12.5 or above reads zoom 14 tiles, and `MIN_ZOOM` 14 keeps it from
@@ -273,7 +273,7 @@ for are still limited by `MIN_ZOOM`, and the extent is the whole world, so it ex
 ## The trail playhead
 
 The newest event time minus `project.toml`'s `playhead.delay_seconds`, carried forward by the wall clock
-(`lib/trail-playhead.ts`). Being behind the newest report, `TripsLayer` only interpolates between reports that have
+(`map/trail-playhead.ts`). Being behind the newest report, `TripsLayer` only interpolates between reports that have
 arrived: nothing is extrapolated, and a vehicle silent for longer than the delay stays at its last report. The newest
 event time does not advance by exactly the wall-clock second between two snapshots (the messages arrive in bursts), so
 taking each snapshot's value at face value moved every trail head by the difference at once, a step a second. The

@@ -3,8 +3,8 @@ import { TripsLayer } from "@deck.gl/geo-layers";
 
 import { type VehicleTrail } from "@/entities/vehicle";
 
-import { TRAIL_STYLE } from "../config/trail-style";
 import { getTrailColour } from "./trail-colour";
+import { TRAIL_STYLE } from "./trail-style";
 
 // Spread, because TripsLayer's props do not declare shadowEnabled: ADR 0010.
 const NO_SHADOW = { shadowEnabled: false };

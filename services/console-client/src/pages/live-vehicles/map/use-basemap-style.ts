@@ -2,7 +2,7 @@ import { isNil } from "es-toolkit";
 import { type StyleSpecification } from "maplibre-gl";
 import { use, useDeferredValue } from "react";
 
-import { BASEMAP } from "../config/basemap";
+import { BASEMAP } from "./basemap";
 import { fetchBasemapStyle } from "./fetch-basemap-style";
 
 type BasemapStyle = StyleSpecification | string;

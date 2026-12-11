@@ -13,13 +13,13 @@ import {
     type VehicleStore,
 } from "@/entities/vehicle";
 
-import { createFrameLayers } from "../lib/create-frame-layers";
-import { DEBUG_REQUESTED } from "../lib/debug-flag";
-import { createFrameWindow, formatFrameWindow } from "../lib/frame-stats";
-import { createLatencyWindow } from "../lib/latency-window";
-import { createPlayhead } from "../lib/trail-playhead";
-import { useLatencyStore } from "../model/latency-store";
-import { selectOffsetMs, useServerClockStore } from "../model/server-clock-store";
+import { DEBUG_REQUESTED } from "../debug/debug-flag";
+import { createFrameWindow, formatFrameWindow } from "../debug/frame-stats";
+import { useLatencyStore } from "../latency/latency-store";
+import { createLatencyWindow } from "../latency/latency-window";
+import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
+import { createFrameLayers } from "./create-frame-layers";
+import { createPlayhead } from "./trail-playhead";
 
 const PUBLISH_MS = 1000;
 

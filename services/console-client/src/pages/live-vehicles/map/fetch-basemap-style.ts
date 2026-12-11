@@ -1,6 +1,6 @@
 import { type StyleSpecification } from "maplibre-gl";
 
-import { removeStyleLayers } from "../lib/remove-style-layers";
+import { removeStyleLayers } from "./remove-style-layers";
 
 /**
  * The basemap style at `styleUrl` with the layers of the dropped types removed, or null when it cannot be

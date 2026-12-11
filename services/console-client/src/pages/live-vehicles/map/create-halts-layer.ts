@@ -4,7 +4,7 @@ import { ScatterplotLayer } from "@deck.gl/layers";
 
 import { type HaltRing, OPEN_END_SECONDS } from "@/entities/vehicle";
 
-import { HALT_STYLE } from "../config/halt-style";
+import { HALT_STYLE } from "./halt-style";
 import { getTrailColour } from "./trail-colour";
 
 // Module-level, so their identity is stable between frames and deck.gl recomputes no attribute.

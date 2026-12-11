@@ -8,16 +8,16 @@ import { Map as MapView } from "react-map-gl/maplibre";
 
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { useBasemapStyle } from "../api/use-basemap-style";
-import { useFrameLoop } from "../api/use-frame-loop";
-import { VIEW } from "../config/view";
-import { createDeckMetricsProps } from "../lib/create-deck-metrics-props";
-import { DEBUG_REQUESTED } from "../lib/debug-flag";
-import { LIGHTING_EFFECTS } from "../lib/lighting-effects";
-import { Attribution } from "./attribution";
-import { DebugReadout } from "./debug-readout";
-import { TrailControl } from "./trail-control";
-import { VehicleLegend } from "./vehicle-legend";
+import { createDeckMetricsProps } from "../debug/create-deck-metrics-props";
+import { DEBUG_REQUESTED } from "../debug/debug-flag";
+import { DebugReadout } from "../debug/debug-readout";
+import { Attribution } from "../ui/attribution";
+import { TrailControl } from "../ui/trail-control";
+import { VehicleLegend } from "../ui/vehicle-legend";
+import { LIGHTING_EFFECTS } from "./lighting-effects";
+import { useBasemapStyle } from "./use-basemap-style";
+import { useFrameLoop } from "./use-frame-loop";
+import { VIEW } from "./view";
 
 /*
  * MapLibre 6 looks for maplibre-gl-worker.mjs beside its own chunk, a name no bundler sees, so the

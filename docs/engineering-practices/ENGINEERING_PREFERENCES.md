@@ -69,7 +69,7 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Why:** A file of several objects is named for none of them, and a change to one lands in a file every reader of the others imports.
 - **Accomplishes:** An object is found by its file name, and that file's history is the object's history.
 - **Bad:** Six configuration objects of one page's map in one module (the layout split on 2026-12-02).
-- **Good:** `config/view.ts` holds `VIEW`; `config/trail-style.ts` holds `TRAIL_STYLE`.
+- **Good:** `map/view.ts` holds `VIEW`; `map/trail-style.ts` holds `TRAIL_STYLE`.
 - **Severity:** WARNING
 - **Mechanical:** `review-only`
 - **Gap:** The lint does not see an object without `as const`, an `as const` array, an `as const` object that holds a function, a re-export that gathers objects, test files or `tests/browser`, and it does not compare the file's name with the object's

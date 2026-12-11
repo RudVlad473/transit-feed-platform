@@ -2,7 +2,7 @@ import { isNil, isPlainObject } from "es-toolkit";
 
 import type { ServerTime } from "@/shared/api";
 
-import { calculateClockSample, type ClockSample } from "../lib/clock-offset";
+import { calculateClockSample, type ClockSample } from "./clock-offset";
 
 const readServerTimeMs = (body: unknown): number | null => {
     const value = isPlainObject(body) ? (body as Partial<ServerTime>).server_time_ms : null;

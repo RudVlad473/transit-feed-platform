@@ -1,7 +1,7 @@
 import { AmbientLight, LightingEffect, PointLight } from "@deck.gl/core";
 
-import { LIGHTING } from "../config/lighting";
-import { VIEW } from "../config/view";
+import { LIGHTING } from "./lighting";
+import { VIEW } from "./view";
 
 // The trips example's lights, placed from the view centre as the example places them from its own.
 const LIGHTS = new LightingEffect({

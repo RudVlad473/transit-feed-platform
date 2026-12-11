@@ -1,4 +1,4 @@
-import { TRAIL_STYLE } from "../config/trail-style";
+import { TRAIL_STYLE } from "../map/trail-style";
 import { LegendEntry } from "./legend-entry";
 
 export const VehicleLegend = () => (

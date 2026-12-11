@@ -1,13 +1,13 @@
 import { useVehicleStream } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { useServerClockSync } from "../api/use-server-clock-sync";
 import { FeedStatus } from "../feed-health/feed-status";
 import { StalenessBanner } from "../feed-health/staleness-banner";
-import { supportsWebgl2 } from "../lib/supports-webgl2";
-import { LatencyMeter } from "./latency-meter";
+import { LatencyMeter } from "../latency/latency-meter";
+import { useServerClockSync } from "../latency/use-server-clock-sync";
+import { supportsWebgl2 } from "../map/supports-webgl2";
+import { VehicleMap } from "../map/vehicle-map";
 import { MapUnavailable } from "./map-unavailable";
-import { VehicleMap } from "./vehicle-map";
 
 const HAS_WEBGL2 = supportsWebgl2();
 

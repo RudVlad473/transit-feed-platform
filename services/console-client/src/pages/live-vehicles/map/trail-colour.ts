@@ -1,4 +1,4 @@
-import { TRAIL_STYLE } from "../config/trail-style";
+import { TRAIL_STYLE } from "./trail-style";
 
 /**
  * The colour of a trail by the mode of its vehicle: one colour per mode of the feed. The contract

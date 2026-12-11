@@ -1,9 +1,9 @@
 import { isNil } from "es-toolkit";
 import { useEffect } from "react";
 
-import { CLOCK_SYNC } from "../config/clock-sync";
-import { useServerClockStore } from "../model/server-clock-store";
+import { CLOCK_SYNC } from "./clock-sync";
 import { fetchServerTime } from "./fetch-server-time";
+import { useServerClockStore } from "./server-clock-store";
 
 /**
  * Keeps the server clock store fed: a few samples one after another at mount, so that one slow answer does

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import type { LatencyAverages } from "../lib/latency-window";
+import type { LatencyAverages } from "./latency-window";
 
 type LatencyStore = LatencyAverages & {
     readonly receiveAverages: (averages: LatencyAverages) => void;

@@ -1,7 +1,7 @@
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { formatLatency } from "../lib/latency-window";
-import { selectEventToScreenSeconds, selectIngestToScreenSeconds, useLatencyStore } from "../model/latency-store";
+import { selectEventToScreenSeconds, selectIngestToScreenSeconds, useLatencyStore } from "./latency-store";
+import { formatLatency } from "./latency-window";
 
 export const LatencyMeter = () => {
     const eventToScreen = formatLatency(useLatencyStore(selectEventToScreenSeconds));

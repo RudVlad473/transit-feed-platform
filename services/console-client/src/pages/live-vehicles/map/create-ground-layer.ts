@@ -1,7 +1,7 @@
 import { PolygonLayer } from "@deck.gl/layers";
 
-import { GROUND } from "../config/ground";
-import { VIEW } from "../config/view";
+import { GROUND } from "./ground";
+import { VIEW } from "./view";
 
 // The example's ground layer: its square has the view centre as its north-east corner.
 type GroundPolygon = [number, number][];
