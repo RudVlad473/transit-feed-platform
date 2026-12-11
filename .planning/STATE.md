@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-07-PLAN.md
-last_updated: "2026-12-11T15:29:44.253Z"
+stopped_at: Completed 04.2-08-PLAN.md
+last_updated: "2026-12-11T15:35:47.097Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 47f5274dae5e5419ed830e6f626836ea0519e746
+state_head: 66e2122d03e2c2ddd7f0603bbacba94a3a8a13d3
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 128
+  completed_plans: 129
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 8 of 34
+Plan: 9 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -171,6 +171,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P05 | 18min | 2 tasks | 5 files |
 | Phase 04.2 P06 | 12min | 2 tasks | 65 files |
 | Phase 04.2 P07 | 10min | 2 tasks | 4 files |
+| Phase 04.2 P08 | 5 min | 1 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -370,6 +371,7 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-06: the live page's segments are map, latency, feed-health, debug and ui; the React component and hook rows say 'segment of its purpose' in the Constitution and the rushmore router copy
 - [Phase 04.2]: 04.2-07: the eventsource package replaced FakeEventSource; the D-12 trial passed with the jsdom URL set to the test SSE server's origin
 - [Phase 04.2]: 04.2-07: five EP-01 overrides for the console's remaining doubles, one of them (console.warn spies) beyond the plan's list (taken without the user)
+- [Phase 04.2]: Plan 08: a test case that checked two behaviours was split; a stream hook case that checks one result at the tick moved its earlier event into the arrange phase (taken without the user)
 
 ### Pending Todos
 
@@ -437,6 +439,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T15:29:42.821Z
-Stopped at: Completed 04.2-07-PLAN.md
+Last session: 2026-12-11T15:35:45.697Z
+Stopped at: Completed 04.2-08-PLAN.md
 Resume file: None

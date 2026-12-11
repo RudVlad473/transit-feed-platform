@@ -457,7 +457,7 @@ Plans:
   10. `tests/browser` has a better stratification inside its four layers: more modular `specs/`, `dsl/` and `drivers/`, and names that pass a `rushmore review` (user, 2026-12-10). The four layers themselves exist since plan 04-34 (done todo `2026-12-06-stratify-the-browser-tests.md`). Today `drivers/` is one flat folder of map, page, feed and perf code, and `specs/` is split by how long a case takes.
   11. Each script under `scripts/` and each `mise` task is kept, merged or deleted with a reason, and the redundant ones are gone (user, 2026-12-10: "we should cleanup redundant ones"). The names of both are standardized by running the `data-modeling` skill over what they act on and do, and the result is recorded and enforced through `rushmore` (Constitution naming rows, then a `rushmore review`) (user, 2026-12-10: "run data-modeling to standardize naming of the scripts + drive it home with rushmore. do the same for the mise tasks"). The script bugs of Phase 4.1's review are fixed: WR-01 (relative path in `cluster.fish`), WR-02 (a possible hang in `deploy.fish` and `check_console_assets.fish`).
   12. The other warnings of Phase 4.1's review are verified and then fixed or declined with a reason (user, 2026-12-10): WR-03 (`bootstrap.sh` may refuse a version bump of a held package), WR-04 (`PERFORMANCE.md` names a deleted test), WR-05 (`tunnel.fish` forwards without a bind address), WR-06 (`.dockerignore` does not exclude `.env*`, `.worktrees`, `.claude`, `.gsd`, `.superpowers`, `.zed`).
-**Plans:** 7/34 plans executed, one per wave (sequential: the pre-commit hook checks the whole tree and worktrees are off)
+**Plans:** 8/34 plans executed, one per wave (sequential: the pre-commit hook checks the whole tree and worktrees are off)
 
 Plans:
 **Wave 1**
@@ -482,7 +482,7 @@ Plans:
 - [x] 04.2-07-PLAN.md — eventsource replaces FakeEventSource (D-12), console doubles' exceptions
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 04.2-08-PLAN.md — console test X-03 sites (D-01), WR-16 at its current sites
+- [x] 04.2-08-PLAN.md — console test X-03 sites (D-01), WR-16 at its current sites
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 04.2-09-PLAN.md — console source findings: receipt-time naming, verbs, tunables, catch fix, Phase 1 WR-15/IN-15/IN-16
