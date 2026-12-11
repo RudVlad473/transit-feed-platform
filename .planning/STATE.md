@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-27-PLAN.md
-last_updated: "2026-12-11T21:11:16.812Z"
+stopped_at: Completed 04.2-28-PLAN.md
+last_updated: "2026-12-11T21:32:42.806Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 3da52bea530839c95de8894f070a595a71fca251
+state_head: 97059095718b7b997955a5751dd16cc50ca065ea
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 148
+  completed_plans: 149
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 28 of 34
+Plan: 29 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -191,6 +191,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P25 | 40 min | 2 tasks | 28 files |
 | Phase 04.2 P26 | 30 min | 1 tasks | 6 files |
 | Phase 04.2 P27 | 14 min | 2 tasks | 21 files |
+| Phase 04.2 P28 | 40 min | 2 tasks | 40 files |
 
 ## Accumulated Context
 
@@ -432,6 +433,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-26: ConsoleServerApplicationTest takes a context of its own (@DirtiesContext BEFORE_CLASS) because on RANDOM_PORT it shares its configuration with other classes and the Started line is logged only by the class that starts the context (taken without the user)
 - [Phase 04.2]: 04.2-26: the deserialization case moved into VehicleReportConsumerIT against the real registry; a failing observation uses Instant.MAX as Ingest time (research A5 held); two EP-01 overrides written (taken without the user)
 - [Phase 04.2]: 04.2-27: a Java test class that drives one aspect of a unit is named <Unit><Aspect>Test; nested groups, test-local records and testsupport/ are declined with reasons on the Constitution's Java test row and test case name row
+- [Phase 04.2]: 04.2-28: tests/browser drivers/ is grouped by what it drives (console, map, feed, perf) and dsl/ by subject (console, feed); specs/ keeps one folder per Playwright project
+- [Phase 04.2]: 04.2-28: file names repeating their folder (map-trails.ts, console-page.ts, dsl/console/console.ts) kept after the rushmore review, with reasons in the SUMMARY
 
 ### Pending Todos
 
@@ -499,6 +502,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T21:11:14.952Z
-Stopped at: Completed 04.2-27-PLAN.md
+Last session: 2026-12-11T21:32:41.166Z
+Stopped at: Completed 04.2-28-PLAN.md
 Resume file: None
