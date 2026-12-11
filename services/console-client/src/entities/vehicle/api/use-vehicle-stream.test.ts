@@ -1,4 +1,10 @@
-import { act, renderHook } from "@testing-library/react";
+import { once } from "node:events";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+// eslint-disable-next-line testing-library/no-manual-cleanup -- Vitest runs without globals here, so nothing else unmounts.
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { EventSource } from "eventsource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -67,6 +73,118 @@ const ARRIVAL_RING = {
     endSeconds: 1e9,
 };
 
+// Vitest's jsdom environment puts its JSDOM instance here; reconfigure moves the page to another origin.
+declare const jsdom: { reconfigure: (settings: { url: string }) => void };
+
+let opened: EventSource[] = [];
+
+// The package's real client; the subclass only keeps a handle on each instance the hook opens.
+class RecordedEventSource extends EventSource {
+    constructor(url: string | URL) {
+        super(url);
+        opened.push(this);
+    }
+}
+
+let server: Server;
+
+// An event name the hook does not listen for, sent after a case's own events.
+const END_OF_SEND = "end-of-send";
+
+/** Mounts the hook against the test server and returns once its stream is open. */
+const mountHook = async () => {
+    const requested = once(server, "request") as Promise<[IncomingMessage, ServerResponse]>;
+    const { unmount } = renderHook(useVehicleStream);
+    const [request, response] = await requested;
+    const source = opened[0];
+    if (!source) {
+        throw new Error("the hook opened no EventSource");
+    }
+    const open = new Promise<void>((resolve, reject) => {
+        source.addEventListener(
+            "open",
+            () => {
+                resolve();
+            },
+            { once: true },
+        );
+        source.addEventListener(
+            "error",
+            (event) => {
+                reject(new Error(event.message));
+            },
+            { once: true },
+        );
+    });
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.flushHeaders();
+    await open;
+
+    /** Writes the events to the stream and returns once the hook's listeners have had all of them. */
+    const send = async (...events: [name: string, data: string][]): Promise<void> => {
+        const delivered = new Promise<void>((resolve) => {
+            source.addEventListener(
+                END_OF_SEND,
+                () => {
+                    resolve();
+                },
+                { once: true },
+            );
+        });
+        const sent: typeof events = [...events, [END_OF_SEND, "-"]];
+        response.write(sent.map(([name, data]) => `event: ${name}\ndata: ${data}\n\n`).join(""));
+        await delivered;
+    };
+
+    return { requestedPath: request.url, send, unmount };
+};
+
+describe("useVehicleStream over a real stream", () => {
+    beforeEach(async () => {
+        // Only what the hook reads: the socket and the SSE client keep their real timers.
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+        opened = [];
+        server = createServer();
+        server.listen(0, "127.0.0.1");
+        await once(server, "listening");
+        const { port } = server.address() as AddressInfo;
+        jsdom.reconfigure({ url: `http://127.0.0.1:${String(port)}/` });
+        vi.stubGlobal("EventSource", RecordedEventSource);
+    });
+
+    afterEach(async () => {
+        cleanup();
+        // The store lives as long as the module, so each case hands it back empty.
+        act(() => {
+            useVehicleStore.setState(useVehicleStore.getInitialState(), true);
+        });
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        server.closeAllConnections();
+        server.close();
+        await once(server, "close");
+    });
+
+    it("opens the stream at the page's own origin", async () => {
+        const stream = await mountHook();
+
+        expect(stream.requestedPath).toBe("/api/v1/vehicle-positions/stream");
+    });
+
+    it("publishes a received vehicle at the one-second tick", async () => {
+        const stream = await mountHook();
+        await stream.send(["vehicle-position", VALID]);
+        expect(heldVehicles()).toEqual([]);
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
+    });
+});
+
 describe("useVehicleStream", () => {
     beforeEach(() => {
         vi.useFakeTimers();
@@ -84,30 +202,12 @@ describe("useVehicleStream", () => {
         vi.restoreAllMocks();
     });
 
-    it("opens the stream at the page's own origin", () => {
-        renderHook(useVehicleStream);
-
-        expect(FakeEventSource.instances[0]?.url).toBe("/api/v1/vehicle-positions/stream");
-    });
-
     it("starts with no vehicles, no trails and no newest event time", () => {
         renderHook(useVehicleStream);
 
         expect(heldVehicles()).toEqual([]);
         expect(selectTrails(held())).toEqual([]);
         expect(selectNewestEventSeconds(held())).toBeNull();
-    });
-
-    it("publishes a received vehicle at the one-second tick", () => {
-        renderHook(useVehicleStream);
-        act(() => FakeEventSource.instances[0]?.emit("vehicle-position", VALID));
-        expect(heldVehicles()).toEqual([]);
-
-        act(() => {
-            vi.advanceTimersByTime(1000);
-        });
-
-        expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
     it("publishes the trail of a vehicle with the time it was taken, for the map's playhead", () => {
