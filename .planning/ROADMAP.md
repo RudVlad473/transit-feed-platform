@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Feed emulator and test restructure** - Chosen events and bursts can be sent into the running stack and asserted on; the thin-path tests are replaced (completed 2026-12-05)
 - [x] **Phase 3: Refinement processor, live path** - `refinement-processor` cleans the live stream, and the event logic leaves the browser (completed 2026-12-07)
 - [x] **Phase 4: Live map hardening** - The map says when the Feed goes quiet and drops frozen Vehicles; invalid messages go to a dead-letter topic (completed 2026-12-10)
-- [ ] **Phase 04.1: Remote nonprod and test loop on the VPS**
+- [x] **Phase 04.1: Remote nonprod and test loop on the VPS** (completed 2026-12-11)
 - [ ] **Phase 04.2: Refactoring and shared TypeScript config**
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
@@ -397,7 +397,7 @@ Plans:
 **Goal:** The user deploys uncommitted local changes with one command to a capped nonprod cluster on the VPS and runs the test suites from this machine against it, so this machine no longer runs the cluster.
 **Requirements**: TBD
 **Depends on:** Phase 4 up to plan 04-16. It runs before Phase 4 closes (user, 2026-12-08): plans 04-17, 04-22, 04-18 and 04-21 are still open and can run against it.
-**Plans:** 13/13 plans executed in 13 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster; 12 and 13 close the gap of 04.1-VERIFICATION.md)
+**Plans:** 13/13 plans complete in 13 waves (sequential: every plan after 02 deploys to or tests against the one nonprod cluster; 12 and 13 close the gap of 04.1-VERIFICATION.md)
 
 Plans:
 **Wave 1**
