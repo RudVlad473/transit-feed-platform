@@ -457,7 +457,7 @@ Plans:
   10. `tests/browser` has a better stratification inside its four layers: more modular `specs/`, `dsl/` and `drivers/`, and names that pass a `rushmore review` (user, 2026-12-10). The four layers themselves exist since plan 04-34 (done todo `2026-12-06-stratify-the-browser-tests.md`). Today `drivers/` is one flat folder of map, page, feed and perf code, and `specs/` is split by how long a case takes.
   11. Each script under `scripts/` and each `mise` task is kept, merged or deleted with a reason, and the redundant ones are gone (user, 2026-12-10: "we should cleanup redundant ones"). The names of both are standardized by running the `data-modeling` skill over what they act on and do, and the result is recorded and enforced through `rushmore` (Constitution naming rows, then a `rushmore review`) (user, 2026-12-10: "run data-modeling to standardize naming of the scripts + drive it home with rushmore. do the same for the mise tasks"). The script bugs of Phase 4.1's review are fixed: WR-01 (relative path in `cluster.fish`), WR-02 (a possible hang in `deploy.fish` and `check_console_assets.fish`).
   12. The other warnings of Phase 4.1's review are verified and then fixed or declined with a reason (user, 2026-12-10): WR-03 (`bootstrap.sh` may refuse a version bump of a held package), WR-04 (`PERFORMANCE.md` names a deleted test), WR-05 (`tunnel.fish` forwards without a bind address), WR-06 (`.dockerignore` does not exclude `.env*`, `.worktrees`, `.claude`, `.gsd`, `.superpowers`, `.zed`).
-**Plans:** 27 plans, one per wave (sequential: the pre-commit hook checks the whole tree and worktrees are off)
+**Plans:** 34 plans, one per wave (sequential: the pre-commit hook checks the whole tree and worktrees are off)
 
 Plans:
 - [ ] 04.2-01-PLAN.md — package legitimacy gate for sqlfluff 4.6.0 and eventsource 5.1.7 (blocking human check)
@@ -466,27 +466,34 @@ Plans:
 - [ ] 04.2-04-PLAN.md — nonprod and server script bugs WR-01, WR-02, WR-03, WR-05, firewall rollback
 - [ ] 04.2-05-PLAN.md — gate empty-render guards, kubeconform summary, comment claims, regen exit 2, yq, D-10 apt exception
 - [ ] 04.2-06-PLAN.md — pages/live-vehicles grouped by purpose, moves only (SC-2)
-- [ ] 04.2-07-PLAN.md — eventsource replaces FakeEventSource (D-12), console doubles' exceptions, console X-03
-- [ ] 04.2-08-PLAN.md — console source findings: receipt-time naming, verbs, tunables, catch fix, Phase 1 WR-15/IN-15/IN-16
-- [ ] 04.2-09-PLAN.md — processor domain free of Spark with an import contract (SC-8), P1-P5
-- [ ] 04.2-10-PLAN.md — processor test doubles and X-03
-- [ ] 04.2-11-PLAN.md — Spark queries as .sql files through one loader (SC-3)
-- [ ] 04.2-12-PLAN.md — sqlfluff trial and gate step (D-09)
-- [ ] 04.2-13-PLAN.md — ingest ports: domain records on ports, Clock outbound, inbound port, prometheus_client contract (SC-9)
-- [ ] 04.2-14-PLAN.md — ingest use case sequences rejection, WR-07, README departures, names
-- [ ] 04.2-15-PLAN.md — ingest wire names as aliases, closed-set enums, X-05
-- [ ] 04.2-16-PLAN.md — ingest test doubles replaced, X-03, EP-04 comments
-- [ ] 04.2-17-PLAN.md — console-server inbound/outbound folders and two-topic class names (SC-4)
-- [ ] 04.2-18-PLAN.md — console-server services sequence use-case steps through one lock (J2, D-05)
-- [ ] 04.2-19-PLAN.md — stage-age ports and metrics adapter (J3), Event-time cap in the core (J4)
-- [ ] 04.2-20-PLAN.md — console-server structured logs (D-13) and main-code findings
-- [ ] 04.2-21-PLAN.md — console-server test doubles, X-03 and test names
-- [ ] 04.2-22-PLAN.md — tests/browser stratification and browser findings (SC-10)
-- [ ] 04.2-23-PLAN.md — folded todos A, B, C and WR-04
-- [ ] 04.2-24-PLAN.md — script and task inventory, deletions, data-modeling names, D-08 approval checkpoint
-- [ ] 04.2-25-PLAN.md — approved renames applied, naming rows, rushmore review (SC-11)
-- [ ] 04.2-26-PLAN.md — script findings: check-script names, enums, shared values
-- [ ] 04.2-27-PLAN.md — preset references (SC-7), findings ledger with D-02 and D-04 lists, rushmore update, everything once
+- [ ] 04.2-07-PLAN.md — eventsource replaces FakeEventSource (D-12), console doubles' exceptions
+- [ ] 04.2-08-PLAN.md — console test X-03 sites (D-01), WR-16 at its current sites
+- [ ] 04.2-09-PLAN.md — console source findings: receipt-time naming, verbs, tunables, catch fix, Phase 1 WR-15/IN-15/IN-16
+- [ ] 04.2-10-PLAN.md — processor domain free of Spark with an import contract (SC-8), P1-P5
+- [ ] 04.2-11-PLAN.md — processor test doubles and X-03
+- [ ] 04.2-12-PLAN.md — decode query as a .sql file through one loader, spark.sql only there (SC-3)
+- [ ] 04.2-13-PLAN.md — encode query as a .sql file, its field-list test, the documents (SC-3)
+- [ ] 04.2-14-PLAN.md — sqlfluff trial and gate step (D-09)
+- [ ] 04.2-15-PLAN.md — ingest ports: domain records on ports, Clock outbound, inbound port, prometheus_client contract (SC-9)
+- [ ] 04.2-16-PLAN.md — ingest use case sequences rejection, WR-07, README departures, names
+- [ ] 04.2-17-PLAN.md — ingest wire names as aliases, closed-set enums, X-05
+- [ ] 04.2-18-PLAN.md — ingest test doubles replaced by a real Producer, HTTP server and broker (EP-01, D-02)
+- [ ] 04.2-19-PLAN.md — ingest X-03 sites and EP-04 comments
+- [ ] 04.2-20-PLAN.md — console-server inbound/outbound folders and two-topic class names (SC-4)
+- [ ] 04.2-21-PLAN.md — console-server live position path sequenced by its service through one lock (J2, D-05)
+- [ ] 04.2-22-PLAN.md — console-server stop-event path through the same lock, Constitution rows (J2, D-05)
+- [ ] 04.2-23-PLAN.md — stage-age ports and metrics adapter (J3)
+- [ ] 04.2-24-PLAN.md — Event-time cap in the core (J4), mapper and metrics enums
+- [ ] 04.2-25-PLAN.md — console-server structured logs (D-13) and main-code findings
+- [ ] 04.2-26-PLAN.md — console-server test doubles (EP-01, D-02)
+- [ ] 04.2-27-PLAN.md — console-server test X-03 sites and test names
+- [ ] 04.2-28-PLAN.md — tests/browser stratification and its rushmore review (SC-10)
+- [ ] 04.2-29-PLAN.md — browser-suite findings and all four browser projects
+- [ ] 04.2-30-PLAN.md — folded todos A, B, C and WR-04
+- [ ] 04.2-31-PLAN.md — script and task inventory, deletions, data-modeling names, D-08 approval checkpoint
+- [ ] 04.2-32-PLAN.md — approved renames applied, naming rows, rushmore review (SC-11)
+- [ ] 04.2-33-PLAN.md — script findings: check-script names, enums, shared values
+- [ ] 04.2-34-PLAN.md — preset references (SC-7), findings ledger with D-02 and D-04 lists, rushmore update, roadmap goal exceptions, everything once
 
 ### Phase 5: History capture
 **Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
