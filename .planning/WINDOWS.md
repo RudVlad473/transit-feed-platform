@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
+open_count: 3
 waived_count: 2
 fixed_count: 9
-total_count: 13
-last_updated: 2026-12-11T14:45:09.797Z
+total_count: 14
+last_updated: 2026-12-11T15:50:38.558Z
 ---
 
 # Broken Windows Ledger
@@ -28,6 +28,7 @@ last_updated: 2026-12-11T14:45:09.797Z
 | 11 | 04 | unrun-verify | tests/browser/accessibility.spec.ts |  | 04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier | fixed |  | 2026-12-08T17:48:13.868Z | 2026-12-08T23:49:00.868Z |
 | 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | waived | The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold. | 2026-12-11T14:08:34.847Z | 2026-12-11T14:17:20.829Z |
 | 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | open |  | 2026-12-11T14:45:09.797Z |  |
+| 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | open |  | 2026-12-11T15:50:38.558Z |  |
 
 ````json
 [
@@ -197,6 +198,19 @@ last_updated: 2026-12-11T14:45:09.797Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-11T14:45:09.797Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 14,
+    "kind": "deviation",
+    "phase": "04.2",
+    "file": "services/console-client/src/pages/live-vehicles/latency/server-time-request.ts",
+    "line": null,
+    "description": "04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-11T15:50:38.558Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
