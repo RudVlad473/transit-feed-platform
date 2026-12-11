@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-01-PLAN.md
-last_updated: "2026-12-11T13:55:54.878Z"
+stopped_at: 04.2-02 halted after Task 1, waiting for the user's decision
+last_updated: "2026-12-11T14:08:34.683Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: 9d488fbc60fa83244f92ffe0375c8e2ef95279d4
+state_head: b76c77f94f7dfa783da7c83e9eca09da65c9d58f
 progress:
   total_phases: 10
   completed_phases: 4
@@ -352,6 +352,7 @@ Recent decisions affecting current work:
 - [Phase 04.1]: A failed gate:browser run prints this machine's CPU, disk and memory stall time from /proc/pressure
 - [Phase 04.2]: 04.2-01: the user's reply 'go' was read as the recommended option: sqlfluff 4.6.0 approved for plan 14, with every new dependency at a release at least 7 days old
 - [Phase 04.2]: 04.2-01: same reply, same reading: eventsource 5.1.7 with eventsource-parser 4.1.3 approved for plan 07
+- [Phase 04.2]: 04.2-02: dedupePeerDependents is off in the root pnpm-workspace.yaml, so the browser tests do not pick up the client's TypeScript 7 optional peer
 
 ### Pending Todos
 
@@ -381,6 +382,7 @@ Recent decisions affecting current work:
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - Plan 04.1-13 waits for the user's answer to 'Decision for the user' in 04.1-12-SUMMARY.md (raise two browser limits and print machine state on failure, longer limits, fix the machine, or accept as a known limit)
+- 04.2-02 halted after Task 1: the browser tests' package set differs by two lines (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) and the plan requires an empty diff; the console image does not build until Task 2 lands or b76c77f is reverted. Options in 04.2-02-SUMMARY.md, 'Decision for the user'
 
 ### Quick Tasks Completed
 
@@ -419,6 +421,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T13:55:53.596Z
-Stopped at: Completed 04.2-01-PLAN.md
-Resume file: None
+Last session: 2026-12-11T14:08:33.333Z
+Stopped at: 04.2-02 halted after Task 1, waiting for the user's decision
+Resume file: .planning/phases/04.2-refactoring-and-shared-typescript-config/04.2-02-SUMMARY.md
