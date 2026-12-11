@@ -1,11 +1,11 @@
 export { useVehicleStream } from "./api/use-vehicle-stream";
 export { type HaltRing, OPEN_END_SECONDS } from "./model/halt-state";
 export {
-    selectArrivalsMs,
     selectHaltRings,
     selectLastLiveBatch,
     selectNewestEventSeconds,
     selectNewestIngestMs,
+    selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
 } from "./model/vehicle-selectors";

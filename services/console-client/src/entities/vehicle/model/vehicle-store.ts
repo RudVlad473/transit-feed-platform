@@ -27,8 +27,8 @@ export type VehicleStore = VehicleState & {
     readonly trails: readonly VehicleTrail[];
     /** Wall clock at which `trails` was computed, so the map can carry the playhead forward. */
     readonly snapshotAtMs: number;
-    /** `performance.now()` of the arrival of each report of the last batch; empty for a backlog. */
-    readonly arrivalsMs: readonly number[];
+    /** `performance.now()` at the receipt of each report of the last batch; empty for a backlog. */
+    readonly receivedAtMs: readonly number[];
     /** The reports of the last batch of live reports; empty after a backlog, whose reports are history. */
     readonly lastLiveBatch: readonly LiveReport[];
     /** The newest Ingest time of the held position reports, null before any; a stop event does not move it. */
@@ -49,7 +49,7 @@ export type VehicleStore = VehicleState & {
     readonly receiveReports: (
         reports: readonly VehiclePositionEvent[],
         nowMs: number,
-        arrivalsMs?: readonly number[],
+        receivedAtMs?: readonly number[],
     ) => void;
     /**
      * Replaces the vehicles, trails and halts held with the backlog's, which a reconnect opens with, also
@@ -80,7 +80,7 @@ const createSnapshot = (
     halts: ReadonlyMap<string, Halt>,
     limits: TrailLimits,
     nowMs: number,
-    arrivalsMs: readonly number[],
+    receivedAtMs: readonly number[],
 ): Partial<VehicleStore> => {
     const kept = removeSilentVehicles(state, PROJECT_SETTINGS.vehicle.age_limit_seconds);
     const keptHalts = new Map(halts);
@@ -95,7 +95,7 @@ const createSnapshot = (
         halts: keptHalts,
         haltRings: createRings(kept, keptHalts, limits),
         snapshotAtMs: nowMs,
-        arrivalsMs,
+        receivedAtMs,
         newestIngestMs: getNewestIngestMs(kept.latest),
     };
 };
@@ -110,7 +110,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         ...EMPTY_STATE,
         trails: [],
         snapshotAtMs: 0,
-        arrivalsMs: [],
+        receivedAtMs: [],
         lastLiveBatch: [],
         newestIngestMs: null,
         halts: new Map(),
@@ -124,7 +124,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
                 return { halts, haltRings: createRings(state, halts, limits) };
             });
         },
-        receiveReports: (reports, nowMs, arrivalsMs = []) => {
+        receiveReports: (reports, nowMs, receivedAtMs = []) => {
             set((state) => {
                 if (reports.length === 0) {
                     return state;
@@ -132,7 +132,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
                 const halts = applyPositionsToHalts(state.halts, reports, PROJECT_SETTINGS.halt.departure_metres);
                 const vehicles = applyReports(state, reports, limits);
                 return {
-                    ...createSnapshot(vehicles, halts, limits, nowMs, arrivalsMs),
+                    ...createSnapshot(vehicles, halts, limits, nowMs, receivedAtMs),
                     lastLiveBatch: createLiveReports(reports, vehicles.firstEventMs),
                 };
             });

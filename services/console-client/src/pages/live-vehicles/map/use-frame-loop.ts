@@ -3,10 +3,10 @@ import { isNil } from "es-toolkit";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
-    selectArrivalsMs,
     selectHaltRings,
     selectLastLiveBatch,
     selectNewestEventSeconds,
+    selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
     useVehicleStore,
@@ -54,8 +54,8 @@ export const useFrameLoop = ({
     // Layers go to deck.gl directly, never through React state: docs/engineering-practices/PERFORMANCE.md.
     useEffect(() => {
         let frame = 0;
-        // The arrivals of the last snapshot whose layers went to deck.gl, to count each snapshot's once.
-        let drawn = selectArrivalsMs(useVehicleStore.getState());
+        // The receipt times of the last snapshot whose layers went to deck.gl, to count each snapshot's once.
+        let drawn = selectReceivedAtMs(useVehicleStore.getState());
         let publishedAtMs = 0;
         // A subscriber hears only later changes, so what the store already holds is anchored here.
         anchorPlayhead(useVehicleStore.getState());
@@ -95,10 +95,10 @@ export const useFrameLoop = ({
                 publishedAtMs = nowMs;
             }
             if (DEBUG_REQUESTED) {
-                const arrivalsMs = selectArrivalsMs(state);
-                if (arrivalsMs !== drawn) {
-                    frameWindow.recordDraws(arrivalsMs, timestamp);
-                    drawn = arrivalsMs;
+                const receivedAtMs = selectReceivedAtMs(state);
+                if (receivedAtMs !== drawn) {
+                    frameWindow.recordDraws(receivedAtMs, timestamp);
+                    drawn = receivedAtMs;
                 }
                 const closed = frameWindow.recordFrame(timestamp);
                 if (!isNil(closed)) {
@@ -117,7 +117,7 @@ export const useFrameLoop = ({
         const discardWindows = () => {
             latencyWindow.reset();
             frameWindow.reset();
-            drawn = selectArrivalsMs(useVehicleStore.getState());
+            drawn = selectReceivedAtMs(useVehicleStore.getState());
         };
         document.addEventListener("visibilitychange", discardWindows);
         frame = requestAnimationFrame(tick);

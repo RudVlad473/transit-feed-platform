@@ -97,7 +97,7 @@ describe("createFrameWindow", () => {
         expect(second).toEqual({ frames: 60, frameP95Ms: 10, frameMaxMs: 10, drawMedianMs: null });
     });
 
-    it("reports the median delay from arrival to draw of the draws recorded in the window", () => {
+    it("reports the median delay from receipt to draw of the draws recorded in the window", () => {
         const window = createFrameWindow({ windowMs: 300 });
         window.recordDraws([1000, 1400], 1900);
 

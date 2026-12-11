@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
 import {
-    selectArrivalsMs,
     selectHaltRings,
     selectLastLiveBatch,
     selectNewestEventSeconds,
     selectNewestIngestMs,
+    selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
 } from "./vehicle-selectors";
@@ -69,7 +69,7 @@ describe("VehicleStore", () => {
         ]);
     });
 
-    it("replaces the entry when the event time is equal, so the later arrival wins", () => {
+    it("replaces the entry when the event time is equal, so the one received later wins", () => {
         const store = createVehicleStore();
         store.getState().receiveReports([position({ latitude: 60.1 })], 0);
 
@@ -243,26 +243,26 @@ describe("VehicleStore eviction", () => {
         expect(heldVehicles(store.getState()).map((p) => p.vehicle_number)).toEqual(["00002", "00003"]);
     });
 
-    it("holds no arrival times before the first batch", () => {
+    it("holds no receipt times before the first batch", () => {
         const store = createVehicleStore();
 
-        expect(selectArrivalsMs(store.getState())).toEqual([]);
+        expect(selectReceivedAtMs(store.getState())).toEqual([]);
     });
 
-    it("holds no arrival times for a batch passed none", () => {
+    it("holds no receipt times for a batch passed none", () => {
         const store = createVehicleStore();
 
         store.getState().receiveReports([position()], 0);
 
-        expect(selectArrivalsMs(store.getState())).toEqual([]);
+        expect(selectReceivedAtMs(store.getState())).toEqual([]);
     });
 
-    it("holds the arrival times that are passed", () => {
+    it("holds the receipt times that are passed", () => {
         const store = createVehicleStore();
 
         store.getState().receiveReports([position()], 0, [1000, 1400]);
 
-        expect(selectArrivalsMs(store.getState())).toEqual([1000, 1400]);
+        expect(selectReceivedAtMs(store.getState())).toEqual([1000, 1400]);
     });
 });
 
@@ -613,7 +613,7 @@ describe("VehicleStore trails", () => {
         ]);
     });
 
-    it("orders the trails of three vehicles by key whatever their arrival order", () => {
+    it("orders the trails of three vehicles by key whatever order they are received in", () => {
         const store = createVehicleStore();
         store.getState().receiveReports([position({ vehicle_number: "09999", event_time: "2026-11-25T10:00:00Z" })], 0);
         store.getState().receiveReports([position({ vehicle_number: "00001", event_time: "2026-11-25T10:00:00Z" })], 0);
@@ -737,7 +737,7 @@ describe("VehicleStore receiveBacklog", () => {
         expect(selectSnapshotAtMs(store.getState())).toBe(2000);
     });
 
-    it("holds no arrival times after a backlog and evicts the silent vehicles", () => {
+    it("holds no receipt times after a backlog and evicts the silent vehicles", () => {
         const store = createVehicleStore({ trailSeconds: 120 });
         store.getState().receiveReports([position()], 0, [1000]);
 
@@ -758,7 +758,7 @@ describe("VehicleStore receiveBacklog", () => {
         );
 
         expect(heldVehicles(store.getState()).map((v) => v.vehicle_number)).toEqual(["00002"]);
-        expect(selectArrivalsMs(store.getState())).toEqual([]);
+        expect(selectReceivedAtMs(store.getState())).toEqual([]);
     });
 });
 

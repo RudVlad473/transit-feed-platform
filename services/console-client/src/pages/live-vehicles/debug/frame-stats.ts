@@ -20,8 +20,8 @@ export type FrameWindowOptions = {
 export type FrameWindow = {
     /** Stores the interval since the previous timestamp; returns the closed window's figures when this frame ends it. */
     readonly recordFrame: (timestampMs: number) => FrameWindowResult | null;
-    /** Adds, for each arrival, the delay from that arrival to the draw at `drawnAtMs`. */
-    readonly recordDraws: (arrivalsMs: readonly number[], drawnAtMs: number) => void;
+    /** Adds, for each receipt time, the delay from that receipt to the draw at `drawnAtMs`. */
+    readonly recordDraws: (receivedAtMs: readonly number[], drawnAtMs: number) => void;
     /** Discards the window, for a page that was hidden: the first interval after a return is the hidden time. */
     readonly reset: () => void;
 };
@@ -84,9 +84,9 @@ export const createFrameWindow = (options: FrameWindowOptions = {}): FrameWindow
             start();
             return result;
         },
-        recordDraws: (arrivalsMs, drawnAtMs) => {
-            for (const arrivalMs of arrivalsMs) {
-                drawDelays.push(drawnAtMs - arrivalMs);
+        recordDraws: (receivedAtMs, drawnAtMs) => {
+            for (const receivedMs of receivedAtMs) {
+                drawDelays.push(drawnAtMs - receivedMs);
             }
         },
         reset: () => {

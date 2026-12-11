@@ -9,9 +9,9 @@ import { EventSource } from "eventsource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-    selectArrivalsMs,
     selectHaltRings,
     selectNewestEventSeconds,
+    selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
 } from "../model/vehicle-selectors";
@@ -224,10 +224,10 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(selectArrivalsMs(held())).toEqual([1000, 1400]);
+        expect(selectReceivedAtMs(held())).toEqual([1000, 1400]);
     });
 
-    it("gives each batch only its own arrival times", async () => {
+    it("gives each batch only its own receipt times", async () => {
         const stream = await mountHook();
         vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
         await stream.send(["vehicle-position", VALID]);
@@ -240,11 +240,11 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(selectArrivalsMs(held())).toEqual([2500]);
+        expect(selectReceivedAtMs(held())).toEqual([2500]);
         expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
     });
 
-    it("gives a batch no arrival time of a message that a backlog discarded", async () => {
+    it("gives a batch no receipt time of a message that a backlog discarded", async () => {
         const stream = await mountHook();
         vi.spyOn(performance, "now").mockReturnValueOnce(1000).mockReturnValueOnce(2500);
         await stream.send(
@@ -257,7 +257,7 @@ describe("useVehicleStream", () => {
             vi.advanceTimersByTime(1000);
         });
 
-        expect(selectArrivalsMs(held())).toEqual([2500]);
+        expect(selectReceivedAtMs(held())).toEqual([2500]);
     });
 
     it("warns once, naming the reason, when a position event carries no text data", async () => {
@@ -282,12 +282,12 @@ describe("useVehicleStream", () => {
         expect(heldVehicles()).toEqual([]);
     });
 
-    it("gives the backlog event's snapshot no arrival times", async () => {
+    it("gives the backlog event's snapshot no receipt times", async () => {
         const stream = await mountHook();
 
         await stream.send(["vehicle-backlog", BACKLOG_OF_THREE]);
 
-        expect(selectArrivalsMs(held())).toEqual([]);
+        expect(selectReceivedAtMs(held())).toEqual([]);
     });
 
     it("warns once, naming the reason, when a message is not valid JSON", async () => {

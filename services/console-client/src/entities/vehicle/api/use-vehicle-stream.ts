@@ -34,7 +34,7 @@ const parseMessage = (name: StreamEventName, event: Event): unknown => {
  * Streams console-server's vehicles into the store while the caller is mounted.
  *
  * Each caller opens its own stream into the one store, so the hook has one caller, the live page.
- * The backlog event that opens a connection replaces what the store holds on arrival, so trails exist
+ * The backlog event that opens a connection replaces what the store holds when it is received, so trails exist
  * on the first render and a reconnect shows the server's picture. Live messages wait in a buffer and the
  * store takes them as one batch on each tick, and only when something arrived, so no state is copied per
  * message.
@@ -43,7 +43,7 @@ export const useVehicleStream = (): void => {
     useEffect(() => {
         let pending: VehiclePositionEvent[] = [];
         // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
-        let arrivals: number[] = [];
+        let receivedAtMs: number[] = [];
         let pendingHalts: VehicleHaltEvent[] = [];
         const source = new EventSource(STREAM_PATH);
 
@@ -63,7 +63,7 @@ export const useVehicleStream = (): void => {
              * and is dropped with what the browser holds.
              */
             pending = [];
-            arrivals = [];
+            receivedAtMs = [];
             pendingHalts = [];
             useVehicleStore.getState().receiveBacklog(result.reports, Date.now(), result.halts);
         });
@@ -75,7 +75,7 @@ export const useVehicleStream = (): void => {
             }
             // The type is generated from the schema; console-server is the party that validates.
             pending.push(message as VehiclePositionEvent);
-            arrivals.push(performance.now());
+            receivedAtMs.push(performance.now());
         });
 
         source.addEventListener(STREAM_EVENT_NAME.VEHICLE_HALT, (event) => {
@@ -87,14 +87,14 @@ export const useVehicleStream = (): void => {
 
         const tick = setInterval(() => {
             const batch = pending;
-            const batchArrivals = arrivals;
+            const batchReceivedAtMs = receivedAtMs;
             const halts = pendingHalts;
             pending = [];
-            arrivals = [];
+            receivedAtMs = [];
             pendingHalts = [];
             // Halts first, so that the reports of the same second can already end them.
             useVehicleStore.getState().receiveHalts(halts);
-            useVehicleStore.getState().receiveReports(batch, Date.now(), batchArrivals);
+            useVehicleStore.getState().receiveReports(batch, Date.now(), batchReceivedAtMs);
         }, TICK_MS);
 
         return () => {
