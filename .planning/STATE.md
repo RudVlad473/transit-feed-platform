@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: executing
-stopped_at: Completed 04.2-11-PLAN.md
-last_updated: "2026-12-11T16:20:58.764Z"
+stopped_at: Completed 04.2-12-PLAN.md
+last_updated: "2026-12-11T16:30:55.878Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 04.2 execution started
-state_head: db6ce196f40e8999a2a066d5f8e4acf4bee1116a
+state_head: c12adeb745b59ccf6f5859dcdb9807e536e23e5f
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 132
+  completed_plans: 133
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
-Plan: 12 of 34
+Plan: 13 of 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 04.2 execution started
 
@@ -175,6 +175,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P09 | 15 min | 3 tasks | 33 files |
 | Phase 04.2 P10 | 15 min | 2 tasks | 21 files |
 | Phase 04.2 P11 | 10 min | 2 tasks | 13 files |
+| Phase 04.2 P12 | 9 min | 1 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -383,6 +384,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-11: the processor's listener tests are split as the modules are, test_drop_metrics.py and test_query_health.py, and build events with pyspark's fromJson (taken without the user)
 - [Phase 04.2]: 04.2-11: the 1012 m jump integration case is deleted, held by the pure rule and the drop-counter integration case (taken without the user)
 - [Phase 04.2]: 04.2-11: the processor's one remaining test double, the injected clock, has a written EP-01 exception under D-02
+- [Phase 04.2]: 04.2-12: run_sql_file(session, caller_file, name, args, **frames) is the one loader; every DataFrame is a named keyword, so plan 13's query reads {kept} (taken without the user)
+- [Phase 04.2]: 04.2-12: header_bytes in confluent_wire.py is the :header parameter of the decode query and the source of header_column (taken without the user)
 
 ### Pending Todos
 
@@ -450,6 +453,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:20:57.320Z
-Stopped at: Completed 04.2-11-PLAN.md
+Last session: 2026-12-11T16:30:54.323Z
+Stopped at: Completed 04.2-12-PLAN.md
 Resume file: None
