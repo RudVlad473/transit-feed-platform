@@ -6,11 +6,7 @@
  */
 const ATTRIBUTION_LINK = "text-attribution-link";
 
-/*
- * The inline text and its `{" "}` spaces cannot take the blank lines react/jsx-newline asks for:
- * Prettier removes them again, so the two would fight. The spaces are the text the attribution test reads.
- */
-/* eslint-disable react/jsx-newline */
+/* eslint-disable react/jsx-newline -- Prettier removes the blank lines between the inline text and its `{" "}` spaces again, and the attribution test reads those spaces */
 export const Attribution = () => (
     <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/75 px-1.25 font-attribution text-xs/5">
         <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">

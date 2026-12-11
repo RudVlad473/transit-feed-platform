@@ -17,7 +17,11 @@ export const fetchBasemapStyle = async (
         }
         const style = (await response.json()) as StyleSpecification;
         return Array.isArray(style.layers) ? removeStyleLayers(style, droppedTypes) : null;
-    } catch {
-        return null;
+    } catch (error) {
+        // A TypeError is a request that got no answer or a body of JSON null, a SyntaxError a body that is not JSON.
+        if (error instanceof TypeError || error instanceof SyntaxError) {
+            return null;
+        }
+        throw error;
     }
 };
