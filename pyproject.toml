@@ -28,6 +28,15 @@ package = false
 [tool.uv.workspace]
 members = ["services/hfp-feed-ingest", "services/refinement-processor"]
 
+[tool.basedpyright]
+# Editor intelligence only; the gate type-checks with mypy. The environment is named here because
+# an editor otherwise picks an interpreter of its own, which has none of the services' packages.
+venvPath = "."
+venv = ".venv"
+# The mode Zed uses without this table; with it, basedpyright's own default is far stricter.
+typeCheckingMode = "standard"
+extraPaths = ["services/hfp-feed-ingest/src", "services/refinement-processor/src"]
+
 [tool.ruff]
 # The one statement of the Python floor. Every other mention mirrors it (the inline
 # `requires-python` in scripts/feed/sample_hfp.py and the one above).
