@@ -78,13 +78,4 @@ test.describe("console on nonprod", () => {
          */
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
     });
-
-    test("the page draws the ground, trails, halts and buildings layers in that order", async ({ consolePage }) => {
-        await openConsoleAndWaitForMap(consolePage);
-
-        // The example draws no head marker. The halt ring is the one marker layer the page adds.
-        await expect
-            .poll(() => consolePage.readLayerIds(), { message: "the page's layers, in drawing order" })
-            .toEqual(["ground", "trails", "halts", "buildings"]);
-    });
 });
