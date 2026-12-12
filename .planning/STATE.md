@@ -6,10 +6,10 @@ current_phase: 05
 current_phase_name: History capture
 status: executing
 stopped_at: Phase 5 context gathered
-last_updated: "2026-12-12T21:58:28.302Z"
+last_updated: "2026-12-12T22:01:34.150Z"
 last_activity: 2026-12-12
-last_activity_desc: Phase 04.2 complete, transitioned to Phase 5
-state_head: a89a40b583dd2a7e247e5968ea5109cc02f3aa94
+last_activity_desc: Phase 05 execution started
+state_head: eb0cb0bd1b972d2909b056052405401e59346db9
 progress:
   total_phases: 10
   completed_phases: 4
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 04.2 — Refactoring and shared TypeScript config
+**Current focus:** Phase 05 — History capture
 
 ## Current Position
 
-Phase: 05 (History capture) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-12 - Completed quick task 261212-rct: Cut four low-value checks per approved design
+Phase: 05 (History capture) — EXECUTING
+Plan: 1 of 17
+Status: Executing Phase 05
+Last activity: 2026-12-12 — Phase 05 execution started
 
 Progress: [████░░░░░░] 40%
 
