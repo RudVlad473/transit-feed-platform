@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 3 of 17
-Status: Ready to execute
-Last activity: 2026-12-12 — Phase 05 execution started
+Plan: 3 of 18
+Status: Paused (user, 2026-12-12) after plan 05-02; 05-03 is next
+Last activity: 2026-12-12 — Phase 05 paused after 05-02; plans 05-06 to 05-18 replanned around Traefik (D-15)
 
 Progress: [████░░░░░░] 40%
 
