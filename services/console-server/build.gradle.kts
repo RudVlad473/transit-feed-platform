@@ -42,8 +42,7 @@ repositories {
 // One-way pin: Spring Boot 4.2's dependency management resolves kafka-clients to 4.4.0, but the
 // broker is 4.3.2 (ADR 0001, ADR 0009). The dependency-management plugin is applied, so Boot's
 // managed `kafka.version` property is overridden; a strictly constraint is not needed.
-val kafkaClientsVersion: String = providers.gradleProperty("kafkaClientsVersion").getOrElse("4.3.2")
-extra["kafka.version"] = kafkaClientsVersion
+extra["kafka.version"] = "4.3.2"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -127,8 +126,8 @@ tasks.withType<Test> {
     }
 }
 
-// The literal is the broker version from ADR 0001 and is deliberately not derived from
-// kafkaClientsVersion, so changing the override cannot change what this check demands.
+// The literal is the broker version from ADR 0001 and is deliberately not derived from the
+// kafka.version override above, so changing the override cannot change what this check demands.
 val verifyKafkaClients = tasks.register("verifyKafkaClients") {
     group = "verification"
     description = "Fails unless every resolved kafka-clients is 4.3.2 on the runtime and test classpaths."
