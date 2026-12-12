@@ -52,17 +52,17 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Emitter` (`OpeningSseEmitter`)                                    | Java       | a Spring `SseEmitter` subclass that runs a hook when its response is attached | listed     |
 | `Lease` (`SendPermitLease`)                                        | Java       | a held send permit that is given back once                                    | listed     |
 | `Producer` (`EventLogProducer`)                                    | Python     | writes records to a topic                                                     | listed     |
-| `Item` (`StreamItem`)                                              | Java       | one of the closed set of things a subscriber sends                            | unapproved |
-| `Window` (`SweepWindow`)                                           | Java       | decides when a buffer's next sweep is due, counted in Event time              | unapproved |
-| `Fixture` (`SwitchDefaultFixture`)                                 | Java       | source that exists only to trip a build rule, under `src/ruleFixtures`        | unapproved |
-| `Validator` (`PushContractValidator`)                              | Java       | checks a message against its contract schema, in a test                       | unapproved |
-| `Factory` (`SamplePositionFactory`)                                | Java       | builds sample values for tests                                                | unapproved |
-| `Client` (`SseTestClient`)                                         | Java       | reads a server's response over its protocol, in a test                        | unapproved |
-| `Processor` (`VehicleCleaningProcessor`)                           | Python     | the per-key operator Spark runs, `application/vehicle_cleaning_processor.py`  | unapproved |
-| `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | unapproved |
-| `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | unapproved |
-| `Handler` (nested in `health_server`)                              | Python     | answers the requests of an HTTP server                                        | unapproved |
-| `Recorder` (`OutboundRecorder`)                                    | Python     | keeps what a test's subject handed it, for the assertions to read             | unapproved |
+| `Item` (`StreamItem`)                                              | Java       | one of the closed set of things a subscriber sends                            | listed     |
+| `Window` (`SweepWindow`)                                           | Java       | decides when a buffer's next sweep is due, counted in Event time              | listed     |
+| `Fixture` (`SwitchDefaultFixture`)                                 | Java       | source that exists only to trip a build rule, under `src/ruleFixtures`        | listed     |
+| `Validator` (`PushContractValidator`)                              | Java       | checks a message against its contract schema, in a test                       | listed     |
+| `Factory` (`SamplePositionFactory`)                                | Java       | builds sample values for tests                                                | listed     |
+| `Client` (`SseTestClient`)                                         | Java       | reads a server's response over its protocol, in a test                        | listed     |
+| `Processor` (`VehicleCleaningProcessor`)                           | Python     | the per-key operator Spark runs, `application/vehicle_cleaning_processor.py`  | listed     |
+| `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | listed     |
+| `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | listed     |
+| `Handler` (nested in `health_server`)                              | Python     | answers the requests of an HTTP server                                        | listed     |
+| `Recorder` (`OutboundRecorder`)                                    | Python     | keeps what a test's subject handed it, for the assertions to read             | listed     |
 | `Page` (`ConsolePage`)                                             | TypeScript | a page object of the browser tests: one page's locators and actions           | listed     |
 | `Window` (`VisibleWindow`)                                         | TypeScript | a browser window a probe looks through: its page and what the page reported   | listed     |
 | `Probe` (`Probe`)                                                  | TypeScript | the function `look.ts` runs in a window                                       | listed     |
