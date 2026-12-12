@@ -20,3 +20,16 @@ The user put it in Phase 5 on 2026-12-10, when closing Phase 4.
 
 Not designed. A decode failure whose cause is the registry being unreachable is retried, not skipped, with a test
 that fails on the current code.
+
+## Resolution (plan 05-02, 2026-12-12)
+
+`VehicleReportConsumer.isRegistryUnreachable` is true when a cause in the chain is a `SocketException`,
+`SocketTimeoutException`, `UnknownHostException` or a `RestClientException` with status 500 or above. Such a record
+is read again at the same offset, after a wait that doubles up to the longest backoff. Every other undecodable record
+is still skipped.
+
+Held by `record_whileTheRegistryRefusesConnections_isPushedOnceItAnswers` (failed on the old code) and
+`truncatedRecord_followedByAValidOne_isSkippedAndTheValidOneIsPushed` in `VehicleReportConsumerIT`, and by the
+`isRegistryUnreachable` cases of `VehicleReportConsumerTest`.
+
+Not covered: a registry answering 408 or 429 is skipped as before (the client drops the cause of a 429).

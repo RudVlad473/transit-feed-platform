@@ -100,6 +100,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 | `Validator` (`PushContractValidator`)                              | Java       | checks a message against its contract schema, in a test                       | listed     |
 | `Factory` (`SamplePositionFactory`)                                | Java       | builds sample values for tests                                                | listed     |
 | `Client` (`SseTestClient`)                                         | Java       | reads a server's response over its protocol, in a test                        | listed     |
+| `Forwarder` (`TcpForwarder`)                                       | Java       | relays TCP connections to a target until closed, in a test                    | unapproved |
 | `Processor` (`VehicleCleaningProcessor`)                           | Python     | the per-key operator Spark runs, `application/vehicle_cleaning_processor.py`  | listed     |
 | `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | listed     |
 | `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | listed     |

@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -186,6 +187,32 @@ class VehicleReportConsumerIT {
             produce(report("0055", "01005").build());
 
             Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01005"), BROKER_WAIT);
+
+            assertThat(PushContractValidator.violations(frame.data())).isEmpty();
+        }
+    }
+
+    @Test
+    void truncatedRecord_followedByAValidOne_isSkippedAndTheValidOneIsPushed() throws Exception {
+        byte[] whole;
+        try (KafkaAvroSerializer serializer = new KafkaAvroSerializer()) {
+            serializer.configure(
+                    Map.of(AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()), false);
+            whole = serializer.serialize(TOPIC, report("0055", "01013").build());
+        }
+        // The magic byte, the schema id and four bytes of a body that ends inside its first field.
+        byte[] cutShort = Arrays.copyOf(whole, 9);
+        try (SseTestClient stream = SseTestClient.open(port);
+                Producer<String, byte[]> foreign = new KafkaProducer<>(Map.of(
+                        ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, EVENT_LOG.bootstrapServers(),
+                        ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                        ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class))) {
+            Future<RecordMetadata> sent = foreign.send(new ProducerRecord<>(TOPIC, "0055/01013", cutShort));
+            foreign.flush();
+            sent.resultNow();
+            produce(report("0055", "01014").build());
+
+            Frame frame = stream.awaitFrame(candidate -> isPositionOf(candidate, "01014"), BROKER_WAIT);
 
             assertThat(PushContractValidator.violations(frame.data())).isEmpty();
         }

@@ -309,7 +309,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             if (cause instanceof SocketException
                     || cause instanceof SocketTimeoutException
                     || cause instanceof UnknownHostException
-                    || cause instanceof RestClientException answer && answer.getStatus() >= 500) {
+                    || (cause instanceof RestClientException answer && answer.getStatus() >= 500)) {
                 return true;
             }
         }
