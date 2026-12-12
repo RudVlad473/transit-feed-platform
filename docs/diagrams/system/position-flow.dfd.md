@@ -8,7 +8,7 @@ The History lake holds only raw positions; it is drawn in Silver, beside the one
 
 Stop reports (`arr`, `ars`, `dep`), which the domain diagram does not draw, go from the ingest to `hfp.stop-event.v1` and from there straight to `console-server`, with no cleaning. What can happen to each message on the way, Ignored, Rejected or Dropped included, is in [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
 
-The dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed. A box with double sides is a Kafka topic, and a cylinder is a store that is not Kafka.
+The grey dashed boxes and arrows are test only: in test mode the ingest reads a local test broker instead of the HSL broker, and `scripts/feed/publish_scenario.py` publishes a scenario into it. They are not part of the platform that runs on the live feed. Each blue dashed arrow labelled schemas is a service reading the Avro schemas of its topics from the Schema Registry over HTTP; this is the control side and carries no position data. A box with double sides is a Kafka topic, and a cylinder is a store that is not Kafka.
 
 ```mermaid
 flowchart TB
@@ -18,6 +18,8 @@ flowchart TB
   serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
 
   reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
+
+  registry["Schema&nbsp;Registry<br/>Confluent<br/>holds&nbsp;the&nbsp;Avro&nbsp;schemas&nbsp;of&nbsp;the&nbsp;topics<br/>REGISTRY"]
 
   subgraph testonly["Test only"]
     scenario("scripts/feed/publish_scenario.py<br/>Python,&nbsp;paho‑mqtt<br/>publishes&nbsp;a&nbsp;scenario<br/>TEST&nbsp;ONLY")
@@ -77,12 +79,15 @@ flowchart TB
   pods -- "stdout and stderr<br/>[container runtime]" --> nodelogs
   pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
 
+  registry -. "schemas<br/>[HTTP / REST]" .-> ingest
+  registry -. "schemas<br/>[HTTP / REST]" .-> clean
+  registry -. "schemas<br/>[HTTP / REST]" .-> serve
+
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
   linkStyle 13,14 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 24,25,26 stroke: #1f6fb2,stroke-width: 2px,stroke-dasharray: 10 4
 ```
-
-The Schema Registry (Confluent, Avro schemas, looked up by `hfp-feed-ingest` over HTTP / REST) is the control side. The data flow leaves it out, so it is not drawn here.
 
 ## Telemetry and logs
 
