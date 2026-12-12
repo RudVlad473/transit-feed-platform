@@ -46,8 +46,11 @@ All analogs named here are tracked source files.
 | `scripts/cluster/lifecycle/deploy.fish` (stages, cap, seed flag, bucket, secret) | script | batch | itself | exact |
 | `scripts/cluster/lifecycle/run.fish` (refuse when live) | script | request-response | `check_clock` in the same file | exact |
 | `scripts/cluster/lifecycle/tunnel.fish`, `cluster.fish`, `mise.toml` (Flipt forward, upkeep rerun) | script | - | `run.fish` port-forward; `cluster.fish` dispatch | exact |
-| `scripts/server/bootstrap.sh`, `harden.sh` | script | file-I/O | themselves | exact |
-| nginx site config and certbot hook (under `scripts/server/`) | config | request-response | heredoc-free `printf` + `cmp`/`install` in `bootstrap.sh` | partial |
+| `scripts/server/harden.sh` (header comment only, D-15) | script | - | itself | exact |
+| `deploy/base/traefik-crds/` (vendored CRD file) | config | - | `deploy/base/strimzi-operator/` | exact |
+| `deploy/base/traefik/*` (with a token and a Role) | config | request-response | `deploy/base/prometheus/*` (projected token volume, RBAC), `deploy/base/console-server/*` | role-match |
+| `deploy/overlays/nonprod/4-front/*` | config | request-response | `deploy/overlays/nonprod/2-platform/kustomization.yaml` (patch after the component) | partial |
+| `deploy/k3d/serverlb-nginx.tmpl` and its step in `deploy.fish` | config, script | - | the memory-limit check of `deploy.fish` stage 3, run on every deploy | partial |
 | `deploy/k3d/cluster.yaml` (8g, if the spike says so) | config | - | itself | exact |
 | `CC/entities/vehicle/api/use-vehicle-stream.ts` + test | hook, test | streaming | themselves | exact |
 | `tests/browser/playwright.config.ts` (overridable `baseURL`) | config | - | itself | exact |
@@ -323,7 +326,11 @@ set -l forward_pid $last_pid
 
 ### Server scripts
 
-**Analog:** `bootstrap.sh`: bash, `set -euo pipefail`, pinned `package=version` array with `dpkg-query` comparison (lines 9-14, 39-49), `apt-mark hold` (72), write-to-scratch then `cmp -s ... || install -m 0644` (29-37). `harden.sh:129-137`: the nft rule list; add `'        tcp dport { 80, 443 } accept' \` beside line 136. The rollback timer (lines 145-148) applies.
+D-15 (2026-12-12): the public front is in the cluster, so nothing is installed by `bootstrap.sh` and no rule of `harden.sh` changes (a port Docker publishes passes its input chain). Only `harden.sh`'s header says so.
+
+### Public front (D-15)
+
+**Vendored manifest:** `deploy/base/strimzi-operator/` (header with source, tag and date; CRDs applied in `1-operators`, waited for in deploy stage 4). **Token and RBAC:** `deploy/base/prometheus/statefulset.yaml` mounts a projected token although the baseline sets `automountServiceAccountToken: false`. **Patch after the hardening component:** `2-platform/kustomization.yaml` (Fluent Bit's `supplementalGroups`). **Check-then-change on the server, every deploy:** `deploy.fish` stage 3, the memory limit and the balancer status.
 
 ### `use-vehicle-stream.ts` (reconnect)
 
@@ -369,7 +376,7 @@ Authentication: none exists in the repository (no visitor auth by D-09). Seaweed
 
 | File | Role | Data Flow | Reason (use RESEARCH.md) |
 |---|---|---|---|
-| nginx site config, certbot hook | config | request-response | no reverse proxy or TLS in the repo (Pattern 6) |
+| Traefik's routes and middlewares, the serverlb proxy template | config | request-response | no reverse proxy or TLS in the repo (Pattern 6) |
 | Kubernetes Secret creation at deploy | script | - | no runtime credential exists (Pattern 1) |
 | Detached port-forward for the Flipt UI | script | - | only a command-lifetime forward exists (Pattern 5) |
 | TCP forwarder in `CS` testsupport | test utility | streaming | none exists (Pitfall 10) |

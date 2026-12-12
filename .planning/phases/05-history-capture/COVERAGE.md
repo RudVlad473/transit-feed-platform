@@ -35,7 +35,7 @@
 | seaweedfs.catalog-oauth2-credential-vending | OPT-OUT | not needed: SigV4 with the admin keys verified in research |
 | letsencrypt.http01-issuance | INTEGRATE | |
 | letsencrypt.renewal | INTEGRATE | |
-| letsencrypt.dns01-wildcard | OPT-OUT | not needed: one host name, port 80 serves the challenge |
+| letsencrypt.dns01-wildcard | OPT-OUT | not needed: each host name gets its own certificate, port 80 serves the challenge (D-15) |
 | letsencrypt.revocation | OPT-OUT | not needed yet: no key compromise process exists for nonprod |
 | letsencrypt.account-email | OPT-OUT | explicitly out of scope: no e-mail address goes into the public repository |
 | duckdns.a-record | INTEGRATE | |

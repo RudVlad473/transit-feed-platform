@@ -24,7 +24,7 @@ Three failure modes were reproduced, and each one must shape the plan:
 2. **A persistent checkpoint silently loses data after a Kafka wipe.** A recreated topic is read from the old offset, so records that exist are skipped, in one of two cases with no warning at all. [VERIFIED: local probe] D-11 puts the checkpoint on a claim, so this would happen after every nonprod reboot.
 3. **A reverse proxy turns every `console-server` restart into a dead page.** `EventSource` never reconnects after a non-200 answer (502, 429, 503). [CITED: https://html.spec.whatwg.org/multipage/server-sent-events.html]
 
-**Primary recommendation:** run SPIKE-05 first, on the cluster. Then build two archive queries with Iceberg's native streaming sink (1-minute trigger, checkpoint directory keyed by Kafka topic id), a Spark CronJob that keeps at least 100 snapshots, Flipt v2 read by the ingest alone, and nginx plus certbot on the server host with a client-side stream reconnect. Plan for the 8 GiB cap.
+**Primary recommendation:** run SPIKE-05 first, on the cluster. Then build two archive queries with Iceberg's native streaming sink (1-minute trigger, checkpoint directory keyed by Kafka topic id), a Spark CronJob that keeps at least 100 snapshots, Flipt v2 read by the ingest alone, and Traefik installed in the cluster as the public front (D-15, in place of the nginx and certbot first recommended) with a client-side stream reconnect. Plan for the 8 GiB cap.
 
 **Console screens (asked explicitly):** no requirement or criterion asks for a screen change. The flag UI is the flag service's own. One obligation does: HSL data is CC BY 4.0 and asks for a credit such as "© HSL 2026" [CITED: https://www.hsl.fi/en/hsl/open-data], and the page credits only OpenFreeMap, OpenMapTiles and OpenStreetMap [VERIFIED: `services/console-client/src/pages/live-vehicles/ui/attribution.tsx:10-23`]. Criteria 8 and 9 together publish live HSL data, so one attribution line is recommended. That is the user's decision (Open Question 1). The stream reconnect changes behaviour, not a screen.
 
@@ -130,7 +130,7 @@ Project `CLAUDE.md` and the user's global rules; treat them like locked decision
 | Row source (test or live)               | `hfp-feed-ingest`                   | processor copies it        | Only the ingest knows which broker delivered a message           |
 | Flag storage and UI                     | Flipt                               | -                          | Criterion 9                                                      |
 | Flag evaluation                         | `hfp-feed-ingest` (OpenFeature)     | cluster scripts (read)     | Only the ingest changes behaviour; no Java or browser reader     |
-| TLS, rate limit                         | nginx on the server host            | -                          | Outside the cluster; no cluster recreate                         |
+| TLS, rate limit                         | Traefik in the cluster              | k3d serverlb (ports, PROXY protocol) | D-15; no cluster recreate                              |
 | Stream reconnect                        | Browser (`console-client`)          | -                          | The browser gives up on non-200                                  |
 | Registry-outage handling                | `console-server` inbound Kafka adapter | -                       | The skip is in that adapter                                      |
 
@@ -147,7 +147,7 @@ Project `CLAUDE.md` and the user's global rules; treat them like locked decision
 | `docker.flipt.io/flipt/flipt` | v2.14.2 (2026-11-18), digest `sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8` | flag service with UI | [VERIFIED: probe] 9 HIGH findings, all with fixes, no newer release |
 | `openfeature-sdk` | 0.11.0 (2026-11-30) | OpenFeature API in the ingest | [VERIFIED: PyPI, probe]; legitimacy verdict SUS, see audit |
 | `openfeature-provider-ofrep` | 0.3.0 (2026-05-07) | generic OFREP provider for Flipt | [VERIFIED: PyPI, probe]; SUS, see audit |
-| nginx, certbot (Debian trixie apt) | 1.26.3-3+deb13u12, 4.0.0-2+deb13u1 | TLS, rate limit | [VERIFIED: `apt-cache policy` on the server] |
+| `docker.io/library/traefik` and its CRD file | v3.8.1 (2026-12-07), candidate; plan 05-06 collects the digests and asks for approval | public front: TLS, ACME, rate limit | [VERIFIED: GitHub release API] image not scanned in this research |
 
 ### Alternatives considered
 
@@ -155,8 +155,8 @@ Project `CLAUDE.md` and the user's global rules; treat them like locked decision
 | ---------- | --------- | ------- |
 | Built-in catalog | Lakekeeper (0.15.x) plus PostgreSQL | A second service and a database; only if SPIKE-05 fails (ADR-tech-0005) |
 | Flipt v2 | Flipt v1.62.1 (GPL-3.0, SQLite) | Also worked in the probe (create, toggle, persist, OFREP, about 17 MiB). v2 is the line with new releases. v2's server is under the Fair Core License (non-compete, self-hosting allowed) [CITED: https://docs.flipt.io/v2/licensing]; if the user wants an OSI licence, take v1. v1 was not scanned |
-| nginx | Caddy | Debian's Caddy is 2.6.2 and rate limiting needs a custom build |
-| nginx on the host | Traefik in k3s | Disabled in `deploy/k3d/cluster.yaml`; changes there need a cluster recreate, which drops the claims |
+| Traefik installed by us | k3s's bundled Traefik | Disabled in `deploy/k3d/cluster.yaml`; enabling it changes the server's arguments, which needs a cluster recreate and drops the claims |
+| Traefik in the cluster | nginx and certbot on the server host | The first recommendation, approved in 05-01 and replaced by the user (D-15) |
 | `weed server` | `weed mini` | `mini` also starts an admin UI without a password and a maintenance worker, even with `-admin.ui=false` [VERIFIED: probe] |
 
 **Do not add** SeaweedFS's own table-maintenance worker: D-03 chooses a CronJob, and two maintainers would expire snapshots under different rules (see Pitfall 1). `weed server` does not start it.
@@ -171,7 +171,7 @@ Project `CLAUDE.md` and the user's global rules; treat them like locked decision
 Both are the OpenFeature project's own packages, and Flipt's documentation points to OFREP [CITED: https://docs.flipt.io/v2/integration/openfeature]; the SUS signals come partly from PyPI publishing no download counts. `requests` (OFREP's dependency) is already in `uv.lock`.
 **Removed [SLOP]:** none.
 
-The seam covers npm, PyPI and crates only. The two Maven jars were checked against Central's `.sha1`; the images and apt packages need the user's approval under Constitution Section 4. Do one `checkpoint:human-verify` listing all of: the two PyPI packages, the two jars, the SeaweedFS and Flipt images, nginx and certbot.
+The seam covers npm, PyPI and crates only. The two Maven jars were checked against Central's `.sha1`; the images and apt packages need the user's approval under Constitution Section 4. Do one `checkpoint:human-verify` listing all of: the two PyPI packages, the two jars, the SeaweedFS and Flipt images, nginx and certbot. (Done in plan 05-01; D-15 then withdrew the last two, and Traefik is approved in plan 05-06.)
 
 ## Vulnerability findings that will stop the gate
 
@@ -201,7 +201,7 @@ Mosquitto ─┘        │  record header feed_source = live | test
                                                  ▲
                       CronJob: delete old days, compact, expire, remove orphans
 
-visitor ──HTTPS──► nginx (server host, :443, limits) ──► 127.0.0.1:18473 ──► console-server
+visitor ──HTTPS──► serverlb (:80, :443, PROXY protocol) ──► Traefik (limits) ──► console-server
 ```
 
 ### Pattern 1: SeaweedFS as one `weed server` process
@@ -331,43 +331,32 @@ An unreachable server returns **the default** with `reason=ERROR`, `error_code=G
 
 ### Pattern 6: public HTTPS front (criterion 8)
 
-Host nginx and certbot, installed by `scripts/server/bootstrap.sh` at pinned versions; `scripts/server/harden.sh` accepts 22, 80 and 443 (it accepts only 22 today [CITED: `scripts/server/harden.sh`]). Nothing listens on 80 or 443 now. [VERIFIED: `ss` on the server]
+**Rewritten 2026-12-12 for D-15:** Traefik inside the cluster replaces the nginx and certbot on the server host that this section first described. Plans 05-06 and 05-18 hold the steps.
 
-```nginx
-# [CITED: https://nginx.org/en/docs/http/ngx_http_limit_req_module.html, .../ngx_http_limit_conn_module.html]
-limit_req_zone  $binary_remote_addr zone=ip_requests:10m rate=10r/s;
-limit_conn_zone $binary_remote_addr zone=ip_streams:10m;
-limit_conn_zone $server_name        zone=all_streams:1m;
+What was read on the server that day, changing nothing:
 
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name <duck-dns-host>;
-    limit_req zone=ip_requests burst=40 nodelay;
-    limit_req_status 429;
-    limit_conn_status 429;
+- The k3d serverlb (`ghcr.io/k3d-io/k3d-proxy:5.9.0`) is an nginx `stream` proxy with no `proxy_protocol`, so the node sees its address and not the visitor's. Its template reads only `workerConnections` and `defaultProxyTimeout` from the settings. [VERIFIED: template and rendered config in the running container]
+- It publishes the console's port too, although `cluster.yaml` says `server:0`. [VERIFIED: `docker ps`]
+- `k3d node edit --port-add` works on the serverlb only, so publishing on the server node needs a recreate. It replaces the serverlb container and writes only its `values.yaml`, so an edited template is lost there. [VERIFIED: `--help` on the server; k3d v5.9.0 `pkg/client/node.go`, `loadbalancer.go`] The port edit itself is untried.
+- Claims are `local` volumes [VERIFIED: `kubectl get pv`]. The only network policies are Strimzi's two. The node used 4.459 GiB of 6 GiB (one reading).
+- Both `hsl-rudvlad473.duckdns.org` and `nonprod.hsl-rudvlad473.duckdns.org` answer 62.83.180.214, the server's address, on 1.1.1.1 and 8.8.8.8, with no AAAA record.
 
-    location = /api/v1/vehicle-positions/stream {
-        limit_conn ip_streams 4;
-        limit_conn all_streams 50;
-        proxy_pass http://127.0.0.1:18473;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_buffering off;
-        proxy_read_timeout 60s;
-    }
-    location / { proxy_pass http://127.0.0.1:18473; }
-}
-```
+Traefik facts the design rests on:
+
+- Version: 3.8.1 (2026-12-07) is the candidate. 3.8.2 (2026-12-10) is younger than 7 days; 3.8.0 has three high advisories fixed in 3.8.1. [VERIFIED: GitHub releases and advisories]
+- The CRD provider lists and watches Secrets in every namespace it watches, with no option to turn that off [CITED: `pkg/provider/kubernetes/crd/client.go`], so it gets a namespace of its own and an ExternalName Service to console-server.
+- `inFlightReq` groups by request host unless told otherwise, and `rateLimit` by remote address. [CITED: middleware docs] The host key is the raw `Host` header, port included [VERIFIED: oxy 2.3.2 `extractHost`], so the total cap is keyed by a header the front sets itself.
+- A streaming response is flushed as it is written [CITED: service docs, `responseForwarding.flushInterval`]; entry point defaults are read 60 s, write 0, idle 180 s [CITED: entry points docs].
+- The ACME storage file is refused unless its mode is 600 [VERIFIED: v3.8.1 `local_store_unix.go`]; with `fsGroup` on a `local` volume the kubelet would loosen it [ASSUMED], hence `fsGroupChangePolicy: OnRootMismatch`.
+- The docs call the ACME e-mail required; no check of it is in v3.8.1's account code [VERIFIED: `account.go`], and a registration without one was not tried. Traefik's ACME issues nothing for Gateway API listeners (from the planning brief, not checked here), so routes are IngressRoute objects.
+- Middleware state is assumed to be per route, so the request rate counts separately on the stream route. [ASSUMED]
 
 - **Numbers (discretion):** 10 requests/s, burst 40 per address (a load is about a dozen requests: page, assets, 5 clock samples [VERIFIED: `clock-sync.ts` `FIRST_SAMPLES: 5`], the stream); 4 streams per address; 50 in total. All [ASSUMED]; confirm that a page load and the chosen test never get 429.
-- With HTTP/2 each concurrent request counts as a connection for `limit_conn`, so keep it on the stream location only. [CITED: nginx limit_conn module]
 - The 50-stream ceiling bounds bandwidth and `console-server`'s memory. `maxEmitters` defaults to 500 and `maxHeldPoints` to 1,000,000 [CITED: `StreamSettingsRecord.java`, `BacklogSettingsRecord.java`, read by shell]; a live backlog is large and `console-server` has a 512 Mi limit. Bytes per viewer were not measured.
-- Stream heartbeats are 15 s by default, under the 60 s read timeout. [CITED: `StreamSettingsRecord.java`]
-- Certificate: `certbot certonly` with HTTP-01 and a reload hook. Test with `--staging` or `--dry-run` first: 5 failed validations per name per hour and 5 identical certificates per 7 days. [CITED: https://letsencrypt.org/docs/rate-limits/] `duckdns.org` is on the Public Suffix List, so the subdomain has its own domain budget [CITED: community reports, not the list itself]. Debian's package is expected to renew on a timer [ASSUMED].
-- Duck DNS: the server's address is static, so the record is set once on Duck DNS's site; no token needs to live on the server or in the public repository [ASSUMED]. **The user creates the subdomain and gives the host name.**
-- Ports published by Docker bypass the nftables input chain and stay on loopback; host nginx is governed by it. [CITED: Constitution Section 4]
-- Re-running `harden.sh` arms a 180 s firewall rollback: after a new SSH login works, `systemctl stop hsl-firewall-rollback.timer`. [CITED: script header]
+- Stream heartbeats are 15 s by default. [CITED: `StreamSettingsRecord.java`]
+- Certificate: Traefik's resolver with HTTP-01, which is compatible with the redirect to https [CITED: ACME docs]; it renews by itself 30 days before expiry. Staging CA first, with its own storage file: 5 failed validations per name per hour and 5 identical certificates per 7 days. [CITED: https://letsencrypt.org/docs/rate-limits/] `duckdns.org` is on the Public Suffix List, so the subdomain has its own domain budget [CITED: community reports, not the list itself].
+- Duck DNS: the server's address is static, so the record is set once on Duck DNS's site; no token needs to live on the server or in the public repository [ASSUMED]. The name is chosen and set (D-15).
+- Ports published by Docker pass the nftables input chain, so `harden.sh` needs no rule for 80 and 443 and cannot close them: Docker's loopback default and the explicit addresses in `cluster.yaml` are what keeps every other port private. [CITED: Constitution Section 4]
 - **Client reconnect (needed):** the hook opens one `EventSource` and has no `error` handling [CITED: `use-vehicle-stream.ts`, read by shell]. When `readyState` is `CLOSED` after an error, close and open a new one after a few seconds. This also covers the existing 503 capacity answer. Test it against the test SSE server: 502 first, then a stream.
 - **Which tests use the URL:** make Playwright's `baseURL` (hard-coded `http://127.0.0.1:18473` [CITED: `tests/browser/playwright.config.ts`]) overridable and run the `page-load` project against the public URL once. Scenario projects stay on the tunnel; they need the test broker anyway.
 
@@ -425,7 +414,7 @@ for (@Nullable Throwable cause = failure; cause != null; cause = cause.getCause(
 | Exactly-once on restart | offset bookkeeping, dedup on write | Iceberg streaming sink plus Spark checkpoint | verified |
 | Compaction, expiry, orphans | file rewriting | Iceberg Spark procedures | verified |
 | Flag UI and storage | a toggle endpoint or file | Flipt plus OpenFeature | criterion 9 |
-| TLS, renewal, rate limit | app code | certbot, nginx | standard |
+| TLS, renewal, rate limit | app code | Traefik's ACME and middlewares | standard |
 | Loss detection | parsing checkpoint files | `StreamingQueryProgress` plus topic id | checkpoint format is internal |
 
 ## Common Pitfalls
@@ -559,7 +548,7 @@ Run it on the nonprod cluster beside the running pipeline, as SPIKE-06 did. Its 
 | A5 | paho `disconnect` from the flag thread is safe | switch hangs; integration test |
 | A6 | `kubectl get --raw` service proxy reaches Flipt; port-forward is good enough for the UI | D-06 check or UI access needs another route |
 | A7 | Rate limit numbers | visitors or tests get 429 |
-| A8 | Duck DNS record needs no updater; certbot renews by timer | URL or certificate lapses |
+| A8 | Duck DNS record needs no updater; Traefik renews the certificate by itself | URL or certificate lapses |
 | A9 | 128 MB compaction target; table property values | upkeep memory or metadata growth |
 | A10 | Seek to the same offset retries deserialization | criterion 10 test fails, restart the consumer instead |
 | A11 | The new images raise no new Trivy config finding (registry trust) | gate needs an entry |
@@ -568,8 +557,8 @@ Run it on the nonprod cluster beside the running pipeline, as SPIKE-06 did. Its 
 
 1. **HSL attribution on the public page.** RESOLVED: add it (CONTEXT D-13).
 2. **Scan findings** (Iceberg runtime jar, Flipt, SeaweedFS 4.56). RESOLVED: the jar and Flipt findings are accepted with an expiry (CONTEXT D-14). SeaweedFS takes 4.57, which scans clean and passes the project's 7-day age rule from 2026-12-15; rerun the Spark probe on it inside the spike. No 4.56 finding is accepted.
-3. **Duck DNS host name.** RESOLVED for planning: the user creates it, as a checkpoint before the certificate step.
-4. **Server changes** (`harden.sh`, `bootstrap.sh` on the live server) open two ports to the internet. RESOLVED: D-09 decides exposure; the run itself is a checkpoint.
+3. **Duck DNS host name.** RESOLVED: `nonprod.hsl-rudvlad473.duckdns.org`, set to the server's address (D-15).
+4. **Server changes** (two ports published to the internet by the serverlb, D-15). RESOLVED: D-09 decides exposure; the run itself is a checkpoint in plan 05-06.
 5. **"7 days kept"**: RESOLVED: keep 7 complete days plus today (D-02); disk holds one day more.
 
 ## Environment Availability
@@ -578,11 +567,11 @@ Run it on the nonprod cluster beside the running pipeline, as SPIKE-06 did. Its 
 | ---------- | ----- | ----- | -------- |
 | x86_64, 16 GB RAM, 8 CPUs, 257 GB free | server | present [VERIFIED] | - |
 | Outbound to `mqtt.hsl.fi:1883` | server | reachable [VERIFIED] | - |
-| Ports 80 and 443 | server | free, closed by nftables | none; HTTP-01 needs 80 |
-| nginx, certbot | server | not installed, apt candidates exist | - |
+| Ports 80 and 443 | server | free, not published; a Docker-published port passes nftables | none; HTTP-01 needs 80 |
+| `curl --haproxy-clientip` | server | present, 8.14.1 [VERIFIED] | - |
 | Docker, about 4.7 GB free memory | dev machine | present [VERIFIED] | run one integration suite at a time |
 | DuckDB 1.5.6 | dev machine | present [VERIFIED] | - |
-| Duck DNS subdomain | user | not provided | none |
+| Duck DNS name | user | provided and resolving to the server [VERIFIED 2026-12-12] | - |
 
 ## Validation Architecture
 
@@ -632,7 +621,7 @@ ASVS level 1, block on high [VERIFIED: `.planning/config.json`].
 | -------- | ------- | ------- |
 | V2 Authentication | no for visitors (D-09); yes for SeaweedFS | generated S3 keys in a Secret |
 | V3 Session | no | no sessions |
-| V4 Access control | yes | nginx proxies `console-server` only; Flipt, broker, Prometheus reached through the tunnel (D-10); SeaweedFS internals bound to loopback |
+| V4 Access control | yes | Traefik routes to `console-server` only; Flipt, broker, Prometheus reached through the tunnel (D-10); SeaweedFS internals bound to loopback |
 | V5 Input validation | existing | live HSL messages go through the existing parsing and dead-letter path |
 | V6 Cryptography | yes | Let's Encrypt; nothing hand-rolled |
 
@@ -654,7 +643,8 @@ Constitution (test mode is now switchable, Section 6 ports and commands, a publi
 
 - Local probes, 2026-12-12: processor image with Iceberg 1.12.0 against SeaweedFS 4.56; Kafka wipe and trim; Flipt v1.62.1 and v2.14.2 with the OpenFeature provider; Confluent 8.4.1 deserializer; Parquet size; trivy scans; sqlfluff.
 - apache/iceberg `apache-iceberg-1.12.0` `SparkWrite.java`.
-- Context7: `/websites/iceberg_apache`, `/seaweedfs/seaweedfs`, `/websites/flipt_io`, `/websites/spark_apache`, `/websites/nginx_en`.
+- Context7: `/websites/iceberg_apache`, `/seaweedfs/seaweedfs`, `/websites/flipt_io`, `/websites/spark_apache`, `/websites/nginx_en`; for the front (D-15), `/traefik/traefik`.
+- traefik/traefik at v3.8.1 and k3d-io/k3d at v5.9.0 (source files named in Pattern 6).
 - Maven Central, PyPI, Docker Hub and GitHub release APIs.
 
 ### Secondary
@@ -667,6 +657,6 @@ Constitution (test mode is now switchable, Section 6 ports and commands, a publi
 
 ## Metadata
 
-**Confidence:** stack and seams HIGH (run locally, not on the server); restart and loss behaviour HIGH (reproduced); public front MEDIUM (documentation only); memory LOW to MEDIUM (estimate from one server reading and small local runs).
+**Confidence:** stack and seams HIGH (run locally, not on the server); restart and loss behaviour HIGH (reproduced); public front MEDIUM (documentation, source and a read of the server's proxy; nothing of it run); memory LOW to MEDIUM (estimate from one server reading and small local runs).
 
 **Valid until:** about 2026-12-26 for versions and scan results; the behaviour findings hold while the pins hold.

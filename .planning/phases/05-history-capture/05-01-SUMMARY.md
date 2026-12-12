@@ -142,6 +142,8 @@ Recorded 2026-12-12. The user answered Q1 to Q5, each put with option 1 as the r
 
 The go-ahead to open ports 80 and 443 and the Duck DNS name are not covered: plan 05-06 asks for both.
 
+Superseded by D-15 (2026-12-12): the Q5 approval of nginx and certbot is withdrawn and neither is installed. The front is Traefik in the cluster; plan 05-06 collects its evidence and asks for its approval and for the go-ahead to publish the two ports. The Duck DNS name is chosen (D-15).
+
 ## Task Commits
 
 1. **Task 1: Collect the evidence for each new artifact, installing nothing** - the commit that adds this file (`docs(05-01)`).
