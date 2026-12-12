@@ -99,7 +99,7 @@ class VehicleStreamBroadcasterSubscribeDuringPublishTest {
         }
 
         assertThat(problems).isEmpty();
-        // 4 viewers, 10 connections each, 20 live events each.
+        // Viewers times connections per viewer times live events per connection, stated as a literal.
         assertThat(liveEventsChecked).isEqualTo(800);
     }
 
