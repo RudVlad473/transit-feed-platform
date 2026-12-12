@@ -1,5 +1,5 @@
 -- The fields are listed one by one because sqlfluff 4.6.0 cannot parse STRUCT(* EXCEPT (...)).
--- A test holds the list to schemas/VehiclePosition.avsc.
+-- An integration test compares a whole Clean record, so a field left out of this list fails it.
 WITH decoded AS (
     SELECT
         key,

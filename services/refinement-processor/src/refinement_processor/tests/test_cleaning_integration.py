@@ -109,11 +109,12 @@ def test_an_event_time_an_hour_after_the_ingest_time_is_capped_at_ingest_time_pl
 
 def test_a_kept_report_changes_nothing_but_its_rule_version(platform: Platform) -> None:
     vehicle = "02006"
+    # No field is null, so one the encode query leaves out cannot pass as the schema's default.
     report = raw_report(
         vehicle,
         0,
         operating_contractor_id=12,
-        route_id=None,
+        route_id="2550",
         designation="550",
         direction=1,
         headsign="Itis",
@@ -134,7 +135,7 @@ def test_a_kept_report_changes_nothing_but_its_rule_version(platform: Platform) 
         "vehicle_number": "02006",
         "operating_contractor_id": 12,
         "mode": "bus",
-        "route_id": None,
+        "route_id": "2550",
         "designation": "550",
         "direction": 1,
         "headsign": "Itis",
