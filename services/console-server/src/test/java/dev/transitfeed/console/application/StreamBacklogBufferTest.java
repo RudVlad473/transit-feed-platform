@@ -27,17 +27,16 @@ class StreamBacklogBufferTest {
                         new HaltedVehiclesBuffer(Duration.ofMinutes(3)));
         AtomicReference<List<HaltChangeRecord>> seenByViewer = new AtomicReference<>();
         Thread viewer = Thread.ofPlatform().unstarted(() -> seenByViewer.set(backlog.attach((trails, halts) -> halts)));
-        AtomicReference<Thread.State> viewerStateDuringAction = new AtomicReference<>();
 
+        // The action runs while keepThen holds the viewer out: the attach must not return during it.
         backlog.keepThen(arrival(), change -> {
             viewer.start();
-            await().atMost(Duration.ofSeconds(5))
-                    .until(() -> viewer.getState() == Thread.State.BLOCKED || viewer.getState() == Thread.State.TERMINATED);
-            viewerStateDuringAction.set(viewer.getState());
+            await().during(Duration.ofMillis(500))
+                    .atMost(Duration.ofSeconds(2))
+                    .until(() -> seenByViewer.get() == null);
         });
         viewer.join(Duration.ofSeconds(5));
 
-        assertThat(viewerStateDuringAction.get()).isEqualTo(Thread.State.BLOCKED);
         assertThat(seenByViewer.get()).extracting(halt -> halt.vehicle().vehicleNumber()).containsExactly("01216");
     }
 
