@@ -15,7 +15,7 @@ set -l name $argv[1]
 set -l cmd $argv[2..-1]
 test "$cmd[1]" = --; and set -e cmd[1]
 if not string match -qr '^[A-Za-z0-9][A-Za-z0-9._-]*$' -- "$name"; or test (count $cmd) -eq 0
-    echo "usage: log_command.fish<log-name> [--] <command...>   (log-name: letters, digits, . _ -)" >&2
+    echo "usage: log_command.fish <log-name> [--] <command...>   (log-name: letters, digits, . _ -)" >&2
     exit 2
 end
 
