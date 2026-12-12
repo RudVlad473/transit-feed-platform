@@ -6,10 +6,10 @@ current_phase: 5
 current_phase_name: History capture
 status: planning
 stopped_at: Phase 04.2 complete, ready to plan Phase 5
-last_updated: "2026-12-12T16:17:55.849Z"
+last_updated: "2026-12-12T18:19:03.504Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 04.2 complete, transitioned to Phase 5
-state_head: 405d4fa2f03e3a7cbf206c1bc375030dbb5d38f7
+state_head: dcb0953138eef6fd8b1bce8088ca57d96beea5c6
 progress:
   total_phases: 10
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 Phase: 5 — History capture
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-12 — Phase 04.2 complete, transitioned to Phase 5
+Last activity: 2026-12-12 - Completed quick task 261212-qlm: Constitution to the rushmore fixed outline
 
 Progress: [████░░░░░░] 40%
 
@@ -503,6 +503,7 @@ Recent decisions affecting current work:
 | 261202-sof | refactor the ingest service to the python project layout reference | 2026-12-03 | a9a3922 | .planning/quick/261202-sof-refactor-ingest-service-according-to-this-file-docs-referenc |
 | 261209-wlt | Probe-audit tools: `mise run dev:logged` (command output to build/<name>.log, exit status, seconds, FAIL lines) and `mise run dev:diagram` (mermaid blocks of a Markdown file to PNG) | 2026-12-09 | 52676ad, 429f8da | .planning/quick/261209-wlt-probe-audit-tools |
 | 261212-n07 | Draw the Schema Registry on the position flow and remove the duplicate domain diagram | 2026-12-12 | 68bc7db | [261212-n07-draw-the-schema-registry-on-the-position](./quick/261212-n07-draw-the-schema-registry-on-the-position/) |
+| 261212-qlm | Cut the Constitution to the rushmore fixed outline; naming rows moved to the entity router | 2026-12-12 | dcb0953 | [261212-qlm-refactor-constitution-to-rushmore-fixed-](./quick/261212-qlm-refactor-constitution-to-rushmore-fixed-/) |
 
 ### Roadmap Evolution
 
