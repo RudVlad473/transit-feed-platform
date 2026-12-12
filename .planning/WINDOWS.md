@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 3
 waived_count: 2
-fixed_count: 9
+fixed_count: 10
 total_count: 15
-last_updated: 2026-12-11T19:03:59.110Z
+last_updated: 2026-12-12T13:15:14.941Z
 ---
 
 # Broken Windows Ledger
@@ -29,7 +29,7 @@ last_updated: 2026-12-11T19:03:59.110Z
 | 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | waived | The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold. | 2026-12-11T14:08:34.847Z | 2026-12-11T14:17:20.829Z |
 | 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | open |  | 2026-12-11T14:45:09.797Z |  |
 | 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | open |  | 2026-12-11T15:50:38.558Z |  |
-| 15 | 04.2 | unmet-truth | tests/browser/specs/scenario-map/feed-latency.spec.ts | 32 | feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md | open |  | 2026-12-11T19:03:59.110Z |  |
+| 15 | 04.2 | unmet-truth | tests/browser/specs/scenario-map/feed-latency.spec.ts | 32 | feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md | fixed |  | 2026-12-11T19:03:59.110Z | 2026-12-12T13:15:14.941Z |
 
 ````json
 [
@@ -222,10 +222,10 @@ last_updated: 2026-12-11T19:03:59.110Z
     "file": "tests/browser/specs/scenario-map/feed-latency.spec.ts",
     "line": 32,
     "description": "feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-11T19:03:59.110Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-12T13:15:14.941Z",
     "milestone": "v1.0"
   }
 ]
