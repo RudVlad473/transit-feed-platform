@@ -1,6 +1,6 @@
 # Tooling Proposals
 
-Generated 2026-11-25 by `rushmore init`; updated 2026-11-27 by `rushmore update` after phase 1, and 2026-12-06 after phase 3 (the two Python rows). Each row names a real tool that could check a row of `entity-router-polyglot.md` that has `Enforcement: none`, or says that the proposal is now wired. Nothing was installed by this file; the tool names come from the stack's documents and general knowledge, not from a search made this run.
+Generated 2026-11-25 by `rushmore init`; updated 2026-11-27 by `rushmore update` after phase 1, and 2026-12-06 after phase 3 (the two Python rows). Each row names a real tool that could check a name in `entity-router.md` that no check covers, or says that the proposal is now wired. Row titles below are the earlier Router's. Nothing was installed by this file; the tool names come from the stack's documents and general knowledge, not from a search made this run.
 
 Installed and used on 2026-11-27: `ruff` 0.16.8, `mypy` 2.4.1 (a dev dependency of `hfp-feed-ingest`), `gitleaks` 8.30.1, `markdownlint-cli2` 0.23.2, `shellcheck`, `docker`, `uv`, `java` 21, `node`, `pnpm`, and, pinned in `mise.toml`, `k3d` 5.9.0, `kubectl` 1.36.6, `kustomize` 5.8.3, `gradle` 9.9.2, `kubeconform` 0.8.0, `hadolint` 2.15.1, `actionlint` 1.7.12, `trivy` 0.76.2 and `osv-scanner` 2.7.1; Checkstyle 14.4.0, ErrorProne 2.53.0, NullAway 0.14.4 and ArchUnit 1.5.1 run through Gradle. Not installed: `yamllint`, `sqlfluff`, `pre-commit` (the hook is a plain git hook), `dbt`.
 

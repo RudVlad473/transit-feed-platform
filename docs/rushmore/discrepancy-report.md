@@ -1,6 +1,6 @@
 # Discrepancy Report
 
-Generated 2026-11-25 by `rushmore init`, beside `entity-router-polyglot.md`; the one finding was re-read on 2026-11-27 by `rushmore update`. It lists existing files that do not match the Convention just settled for their entity kind. It reports what the repository does; it does not say whether the Convention or the outlier should change.
+Generated 2026-11-25 by `rushmore init`, beside the Router (now `entity-router.md`, whose rows are not re-scanned here); the one finding was re-read on 2026-11-27 by `rushmore update`. It lists existing files that do not match the Convention just settled for their entity kind. It reports what the repository does; it does not say whether the Convention or the outlier should change.
 
 On 2026-11-25 only one kind had instances, the Python script. Every other kind had no file yet and was listed as 0 found. The repository now holds code of many kinds (Java, Python, TypeScript, manifests, fish scripts). The update did not re-scan every kind: only the finding below was re-checked, and the first re-scan of the new kinds is the first `rushmore audit`.
 

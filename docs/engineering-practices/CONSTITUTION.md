@@ -38,6 +38,9 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Dependencies point inward: adapters, then application, then domain.
 - `console-server`, `hfp-feed-ingest` and `refinement-processor` are hexagonal, after the [presets](LAYOUT.md#hexagonal-presets). Where a service departs from its preset, its README says so.
 - Java has `domain`, `application` (with `application/port/inbound` and `application/port/outbound`), `adapter/` and `config`. Ports, configs, controllers and filters live in their layer folder, with no `controllers/` or `filters/` folder.
+- In Java, use cases sit in `application/service`, and each adapter under `adapter/inbound/<system>` or `adapter/outbound/<system>`, such as `web`, `kafka` and `stream`.
+- A Java record, enum or exception sits in a `records/`, `enums/` or `exceptions/` folder of its layer. The stream's own controller sits in `adapter/outbound/stream`.
+- Python parse functions sit in `application/parsing`.
 - Python keeps its package under `src/<package>/` with `domain`, `application` and `adapters`: role words are class suffixes, modules are named by concept and there are no kind folders.
 - Python splits `adapters/` into `inbound/` and `outbound/`, and keeps its ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. These direction folders are not kind folders.
 - Inbound is what a service consumes as its work and what it is asked (reading Kafka, a health probe). Outbound is what it produces and what it asks (writing Kafka, a schema registry lookup).
@@ -72,7 +75,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - A glossary noun still takes the construct word the language preset requires.
 - A module of functions is named by its concept.
 - When no word fits, use a new one and add it here as `unapproved`.
-- Meanings and sources: `references/definitions/ROLE-WORDS.md` of the `rushmore` skill. The Java `audit` compares type names with the words below.
+- Meanings and sources: `references/definitions/NAMING-WORDS.md` of the `rushmore` skill. The Java `audit` compares type names with the words below.
 
 | Word                                                               | Language   | Meaning                                                                       | Status     |
 | ------------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------- | ---------- |
@@ -85,6 +88,8 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 | `Buffer`                                                           | core       | holds a bounded window of recent items and hands out copies                   | listed     |
 | `Metrics`                                                          | core       | records measurements                                                          | listed     |
 | `Error`                                                            | core       | a failure that is raised                                                      | listed     |
+| `Producer`                                                         | core       | puts messages onto a broker or stream                                         | listed     |
+| `Settings`                                                         | core       | a group of configuration values                                               | listed     |
 | `Record`, `Enum`                                                   | Java       | a `record` type, an `enum` type, spelled as the suffix                        | listed     |
 | `Exception`                                                        | Java       | spells `Error`                                                                | listed     |
 | `Read`, `Series`                                                   | Java       | one pass of reading stored items; values ordered in time                      | listed     |
@@ -93,7 +98,6 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 | `Subscriber` (`StreamSubscriber`)                                  | Java       | one browser connection: its emitter, bounded queue and send loop              | listed     |
 | `Emitter` (`OpeningSseEmitter`)                                    | Java       | a Spring `SseEmitter` subclass that runs a hook when its response is attached | listed     |
 | `Lease` (`SendPermitLease`)                                        | Java       | a held send permit that is given back once                                    | listed     |
-| `Producer` (`EventLogProducer`)                                    | Python     | writes records to a topic                                                     | listed     |
 | `Item` (`StreamItem`)                                              | Java       | one of the closed set of things a subscriber sends                            | listed     |
 | `Window` (`SweepWindow`)                                           | Java       | decides when a buffer's next sweep is due, counted in Event time              | listed     |
 | `Fixture` (`SwitchDefaultFixture`)                                 | Java       | source that exists only to trip a build rule, under `src/ruleFixtures`        | listed     |
@@ -112,7 +116,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 
 ### Naming rows
 
-- Before naming a unit, read the row for its kind in [the Router](../rushmore/entity-router-polyglot.md).
+- Before naming a unit, read its concept's row, in your stack's column, in [the Router](../rushmore/entity-router.md).
 
 ## 2. Testing Architecture
 
@@ -159,7 +163,7 @@ mise run browser:building-tiles
 
 ### Test names
 
-- File, case and tier names: the Verification/Support rows of [the Router](../rushmore/entity-router-polyglot.md).
+- File, case and tier names: the Verification/Support rows of [the Router](../rushmore/entity-router.md).
 
 ### Setup
 
@@ -359,15 +363,10 @@ No check enforces these naming and grouping agreements.
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`.
 - The overlays of the nonprod deploy are `deploy/overlays/nonprod/<n>-<stage>`, numbered in apply order.
 - `deploy/overlays/services` is the services stage without test mode, which `nonprod/3-services` builds on and the gate checks as a real overlay.
-- A new runnable script gets a task in `mise.toml` in the same change, named `<scope>:<verb>[-<object>]` for an action and `<scope>:<noun>` for a reading (`nonprod:status`).
-- The scope is a singular noun for what the task acts on, never a verb: `nonprod`, `gate`, `browser`, `feed`, `image`, `schema`, `probe`, `perf`, `server`, `dev`.
-- `gate` has one task per mode of `gate.fish`, and `browser` one per Playwright project, named for it.
-- The verbs are a closed set: `build`, `check`, `close`, `open`, `deploy`, `generate`, `harden`, `bootstrap`, `log`, `look`, `measure`, `publish`, `register`, `render`, `run`, `sample`.
-- A reading has no verb (`frame-baseline`, `trace-zoom`, `metric`, `stream`).
+- A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.
 - A person, the Zed tasks (`.zed/tasks.json`) and the docs name the task.
-- Every subcommand of `cluster.fish` has a mise task of its name, `nonprod:<subcommand>`.
 
 ### Cautions
 
@@ -400,7 +399,7 @@ Run `rushmore update` when one of these happens:
 - A `promtool` build matching the Prometheus image's minor version exists: bump the pin in `mise.toml` with its comment, and drop the [version-gap clause](GATE.md#gate-modes).
 - A unit or code area is added that no gate Command covers: extend the gate.
 - An entity kind first appears that the Router does not list (a Server Action, a new Kafka topic family, a second ADR number series): add its row.
-- A `docs/adr/tech/` pin changes: regenerate `docs/rushmore/entity-router-polyglot.md`.
+- A `docs/adr/tech/` pin changes: regenerate its stack's column in `docs/rushmore/entity-router.md`.
 - The map style, the map or deck.gl library, the trail or playhead code, or the host's GPU path changes: re-run the headed [frame-time measurement](PERFORMANCE.md#how-to-measure), compare with the numbers recorded there, and update them there.
 - A measurement that needs live vehicles cannot run on nonprod, which is in test mode: it [waits for the prod environment](PERFORMANCE.md#where-the-live-measurements-can-run).
 - A review-only rule is adopted or retired: record it in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`.
