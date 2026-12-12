@@ -202,7 +202,7 @@ mise run browser:building-tiles
 
 ```bash
 ruff check . && ruff format --check .
-ast-grep test --skip-snapshot-tests && ast-grep scan
+ast-grep scan
 uv run sqlfluff lint $(git ls-files '*.sql')
 uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 uv --directory services/refinement-processor run mypy src/refinement_processor

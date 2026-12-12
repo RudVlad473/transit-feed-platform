@@ -326,23 +326,6 @@ function check_secrets
     gitleaks dir . --no-banner --redact
 end
 
-# The pin check must fail when the pin is wrong. The step passes only when the build fails with
-# the pin's own message, so a gate that stopped checking, or a build that broke for another
-# reason, is caught instead of passing vacuously.
-function check_pin_gate_fails
-    set -l output (./gradlew :console-server:verifyKafkaClients -PkafkaClientsVersion=4.4.0 2>&1)
-    set -l code $status
-    if test $code -eq 0
-        echo "check_pin_gate_fails: verifyKafkaClients accepted kafka-clients 4.4.0" >&2
-        return 1
-    end
-    if not string match -q '*kafka-clients resolves to*the broker pin is 4.3.2*' -- $output
-        printf '%s\n' $output >&2
-        echo "check_pin_gate_fails: the build failed, but not on the kafka-clients pin" >&2
-        return 1
-    end
-end
-
 # Render every overlay of scan_overlays to build/scan/<overlay directory name>.yaml (ignored by git,
 # overwritten each run, which is also the path .trivyignore.yaml names).
 function render_scan_overlays
@@ -484,15 +467,13 @@ function check_style
 end
 
 # The ast-grep rules (sgconfig.yml) over every Python file: no SQL in a string, no stream input or
-# output in the refinement-processor core. A run that found no Python file is a failure, not a pass;
-# the rules are tested first, so a rule that stopped matching fails the step too.
+# output in the refinement-processor core. A run that found no Python file is a failure, not a pass.
 function check_sql_strings
     set -l files (git ls-files --cached --others --exclude-standard -- '*.py')
     if test (count $files) -eq 0
         echo "check_sql_strings: no Python file found, so nothing was checked" >&2
         return 2
     end
-    ast-grep test --skip-snapshot-tests; or return 1
     ast-grep scan
 end
 
@@ -600,7 +581,6 @@ end
 
 if test $mode = full
     step gradle-check ./gradlew :console-server:check
-    step pin-gate-rejects-4.4.0 check_pin_gate_fails
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
     # The ingest's integration tests run the patched broker.

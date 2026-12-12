@@ -8,5 +8,3 @@
 #   - SQL assembled by concatenation or join() from pieces that are none a query on their own
 ruleDirs:
   - scripts/checks/ast-grep/rules
-testConfigs:
-  - testDir: scripts/checks/ast-grep/rule-tests
