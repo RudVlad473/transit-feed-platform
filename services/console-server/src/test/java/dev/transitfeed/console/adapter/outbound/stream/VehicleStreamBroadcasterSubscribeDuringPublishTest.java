@@ -18,6 +18,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.Test;
@@ -71,38 +75,45 @@ class VehicleStreamBroadcasterSubscribeDuringPublishTest {
                                     }
                                 });
         ConcurrentLinkedQueue<String> problems = new ConcurrentLinkedQueue<>();
-        List<Thread> viewers = new ArrayList<>();
+        ExecutorService viewers = Executors.newFixedThreadPool(
+                VIEWERS_AT_ONCE, Thread.ofPlatform().name("subscribe-race-viewer-", 0).factory());
+        int liveEventsChecked = 0;
         publisher.start();
         try {
             await().atMost(RACE_WAIT).until(() -> steps.get() >= 1);
+
+            List<Future<Integer>> attached = new ArrayList<>();
             for (int viewer = 0; viewer < VIEWERS_AT_ONCE; viewer++) {
                 int number = viewer;
-                Thread thread =
-                        Thread.ofPlatform()
-                                .name("subscribe-race-viewer-" + number)
-                                .unstarted(() -> attachRepeatedly(number, problems));
-                viewers.add(thread);
-                thread.start();
+                attached.add(viewers.submit(() -> attachRepeatedly(number, problems)));
             }
-            for (Thread thread : viewers) {
-                thread.join(Duration.ofSeconds(90));
+            // get() rethrows what ended a viewer, a timeout of the test client included, and a viewer
+            // that is still running fails here too.
+            for (Future<Integer> viewer : attached) {
+                liveEventsChecked += viewer.get(90, TimeUnit.SECONDS);
             }
         } finally {
+            viewers.shutdownNow();
             publisher.interrupt();
             publisher.join(Duration.ofSeconds(5));
         }
 
         assertThat(problems).isEmpty();
+        // 4 viewers, 10 connections each, 20 live events each.
+        assertThat(liveEventsChecked).isEqualTo(800);
     }
 
-    private void attachRepeatedly(int viewer, ConcurrentLinkedQueue<String> problems) {
+    /** Returns how many live events it checked. */
+    private int attachRepeatedly(int viewer, ConcurrentLinkedQueue<String> problems)
+            throws IOException, InterruptedException {
+        int checked = 0;
         for (int connection = 0; connection < CONNECTIONS_PER_VIEWER; connection++) {
             String who = "viewer " + viewer + ", connection " + connection;
             try (SseTestClient client = SseTestClient.open(port)) {
                 Frame first = client.nextFrame(RACE_WAIT);
                 if (!first.event().equals("vehicle-backlog")) {
                     problems.add(who + ": the first event was " + first.event());
-                    return;
+                    return checked;
                 }
                 Map<String, Long> expectedNext = lastBacklogPointPlusOneSecond(JSON.readTree(first.data()));
                 for (int live = 0; live < LIVE_EVENTS_READ; live++) {
@@ -116,19 +127,14 @@ class VehicleStreamBroadcasterSubscribeDuringPublishTest {
                         problems.add(
                                 who + ", live event " + live + " of " + vehicle + ": got " + eventMillis
                                         + ", expected " + expected);
-                        return;
+                        return checked;
                     }
                     expectedNext.put(vehicle, eventMillis + 1000);
+                    checked++;
                 }
-            } catch (IOException e) {
-                problems.add(who + ": " + e);
-                return;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                problems.add(who + ": interrupted");
-                return;
             }
         }
+        return checked;
     }
 
     private static Map<String, Long> lastBacklogPointPlusOneSecond(JsonNode backlog) {
