@@ -6,11 +6,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
+import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
+import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.TcpForwarder;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import dev.transitfeed.events.VehiclePosition;
@@ -19,6 +22,7 @@ import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.RecordNameStrategy;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -33,6 +37,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
@@ -47,8 +52,11 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -76,6 +84,8 @@ class VehicleReportConsumerIT {
     private static final Duration PATIENCE = Duration.ofSeconds(60);
     private static final Duration BROKER_WAIT = Duration.ofSeconds(15);
     private static final Duration PROBE_INTERVAL = Duration.ofMillis(500);
+    private static final String OUTAGE_TOPIC = "outage.vehicle-position.clean.v1";
+    private static final String OUTAGE_STOP_TOPIC = "outage.stop-event.v1";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // Closed by JUnit after Spring's own after-all callback has closed the context.
@@ -253,6 +263,38 @@ class VehicleReportConsumerIT {
         }
     }
 
+    // The consumer under test is new, so it holds no schema yet: a schema already read is not asked for again.
+    // Its topics hold only this case's record, so the record it fails on during the outage is that one.
+    @ExtendWith(OutputCaptureExtension.class)
+    @Test
+    void record_whileTheRegistryRefusesConnections_isPushedOnceItAnswers(CapturedOutput output) throws Exception {
+        BlockingQueue<PositionReportRecord> handedOn = new LinkedBlockingQueue<>();
+        URI registry = URI.create(EVENT_LOG.schemaRegistryUrl());
+        try (TcpForwarder forwarder = new TcpForwarder(registry.getHost(), registry.getPort())) {
+            VehicleReportConsumer cutOff = new VehicleReportConsumer(
+                    settingsForTheOutageTopics("http://127.0.0.1:" + forwarder.port()),
+                    (report, origin) -> handedOn.add(report),
+                    (event, origin) -> {},
+                    new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+            produce(OUTAGE_TOPIC, report("0055", "01012").build());
+            cutOff.start();
+            try {
+                awaitOutput(output, "topic " + OUTAGE_TOPIC + " partition 0 offset 0");
+                assertThat(handedOn).isEmpty();
+
+                forwarder.open();
+
+                PositionReportRecord received = handedOn.poll(BROKER_WAIT.toSeconds(), TimeUnit.SECONDS);
+                assertThat(received).isNotNull();
+                assertThat(received.vehicleId().vehicleNumber()).isEqualTo("01012");
+                assertThat(received.latitude()).isEqualTo(60.1699);
+                assertThat(received.longitude()).isEqualTo(24.9384);
+            } finally {
+                cutOff.stop();
+            }
+        }
+    }
+
     @Test
     void arrivalAtAPassengerStop_onTheStopEventTopic_arrivesAsSchemaValidVehicleHaltEvent() throws Exception {
         StopEvent arrival = StopEvent.newBuilder()
@@ -308,6 +350,31 @@ class VehicleReportConsumerIT {
         }
     }
 
+    private static void awaitOutput(CapturedOutput output, String part) throws InterruptedException {
+        long deadline = System.nanoTime() + BROKER_WAIT.toNanos();
+        while (!output.toString().contains(part) && System.nanoTime() < deadline) {
+            Thread.sleep(50);
+        }
+        assertThat(output.toString()).contains(part);
+    }
+
+    private PlatformSettingsRecord settingsForTheOutageTopics(String schemaRegistryUrl) {
+        KafkaSettingsRecord kafka = settings.kafka();
+        return new PlatformSettingsRecord(
+                new KafkaSettingsRecord(
+                        kafka.bootstrapServers(),
+                        schemaRegistryUrl,
+                        OUTAGE_TOPIC,
+                        OUTAGE_STOP_TOPIC,
+                        kafka.consumerAutoStart()),
+                settings.stream(),
+                settings.backlog(),
+                settings.stopEvent(),
+                settings.consumerTiming(),
+                settings.clientAssetsDir(),
+                settings.csp());
+    }
+
     private static CleanVehiclePosition.Builder report(String operatorId, String vehicleNumber) {
         return CleanVehiclePosition.newBuilder()
                 .setOperatorId(operatorId)
@@ -321,8 +388,12 @@ class VehicleReportConsumerIT {
     }
 
     private void produce(CleanVehiclePosition value) {
+        produce(TOPIC, value);
+    }
+
+    private void produce(String topic, CleanVehiclePosition value) {
         String key = value.getOperatorId() + "/" + value.getVehicleNumber();
-        Future<RecordMetadata> sent = producer.send(new ProducerRecord<>(TOPIC, key, value));
+        Future<RecordMetadata> sent = producer.send(new ProducerRecord<>(topic, key, value));
         producer.flush();
         sent.resultNow();
     }
@@ -381,7 +452,9 @@ class VehicleReportConsumerIT {
             // The consumer waits for partitions and never creates a topic.
             try (Admin admin = Admin.create(Map.<String, Object>of(
                     AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-                admin.createTopics(List.of(new NewTopic(TOPIC, 1, (short) 1), new NewTopic(STOP_TOPIC, 1, (short) 1)))
+                admin.createTopics(Stream.of(TOPIC, STOP_TOPIC, OUTAGE_TOPIC, OUTAGE_STOP_TOPIC)
+                                .map(topic -> new NewTopic(topic, 1, (short) 1))
+                                .toList())
                         .all()
                         .toCompletionStage()
                         .toCompletableFuture()
