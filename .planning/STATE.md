@@ -6,10 +6,10 @@ current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
 status: verifying
 stopped_at: Completed 04.2-34-PLAN.md
-last_updated: "2026-12-12T13:16:09.377Z"
+last_updated: "2026-12-12T15:44:39.609Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 04.2 execution started
-state_head: 0d13f7ffa14b8e77e54fe58d5cf7997333386504
+state_head: 68bc7dbee0e34aff77e9d39481d0d60d05a0d8a8
 progress:
   total_phases: 10
   completed_phases: 4
@@ -501,6 +501,7 @@ Recent decisions affecting current work:
 | 261202-soc | useMemo used too often | 2026-12-02 | 67ef9a1 | .planning/quick/261202-soc-we-use-usememo-too-often-for-no-apparent-reason |
 | 261202-sof | refactor the ingest service to the python project layout reference | 2026-12-03 | a9a3922 | .planning/quick/261202-sof-refactor-ingest-service-according-to-this-file-docs-referenc |
 | 261209-wlt | Probe-audit tools: `mise run dev:logged` (command output to build/<name>.log, exit status, seconds, FAIL lines) and `mise run dev:diagram` (mermaid blocks of a Markdown file to PNG) | 2026-12-09 | 52676ad, 429f8da | .planning/quick/261209-wlt-probe-audit-tools |
+| 261212-n07 | Draw the Schema Registry on the position flow and remove the duplicate domain diagram | 2026-12-12 | 68bc7db | [261212-n07-draw-the-schema-registry-on-the-position](./quick/261212-n07-draw-the-schema-registry-on-the-position/) |
 
 ### Roadmap Evolution
 
