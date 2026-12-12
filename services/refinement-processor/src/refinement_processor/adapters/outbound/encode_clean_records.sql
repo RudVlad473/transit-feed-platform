@@ -1,5 +1,4 @@
--- The fields are listed one by one because sqlfluff 4.6.0 cannot parse STRUCT(* EXCEPT (...)).
--- An integration test compares a whole Clean record, so a field left out of this list fails it.
+-- Only event_time of the raw record is named, so a field a newer schema adds is carried over.
 WITH decoded AS (
     SELECT
         key,
@@ -8,41 +7,26 @@ WITH decoded AS (
     FROM {kept}
 ),
 
-fields AS (
+trimmed AS (
     SELECT
-        key AS kafka_key,
+        key,
         time_ms,
-        record.*
+        -- Alone in its STRUCT: sqlfluff 4.6.0 cannot parse EXCEPT beside another argument.
+        STRUCT(record.* EXCEPT(event_time)) AS unchanged  -- EXCEPT read as function -- noqa: CP03
     FROM decoded
 )
 
 SELECT
-    kafka_key AS key,
+    key,
     concat(
         :header,
         to_avro(
             STRUCT(
-                operator_id,
-                vehicle_number,
-                operating_contractor_id,
-                mode,
-                route_id,
-                designation,
-                direction,
-                headsign,
-                operating_day,
-                start_time,
-                stop_id,
+                unchanged.*,
                 timestamp_millis(time_ms) AS event_time,
-                ingest_time,
-                latitude,
-                longitude,
-                heading_degrees,
-                speed_ms,
-                delay_seconds,
                 :rule_version AS rule_version
             ),
             :clean_schema
         )
     ) AS value
-FROM fields
+FROM trimmed
