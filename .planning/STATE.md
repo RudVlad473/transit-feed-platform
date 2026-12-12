@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 5
 current_phase_name: History capture
 status: planning
-stopped_at: Phase 04.2 complete, ready to plan Phase 5
-last_updated: "2026-12-12T19:11:14.003Z"
+stopped_at: Phase 5 context gathered
+last_updated: "2026-12-12T19:45:07.228Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 04.2 complete, transitioned to Phase 5
-state_head: f157ea6dcba1aef8ec3a86771b0ce0d9cba9bc1b
+state_head: 2409892446e4c3c7397fdf1799a85db579c2ff3f
 progress:
   total_phases: 10
   completed_phases: 4
@@ -524,6 +524,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T13:16:07.755Z
-Stopped at: Phase 04.2 complete, ready to plan Phase 5
-Resume file: None
+Last session: 2026-12-12T19:45:05.233Z
+Stopped at: Phase 5 context gathered
+Resume file: .planning/phases/05-history-capture/05-CONTEXT.md
