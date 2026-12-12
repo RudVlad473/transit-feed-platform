@@ -58,7 +58,8 @@ The one-day Event-time measurement (SPIKE-03) and the watermark setting are no l
   (replaces the choice made under "Claude's Discretion" and the 05-01 approval of nginx and certbot). One Duck DNS
   name, `hsl-rudvlad473.duckdns.org`, serves every route: further services get host names under it, because the
   account holds few names (user: "we want to only have 1 duckdns and do internal routing"). This project's nonprod
-  is `hsl-nonprod.hsl-rudvlad473.duckdns.org`, its API under `/api/v1/`. The Traefik image is a new artifact and
+  is `nonprod.hsl-rudvlad473.duckdns.org` (user, 2026-12-12), its API under `/api/v1/`; prod, once it exists, takes the
+  bare name. The Traefik image is a new artifact and
   needs the user's approval by name before any plan installs it. — **Reversibility:** reversible.
 
 ### Claude's Discretion
