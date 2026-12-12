@@ -1,6 +1,5 @@
-/** Where and when the reports of a generated scenario are placed. */
 export const REPORT_PLACEMENT = {
-    // Reports 2 s and about 55 m apart join into one trail (project.toml: at most 10 s and 60 m/s).
+    // Close enough in time and distance to join into one trail (project.toml's [trail] limits).
     STEP_SECONDS: 2,
     STEP_LATITUDE: 0.0005,
     FIRST_LATITUDE: 60.17,

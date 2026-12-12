@@ -1,6 +1,6 @@
 package dev.transitfeed.console.adapter.outbound.metrics.enums;
 
-/** The stages whose age is observed, each named by its Prometheus {@code stage} label value. */
+/** The stages whose age is observed, each named by its Prometheus stage label value. */
 public enum StageEnum {
     INGEST_RECEIPT("ingest_receipt"),
     AFTER_PRODUCE("after_produce"),

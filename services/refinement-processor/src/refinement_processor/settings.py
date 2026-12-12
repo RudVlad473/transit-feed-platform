@@ -34,7 +34,6 @@ SPARK_SESSION = SparkSessionSettings(
     master="local[2]",
     shuffle_partitions=2,
     state_store_provider="org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider",
-    # The pod's root filesystem is read-only and /tmp is not.
     scratch_dir="/tmp",  # noqa: S108  # the pod mounts a volume there
 )
 

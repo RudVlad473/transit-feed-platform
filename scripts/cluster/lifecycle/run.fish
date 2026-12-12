@@ -8,9 +8,9 @@
 # directory with its arguments untouched.
 # The status is the command's; 2 for bad usage; 1 when the lock is held or the setup failed, and then
 # the command is not run. The messages of `run` go to stderr, so stdout is the command's. After a
-# failing command the logs of the ingest, console-server and mosquitto are written to
-# build/stack-test-logs/. The forward is killed after the command, also after a failing one and after
-# an INT or TERM to the process group.
+# failing command the deployments' logs are written to build/stack-test-logs/. The
+# forward is killed after the command, also after a failing one and after an INT or TERM to the
+# process group.
 #
 # Tried against the cluster: a command that succeeds and one that fails, a taken test broker port,
 # a clock ahead of the server's (a `date` that adds 5 s), INT during the command, a deploy refused

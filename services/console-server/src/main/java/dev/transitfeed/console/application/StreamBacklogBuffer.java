@@ -27,7 +27,6 @@ public final class StreamBacklogBuffer {
         this.halts = halts;
     }
 
-    /** Keeps a position report for the backlog of the next viewer. */
     public void keep(PositionReportRecord report) {
         synchronized (lock) {
             keepUnderLock(report);
@@ -42,7 +41,6 @@ public final class StreamBacklogBuffer {
         }
     }
 
-    /** Keeps what a stop event says for the backlog of the next viewer. */
     public void keep(StopEventRecord event) {
         synchronized (lock) {
             halts.apply(event);

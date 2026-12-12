@@ -1,21 +1,13 @@
 #!/usr/bin/env fish
-# Schema compatibility gate: register every recorded subject (phase 1, 3 or 4) twice in a throwaway registry and
-# check its compatibility with scripts/cluster/deploy/schema_registry.py. Exit 0 clean, 1 on
-# a violation, 2 when nothing could be checked (no docker or uv, or the containers did not become
-# healthy).
+# Schema compatibility gate: register every recorded subject twice in a throwaway registry and check
+# its compatibility with scripts/cluster/deploy/schema_registry.py.
 #
-# The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD), which the registry script reads
-# itself. A working-tree schema that breaks it is refused by the registry in register-all;
-# check-compat then holds that each subject has its own recorded mode.
+# Exit 0 clean, 1 on a violation, 2 when nothing could be checked (no docker or uv, or the
+# containers did not become healthy). The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD),
+# which the registry script reads itself.
 #
-# Why this stays a script (04-28, after 04-36's reading of the Gradle plugin
-# com.github.imflog.kafka-schema-registry-gradle-plugin 2.7.0, from its README and not run;
-# recorded answer Q4c 1, which the orchestrator gave under the user's standing instruction, not
-# the user's own reply): the plugin tests local schemas against the registry's stored ones, but
-# the README does not mention seeding an empty registry with the schema at a git ref
-# (SCHEMA_BASELINE_REF), which is what lets this gate compare a change on a fresh registry, and
-# no plugin task reads a subject's mode back. The throwaway compose Kafka and registry are also
-# outside it. No plugin was installed or pinned.
+# Why this stays a script: see schema_registry.py's docstring. The throwaway compose Kafka and
+# registry are outside the Gradle plugin too.
 
 set -l root (git rev-parse --show-toplevel); or exit 2
 cd $root; or exit 2

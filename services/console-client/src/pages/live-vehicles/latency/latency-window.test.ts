@@ -74,7 +74,6 @@ describe("createLatencyWindow", () => {
     });
 
     describe("with the shared playhead, which follows the newest event time of any vehicle", () => {
-        // The playhead's own delay and ease, as trail-playhead.test.ts passes them.
         const PLAYHEAD_SETTINGS = { delay_seconds: 3, ease: 0.2 };
 
         it("counts a report the playhead has already passed without the playback delay", () => {
@@ -82,7 +81,7 @@ describe("createLatencyWindow", () => {
             const window = createLatencyWindow();
             // Another vehicle's report, event time 20 s, received at wall clock 1 s: the playhead stands at 17.
             playhead.anchor({ newestEventSeconds: 20, takenAtMs: 1000 });
-            // This vehicle's report is late: event time 10 s, ingested and received at 24 s of server time.
+            // This vehicle's report is late.
             window.addReports([{ eventSeconds: 10, eventMs: 10_000, ingestMs: 24_000 }]);
 
             window.recordFrame(playhead.at(1000), 25_000);

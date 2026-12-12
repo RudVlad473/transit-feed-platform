@@ -314,11 +314,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
         }
     }
 
-    /**
-     * A failure of the metrics must not end the consumer thread, which would stop the live stream.
-     * The broker append time is passed on only when the broker stamped the record: a CreateTime stamp
-     * is the producer's send time and -1 means none, and neither is a broker append time.
-     */
+    /** A failure of the metrics must not end the consumer thread, which would stop the live stream. */
     private void observe(ConsumerRecord<String, ?> record, CleanVehiclePosition position) {
         @Nullable Instant brokerAppendTime = record.timestampType() == TimestampType.LOG_APPEND_TIME && record.timestamp() >= 0
                 ? Instant.ofEpochMilli(record.timestamp())

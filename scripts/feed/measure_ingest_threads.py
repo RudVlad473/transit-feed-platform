@@ -3,7 +3,7 @@
 Per WINDOW seconds it prints: the Stage age at ingest of the reports in that window (ingest_time -
 event_time, from the console SSE stream), the unread bytes on the ingest process's MQTT socket
 (peak), the ingest cgroup's CPU use and throttled share, the MAIN thread's own scheduler state
-(share of 50 Hz samples in R running, S sleeping, D uninterruptible) and its CPU / run-queue
+(share of samples in R running, S sleeping, D uninterruptible) and its CPU / run-queue
 delay, and the host's memory, io and cpu pressure-stall time in the window (PSI totals, in
 percent of the window). Read-only: /proc, /sys/fs/cgroup, one HTTP GET.
 

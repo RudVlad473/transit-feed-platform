@@ -5,10 +5,6 @@
 # ///
 """Manage subjects of a Confluent Schema Registry.
 
-    schema_registry.py register --registry-url URL --subject S --schema-file F
-    schema_registry.py register-all --registry-url URL [--event-log PATH] [--repo-root PATH]
-    schema_registry.py check-compat --registry-url URL [--event-log PATH] [--repo-root PATH]
-
 `register` sets a subject's compatibility (when given) and registers a schema file, then prints the
 schema id. `register-all` does that for every subject `contracts/event-log.json` records with a
 `register_in_phase` in REGISTERED_PHASES, each with its own `compatibility` or the record's

@@ -5,7 +5,7 @@ import { expect, test } from "../../fixtures";
 // One 5 s window, plus the time the map takes to start its frame loop.
 const WINDOW_TIMEOUT_MS = 20_000;
 
-// Longer than one 5 s frame window, so a readout that was on would have printed its line.
+// Longer than one frame window, so a readout that was on would have printed its line.
 const NO_FLAG_OBSERVATION_MS = 8000;
 
 // Written here and not read from the page's source, so the test states the documented shape itself.

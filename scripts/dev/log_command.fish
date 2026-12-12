@@ -6,7 +6,7 @@
 #   fish scripts/dev/log_command.fish <log-name> [--] <command...>
 #
 # mise drops the first `--`, so it is optional here. Exit status is the command's own. A failed run
-# with no FAIL line shows the log's last 15 lines (Playwright marks failures with no `FAIL`).
+# with no FAIL line shows the log's last lines (Playwright marks failures with no `FAIL`).
 # Tried first (Constitution Section 5): gate.fish's step lines (a status per step, no elapsed time,
 # only its own steps), fish's `time` (elapsed only), `tee` (the log only), and moreutils' `chronic`
 # (not installed; a new tool needs the user's approval).

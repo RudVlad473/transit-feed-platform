@@ -40,7 +40,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
 
     private static final HeartbeatStreamItemRecord HEARTBEAT = new HeartbeatStreamItemRecord();
 
-    /** A stalled send is looked for this many times within the send timeout, and never more often than every 10 ms. */
+    /** A stalled send is looked for this many times within the send timeout. */
     private static final int STALLED_SEND_SWEEPS_PER_TIMEOUT = 4;
 
     private static final long SHORTEST_STALLED_SEND_SWEEP_MILLIS = 10;

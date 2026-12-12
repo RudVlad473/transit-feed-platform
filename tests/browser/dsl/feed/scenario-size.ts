@@ -1,4 +1,3 @@
-/** How many movements, reports and repeats a generated scenario holds. */
 export const SCENARIO_SIZE = {
     MAX_MOVEMENTS: 3,
     MIN_REPORTS: 2,

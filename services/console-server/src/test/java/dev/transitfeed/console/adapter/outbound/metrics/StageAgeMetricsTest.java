@@ -205,8 +205,8 @@ class StageAgeMetricsTest {
     }
 
     /**
-     * The value of the exposition line of {@code name} that carries every label fragment given, such as
-     * {@code stage="ingest_receipt"}; a series with no labels has no braces. Labels are matched in any
+     * The value of the exposition line of name that carries every label fragment given, such as
+     * stage="ingest_receipt"; a series with no labels has no braces. Labels are matched in any
      * order, because their order belongs to the library.
      */
     private static double sample(String scrape, String name, String... labels) {

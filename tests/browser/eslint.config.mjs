@@ -1,6 +1,6 @@
 /*
- * Lints the browser specs on the project's shared TypeScript rules (@transit-feed/config/eslint, the same base
- * the console client extends) and adds the Playwright plugin. The perf scripts in drivers/perf/ are plain
+ * Lints the browser specs on the project's shared TypeScript rules (@transit-feed/config/eslint)
+ * and adds the Playwright plugin. The perf scripts in drivers/perf/ are plain
  * JavaScript run by node, so, like the config files, they get only the base's untyped rules.
  */
 import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "@transit-feed/config/eslint";

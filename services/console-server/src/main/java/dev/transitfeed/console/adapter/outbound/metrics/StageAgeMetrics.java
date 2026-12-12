@@ -53,7 +53,6 @@ public class StageAgeMetrics implements RecordStageAgePort {
                 .register(registry);
     }
 
-    /** Records the ages of one live report. */
     @Override
     public void record(StageAgeReadingRecord reading) {
         Instant now = clock.instant();

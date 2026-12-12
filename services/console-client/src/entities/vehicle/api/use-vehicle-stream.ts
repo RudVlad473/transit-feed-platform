@@ -30,11 +30,8 @@ const parseMessage = (name: StreamEventName, event: Event): unknown => {
 /**
  * Streams console-server's vehicles into the store while the caller is mounted.
  *
- * Each caller opens its own stream into the one store, so the hook has one caller, the live page.
- * The backlog event that opens a connection replaces what the store holds when it is received, so trails exist
- * on the first render and a reconnect shows the server's picture. Live messages wait in a buffer and the
- * store takes them as one batch on each tick, and only when something arrived, so no state is copied per
- * message.
+ * Mount it once: each caller opens its own stream into the one store. A backlog replaces what the store holds, so
+ * a reconnect shows the server's picture; live messages reach the store in one batch per tick.
  */
 export const useVehicleStream = (): void => {
     useEffect(() => {

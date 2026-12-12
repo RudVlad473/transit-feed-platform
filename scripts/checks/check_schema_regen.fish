@@ -1,5 +1,5 @@
 #!/usr/bin/env fish
-# EVT-04 gate: regenerate the Java and Python event classes from schemas/*.avsc and the TypeScript
+# Regeneration gate: regenerate the Java and Python event classes from schemas/*.avsc and the TypeScript
 # message types from contracts/, and exit 1 when the result differs from the index, or when a
 # generated file is untracked; exit 2 when the generated paths hold no file, so nothing was compared.
 #

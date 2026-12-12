@@ -1,8 +1,8 @@
 /*
  * The TypeScript + React preset (custom-ai-skills/docs/reference/language-presets/typescript/eslint.config.mjs),
- * with the Next.js parts replaced by React's own rules, the app folder treated as Feature-Sliced Design's layer
- * (a plain kebab-case folder), the Tailwind rules added, and the generated contract type left out. The rules
- * that apply to any TypeScript of the project come from @transit-feed/config/eslint.
+ * adapted from Next.js to React and Feature-Sliced Design.
+ *
+ * The rules that apply to any TypeScript of the project come from @transit-feed/config/eslint.
  */
 import { eslintBase, NIL_COMPARISON, TEST_TITLE_OPTIONS } from "@transit-feed/config/eslint";
 import vitest from "@vitest/eslint-plugin";

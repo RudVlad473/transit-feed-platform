@@ -138,12 +138,6 @@ function check_overlay --argument-names overlay
     test $spec_status -eq 0 -a $schema_status -eq 0
 end
 
-# Exactly one thing is reachable from outside the cluster: the console-server Service (D-04,
-# T-01-39). The platform overlay is rendered with the services overlay, and again with nonprod's
-# services stage that builds on it, never all three (console-server would be listed twice).
-# For each pair, every Service of type NodePort or LoadBalancer, every Ingress, and every Kafka
-# listener that is not internal (Strimzi creates the Services of those itself, so they are not in
-# the render) is listed; the list must be exactly console-server.
 # A package both TypeScript packages name takes its version from the catalog of pnpm-workspace.yaml in
 # both, so the version is written once. A workspace package is named as workspace:* instead.
 function check_typescript_pins
@@ -170,6 +164,10 @@ function check_typescript_pins
     end
 end
 
+# Exactly one thing is reachable from outside the cluster: the console-server Service. The platform
+# overlay is rendered with each services overlay on its own, never all three (console-server would be
+# listed twice). Strimzi creates the Services of an external Kafka listener itself, so they are not in
+# the render and the listener is looked at instead.
 function check_exposed_services
     for services in deploy/overlays/services deploy/overlays/nonprod/3-services
         set -l rendered
@@ -218,7 +216,7 @@ function check_service_accounts
     end
 end
 
-# No real overlay may carry the ingest's test mode or the test broker (EMU-02). Test mode is the
+# No real overlay may carry the ingest's test mode or the test broker. Test mode is the
 # ingest's TEST_ENVIRONMENT setting, as a ConfigMap key or an env entry (compared whatever its case,
 # because the ingest reads it that way), and the broker it then connects to: an object named or
 # labelled mosquitto, or a mosquitto image. yq exits 0 on a finding, so the step fails on any output,

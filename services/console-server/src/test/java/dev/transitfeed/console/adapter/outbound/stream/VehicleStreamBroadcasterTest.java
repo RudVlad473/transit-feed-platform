@@ -424,15 +424,15 @@ class VehicleStreamBroadcasterTest {
     }
 
     private void publishUntilTheStalledClientsSendBlocks() throws InterruptedException {
-        // Bulky events, paced, so that the stalled client's socket buffers certainly fill (about 40 MB
-        // against buffers of a few MB) and its send blocks, whatever the speed of the drains.
+        // Bulky events, paced, so that the stalled client's socket buffers certainly fill and its send
+        // blocks, whatever the speed of the drains.
         String bulky = "x".repeat(100_000);
         for (int i = 0; i < 400; i++) {
             positions.handle(SamplePositionFactory.report("B" + i, bulky), OriginEnum.LIVE);
             Thread.sleep(2);
         }
-        // A few fixed vehicles: the history persists across the cases of this context, and 20,000
-        // distinct vehicles would make the backlog of every later connection about 2 MB.
+        // A few fixed vehicles: the history persists across the cases of this context, and a new vehicle
+        // per report would bloat the backlog of every later connection.
         for (int i = 0; i < 20_000; i++) {
             positions.handle(SamplePositionFactory.report(String.format("%05d", i % 5), null), OriginEnum.LIVE);
         }

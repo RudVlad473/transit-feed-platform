@@ -45,7 +45,7 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
 
 
 def normalize_stop(accepted: AcceptedStopEvent, clock: Clock) -> StopEvent:
-    """As `normalize`, for a stop report; a Departure is scheduled by the departure's time, the
+    """Normalize a stop report; a Departure is scheduled by the departure's time, the
     others by the arrival's."""
     descriptors = accepted.descriptors
     payload = accepted.payload

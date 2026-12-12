@@ -17,7 +17,7 @@ from hfp_feed_ingest.settings import Settings
 
 TIMEOUT_SECONDS = 30
 
-# The 18 event types of the HSL page, as the topic spells them.
+# The event types of the HSL page, as the topic spells them.
 EVENT_TYPE_LEVELS = (
     "vp", "due", "arr", "ars", "dep", "pde", "pas", "wait", "doo",
     "doc", "tlr", "tla", "da", "dout", "ba", "bout", "vja", "vjout",
@@ -83,7 +83,6 @@ def test_feed_subscribes_to_the_four_wanted_event_types_when_it_connects(
         running.join(TIMEOUT_SECONDS)
         publisher.disconnect()
         publisher.loop_stop()
-    # One subscription of four filters, each at QoS 0.
     assert granted == ["Granted QoS 0"] * 4
     assert handed_on == [
         "/hfp/v2/journey/ongoing/vp/bus",

@@ -288,7 +288,6 @@ class VehicleReportConsumerIT {
         }
     }
 
-    /** The consumer's own client settings against the real registry: what comes out is the generated record, never a GenericRecord. */
     @Test
     void consumerProperties_avroBytes_deserializeToTheGeneratedVehiclePosition() {
         CleanVehiclePosition record = new CleanVehiclePosition(

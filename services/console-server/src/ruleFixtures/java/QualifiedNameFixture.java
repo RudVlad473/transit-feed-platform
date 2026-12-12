@@ -1,8 +1,8 @@
 import java.util.List;
 
-// Negative case for the qualified-name rule: three names written in full inline, and the forms
-// that must stay quiet. Not in any source set: Gradle's verifyQualifiedNameRule parses it only,
-// and demands exactly three violations. A name in a comment, java.util.Optional, is not one.
+// Negative case for the qualified-name rule: names written in full inline, and the forms that must
+// stay quiet. Not in any source set: Gradle's verifyQualifiedNameRule parses it only, and demands
+// the exact violation count. A name in a comment, java.util.Optional, is not one.
 class QualifiedNameFixture {
 
     private java.util.Optional<String> fieldType;

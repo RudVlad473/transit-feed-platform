@@ -7,15 +7,14 @@
 set -g cluster_health_script (status filename)
 set -g cluster_stream_probe_seconds 10
 set -g cluster_health_limit 300
-# Operator 9000 and vehicle 00000 on a Warmup headsign: a report no HSL vehicle sends. Its Vehicle is
-# drawn on the map, at the warm-up's coordinates.
+# A report no HSL vehicle sends. Its Vehicle is drawn on the map, at the warm-up's coordinates.
 set -g cluster_warmup_topic /hfp/v2/journey/ongoing/vp/bus/9000/00000/1069/1/Warmup/00:00/0
 # Which of the two warm-up latitudes the next probe publishes.
 set -g cluster_warmup_turn 0
 
 # Publish one report at the given latitude to the test broker. The tst has milliseconds like HSL's. The
-# refinement processor drops a position equal to the Vehicle's last kept one within 3 s, so the caller
-# alternates the latitude between turns.
+# refinement processor drops a position equal to the Vehicle's last kept one inside its duplicate
+# window, so the caller alternates the latitude between turns.
 function publish_test_warmup
     set -l now (date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
     timeout 30 kubectl --context $cluster_context -n $cluster_namespace exec deploy/mosquitto -- \
@@ -23,13 +22,13 @@ function publish_test_warmup
         -m '{"VP":{"tst":"'$now'","lat":'$argv[1]',"long":24.9400}}'
 end
 
-# Open the console's stream for one probe and succeed when a vehicle-position event arrives on it. A
-# vehicle-backlog frame does not count: it is what the console already holds, minutes old, and arrives
-# with no processor running. Nonprod is always in test mode, where nothing publishes by itself, so a
-# warm-up report is published a second after the stream is opened: the report goes broker, ingest,
-# Kafka, processor, Kafka, console. The publisher is a fish of its own, because fish runs a
-# `begin ... end &` block in the foreground, which published before the stream was open. That fish
-# sources state.fish and this file for the names and the function.
+# Open the console's stream for one probe and succeed when a vehicle-position event arrives on it.
+#
+# A vehicle-backlog frame does not count: it is what the console already holds, minutes old, and
+# arrives with no processor running. Nonprod is always in test mode, where nothing publishes by itself,
+# so a warm-up report is published once the stream is open. The publisher is a fish of its own,
+# because fish runs a `begin ... end &` block in the foreground, which published before the stream was
+# open.
 function cluster_stream_carries_position
     set -g cluster_warmup_turn (math 1 - $cluster_warmup_turn)
     set -l latitude 60.1700

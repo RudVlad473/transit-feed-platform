@@ -52,7 +52,7 @@ class VehicleReportConsumerTest {
 
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-    /** The real chain: the inbound port, its service, the outbound port and the metrics adapter on the test's registry. One, because a second would not own the staleness gauge. */
+    /** One for the class: a second chain on the same registry would not own the staleness gauge. */
     private final ObserveStageAgePort stageAge = new ObserveStageAgeService(new StageAgeMetrics(registry));
     private final VehicleReportConsumer consumer = consumer();
 

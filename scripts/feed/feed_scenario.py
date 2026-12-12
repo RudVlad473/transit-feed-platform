@@ -19,8 +19,8 @@ from stop_event import StopEvent
 
 @dataclass(frozen=True)
 class Limits:
-    """The most a scenario may ask for: one day and one hour, far past any use, and low enough that
-    no accepted value overflows a datetime or a sleep."""
+    """The most a scenario may ask for: far past any use, and low enough that no accepted value
+    overflows a datetime or a sleep."""
 
     seconds_before_start: int
     wait_seconds: int

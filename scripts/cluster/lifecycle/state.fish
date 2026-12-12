@@ -6,8 +6,8 @@
 # run`, so a deploy never changes the cluster under a test run. It is only tried, never waited for: a
 # second one is refused. `open` and `close` do not take it.
 #
-# The two ports are project.toml's `[nonprod]` table, read with yq (pinned in mise.toml), because
-# the Python scripts under scripts/feed read the same table with tomllib.
+# The ports are project.toml's `[nonprod]` table, the one place the scripts of both languages read
+# them from.
 #
 # Tried against the cluster: the lock held; a deploy and a run with the ports read from project.toml.
 # Not tried: a server reboot, a processor that stalls while running.

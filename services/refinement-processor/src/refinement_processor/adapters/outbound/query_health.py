@@ -29,13 +29,13 @@ class QueryHealthListener(StreamingQueryListener):
     def onQueryStarted(self, event: QueryStartedEvent) -> None:  # noqa: N802  # the name pyspark fixes
         log_event(LogEvent.QUERY_STARTED, query_id=str(event.id))
 
-    def onQueryProgress(self, event: QueryProgressEvent) -> None:  # noqa: N802  # the name pyspark fixes
+    def onQueryProgress(self, event: QueryProgressEvent) -> None:  # noqa: N802
         self._record_observed(event.progress.observedMetrics)
         self._health.progressed()
 
-    def onQueryIdle(self, event: QueryIdleEvent) -> None:  # noqa: N802  # the name pyspark fixes
+    def onQueryIdle(self, event: QueryIdleEvent) -> None:  # noqa: N802
         self._health.idled()
 
-    def onQueryTerminated(self, event: QueryTerminatedEvent) -> None:  # noqa: N802  # the name pyspark fixes
+    def onQueryTerminated(self, event: QueryTerminatedEvent) -> None:  # noqa: N802
         self._health.query_stopped()
         log_event(LogEvent.QUERY_TERMINATED, query_id=str(event.id), exception=str(event.exception))

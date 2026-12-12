@@ -26,7 +26,7 @@ test("the meter shows both latencies with the playback delay inside them", async
     /*
      * The playhead follows the newest Event time of any Vehicle and is set when the page loads. A page that
      * loads while the backlog holds a report newer than the ones below has its playhead already past them, and
-     * the meter counts them at once, without the 3 s delay. So wait until the backlog's newest report is older
+     * the meter counts them at once, without the playhead's delay. So wait until the backlog's newest report is older
      * than they are, then load the page again.
      */
     await openConsole(consolePage);

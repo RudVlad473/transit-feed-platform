@@ -1,5 +1,3 @@
-"""record_key: the key of one Vehicle's records."""
-
 from hfp_feed_ingest.domain.record_key import record_key
 
 

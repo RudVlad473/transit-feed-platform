@@ -92,7 +92,8 @@ INTEGER_SERIALIZER = cast("ValueSerializer", IntegerSerializer())
 
 
 def client_without_a_broker(config: dict[str, int] | None = None) -> Producer:
-    # log_level 2: librdkafka would print every refused connection, which is the point here.
+    # A low log level: librdkafka would print every refused connection, and these cases cause
+    # them on purpose.
     return Producer({"bootstrap.servers": NO_BROKER, "log_level": 2, **(config or {})})
 
 
@@ -321,7 +322,6 @@ def decoded(registry_url: str, topic: str, message: Message) -> object:
 
 
 def registered_serializer(registry_url: str, topic: str) -> ValueSerializer:
-    """The serializer of the topic's value subject, set up as from_settings sets it up."""
     registry = SchemaRegistryClient({"url": registry_url})
     serializer: ValueSerializer = AvroSerializer(
         registry,
@@ -451,8 +451,8 @@ def test_a_record_whose_subject_is_not_registered_is_dropped_logged_and_not_fata
 
 
 def client_that_delivers_late(kafka_bootstrap: str, queue_limit: int = 100) -> Producer:
-    """A client that holds a message for half a second before it sends it, so that a case can
-    tell a poll that waits for the delivery report from one that does not."""
+    """A client that holds a message back before it sends it, so that a case can tell a poll
+    that waits for the delivery report from one that does not."""
     return Producer(
         {
             "bootstrap.servers": kafka_bootstrap,
@@ -463,7 +463,7 @@ def client_that_delivers_late(kafka_bootstrap: str, queue_limit: int = 100) -> P
 
 
 def fill(client: Producer) -> None:
-    """Take the one place in the queue with a message the broker gets half a second from now."""
+    """Take the one place in the queue with a message the broker does not get at once."""
     # Connected, and the topic created, before the message that is timed.
     client.produce("event-log-test.filler", value=b"connects")
     client.flush(TIMEOUT_SECONDS)

@@ -1,8 +1,5 @@
-# ast-grep (scripts/checks/gate.fish, step `sql-strings`): the rules that keep SQL out of Python
-# strings, stream input and output out of the refinement-processor core, and the starting of its
-# query out of the use case. A query is a `.sql` file run with `run_sql_file` of the processor's
-# `adapters/sql_query.py`: the rules refuse SQL text in a Python string, and a `spark.sql` call
-# anywhere but in that loader.
+# The ast-grep rules of gate step `sql-strings` (scripts/checks/gate.fish): where SQL text, stream
+# input and output, and the start of the streaming query may live.
 #
 # What the rules do not see, so a review still has to:
 #   - a condition held in a variable and passed to filter() or where() later

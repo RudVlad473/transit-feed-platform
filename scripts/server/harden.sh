@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Locks down a fresh Debian server: key-only SSH, inbound firewall for SSH only, security updates, swap.
 # Bash, not fish: a fresh server has no fish. Run from the repo root: ssh <host> bash -s < scripts/server/harden.sh
-# Safe to run again. The firewall, its rules file included, reverts after 3 minutes unless the caller
+# Safe to run again. The firewall, its rules file included, reverts by itself unless the caller
 # stops the timer (systemctl stop hsl-firewall-rollback.timer) after proving that a new SSH login works.
 set -euo pipefail
 
