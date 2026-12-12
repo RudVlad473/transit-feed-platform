@@ -84,6 +84,8 @@ Release 2 (Historical path and Planner console, phases 6 to 8) is tracked and ga
 | Drill and Replay surfaces belong to Release 1 | The Release 1 acceptance test requires drills 1 to 6 and a replay check, although the intel's architecture entry lists them under the Release 2 heading | Pending |
 | Grace period set in phase 2 from SPIKE-03, revisable in phase 5 from SPIKE-04 | C-022 needs the stack including `live-processor`, so it cannot precede the value; the grace period is configuration, not a one-way door | Pending |
 | Two-way defaults (docs/stack/DEFAULTS.md, ids C-024 to C-039) | JUnit and pytest; Kafka Streams test driver for topology tests; Testcontainers; Testing Library; Playwright; JaCoCo and coverage.py with no threshold until code exists; replay check as a plain test; Micrometer, Prometheus and Grafana; structured logs to stdout; Kubernetes Secrets; one Dockerfile per service with digest-pinned bases; plain YAML with Kustomize overlays; Gradle and uv; axe through Playwright; GitHub Actions workflow files (first gate may run locally) | Pending |
+| `console-server` writes its log lines as structured JSON (D-13, Phase 4.2) | User decision, 2026-12-11; one of the two exceptions to "behaviour does not change" | Done |
+| One position-flow diagram, `docs/diagrams/system/position-flow.dfd.md`, Schema Registry drawn | User, 2026-12-12: not two sources of truth | Done |
 
 <decisions>
 
@@ -168,4 +170,4 @@ This document evolves at phase transitions and milestone boundaries.
 A change to a locked decision goes through a new ADR first; this file follows the ADR.
 
 ---
-*Last updated: 2026-11-24 after initial roadmap creation (derived from the ingest set; the user was not asked)*
+*Last updated: 2026-12-12 after Phase 4.2 (a refactoring: no requirement was validated, dropped or added)*
