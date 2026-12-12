@@ -51,10 +51,6 @@ run = "fish scripts/cluster/cluster.fish open"
 description = "Close the SSH tunnel to nonprod; the cluster stays on (scripts/cluster/cluster.fish close)"
 run = "fish scripts/cluster/cluster.fish close"
 
-[tasks."nonprod:check-console-assets"]
-description = "Check that nonprod serves the console bundle a build of the working tree produces (scripts/cluster/deploy/check_console_assets.fish)"
-run = "fish scripts/cluster/cluster.fish run -- fish scripts/cluster/deploy/check_console_assets.fish"
-
 [tasks."nonprod:status"]
 description = "List nonprod's pods with readiness, restarts and UID, and what was replaced or restarted since the last status (scripts/cluster/cluster.fish status)"
 run = "fish scripts/cluster/cluster.fish status"

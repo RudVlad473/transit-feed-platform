@@ -345,7 +345,6 @@ The cluster, its ports, volumes and subcommands: [NONPROD.md](NONPROD.md).
 - The server is set up once; a fresh one gets `mise run server:harden <ssh host>` and then `mise run server:bootstrap <ssh host>`.
 - The cluster is created by the first deploy.
 - `mise run nonprod:deploy` deploys the working tree, uncommitted work included (stages in `scripts/cluster/lifecycle/deploy.fish`).
-- `mise run nonprod:check-console-assets`, run by hand after a deploy, compares the built console bundle with the served one.
 - Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883`.
 
 ### Conventions

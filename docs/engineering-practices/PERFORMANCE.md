@@ -405,8 +405,7 @@ read the library's source for what happens on the way in. For staggered motion, 
 
 **Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
 cluster: `mise run nonprod:deploy` builds the working tree's images on the server, pushes them to the
-registry beside the cluster and rolls the services out, uncommitted edits included; then
-`mise run nonprod:check-console-assets` confirms the served bundle is the built one (it opens the tunnel itself).
+registry beside the cluster and rolls the services out, uncommitted edits included.
 
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser
 uses ANGLE on Direct3D directly, so an absolute number here is evidence for a comparison between two builds,
