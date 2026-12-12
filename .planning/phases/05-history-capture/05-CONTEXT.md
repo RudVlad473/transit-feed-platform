@@ -53,6 +53,14 @@ The one-day Event-time measurement (SPIKE-03) and the watermark setting are no l
 - **D-14:** The image-scan findings of `iceberg-spark-runtime-4.1_2.13:1.12.0` (shaded jackson and guava) and of
   Flipt v2.14.2 are accepted, each with an expiry date. — **Reversibility:** reversible.
 
+### Decided during execution (user, 2026-12-12)
+- **D-15:** The HTTPS front is Traefik installed into the nonprod cluster, not nginx and certbot on the server host
+  (replaces the choice made under "Claude's Discretion" and the 05-01 approval of nginx and certbot). One Duck DNS
+  name, `hsl-rudvlad473.duckdns.org`, serves every route: further services get host names under it, because the
+  account holds few names (user: "we want to only have 1 duckdns and do internal routing"). This project's nonprod
+  is `hsl-nonprod.hsl-rudvlad473.duckdns.org`, its API under `/api/v1/`. The Traefik image is a new artifact and
+  needs the user's approval by name before any plan installs it. — **Reversibility:** reversible.
+
 ### Claude's Discretion
 - The rate limit's numbers and where it is enforced.
 - The flag service (the roadmap leaves it to planning; Flipt was suggested).
