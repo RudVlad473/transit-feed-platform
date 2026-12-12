@@ -78,10 +78,11 @@ flowchart TB
   pods -- "stdout and stderr<br/>[container runtime]" --> nodelogs
   pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
 
+  linkStyle default stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
   linkStyle 17,18 stroke-dasharray: 5 5,opacity: 0.6
-  linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 2px,stroke-dasharray: 10 4
+  linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 3px,stroke-dasharray: 10 4
 ```
 
 ## Open
