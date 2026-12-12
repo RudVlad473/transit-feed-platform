@@ -6,14 +6,13 @@ Message outcomes: [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md)
 ```mermaid
 flowchart TB
   %% The console-server scrape points against its data so that Telemetry sits level with Silver.
+  registry["Schema&nbsp;Registry<br/>Confluent<br/>holds&nbsp;the&nbsp;Avro&nbsp;schemas&nbsp;of&nbsp;the&nbsp;topics<br/>REGISTRY"]
   feed["HSL&nbsp;MQTT&nbsp;broker<br/>public&nbsp;feed<br/>publishes&nbsp;vehicle&nbsp;positions<br/>EXTERNAL"]
   user["Browser<br/>runs&nbsp;console‑client:<br/>React,&nbsp;MapLibre&nbsp;GL&nbsp;JS,&nbsp;deck.gl<br/>EXTERNAL"]
 
   serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
 
   reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
-
-  registry["Schema&nbsp;Registry<br/>Confluent<br/>holds&nbsp;the&nbsp;Avro&nbsp;schemas&nbsp;of&nbsp;the&nbsp;topics<br/>REGISTRY"]
 
   subgraph testonly["Test only"]
     scenario("scripts/feed/publish_scenario.py<br/>Python,&nbsp;paho‑mqtt<br/>publishes&nbsp;a&nbsp;scenario<br/>TEST&nbsp;ONLY")
@@ -39,6 +38,11 @@ flowchart TB
     prom[("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>keeps&nbsp;7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
     fb[("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files&nbsp;into&nbsp;JSON&nbsp;lines,&nbsp;PVC&nbsp;fluent‑bit‑logs<br/>100&nbsp;MB&nbsp;a&nbsp;file,&nbsp;about&nbsp;2.1&nbsp;GB&nbsp;in&nbsp;all<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
   end
+
+  %% These three come first so that the registry is laid out at the left; linkStyle counts arrows by position.
+  registry -. "schemas<br/>[HTTP / REST]" .-> ingest
+  registry -. "schemas<br/>[HTTP / REST]" .-> clean
+  registry -. "schemas<br/>[HTTP / REST]" .-> serve
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
   ingest -- "invalid<br/>[Kafka protocol]" --> bad
@@ -73,14 +77,10 @@ flowchart TB
   pods -- "stdout and stderr<br/>[container runtime]" --> nodelogs
   pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
 
-  registry -. "schemas<br/>[HTTP / REST]" .-> ingest
-  registry -. "schemas<br/>[HTTP / REST]" .-> clean
-  registry -. "schemas<br/>[HTTP / REST]" .-> serve
-
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 13,14 stroke-dasharray: 5 5,opacity: 0.6
-  linkStyle 24,25,26 stroke: #1f6fb2,stroke-width: 2px,stroke-dasharray: 10 4
+  linkStyle 16,17 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 2px,stroke-dasharray: 10 4
 ```
 
 ## Open
