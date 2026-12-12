@@ -27,7 +27,7 @@ key-files:
 
 key-decisions: []
 
-# Empty while the plan is halted: it collects approvals and completes no requirement yet.
+# Empty: this plan collects approvals and completes no requirement by itself.
 requirements-completed: []
 
 coverage:
@@ -42,18 +42,16 @@ coverage:
     description: "The user's answer for each artifact and the Flipt line (Q1 to Q5)"
     verification: []
     human_judgment: true
-    rationale: "Only the user can answer; Task 2 is a blocking-human checkpoint and is still open."
+    rationale: "Only the user can answer; answered 2026-12-12, recorded under Approvals."
 
 duration: 6min
 completed: 2026-12-12
-status: halted
+status: complete
 ---
 
-# Phase 5 Plan 1: Evidence for the new artifacts, awaiting the user's answers
+# Phase 5 Plan 1: Evidence for the new artifacts and the user's approvals
 
 **All eight artifacts check out against their registries; open HIGH findings remain in the Iceberg runtime jar (6) and Flipt v2.14.2 (10), and nginx has six MEDIUM advisories with no Debian fix.**
-
-`status: halted` because Task 2 (the user's answers) is open. It becomes `complete` once they are recorded here.
 
 ## Evidence
 
@@ -118,7 +116,7 @@ Collected 2026-12-12 (UTC). Findings are HIGH and CRITICAL from Trivy 0.76.2 (vu
 - Scratch downloads in `build/approvals-05/` and `/tmp` were removed with `trash-put`.
 - Not verified: image signatures (cosign) were not checked; the PyPI files' contents were not inspected.
 
-## Questions awaiting the user
+## Questions put to the user
 
 Option 1 is the recommendation in each. Plans that stop if an artifact is refused are in brackets.
 
@@ -130,14 +128,28 @@ Option 1 is the recommendation in each. Plans that stop if an artifact is refuse
 
 Later, plan 05-06 asks for the Duck DNS subdomain (created by the user on duckdns.org, pointing at the server's address) and for the go-ahead to open ports 80 and 443.
 
+## Approvals
+
+Recorded 2026-12-12. The user answered Q1 to Q5, each put with option 1 as the recommendation, with: "approved".
+
+| Question | Answer |
+| --- | --- |
+| Q1, the two OpenFeature packages | 1, approve both |
+| Q2, the two Iceberg jars with D-14's accepted findings | 1, approve |
+| Q3, SeaweedFS 4.57 by digest, no earlier than 2026-12-15 | 1, approve |
+| Q4, the flag service | 1, Flipt v2.14.2 |
+| Q5, nginx and certbot from Debian at the listed versions | 1, approve, with CVE-2026-141128 open until Debian ships a fix |
+
+The go-ahead to open ports 80 and 443 and the Duck DNS name are not covered: plan 05-06 asks for both.
+
 ## Task Commits
 
 1. **Task 1: Collect the evidence for each new artifact, installing nothing** - the commit that adds this file (`docs(05-01)`).
-2. **Task 2: The user approves each artifact by name and chooses the Flipt line** - open.
+2. **Task 2: The user approves each artifact by name and chooses the Flipt line** - answered 2026-12-12, recorded under Approvals.
 
 ## Decisions Made
 
-None. The choices are the user's.
+The user's answers, under Approvals.
 
 ## Deviations from Plan
 
@@ -158,7 +170,7 @@ None beyond the two above.
 
 ## Next Phase Readiness
 
-Plans 05-04 to 05-08 are blocked until the answers are recorded here.
+All five artifacts questions are approved, so plans 05-04 to 05-08 can install them. 05-07 still waits for 2026-12-15.
 
 ---
 *Phase: 05-history-capture*

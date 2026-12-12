@@ -584,11 +584,11 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 17 plans in 17 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 1/17 plans executed in 17 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
-- [ ] 05-01-PLAN.md — package legitimacy and approvals: OpenFeature packages, Iceberg jars, SeaweedFS and Flipt images, nginx and certbot (blocking human check)
+- [x] 05-01-PLAN.md — package legitimacy and approvals: OpenFeature packages, Iceberg jars, SeaweedFS and Flipt images, nginx and certbot (blocking human check)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 05-02-PLAN.md — criterion 10: console-server keeps good records while the registry refuses connections, a TCP forwarder test seen failing first
@@ -649,6 +649,7 @@ Plans:
   4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   5. Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it"). When a halt ends, its ring's fade-out ends in the past halt point rather than in nothing (user, 2026-12-10: "this gradual fade out should fade into the historical halt ring").
   6. A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
+  7. The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). Open for this phase: there is no prod environment yet; the API stays on the server behind the public URL of phase 5; whether the browser calls it cross-origin or through a Vercel rewrite (which changes the address the per-visitor rate limit sees); and how much memory the move frees (not measured).
 **Plans**: TBD
 **UI hint**: yes
 
@@ -677,6 +678,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
-| 5. History capture | v1.0 | 0/TBD | Not started | - |
+| 5. History capture | v1.0 | 1/17 | In Progress | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
