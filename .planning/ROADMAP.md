@@ -584,11 +584,11 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 1/17 plans executed in 17 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 1/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
-- [x] 05-01-PLAN.md — package legitimacy and approvals: OpenFeature packages, Iceberg jars, SeaweedFS and Flipt images, nginx and certbot (blocking human check)
+- [x] 05-01-PLAN.md — package legitimacy and approvals: OpenFeature packages, Iceberg jars, SeaweedFS and Flipt images, and nginx and certbot, whose approval D-15 withdrew (blocking human check)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 05-02-PLAN.md — criterion 10: console-server keeps good records while the registry refuses connections, a TCP forwarder test seen failing first
@@ -603,39 +603,42 @@ Plans:
 - [ ] 05-05-PLAN.md — criterion 9, nonprod: Flipt seeded, stage 9 flag-aware, run refuses while live (D-06), flag page forward (D-10)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05-06-PLAN.md — criterion 8: Duck DNS host, nginx and certbot on the server, rate limits, page-load project against the public URL
+- [ ] 05-06-PLAN.md — criterion 8 (D-15): Traefik's evidence and approval, then one HTTPS request from the internet through Traefik in the cluster, with the visitor's address kept and the limits attached
 
-**Wave 7** *(blocked on Wave 6 completion; not before 2026-12-15)*
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 05-18-PLAN.md — criterion 8: production certificate kept across a redeploy, limits, isolation and memory measured, page-load project against the public URL
+
+**Wave 8** *(blocked on Wave 7 completion; not before 2026-12-15)*
 - [ ] 05-07-PLAN.md — HIST-01: SeaweedFS on nonprod with deploy-time keys and the history bucket; the spike record started
 
-**Wave 8** *(blocked on Wave 7 completion)*
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 05-08-PLAN.md — HIST-04: Iceberg jars pinned with the version test; the lake catalog in the session; one commit read by DuckDB; the archive claim
 
-**Wave 9** *(blocked on Wave 8 completion)*
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 05-09-PLAN.md — criterion 2, SPIKE-05: rules first, the measured run on nonprod, the catalog and cap decisions (D-04)
 
-**Wave 10** *(blocked on Wave 9 completion)*
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 05-10-PLAN.md — HIST-02: positions and stop events archived raw with offset and source, every record a row, the latest schema read at each query start
 
-**Wave 11** *(blocked on Wave 10 completion)*
+**Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 05-11-PLAN.md — the archive cannot take the live map down; checkpoint keyed by topic id, recreated topics archived and logged (D-11, D-12)
 
-**Wave 12** *(blocked on Wave 11 completion)*
+**Wave 13** *(blocked on Wave 12 completion)*
 - [ ] 05-12-PLAN.md — HIST-05: restart adds no duplicate; trimmed offsets logged
 
-**Wave 13** *(blocked on Wave 12 completion)*
+**Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 05-13-PLAN.md — HIST-06: the upkeep (retention rule, compaction, expiry with retain_last 100), rerunnable for a past date
 
-**Wave 14** *(blocked on Wave 13 completion)*
+**Wave 15** *(blocked on Wave 14 completion)*
 - [ ] 05-14-PLAN.md — the archive on nonprod, the hardened upkeep CronJob, nonprod:run-upkeep
 
-**Wave 15** *(blocked on Wave 14 completion)*
+**Wave 16** *(blocked on Wave 15 completion)*
 - [ ] 05-15-PLAN.md — rushmore update over the Constitution and the router; NONPROD and SECURITY
 
-**Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 05-16-PLAN.md — the diagram (flag service and history path, one pass), ADRs 0005 and 0019, the SPIKE-05 pointers, READMEs, REQUIREMENTS, stale statements swept
-
 **Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 05-16-PLAN.md — the diagram (flag service, history path and public front, one pass), ADRs 0005, 0019 and 0020, the SPIKE-05 pointers, READMEs, REQUIREMENTS, stale statements swept
+
+**Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 05-17-PLAN.md — everything once, each check once; the user's dispositions
 
 ### Phase 6: History in the UI
@@ -678,6 +681,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
-| 5. History capture | v1.0 | 1/17 | In Progress | - |
+| 5. History capture | v1.0 | 1/18 | In Progress | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
