@@ -17,20 +17,22 @@ Copy everything below the line.
 
 ---
 
-Design mocks for one web page: a live map of Helsinki public transport (HSL), with a time cursor that moves the same map into the past. Build it as an interactive prototype that I can click through, with each state listed below reachable from a small state switcher that is clearly outside the design.
+Design mocks for the wrapper around a map: one web page showing a live map of Helsinki public transport (HSL), with a time cursor that moves the same map into the past. Build it as an interactive prototype that I can click through, with each state listed below reachable from a small state switcher that is clearly outside the design.
+
+Do not design, draw or recreate the map itself. It already exists and is rendered separately by deck.gl over a MapLibre basemap: the streets, buildings, vehicle trails, halt rings, camera and map movement are all handled there. Your job is only what sits around it and on top of it: the page layout, the header or overlays, the controls, the legend, the time cursor, the messages and the states. In the mocks, use my screenshot as a flat static background image standing in for the live map. Do not rebuild it in SVG, canvas or CSS, and do not propose changes to how it looks.
 
 The direction is professional, minimalistic and to the point, and also finished. Minimal means few elements, each one considered: a clear type scale, a consistent spacing rhythm, aligned edges, designed empty and error states, visible focus. It does not mean an unstyled map with default browser controls dropped on it.
 
-I am attaching a screenshot of the live map as it runs today. Use it as the truth for what the map itself looks like: the dark basemap, the density and shape of the trails, the tilt. Do not copy its layout, header or controls; those are what you are redesigning.
+I am attaching a screenshot of the live map as it runs today. It is your background and the truth for what your controls will sit on. Do not copy its layout, header or controls; those are what you are redesigning.
 
 <who_it_is_for>
 A visitor opens one page to see where Helsinki's vehicles are right now, can tell at once whether the data is trustworthy, and can move back in time to see where vehicles were at an earlier moment, much like the position on a video. There is no sign-in, no navigation to other pages and no dashboard.
 </who_it_is_for>
 
 <current_page>
-The map is the hero. You may make it full-bleed and lay everything else over or around it.
+The map is the hero. You decide the size and place of its container: you may make it full-bleed and lay everything else over or around it.
 
-Map:
+What the map draws, as context only, so your legend matches it and your overlays stay readable over it:
 - Dark basemap (OpenFreeMap dark style) with no text labels at all: no street names, no place names.
 - Tilted camera (pitch 45), opening on central Helsinki at zoom 13. 3D buildings (grey #4A5057, half transparent) appear only from zoom 14, so the opening view has none.
 - About 1,200 vehicles. A vehicle has no marker, icon or dot. It is only the fading trail of its last positions, a thin line of 2 to 3 px at low opacity that moves smoothly.
@@ -65,9 +67,8 @@ This part is not built yet, so your design is a proposal for it.
 - Times are Helsinki local time.
 - History reaches back at most 7 days. The exact reach is not decided, so the design must work for a shorter one too.
 - It must be fully keyboard operable.
-- On a past moment, a vehicle's trail may carry very small rings where it halted earlier. They belong to the trail, stay far quieter than the live halt ring and must not clutter the view.
-- A "Tactical map" button switches the tilted 3D view to a flat 2D view.
-- A visitor must never mistake a past view for the live one. Make the difference obvious without recolouring the mode trails.
+- A "Tactical map" button switches the tilted 3D view to a flat 2D view. Design the button and how it shows which view is on; the map does the switching.
+- A visitor must never mistake a past view for the live one. Make the difference obvious through the wrapper (the time control, labels, a frame), not by changing the map.
 - Design what happens to the data age, latency and stale warning while viewing the past, since they describe the live feed.
 - Design two more states: loading a past moment, and a moment for which no data was recorded (a gap in history, or before history begins). The gap must not look like an empty city with no vehicles running.
 
