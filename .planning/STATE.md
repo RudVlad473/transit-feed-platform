@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Phase 5 context gathered
-last_updated: "2026-12-12T22:15:50.313Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-12T22:48:45.746Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 05 execution started
-state_head: 97ea111877e869c1b59bfe3c4a777928f86411f4
+state_head: d5e280727d711cb5e65f9b8aa5aa7955fe49673b
 progress:
   total_phases: 10
   completed_phases: 4
-  total_plans: 172
-  completed_plans: 156
+  total_plans: 173
+  completed_plans: 157
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 2 of 17
+Plan: 3 of 17
 Status: Ready to execute
 Last activity: 2026-12-12 — Phase 05 execution started
 
@@ -199,6 +199,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P32 | 55min | 2 tasks | 27 files |
 | Phase 04.2 P33 | about 1 h (not timed) | 3 tasks | 26 files |
 | Phase 04.2 P34 | 34 min | 3 tasks | 11 files |
+| Phase 05 P02 | 30min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -454,6 +455,7 @@ Recent decisions affecting current work:
 - [Phase 04.2]: Plan 34: two findings stay open for the user, G1 (record-key test cases outside their module's package) and G2 (loop variable oper in test_normalize.py); SC-5 is not fully met until each is fixed or declined
 - [Phase 04.2]: Plan 34: every phase finding, the D-02 doubles, the D-04 declines, the open items and the closing run are in 04.2-FINDINGS.md
 - [Phase 04.2]: Plan 34: WINDOWS.md entry 15 (latency spec) marked fixed after the closing run passed it
+- [Phase 05]: console-server retries an undecodable record only for a network failure or a registry 5xx; 408 and 429 are still skipped
 
 ### Pending Todos
 
@@ -524,6 +526,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T19:45:05.233Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-history-capture/05-CONTEXT.md
+Last session: 2026-12-12T22:48:43.393Z
+Stopped at: Completed 05-02-PLAN.md
+Resume file: None
