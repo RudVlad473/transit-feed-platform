@@ -21,8 +21,8 @@ flowchart TB
 
   subgraph bronze["Bronze: validated, not cleaned"]
     ingest("hfp‑feed‑ingest<br/>Python,&nbsp;paho‑mqtt,&nbsp;confluent‑kafka<br/>validates&nbsp;messages<br/>INGEST")
-    log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER"]]
     stoplog[["Stop&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.stop-event.v1<br/>BROKER"]]
+    log[["Event&nbsp;log<br/>Apache&nbsp;Kafka,&nbsp;KRaft&nbsp;mode,&nbsp;Strimzi<br/>hfp.vehicle‑position.v1<br/>BROKER"]]
     bad[["Rejected<br/>Kafka&nbsp;dead‑letter&nbsp;topic<br/>hfp.dlq.v1<br/>BROKER"]]
   end
 
@@ -46,12 +46,12 @@ flowchart TB
 
   feed -- "positions and stop reports<br/>[MQTT]" --> ingest
   ingest -- "invalid<br/>[Kafka protocol]" --> bad
-  ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
   ingest -- "valid stops: Avro<br/>[Kafka protocol]" --> stoplog
+  ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
   stoplog -- "stop events<br/>[Kafka protocol]" --> serve
 
-  log -- "positions<br/>[Kafka protocol]" --> clean
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
+  log -- "positions<br/>[Kafka protocol]" --> clean
   clean -- "write<br/>[S3]" --> lake
   lake -- "read<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
