@@ -23,9 +23,9 @@ app is to be public" (`04.1-CONTEXT.md`, line 19; GitOps stays deferred as C-041
 
 The work this holds back, with where it is written:
 
-- SPIKE-03, Phase 5: `.planning/REQUIREMENTS.md:257` ("records one full day of Event time against Ingest time"; Phase 5's
-  requirements at `.planning/ROADMAP.md:389` and its first criterion at `:391`). LIVE-02 (`:145`) and HIST-03 (`:287`) take
-  the watermark from this measurement.
+- SPIKE-03, Phase 7 (moved from Phase 5, user 2026-12-12): `.planning/REQUIREMENTS.md:257` ("records one full day of
+  Event time against Ingest time"). Phase 5's live-feed flag gives nonprod the live data, and no watermark is read
+  from the result (HIST-03 is descoped).
 - TUNE-01, Phase 7: `.planning/REQUIREMENTS.md:261` ("re-checked against one measured day").
 - ACC-02, Phase 7: `.planning/REQUIREMENTS.md:269` ("the map shows live vehicles and a stale-data banner").
 - The readings of `docs/engineering-practices/PERFORMANCE.md` that name a live feed: the conditions at its top (lines 9 to 12),

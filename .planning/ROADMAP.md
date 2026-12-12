@@ -570,13 +570,13 @@ Plans:
 - The Gradle suite passes; no case is deleted without a recorded reason
 
 ### Phase 5: History capture
-**Goal**: Every position is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS over a bounded window, restart-safe. No cleaned history is stored.
+**Goal**: Every position and stop event is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS for 7 days, restart-safe. No cleaned history is stored.
 **Depends on**: Phase 3 (the archive is a second streaming query of `refinement-processor`)
-**Requirements**: SPIKE-03, SPIKE-05, HIST-01, HIST-02, HIST-03, HIST-04, HIST-05, HIST-06
+**Requirements**: SPIKE-05, HIST-01, HIST-02, HIST-04, HIST-05, HIST-06
 **Success Criteria** (what must be TRUE):
-  1. The one-day SPIKE-03 measurement of Event time against Ingest time is recorded, and the watermark in configuration comes from it, marked provisional until Phase 7.
+  1. Moved to Phase 7 (user, 2026-12-12): the one-day SPIKE-03 measurement. The watermark setting is dropped.
   2. The Iceberg-seams spike result is recorded before the archive query is written: the Spark commit through SeaweedFS's catalog and each process's memory on the host; it settles the built-in catalog versus Lakekeeper.
-  3. The raw history holds every event, Duplicates and Late events included, with its Kafka offset.
+  3. The raw history holds every position and stop event, Duplicates and Late events included, with its Kafka offset.
   4. Stopping and restarting `refinement-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree.
   5. The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result.
   6. Moved to Phase 4.2 criterion 3 (2026-12-10): the Spark queries as `.sql` files.
@@ -603,11 +603,11 @@ Plans:
 ### Phase 7: Measurement and acceptance
 **Goal**: The platform is measured against the host's memory and disk budget and passes its acceptance test.
 **Depends on**: Phase 6
-**Requirements**: SPIKE-04, TUNE-01, ACC-02
+**Requirements**: SPIKE-03, SPIKE-04, TUNE-01, ACC-02
 **Success Criteria** (what must be TRUE):
   1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history.
   2. The capacity benchmark result is recorded: sustained lag at 1x, 5x and 10x the average rate, memory of each process, and idle cluster memory on the host; for each ADR unwind trigger that reads these numbers and still applies (ADR-tech-0009, 0012), the repository states that it was not tripped or records the decision taken.
-  3. Each assumed parameter still in use (Vehicle age limit, Staleness threshold, watermark, the p95 and lag targets) is confirmed or changed against a measured day, with its value and provenance recorded in the repository.
+  3. Each assumed parameter still in use (Vehicle age limit, Staleness threshold, the 180 s lateness limit, the p95 and lag targets) is confirmed or changed against a measured day, with its value and provenance recorded in the repository.
 **Plans**: TBD
 
 ## Not scheduled

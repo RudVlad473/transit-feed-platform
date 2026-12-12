@@ -254,11 +254,11 @@ Deduplication stays, in `refinement-processor` only (CLEAN-01, re-planned 2026-1
   *Src: CTX-4 (Prerequisites); docs/stack/SPIKES.md.*
 - [x] **SPIKE-02**: Before the partition count is fixed, spike C-019 replays one recorded hour into candidate partition counts. Pass observation from docs/stack/SPIKES.md: the smallest count that keeps consumer lag under 10 s at 1.5 times the measured average (810 messages/s), and the retention in days that fits the free disk, after the daytime rate is re-measured at 08:00 Helsinki time. The intel's CONVENTIONS calls this "the capacity spike (C-019)"; docs/stack/SPIKES.md titles C-019 "partition count and retention of the event log" and gives the capacity benchmark the id C-022 (SPIKE-04).
   *Src: CTX-4 (Prerequisites); PROTO-Doors; CTX-7 (Open Questions, items 1 and 2); docs/stack/SPIKES.md.*
-- [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
+- [ ] **SPIKE-03**: Spike C-020 records one full day of Event time against Ingest time. Pass observation from docs/stack/SPIKES.md: the lateness percentiles and the grace period that leaves under 0.1% of events Late. Moved to phase 7 (user, 2026-12-12): no grace period or watermark is read by anything, and the data can be queried from the history. The same day's data re-counts Duplicates on the topic's `operator_id` plus `vehicle_number` (the earlier counts were taken on the payload's `oper`).
   *Src: CTX-4 (Prerequisites); CTX-7 (Open Questions, items 3 and 6); docs/stack/SPIKES.md.*
-- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the platform and measures sustained lag at 1x, 5x and 10x the average rate, the memory of each process and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers and still applies is evaluated: ADR-tech-0009 (slow clients stall sends) and ADR-tech-0012 (idle memory above budget). Reworded 2026-11-27: the Kafka Streams heap, RocksDB memory, rebalance time and the Trip-table trigger (ADR-tech-0003, 0014) went with the live processor. OPEN: the watermark is set by SPIKE-03 in phase 5 and revised from this measurement in phase 7. The old memory sums assumed the live processor, PostgreSQL and Airflow and are stale; they are estimates, not measurements.
+- [ ] **SPIKE-04**: Spike C-022 runs a replay load generator against the platform and measures sustained lag at 1x, 5x and 10x the average rate, the memory of each process and idle cluster memory on the host. Each ADR unwind trigger that reads these numbers and still applies is evaluated: ADR-tech-0009 (slow clients stall sends) and ADR-tech-0012 (idle memory above budget). Reworded 2026-11-27: the Kafka Streams heap, RocksDB memory, rebalance time and the Trip-table trigger (ADR-tech-0003, 0014) went with the live processor. The old memory sums assumed the live processor, PostgreSQL and Airflow and are stale; they are estimates, not measurements.
   *Src: ADR-tech-0003; ADR-tech-0009; ADR-tech-0012; ADR-tech-0014; CTX-4 (Prerequisites); HLA-Budget; CTX-9; docs/stack/SPIKES.md.*
-- [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), watermark (about 60 s, the old "grace period"), delay bound (7,200 s), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
+- [ ] **TUNE-01**: Each assumed parameter is re-checked against one measured day and either confirmed or changed, with its value and provenance recorded in the repository: Vehicle age limit (30 s), Staleness banner threshold (10 s), the lateness limit (180 s), delay bound (7,200 s), and the service targets (end-to-end p95 under 5 s, consumer lag under 10 s) that the previous design pass set and the user has not confirmed.
   *Src: CTX-7 (Open Questions, items 4, 5 and 6; Provenance); CTX-1 (On time).*
 
 ### Acceptance (ACC)
@@ -282,9 +282,9 @@ Several depend on spike results that do not exist yet; they stay `OPEN` until SP
 
 - [ ] **HIST-01**: SeaweedFS serves S3 on one port and its built-in Iceberg REST catalog on another from one `weed` process, with tables in a table bucket. Fallback if the Spark commit through its catalog fails in SPIKE-05 or its memory exceeds the budget: SeaweedFS storage plus Lakekeeper, changing only the catalog.
   *Src: ADR-tech-0005.*
-- [ ] **HIST-02**: write-history: `refinement-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every event with its Kafka offset over a bounded window (size open). No cleaned history is stored; a range is cleaned on request. Reworded 2026-12-03.
+- [ ] **HIST-02**: write-history: `refinement-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every position and stop event with its Kafka offset for 7 days (user, 2026-12-12). No cleaned history is stored; a range is cleaned on request. Reworded 2026-12-03.
   *Src: HLA-Hist (stage 10); ADR-tech-0004; docs/diagrams/system/position-flow.dfd.md.*
-- [ ] **HIST-03**: The watermark is configuration, set from the SPIKE-03 measurement, and the history path reads it from that one place. Reworded 2026-11-27: there is no Live path to agree with any more.
+- [ ] **HIST-03**: Descoped 2026-12-12 (user): the history appends every report and reads no watermark. Was: the watermark is configuration, set from the SPIKE-03 measurement.
   *Src: HLA-Fail (Concurrency); user decision 2026-11-27.*
 - [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `refinement-processor`.
   *Src: CTX-2 (Versions and pins); ADR-tech-0004; CTX-4 (Totality: Python).*
@@ -425,7 +425,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | VER-13 | Phase 2 | Complete |
 | SPIKE-01 | Phase 1 | Complete |
 | SPIKE-02 | Phase 1 | Complete |
-| SPIKE-03 | Phase 5 | Pending |
+| SPIKE-03 | Phase 7 | Pending |
 | SPIKE-04 | Phase 7 | Pending |
 | SPIKE-06 | Phase 3 | Complete |
 | TUNE-01 | Phase 7 | Pending |
@@ -434,7 +434,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | SPIKE-05 | Phase 5 | Pending |
 | HIST-01 | Phase 5 | Pending |
 | HIST-02 | Phase 5 | Pending |
-| HIST-03 | Phase 5 | Pending |
+| HIST-03 | Descoped | Descoped |
 | HIST-04 | Phase 5 | Pending |
 | HIST-05 | Phase 5 | Pending |
 | HIST-06 | Phase 5 | Pending |
