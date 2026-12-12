@@ -79,6 +79,11 @@ flowchart TB
   pods -- "CPU and memory use<br/>[cgroups]" --> kubelet
 
   linkStyle default stroke-width:3px
+  classDef default stroke-width:3px
+  style testonly stroke-width:3px
+  style bronze stroke-width:3px
+  style silver stroke-width:3px
+  style telemetry stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
   linkStyle 17,18 stroke-dasharray: 5 5,opacity: 0.6
