@@ -111,7 +111,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
 | `generated/`                      | the Avro models generated from `schemas/`                         |
 
-The shape is hexagonal (`docs/reference/architecture-presets/web-backend-python.md` in
+The shape is hexagonal (`docs/reference/architecture-presets/hexagonal/python.md` in
 `custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
 what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`,
 `CountRejected`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
@@ -147,7 +147,7 @@ regenerates it and fails on a difference. Do not edit it.
 
 ## Differences from the Python layout reference
 
-The reference is `docs/reference/architecture-presets/web-backend-python.md` in `custom-ai-skills`,
+The reference is `docs/reference/architecture-presets/hexagonal/python.md` in `custom-ai-skills`,
 and `general-python.md` for everything it does not state.
 
 - **`log.py`, `health.py` and `settings.py` stay at the package root, outside the layers:** standard
