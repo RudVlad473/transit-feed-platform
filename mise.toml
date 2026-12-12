@@ -166,7 +166,7 @@ usage = 'arg "<file>" help="Markdown file with mermaid blocks, a path read from 
 shell = "fish -c"
 run = '''
 set -l out build/diagrams/(path basename -E $usage_file)
-merman-cli batch $usage_file --output-dir $out -f png; or exit $status
+merman-cli batch $usage_file --output-dir $out -f png --theme default -b white; or exit $status
 set -l pngs $out/*.png
 if test (count $pngs) -eq 0
     echo "dev:render-diagram: no mermaid block in $usage_file" >&2
