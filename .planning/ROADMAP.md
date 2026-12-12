@@ -441,7 +441,7 @@ Plans:
 
 ### Phase 04.2: Refactoring and shared TypeScript config (INSERTED)
 
-**Goal:** The refactors and cleanup actions scattered across todos, phase reviews and deferred items are done in one place, before Phase 5 builds on the processor and Phase 6 on the live page. Behaviour does not change (user, 2026-12-10).
+**Goal:** The refactors and cleanup actions scattered across todos, phase reviews and deferred items are done in one place, before Phase 5 builds on the processor and Phase 6 on the live page. Behaviour does not change (user, 2026-12-10). Two decided exceptions: confirmed bugs are fixed, each with a test that fails without the fix where a test can hold it (D-03, user 2026-12-11), and console-server's log lines become structured JSON (D-13, user 2026-12-11).
 **Requirements**: TBD
 **Depends on:** Phase 4
 **Success Criteria** (what must be TRUE):

@@ -49,3 +49,9 @@ half that stays: no SQL inside a Python string.
    `sgconfig.yml` header; amend the "no SQL in strings" line of `03-CONTEXT.md` or note the reversal.
 
 Scheduled 2026-12-10: Phase 4.2 success criterion 3, before the archive query is written (was Phase 5 criterion 6).
+
+## Resolution (plans 04.2-12, 13 and 14, 2026-12-11)
+
+The decode and encode queries are `.sql` files run through `adapters/sql_query.py` (plans 12 and 13), and sqlfluff
+lints every `.sql` file in the gate step `sql-files` (plan 14). The memory reading of step 5 was dropped by the
+user (D-11). Closed by plan 04.2-34.

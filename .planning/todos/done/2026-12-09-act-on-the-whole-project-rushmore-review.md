@@ -253,3 +253,9 @@ One Sonnet graded 900 rows and a second Sonnet re-read 121 of them blind; where 
 - `services/hfp-feed-ingest/src/hfp_feed_ingest/application/accept.py:24` class `AcceptedStop`: 'AcceptedStop' claims a Stop (a place) was accepted, and it is an accepted Arrival, Departure or radius-entry report.
 - `services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/test_ingest_message.py:23` class `Outbound`: 'Outbound' is a bare adjective, and the class records what the use case handed to its outbound ports.
 - `services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/test_tracer_one_report.py` file `test_tracer_one_report.py`: No module is called tracer_one_report; the test runs accept, normalize and to_avro on one documentation report.
+
+## Resolution (phase 04.2, 2026-12-12)
+
+Every finding and naming-ledger row has a status, a plan and, where declined, a reason in
+`.planning/phases/04.2-refactoring-and-shared-typescript-config/04.2-FINDINGS.md`. Two findings are not settled and
+are listed there as gaps G1 and G2. Closed by plan 04.2-34.

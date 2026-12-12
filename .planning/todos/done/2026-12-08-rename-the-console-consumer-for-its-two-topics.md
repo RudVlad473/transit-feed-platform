@@ -18,3 +18,8 @@ what they do.
 Rename them, with their test classes and the Constitution's references, outside a running phase 4 plan.
 
 Scheduled 2026-12-10: Phase 4.2 success criterion 4 (was Phase 5 criterion 7).
+
+## Resolution (plan 04.2-20, 2026-12-11)
+
+`VehicleReportConsumer`, `ReportHistoryRead` and `ReportIntakeConfig`, with their tests and the Constitution rows.
+Closed by plan 04.2-34.

@@ -21,3 +21,8 @@ The user chose to do it in a tech debt phase, before Phase 6 adds history to thi
 Suggested grouping inside the page, by what the code is for: `map/` (layers, colours, lighting, playhead, their style
 config, `vehicle-map.tsx`), `feed-health/`, `latency/`, `debug/`, and `ui/` for the page, legend, trail slider and
 attribution. Not checked: that `steiger` accepts these segment names.
+
+## Resolution (plan 04.2-06, 2026-12-11)
+
+`pages/live-vehicles` is `map/`, `latency/`, `feed-health/`, `debug/` and `ui/`; `steiger` accepts the names.
+Closed by plan 04.2-34.
