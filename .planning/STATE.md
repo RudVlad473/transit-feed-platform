@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "04.2"
 current_phase_name: Refactoring and shared TypeScript config
-status: executing
-stopped_at: Completed 04.2-33-PLAN.md
-last_updated: "2026-12-11T23:47:47.717Z"
-last_activity: 2026-12-11
+status: verifying
+stopped_at: Completed 04.2-34-PLAN.md
+last_updated: "2026-12-12T13:16:09.377Z"
+last_activity: 2026-12-12
 last_activity_desc: Phase 04.2 execution started
-state_head: e684e34b364e89994e40ec01f65f38b0e947b885
+state_head: 0d13f7ffa14b8e77e54fe58d5cf7997333386504
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 155
-  completed_plans: 154
+  completed_plans: 155
   percent: 40
 ---
 
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 04.2 (Refactoring and shared TypeScript config) — EXECUTING
 Plan: 34 of 34
-Status: Ready to execute
-Last activity: 2026-12-11 — Phase 04.2 execution started
+Status: Phase complete — ready for verification
+Last activity: 2026-12-12 — Phase 04.2 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -197,6 +197,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P31 | about 1 h | 3 tasks | 9 files |
 | Phase 04.2 P32 | 55min | 2 tasks | 27 files |
 | Phase 04.2 P33 | about 1 h (not timed) | 3 tasks | 26 files |
+| Phase 04.2 P34 | 34 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -449,6 +450,9 @@ Recent decisions affecting current work:
 - [Phase 04.2]: 04.2-32: the table of 04.2-NAMES.md is applied as written with no alias of an old name; perf: stays a separate scope from probe:
 - [Phase 04.2]: 04.2-32: measure_stage_age.py uses Stage age in its identifiers and header; the lag identifiers of measure_ingest_threads.py stay with PQ-12
 - [Phase 04.2]: 04.2-33: the nonprod ports live in project.toml [nonprod], the first-party image list is services/*/Dockerfile, the main entry function is exempt from the check script verb rule
+- [Phase 04.2]: Plan 34: two findings stay open for the user, G1 (record-key test cases outside their module's package) and G2 (loop variable oper in test_normalize.py); SC-5 is not fully met until each is fixed or declined
+- [Phase 04.2]: Plan 34: every phase finding, the D-02 doubles, the D-04 declines, the open items and the closing run are in 04.2-FINDINGS.md
+- [Phase 04.2]: Plan 34: WINDOWS.md entry 15 (latency spec) marked fixed after the closing run passed it
 
 ### Pending Todos
 
@@ -516,6 +520,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T23:47:45.900Z
-Stopped at: Completed 04.2-33-PLAN.md
+Last session: 2026-12-12T13:16:07.755Z
+Stopped at: Completed 04.2-34-PLAN.md
 Resume file: None
