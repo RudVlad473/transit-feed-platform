@@ -507,11 +507,11 @@ At 810 reports/s that is about 1.6 GB a day, about 11 GB for 7 days (1,200/s: ab
 
 ### Memory
 
-One reading on 2026-12-12, test mode, activity at the time not checked [VERIFIED: server]:
+One reading on 2026-12-12 at 20:26 UTC [VERIFIED: server]. Nonprod is in test mode, but at that moment a temporary relay was copying HSL's live feed into the test broker (20:21 to 20:27 UTC, for a screenshot), so this is a reading under live load, not an idle one. That explains the CPU figures below:
 
 - Node container 4.58 GiB of 6 GiB; kubelet working set 4,695 MiB.
 - Pod requests total 4,598 MiB, limits 5,866 MiB.
-- Processor 1,277 MiB working set and 1.8 CPU cores of its 2; ingest 0.43 cores. The CPU figures are unexplained and worth a second reading before the spike.
+- Processor 1,277 MiB working set and 1.8 CPU cores of its 2; ingest 0.43 cores. Take an idle reading before the spike.
 
 | Addition | Request / limit (proposed) | Expected use | Basis |
 | -------- | -------------------------- | ------------ | ----- |
