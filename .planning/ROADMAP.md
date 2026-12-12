@@ -584,7 +584,7 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 16 plans in 16 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09).
+**Plans:** 17 plans in 17 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -600,7 +600,7 @@ Plans:
 - [ ] 05-04-PLAN.md — criterion 9, ingest: feed_source header per broker, OpenFeature flag reader, switch both ways against a real Flipt
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 05-05-PLAN.md — criterion 9, nonprod: Flipt seeded, stage 9 flag-aware, run refuses while live (D-06), flag page forward (D-10), diagram
+- [ ] 05-05-PLAN.md — criterion 9, nonprod: Flipt seeded, stage 9 flag-aware, run refuses while live (D-06), flag page forward (D-10)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 05-06-PLAN.md — criterion 8: Duck DNS host, nginx and certbot on the server, rate limits, page-load project against the public URL
@@ -615,7 +615,7 @@ Plans:
 - [ ] 05-09-PLAN.md — criterion 2, SPIKE-05: rules first, the measured run on nonprod, the catalog and cap decisions (D-04)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 05-10-PLAN.md — HIST-02: positions and stop events archived raw with offset and source, every record a row
+- [ ] 05-10-PLAN.md — HIST-02: positions and stop events archived raw with offset and source, every record a row, the latest schema read at each query start
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 05-11-PLAN.md — the archive cannot take the live map down; checkpoint keyed by topic id, recreated topics archived and logged (D-11, D-12)
@@ -630,10 +630,13 @@ Plans:
 - [ ] 05-14-PLAN.md — the archive on nonprod, the hardened upkeep CronJob, nonprod:run-upkeep
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 05-15-PLAN.md — rushmore update, ADRs 0005 and 0019, READMEs, REQUIREMENTS, the diagram, stale statements swept
+- [ ] 05-15-PLAN.md — rushmore update over the Constitution and the router; NONPROD and SECURITY
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 05-16-PLAN.md — everything once, /review-tests, /rushmore review, /review-comments, the user's dispositions
+- [ ] 05-16-PLAN.md — the diagram (flag service and history path, one pass), ADRs 0005 and 0019, the SPIKE-05 pointers, READMEs, REQUIREMENTS, stale statements swept
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 05-17-PLAN.md — everything once, each check once; the user's dispositions
 
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
