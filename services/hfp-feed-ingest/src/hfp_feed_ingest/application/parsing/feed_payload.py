@@ -1,6 +1,6 @@
 """The HFP payload: UTF-8 compact JSON with one wrapper key, the event type in capitals.
 
-Wire names survive only as aliases (Constitution, Glossary pairs). Fields the platform does not
+Wire names survive only as aliases (entity router, Glossary pairs). Fields the platform does not
 carry are ignored, so a field HSL adds later does not break parsing. Types are strict: a string
 where a number belongs is a failure, not a coerced number.
 """

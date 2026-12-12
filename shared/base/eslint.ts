@@ -26,7 +26,7 @@ export const NIL_COMPARISON = {
 };
 
 /*
- * The part of the test title convention a lint can hold (docs/engineering-practices/CONSTITUTION.md, Test case
+ * The part of the test title convention a lint can hold (docs/rushmore/entity-router-polyglot.md, Test case
  * name): a title is a plain sentence naming the behaviour and then the outcome, so it does not open with
  * "should". `vitest/valid-title` and `playwright/valid-title` take the same option, and both already fail an
  * empty title. `disallowedWords` is not used: it matches a whole word anywhere in the title.

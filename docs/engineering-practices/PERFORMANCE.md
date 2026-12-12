@@ -591,8 +591,8 @@ registry (five repositories), 8.618 GB of build cache (6.016 GB reclaimable) and
 clock ran 0.3 to 0.7 s behind the server's (`cluster.fish run` refuses past 2 s).
 
 A reboot of the server: the cluster is healthy again after about 16 minutes and one `cluster.fish deploy`, and Kafka's data and
-the schema subjects are gone (the topic's end offset went from 3,018 to 0). One reboot is one sample; the Constitution's
-Section 6 and the todos of 2026-12-01, 2026-12-03 and 2026-12-07 hold the rest.
+the schema subjects are gone (the topic's end offset went from 3,018 to 0). One reboot is one sample; `NONPROD.md`
+("Known limits") and the todos of 2026-12-01, 2026-12-03 and 2026-12-07 hold the rest.
 
 ## Where the live measurements can run
 

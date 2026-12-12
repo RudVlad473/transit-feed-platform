@@ -1,0 +1,62 @@
+<!-- markdownlint-disable MD013 -->
+
+# Security: conditions, procedures and exceptions
+
+The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 4. This file holds the conditions, steps and exceptions they point at, and the decisions behind them.
+
+## Transitive npm advisories
+
+A transitive npm package with an advisory that has a fix is pinned past it by an exact-version `overrides` entry in the root `pnpm-workspace.yaml` (the only file pnpm 11 reads settings from), which the console client's Dockerfile copies. OSV-Scanner and `trivy fs` then re-run over the lockfile.
+
+## Adopting a new version
+
+A new version of an artifact already approved is adopted without asking the user when all of these hold (user decision 2026-12-06):
+
+- It is the same artifact: same ecosystem and the same group and name. A changed group or name is a new artifact.
+- It is a patch or minor bump, never a major one.
+- It comes from the registry the artifact already comes from (Maven Central, PyPI, the npm registry).
+- It was released at least 7 days earlier, by the registry's own date (such as Central's `Last-Modified`): the window in which a hijacked release is usually caught and pulled.
+- It is pinned by hash, checked against the registry's published checksum.
+- It is scanned clean (OSV, and the image or `trivy fs` scan).
+- It is recorded, old to new with the reason, in the commit and the plan's SUMMARY.
+
+Anything else (a new artifact, a changed group or name, a major bump, another source, a younger release, a scan finding) still needs the user's approval. Container images stay under the [remote image steps](#adding-a-remote-image).
+
+## Exceptions to "fix, never accept"
+
+One exception is for the jars of the `refinement-processor` image only (user decision 2026-12-06, phase 3 D-19): a finding with a fix that sits in a shaded or non-swappable jar is accepted, narrowed by `paths` to that jar and with an expiry. Such a library is compiled into `hadoop-client-runtime`, `parquet-jackson`, `spark-core` or `spark-network-common`, so it has no jar of its own to replace. A standalone jar with a patched release is swapped and a jar the job never loads is deleted, never accepted. The image's own jars and every other image stay under the rule.
+
+The other exception is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
+
+## Adding a remote image
+
+A remote image is one this repository does not build. In order:
+
+1. Pin it by digest in the manifest's `image` line.
+2. A human approves the artifact before it is installed: a blocking checkpoint in the plan that adds it, never auto-approved. A pre-release or release-candidate tag needs that same approval, named as a pre-release, as any new artifact does.
+3. Put the line in a manifest an overlay renders.
+4. Run `mise run gate:remote-images`, which scans it by that reference.
+
+A finding with a fix is fixed by bumping the pin, which is a new artifact and needs the approval again. A checker pinned in `mise.toml` for that image is bumped with it when a build of that version exists, otherwise the difference is recorded. A finding with no fix goes in `.trivyignore.yaml` under `vulnerabilities` with a statement, `expired_at` and a narrowing by `paths` or `purls` to that image. A bump that would move a version a locked ADR names goes to a new ADR first.
+
+## Images the remote scan does not see
+
+Not seen by the remote image scan, and not covered:
+
+- The images the Strimzi operator launches from its own environment defaults for a component the Kafka resource does not enable. Only the topic operator's image is read, from `STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE`; enabling Cruise Control, the Kafka exporter or a user operator adds an image the scan does not see until its variable is read too.
+- The k3s node image and the registry image (`registry:3.1.3`, by digest) named in `deploy/k3d/cluster.yaml`, which is not a Kustomize overlay. Both are scanned by hand. The registry image's fixable HIGH findings are a second accepted exception, the user's decision in `04.1-01-SUMMARY.md`, with no `.trivyignore.yaml` expiry to bring it back for review.
+- The images k3s pulls for itself in `kube-system` (`kubectl --context hsl-nonprod -n kube-system get pods -o jsonpath='{..image}'` lists them).
+- The test and compose images, which no overlay renders: those the services' integration tests start and those of `scripts/checks/schema-compat.compose.yaml`.
+
+## Images that keep a package installer
+
+- The Debian-based final stages of `hfp-feed-ingest` and `refinement-processor` keep the base image's `apt` and run it to install security fixes the pinned base does not hold yet (user decision 2026-12-07).
+- The Ubuntu-based final stage of `console-server` keeps `apt` too and runs it to install a glibc security fix the pinned base does not hold yet (user decision 2026-12-11). `.planning/todos/pending/2026-12-10-remove-the-image-package-upgrades-once-the-bases-have-them.md` removes that layer.
+
+## Workload exceptions
+
+Why Prometheus and Fluent Bit need their exceptions is written in their manifests (`deploy/base/prometheus/`, `deploy/base/fluent-bit/`).
+
+## Published ports
+
+Docker's daemon default is set in `/etc/docker/daemon.json`, written before Docker is installed. k3d's own default is `0.0.0.0`, which put the API on every interface of the host (the API still wants a client certificate). After the reboot of 2026-12-09 only port 22 was reachable from the developer's machine.

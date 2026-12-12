@@ -6,8 +6,8 @@
   "compatibility_default": "BACKWARD_TRANSITIVE",
   "source_values": {
     "adr": "named by an accepted ADR",
-    "convention": "follows from a rule in CONSTITUTION.md or docs/stack/CONVENTIONS.md applied to a name an ADR gave",
-    "derived": "no source gave the name; derived from the Constitution's naming rules and put to a human"
+    "convention": "follows from a rule in the entity router or docs/stack/CONVENTIONS.md applied to a name an ADR gave",
+    "derived": "no source gave the name; derived from the entity router's naming rules and put to a human"
   },
   "topics": [
     {
