@@ -181,11 +181,11 @@ def test_normalize_gives_a_position_whose_record_key_is_the_topics_vehicle() -> 
 
 
 def test_normalize_keeps_the_record_key_when_the_operating_contractor_differs() -> None:
-    for oper in (12, 55, 6, 195):
-        position = normalized(example_payload(oper=oper))
+    for operating_contractor_id in (12, 55, 6, 195):
+        position = normalized(example_payload(oper=operating_contractor_id))
 
         assert record_key(position.operator_id, position.vehicle_number) == "0055/01216"
-        assert position.operating_contractor_id == oper
+        assert position.operating_contractor_id == operating_contractor_id
 
 
 def normalized_stop(level: str, payload: bytes) -> StopEvent:
