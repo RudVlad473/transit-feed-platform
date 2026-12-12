@@ -7,6 +7,7 @@ packages:
 # One version for each registry package that several workspace packages install; each takes it as
 # "catalog:".
 catalog:
+    "@types/node": 24.19.4
     es-toolkit: 1.53.2
     eslint: 10.16.0
     prettier: 3.10.1

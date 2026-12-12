@@ -17,7 +17,7 @@
     "devDependencies": {
         "@axe-core/playwright": "4.14.1",
         "@transit-feed/config": "workspace:*",
-        "@types/node": "24.19.4",
+        "@types/node": "catalog:",
         "ajv": "8.20.0",
         "ajv-formats": "3.0.1",
         "es-toolkit": "catalog:",
