@@ -10,9 +10,13 @@ import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
+import io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -44,8 +48,8 @@ import org.springframework.context.SmartLifecycle;
  *
  * <p>It assigns every partition and starts at a timestamp, the backlog window before now, with no
  * consumer group: the gateway needs no committed progress. Records already on a topic at start are
- * history; later records are live. An undecodable record, or one of another type, is skipped, so one
- * foreign record does not stop the stream. Runs on one dedicated platform thread, because the Kafka
+ * history; later ones are live. A foreign or undecodable record is skipped; one the Schema Registry
+ * did not answer for is read again. Runs on one dedicated platform thread, because the Kafka
  * client blocks in poll.
  */
 public class VehicleReportConsumer implements SmartLifecycle {
@@ -64,6 +68,8 @@ public class VehicleReportConsumer implements SmartLifecycle {
     private volatile boolean running;
     private volatile @Nullable Thread thread;
     private volatile @Nullable KafkaConsumer<String, SpecificRecord> consumer;
+    /** The wait before the next read of a record the registry did not answer for; consumer thread only. */
+    private Duration registryBackoff;
 
     public VehicleReportConsumer(
             PlatformSettingsRecord settings,
@@ -72,6 +78,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             ObserveStageAgePort observeStageAge) {
         this.settings = settings.kafka();
         this.timing = settings.consumerTiming();
+        this.registryBackoff = timing.firstBackoff();
         this.backlogWindow = settings.backlog().window();
         this.handleStopEvent = handleStopEvent;
         this.handlePositionReport = handlePositionReport;
@@ -275,12 +282,38 @@ public class VehicleReportConsumer implements SmartLifecycle {
             records = kafka.poll(timing.pollTimeout());
         } catch (RecordDeserializationException undecodable) {
             TopicPartition where = undecodable.topicPartition();
-            LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), undecodable.offset(), undecodable);
-            kafka.seek(where, undecodable.offset() + 1);
+            if (isRegistryUnreachable(undecodable)) {
+                LOG.warn("the schema registry did not answer; reading topic {} partition {} offset {} again in {}: {}",
+                        where.topic(), where.partition(), undecodable.offset(), registryBackoff, String.valueOf(undecodable.getCause()));
+                kafka.seek(where, undecodable.offset());
+                // A stop ends the wait at once, and the loop around this call sees it.
+                waitForStop(registryBackoff);
+                registryBackoff = longer(registryBackoff);
+            } else {
+                LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), undecodable.offset(), undecodable);
+                kafka.seek(where, undecodable.offset() + 1);
+            }
             return;
         }
+        registryBackoff = timing.firstBackoff();
         dispatch(records, replay);
         replay.reportWhenCaughtUp(kafka);
+    }
+
+    /**
+     * Whether the record was not decoded because the registry did not answer. Only these causes: a
+     * truncated record fails with an IOException too, and reading it again would never end.
+     */
+    static boolean isRegistryUnreachable(Throwable failure) {
+        for (@Nullable Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SocketException
+                    || cause instanceof SocketTimeoutException
+                    || cause instanceof UnknownHostException
+                    || cause instanceof RestClientException answer && answer.getStatus() >= 500) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
