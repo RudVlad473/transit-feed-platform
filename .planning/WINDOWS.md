@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 3
+open_count: 2
 waived_count: 2
-fixed_count: 10
+fixed_count: 11
 total_count: 15
-last_updated: 2026-12-12T13:15:14.941Z
+last_updated: 2026-12-12T16:27:21.009Z
 ---
 
 # Broken Windows Ledger
@@ -24,7 +24,7 @@ last_updated: 2026-12-12T13:15:14.941Z
 | 7 | 03 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 03-12: stack specs (feed-burst, feed-properties) never ran to a result; the host ran out of memory and the cluster would not stay healthy | fixed |  | 2026-12-06T22:17:28.061Z | 2026-12-07T15:05:41.330Z |
 | 8 | 03 | unrun-verify | tests/browser/feed-properties.spec.ts |  | 03-12: Clean-log property not run against the stack, same cause as feed-burst.spec.ts | fixed |  | 2026-12-06T22:17:28.211Z | 2026-12-07T15:05:41.462Z |
 | 9 | 04 | unrun-verify | tests/browser/feed-burst.spec.ts |  | 04-12: feed-burst.spec.ts did not pass as written (4 runs, Kafka reads and pipeline timed out on a memory-starved machine); only a copy without the log reads passed | fixed |  | 2026-12-08T12:59:13.799Z | 2026-12-08T23:49:00.707Z |
-| 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | open |  | 2026-12-08T12:59:13.953Z |  |
+| 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | fixed |  | 2026-12-08T12:59:13.953Z | 2026-12-12T16:27:21.009Z |
 | 11 | 04 | unrun-verify | tests/browser/accessibility.spec.ts |  | 04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier | fixed |  | 2026-12-08T17:48:13.868Z | 2026-12-08T23:49:00.868Z |
 | 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | waived | The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold. | 2026-12-11T14:08:34.847Z | 2026-12-11T14:17:20.829Z |
 | 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | open |  | 2026-12-11T14:45:09.797Z |  |
@@ -157,10 +157,10 @@ last_updated: 2026-12-12T13:15:14.941Z
     "file": "tests/browser/cluster-smoke.spec.ts",
     "line": 387,
     "description": "04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-08T12:59:13.953Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-12T16:27:21.009Z",
     "milestone": "v1.0"
   },
   {
