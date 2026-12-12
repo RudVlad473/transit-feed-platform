@@ -29,7 +29,7 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
-    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions<br/>STORE")]
+    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions&nbsp;and&nbsp;stop&nbsp;events&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
   end
 
   subgraph telemetry["Telemetry and logs: readings of the node and its containers, not of the vehicles"]
@@ -51,6 +51,7 @@ flowchart TB
   stoplog -- "stop events<br/>[Kafka protocol]" --> serve
 
   log -- "positions<br/>[Kafka protocol]" --> clean
+  stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
   clean -- "write<br/>[S3]" --> lake
   lake -- "read<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
@@ -79,7 +80,7 @@ flowchart TB
 
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 16,17 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 17,18 stroke-dasharray: 5 5,opacity: 0.6
   linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 2px,stroke-dasharray: 10 4
 ```
 
@@ -87,5 +88,4 @@ flowchart TB
 
 - How the processor hands a cleaned range to `console-server` (the `?` arrows).
 - How long a cursor request takes, and whether the memory holds.
-- How far back the history lake reaches.
 - Whether playback drops reports ingested more than 180 s late, as the live path does.
