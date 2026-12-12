@@ -471,12 +471,14 @@ conf = {
 ### Streaming write [VERIFIED: probe]
 
 ```python
-(frame.writeStream.format("iceberg")
+(
+    frame.writeStream.format("iceberg")
     .outputMode("append")
     .option("checkpointLocation", checkpoint_for_topic_id)
     .option("fanout-enabled", "true")
     .trigger(processingTime=trigger_interval)
-    .toTable("lake.history.positions"))
+    .toTable("lake.history.positions")
+)
 ```
 
 ### DuckDB read (SPIKE-05 second seam) [VERIFIED: probe, DuckDB 1.5.6]
@@ -562,13 +564,13 @@ Run it on the nonprod cluster beside the running pipeline, as SPIKE-06 did. Its 
 | A10 | Seek to the same offset retries deserialization | criterion 10 test fails, restart the consumer instead |
 | A11 | The new images raise no new Trivy config finding (registry trust) | gate needs an entry |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **HSL attribution on the public page.** Recommendation: add "© HSL 2026" to `attribution.tsx` and extend the attribution assertion. Needs the user's yes.
-2. **Scan findings** (Iceberg runtime jar, Flipt, SeaweedFS 4.56). Recommendation: accept the jar and Flipt findings with an expiry, and take SeaweedFS 4.57 if execution starts on or after 2026-12-15 (rerun the Spark probe on it inside the spike).
-3. **Duck DNS host name.** The user creates it. Needed before the certificate step.
-4. **Server changes** (`harden.sh`, `bootstrap.sh` on the live server) open two ports to the internet. D-09 decides exposure; the run itself should be a checkpoint.
-5. **"7 days kept"**: the proposal keeps 7 complete days plus today, and disk holds one day more.
+1. **HSL attribution on the public page.** RESOLVED: add it (CONTEXT D-13).
+2. **Scan findings** (Iceberg runtime jar, Flipt, SeaweedFS 4.56). RESOLVED: the jar and Flipt findings are accepted with an expiry (CONTEXT D-14). SeaweedFS takes 4.57, which scans clean and passes the project's 7-day age rule from 2026-12-15; rerun the Spark probe on it inside the spike. No 4.56 finding is accepted.
+3. **Duck DNS host name.** RESOLVED for planning: the user creates it, as a checkpoint before the certificate step.
+4. **Server changes** (`harden.sh`, `bootstrap.sh` on the live server) open two ports to the internet. RESOLVED: D-09 decides exposure; the run itself is a checkpoint.
+5. **"7 days kept"**: RESOLVED: keep 7 complete days plus today (D-02); disk holds one day more.
 
 ## Environment Availability
 

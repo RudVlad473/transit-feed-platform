@@ -47,6 +47,12 @@ The one-day Event-time measurement (SPIKE-03) and the watermark setting are no l
 - **D-12:** A Kafka wipe on nonprod still loses what was not yet archived; the loss is logged. Nonprod's Kafka stays
   ephemeral.
 
+### Decided after research (user, 2026-12-12)
+- **D-13:** The map's attribution gains an HSL credit, such as "© HSL 2026" (HSL data is CC BY 4.0), and the
+  attribution test covers it. It is the only console screen change in this phase; no UI-SPEC.
+- **D-14:** The image-scan findings of `iceberg-spark-runtime-4.1_2.13:1.12.0` (shaded jackson and guava) and of
+  Flipt v2.14.2 are accepted, each with an expiry date. — **Reversibility:** reversible.
+
 ### Claude's Discretion
 - The rate limit's numbers and where it is enforced.
 - The flag service (the roadmap leaves it to planning; Flipt was suggested).

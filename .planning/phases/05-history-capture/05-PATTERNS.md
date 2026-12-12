@@ -100,7 +100,9 @@ Iceberg variant: `.format("iceberg")`, `.option("fanout-enabled", "true")`, `.to
 **Runner:** `RPS/adapters/sql_query.py:8-23`. It is the only place that may call `spark.sql` (ast-grep `no-sql-entry-point`; `no-sql-text` also rejects SQL-looking Python strings; `.filter("...")` is banned).
 
 ```python
-def run_sql_file(session, caller_file: str, name: str, args: dict[str, object], **frames: DataFrame) -> DataFrame:
+def run_sql_file(
+    session, caller_file: str, name: str, args: dict[str, object], **frames: DataFrame
+) -> DataFrame:
     query = Path(caller_file).with_name(name).read_text(encoding="utf-8")
     return session.sql(query, args=args, **frames)
 ```
@@ -150,6 +152,7 @@ def onQueryProgress(self, event):
     self._record_observed(event.progress.observedMetrics)
     self._health.progressed()
 
+
 def onQueryTerminated(self, event):
     self._health.query_stopped()
     log_event(LogEvent.QUERY_TERMINATED, query_id=str(event.id), exception=str(event.exception))
@@ -163,7 +166,7 @@ Filter by the live query's id. Its test builds real pyspark events from JSON (`a
 while query.isActive and not stop_requested.is_set():
     query.awaitTermination(STOP_POLL_SECONDS)
 if not stop_requested.is_set():
-    query.awaitTermination()   # raises the failure, process exits non-zero
+    query.awaitTermination()  # raises the failure, process exits non-zero
 log_event(LogEvent.PROCESSOR_STOPPING)
 query.stop()
 spark.stop()
@@ -183,6 +186,8 @@ Keep this contract for the live query. Archive queries are restarted with backof
 class _CleaningTable(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
     max_event_ahead_seconds: int
+
+
 ...
 with path.open("rb") as file:
     document: dict[str, object] = tomllib.load(file)

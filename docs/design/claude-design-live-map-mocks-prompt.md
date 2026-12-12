@@ -52,7 +52,7 @@ Page elements that exist today, with their exact wording:
 - Latency: two averages over the last 60 s, "Event to screen 4.2 s" and "Received to screen 3.8 s". The page must state that both include a 3 s playback delay. A value with nothing to average shows as a dash.
 - Trail length slider: label "Trail", 10 to 180 s in steps of 10, default 180 s, with the value shown.
 - Legend of the six modes.
-- Map attribution, always fully visible and never behind a button: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", with the three names as links.
+- Map attribution, always fully visible and never behind a button: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap © HSL 2026", with the names as links. The last part credits HSL for the vehicle data and is being added now.
 
 States:
 - Stale: when no data has arrived for more than 10 s, the page says "Data is stale: the map shows the last positions". It must be impossible to miss without covering much of the map.
