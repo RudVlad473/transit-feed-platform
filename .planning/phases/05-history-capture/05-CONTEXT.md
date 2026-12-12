@@ -61,6 +61,12 @@ The one-day Event-time measurement (SPIKE-03) and the watermark setting are no l
   is `nonprod.hsl-rudvlad473.duckdns.org` (user, 2026-12-12), its API under `/api/v1/`; prod, once it exists, takes the
   bare name. The Traefik image is a new artifact and
   needs the user's approval by name before any plan installs it. — **Reversibility:** reversible.
+- **D-16:** The visitor's address is kept by replacing the k3d serverlb's proxy template at each deploy, so ports 80
+  and 443 carry PROXY protocol and the limits work per visitor. It edits a file internal to k3d and is untried. —
+  **Reversibility:** reversible.
+- **D-17:** Traefik (3.8.1 in the planner's reading) is installed as soon as it is approved, without waiting for its
+  image to be 7 days old. The waiver covers this image only; SeaweedFS still waits for 2026-12-15. —
+  **Reversibility:** reversible.
 
 ### Claude's Discretion
 - The rate limit's numbers and where it is enforced.
