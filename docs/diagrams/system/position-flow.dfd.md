@@ -48,7 +48,7 @@ flowchart TB
   ingest -- "invalid<br/>[Kafka protocol]" --> bad
   ingest -- "valid stops: Avro<br/>[Kafka protocol]" --> stoplog
   ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
-  stoplog -- "stop events<br/>[Kafka protocol]" --> serve
+  stoplog -- "stop events, uncleaned<br/>[Kafka protocol]" --> serve
 
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
   log -- "positions<br/>[Kafka protocol]" --> clean
