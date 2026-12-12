@@ -1,5 +1,5 @@
-import { createFreshVehicles, type Vehicle } from "../../drivers/feed/publish-scenario";
-import { openConsole, startPublishingAndWaitForTrail } from "../../dsl/console/console";
+import { createFreshVehicles, createSentinelReports, type Vehicle } from "../../drivers/feed/publish-scenario";
+import { openConsole, publishAndWaitForTrail, startPublishingAndWaitForTrail } from "../../dsl/console/console";
 import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
@@ -21,7 +21,7 @@ const METER_TIMEOUT_MS = 30_000;
 const STAGE_AGE_AT_INGEST_SECONDS = 15;
 
 test("the meter shows both latencies with the playback delay inside them", async ({ consolePage }, testInfo) => {
-    const [vehicle] = createFreshVehicles(1) as [Vehicle];
+    const [vehicle, sentinel] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const messages = createReportsEverySecond(vehicle, STAGE_AGE_AT_INGEST_SECONDS);
     /*
      * The playhead follows the newest Event time of any Vehicle and is set when the page loads. A page that
@@ -30,8 +30,10 @@ test("the meter shows both latencies with the playback delay inside them", async
      * than they are, then load the page again.
      */
     await openConsole(consolePage);
+    // "No data yet" also shows before the backlog has arrived, so the wait needs a reading: the sentinel gives one.
+    await publishAndWaitForTrail(consolePage, testInfo, createSentinelReports(sentinel), sentinel);
     await expect
-        .poll(async () => (await consolePage.readSecondsSinceLastDataIfAny()) ?? Infinity, {
+        .poll(async () => (await consolePage.readSecondsSinceLastDataIfAny()) ?? -1, {
             message: "the newest data in the backlog older than the reports to publish",
             timeout: METER_TIMEOUT_MS,
         })
