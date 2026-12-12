@@ -68,55 +68,9 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Exceptions to the scenario publisher: the one warm-up report of `scripts/cluster/lifecycle/health.fish`, and the ingest's integration tests, which publish to a broker they start.
 - Where a concern has no seam yet (retry and backoff policy, a shared HTTP client for the timetable fetch), none is chosen; the first second use adds one.
 
-### Role words
-
-- A type's name ends in one of these, role before construct.
-- Exempt: glossary nouns, generated code, the entry class, framework-required names.
-- A glossary noun still takes the construct word the language preset requires.
-- A module of functions is named by its concept.
-- When no word fits, use a new one and add it here as `unapproved`.
-- Meanings and sources: `references/definitions/NAMING-WORDS.md` of the `rushmore` skill. The Java `audit` compares type names with the words below.
-
-| Word                                                               | Language   | Meaning                                                                       | Status     |
-| ------------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------- | ---------- |
-| `Service`                                                          | core       | carries out one use case                                                      | listed     |
-| `Controller`                                                       | core       | receives requests and answers them                                            | listed     |
-| `Consumer`                                                         | core       | takes messages from a broker or stream                                        | listed     |
-| `Filter`                                                           | core       | inspects or rejects what passes through a chain                               | listed     |
-| `Mapper`                                                           | core       | converts one shape into another                                               | listed     |
-| `Broadcaster`                                                      | core       | sends one thing to many listeners                                             | listed     |
-| `Buffer`                                                           | core       | holds a bounded window of recent items and hands out copies                   | listed     |
-| `Metrics`                                                          | core       | records measurements                                                          | listed     |
-| `Error`                                                            | core       | a failure that is raised                                                      | listed     |
-| `Producer`                                                         | core       | puts messages onto a broker or stream                                         | listed     |
-| `Settings`                                                         | core       | a group of configuration values                                               | listed     |
-| `Record`, `Enum`                                                   | Java       | a `record` type, an `enum` type, spelled as the suffix                        | listed     |
-| `Exception`                                                        | Java       | spells `Error`                                                                | listed     |
-| `Read`, `Series`                                                   | Java       | one pass of reading stored items; values ordered in time                      | listed     |
-| `Error`                                                            | Python     | spelled `...Error`                                                            | listed     |
-| a core word as a PascalCase suffix, the kebab-case file ends in it | TypeScript | no spelling of `Error` is listed                                              | listed     |
-| `Subscriber` (`StreamSubscriber`)                                  | Java       | one browser connection: its emitter, bounded queue and send loop              | listed     |
-| `Emitter` (`OpeningSseEmitter`)                                    | Java       | a Spring `SseEmitter` subclass that runs a hook when its response is attached | listed     |
-| `Lease` (`SendPermitLease`)                                        | Java       | a held send permit that is given back once                                    | listed     |
-| `Item` (`StreamItem`)                                              | Java       | one of the closed set of things a subscriber sends                            | listed     |
-| `Window` (`SweepWindow`)                                           | Java       | decides when a buffer's next sweep is due, counted in Event time              | listed     |
-| `Fixture` (`SwitchDefaultFixture`)                                 | Java       | source that exists only to trip a build rule, under `src/ruleFixtures`        | listed     |
-| `Validator` (`PushContractValidator`)                              | Java       | checks a message against its contract schema, in a test                       | listed     |
-| `Factory` (`SamplePositionFactory`)                                | Java       | builds sample values for tests                                                | listed     |
-| `Client` (`SseTestClient`)                                         | Java       | reads a server's response over its protocol, in a test                        | listed     |
-| `Forwarder` (`TcpForwarder`)                                       | Java       | relays TCP connections to a target until closed, in a test                    | listed     |
-| `Processor` (`VehicleCleaningProcessor`)                           | Python     | the per-key operator Spark runs, `application/vehicle_cleaning_processor.py`  | listed     |
-| `Listener` (`QueryHealthListener`)                                 | Python     | is told of a framework's events and acts on each                              | listed     |
-| `State` (`HealthState`)                                            | Python     | process-wide values that change while the process runs                        | listed     |
-| `Handler` (nested in `health_server`)                              | Python     | answers the requests of an HTTP server                                        | listed     |
-| `Recorder` (`OutboundRecorder`)                                    | Python     | keeps what a test's subject handed it, for the assertions to read             | listed     |
-| `Page` (`ConsolePage`)                                             | TypeScript | a page object of the browser tests: one page's locators and actions           | listed     |
-| `Window` (`VisibleWindow`)                                         | TypeScript | a browser window a probe looks through: its page and what the page reported   | listed     |
-| `Probe` (`Probe`)                                                  | TypeScript | the function `look.ts` runs in a window                                       | listed     |
-
 ### Naming rows
 
-- Before naming a unit, read its concept's row, in your stack's column, in [the Router](../rushmore/entity-router.md).
+- Before naming a unit, spell it from the words of [the Router](../rushmore/entity-router.md), or its departure row there.
 
 ## 2. Testing Architecture
 
@@ -384,11 +338,11 @@ No check enforces these naming and grouping agreements.
 
 Run `rushmore update` when one of these happens:
 
-- A service with no code yet gets its first file (`live-processor`, `drill-processor`): add its tests and checks to the Commands of Sections 2 and 3 and to the gate, and write its Router rows.
+- A service with no code yet gets its first file (`live-processor`, `drill-processor`): add its tests and checks to the Commands of Sections 2 and 3 and to the gate, and its column to the Router.
 - The Java formatter is chosen: write it into Section 3's Command and its rules, and drop the "not chosen" statement.
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
-- A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and the Router's test rows.
+- A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.
 - A nonprod overlay, `skaffold.yaml`, `deploy/k3d/cluster.yaml` or a server script in `scripts/server/` changes: update Section 6, and Section 4 for a pin or a published port.
 - The lock, the tunnel or the commands of `cluster.fish` change: update Section 6, and Section 4 for a pin or a published port.
 - A prod environment is added: add its overlays, its deploy and the place the live feed runs to Sections 5 and 6, and record where the measurements that need live vehicles can run.
@@ -398,7 +352,7 @@ Run `rushmore update` when one of these happens:
 - A workload is given a service account token, a `hostPath` or a ClusterRole: record the exception and its accepted Trivy finding in Section 4, and add its wait to the deploy (Section 6).
 - A `promtool` build matching the Prometheus image's minor version exists: bump the pin in `mise.toml` with its comment, and drop the [version-gap clause](GATE.md#gate-modes).
 - A unit or code area is added that no gate Command covers: extend the gate.
-- An entity kind first appears that the Router does not list (a Server Action, a new Kafka topic family, a second ADR number series): add its row.
+- A name appears that the Router's words and departure rows cannot spell: add the word or the departure.
 - A `docs/adr/tech/` pin changes: regenerate its stack's column in `docs/rushmore/entity-router.md`.
 - The map style, the map or deck.gl library, the trail or playhead code, or the host's GPU path changes: re-run the headed [frame-time measurement](PERFORMANCE.md#how-to-measure), compare with the numbers recorded there, and update them there.
 - A measurement that needs live vehicles cannot run on nonprod, which is in test mode: it [waits for the prod environment](PERFORMANCE.md#where-the-live-measurements-can-run).
