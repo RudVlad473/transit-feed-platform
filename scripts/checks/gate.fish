@@ -477,8 +477,8 @@ function check_sql_strings
     ast-grep scan
 end
 
-# sqlfluff (.sqlfluff) over every .sql file. sqlfluff exits 0 when it is given nothing to lint, so a
-# run that found no .sql file is a failure here.
+# sqlfluff ([tool.sqlfluff] of pyproject.toml) over every .sql file. sqlfluff exits 0 when it is
+# given nothing to lint, so a run that found no .sql file is a failure here.
 function check_sql_files
     set -l files (git ls-files --cached --others --exclude-standard -- '*.sql')
     if test (count $files) -eq 0

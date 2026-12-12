@@ -18,7 +18,7 @@ dev = [
     "pytest-randomly==5.1.0",
     "pytest-socket==0.8.1",
     "pytest-timeout==2.4.0",
-    # Lints the tracked .sql files (config .sqlfluff), in the gate step sql-files.
+    # Lints the tracked .sql files (config [tool.sqlfluff] below), in the gate step sql-files.
     "sqlfluff==4.6.0",
 ]
 
@@ -36,6 +36,25 @@ venv = ".venv"
 # The mode Zed uses without this table; with it, basedpyright's own default is far stricter.
 typeCheckingMode = "standard"
 extraPaths = ["services/hfp-feed-ingest/src", "services/refinement-processor/src"]
+
+# sqlfluff over every .sql file of the repository: gate step sql-files (scripts/checks/gate.fish).
+[tool.sqlfluff.core]
+dialect = "sparksql"
+templater = "placeholder"
+max_line_length = 100
+# No size limit: by default a file over 20,000 bytes is skipped with a warning and exit 0.
+large_file_skip_byte_limit = 0
+# RF03: `record.event_time` is a struct field, which the rule reads as a table qualifier.
+# RF04: some column names fixed by the schema and Kafka are keywords.
+# ST06: column order is the output schema, not style.
+exclude_rules = "RF03, RF04, ST06"
+
+[tool.sqlfluff.templater.placeholder]
+# Spark's two placeholders: a named parameter (:name) and a DataFrame ({name}).
+param_regex = '(?:(?<![\w:]):|\{)(?P<param_name>[A-Za-z_]\w*)\}?'
+
+[tool.sqlfluff.rules."capitalisation.keywords"]
+capitalisation_policy = "upper"
 
 [tool.ruff]
 # The one statement of the Python floor. Every other mention mirrors it (the inline
