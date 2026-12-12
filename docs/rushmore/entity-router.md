@@ -109,7 +109,7 @@ Only names this project defines are listed. A concept or cell that follows its l
 ### Not applicable yet
 
 - Verify: `validate_` covers it. Local removal in Python: Release 1 removes nothing.
-- Persisted removal and update, and local mutation: stream state is in Kafka Streams stores, and no Release 1 path changes stored records.
+- Persisted removal: waits for C-044. Persisted update: waits for the marts load. Local mutation: state is in Kafka Streams stores (ADR-tech-0003).
 - Schema upcast: `upcast_<record>` once a second schema version exists.
 - `drill-processor`: no language decided. `history-processor`, `marts-processor`, DAG bodies: Release 2.
 
@@ -119,4 +119,5 @@ Only names this project defines are listed. A concept or cell that follows its l
 - Staleness, vehicle age, stage age: `staleness_seconds`, `vehicle_age_seconds`, `stage_age_seconds`; never bare `age` or `lag`.
 - Trip and Journey: a function taking both says which in its name. Ingest time is `ingest_time`, never `arrival_time`.
 - `direction` and `delay_seconds` are converted; `raw_direction` and `raw_delay_seconds` are not.
+- `operating_contractor_id`, `raw_direction` and `raw_delay_seconds` are proposed spellings, not yet confirmed.
 - Enum members of outcomes and reasons are the `CONTEXT.md` words. A type never takes an `_Avoid_` term.
