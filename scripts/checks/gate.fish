@@ -414,6 +414,22 @@ function check_trivy_fs
     trivy fs --scanners vuln,secret,license .
 end
 
+# Trivy reads an npm package's licence from the installed modules. When they are missing or skipped it
+# reports no licence for pnpm-lock.yaml and still exits 0, so the licences it did read are counted, at
+# every severity: under the policy's severities a clean run lists none either.
+function check_trivy_licences
+    set -l report build/trivy-licences.json
+    mkdir -p build; or return 1
+    trivy fs --quiet --scanners license --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 0 \
+        --format json --output $report .; or return 1
+    set -l read (yq -p json -oy '[.Results[] | select(.Class == "license" and .Target == "pnpm-lock.yaml") | .Licenses[]] | length' $report); or return 1
+    if test "$read" = 0
+        echo "check_trivy_licences: trivy read no licence for pnpm-lock.yaml, so no JavaScript licence was checked (run pnpm install; see the skip-dirs of trivy.yaml)" >&2
+        return 1
+    end
+    echo "trivy-licences: $read licences read from pnpm-lock.yaml" >&2
+end
+
 # Every image the repository builds (one per services/*/Dockerfile, named <service>:dev by
 # scripts/cluster/deploy/build_images.fish) must exist and pass: a missing image is a failure.
 function check_trivy_images
@@ -573,8 +589,13 @@ end
 # --images the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
 # licence from the Gradle cache, so the tree scan runs after gradle-check has filled it.
 if test $mode = full -o $mode = scan
+    # --full has installed the workspace above; the scheduled workflow starts from a checkout.
+    if test $mode = scan
+        step pnpm-install pnpm install --frozen-lockfile
+    end
     step osv-scanner check_osv
     step trivy-fs check_trivy_fs
+    step trivy-licences check_trivy_licences
 end
 
 if test $mode = images -o $mode = scan

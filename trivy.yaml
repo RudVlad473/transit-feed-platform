@@ -15,14 +15,14 @@ ignorefile: .trivyignore.yaml
 
 scan:
   # data/ is sampled feed files that gitleaks scans; the rest is tool state or build output, and
-  # .claude/ holds the other worktrees of this repository.
+  # .claude/ holds the other worktrees of this repository. node_modules is scanned: Trivy reads the
+  # licences of pnpm-lock.yaml from it, and the gate step trivy-licences fails when it reads none.
   skip-dirs:
     - data
     - .planning
     - .claude
     - .git
     - build
-    - node_modules
     - .venv
     - .gradle
 
