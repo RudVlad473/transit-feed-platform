@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
-waived_count: 2
+open_count: 0
+waived_count: 4
 fixed_count: 11
 total_count: 15
-last_updated: 2026-12-12T16:27:21.009Z
+last_updated: 2026-12-12T16:38:11.890Z
 ---
 
 # Broken Windows Ledger
@@ -27,8 +27,8 @@ last_updated: 2026-12-12T16:27:21.009Z
 | 10 | 04 | deviation | tests/browser/cluster-smoke.spec.ts | 387 | 04-12: the smoke case that bans a scatterplot shader fails since the halt ring; plan 13 replaces it | fixed |  | 2026-12-08T12:59:13.953Z | 2026-12-12T16:27:21.009Z |
 | 11 | 04 | unrun-verify | tests/browser/accessibility.spec.ts |  | 04-16: the banner-down axe test did not pass on the final build (6 attempts, publishes to the test broker stalled); its 4 of 4 pass was one CSS value earlier | fixed |  | 2026-12-08T17:48:13.868Z | 2026-12-08T23:49:00.868Z |
 | 12 | 04.2 | unmet-truth | pnpm-lock.yaml |  | 04.2-02: the resolved package set of tests/browser is not identical after the lockfile merge (@types/estree 1.0.11 to 1.0.10, jiti 2.7.0 added) | waived | The user accepted the two differences on 2026-12-11 (replied 1 to the 04.2-02 decision); the requirement is now: no newly locked version, client package set identical. Both hold. | 2026-12-11T14:08:34.847Z | 2026-12-11T14:17:20.829Z |
-| 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | open |  | 2026-12-11T14:45:09.797Z |  |
-| 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | open |  | 2026-12-11T15:50:38.558Z |  |
+| 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | waived | Accepted by the user 2026-12-12: the rollback was tested in a container with real nft and stubbed systemd, never on the server | 2026-12-11T14:45:09.797Z | 2026-12-12T16:38:11.736Z |
+| 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | waived | Accepted by the user 2026-12-12: the stream and server-time paths are routes, not values to tune | 2026-12-11T15:50:38.558Z | 2026-12-12T16:38:11.890Z |
 | 15 | 04.2 | unmet-truth | tests/browser/specs/scenario-map/feed-latency.spec.ts | 32 | feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md | fixed |  | 2026-12-11T19:03:59.110Z | 2026-12-12T13:15:14.941Z |
 
 ````json
@@ -196,10 +196,10 @@ last_updated: 2026-12-12T16:27:21.009Z
     "file": "scripts/server/harden.sh",
     "line": null,
     "description": "Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04)",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "Accepted by the user 2026-12-12: the rollback was tested in a container with real nft and stubbed systemd, never on the server",
     "recorded_at": "2026-12-11T14:45:09.797Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-12T16:38:11.736Z",
     "milestone": "v1.0"
   },
   {
@@ -209,10 +209,10 @@ last_updated: 2026-12-12T16:27:21.009Z
     "file": "services/console-client/src/pages/live-vehicles/latency/server-time-request.ts",
     "line": null,
     "description": "04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune",
-    "status": "open",
-    "reason": "",
+    "status": "waived",
+    "reason": "Accepted by the user 2026-12-12: the stream and server-time paths are routes, not values to tune",
     "recorded_at": "2026-12-11T15:50:38.558Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-12T16:38:11.890Z",
     "milestone": "v1.0"
   },
   {
