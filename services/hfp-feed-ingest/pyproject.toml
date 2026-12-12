@@ -6,7 +6,7 @@
 name = "hfp-feed-ingest"
 version = "0.0.0"
 description = "Subscribes to HSL's public HFP feed and writes VehiclePosition records to Kafka."
-# Mirrors [tool.ruff] target-version in the root pyproject.toml; scripts/checks/check_python_pins.py holds the mirror.
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
 requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",

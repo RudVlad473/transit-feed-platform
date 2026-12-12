@@ -6,7 +6,7 @@
 name = "transit-feed-platform"
 version = "0.0.0"
 description = "Workspace root; the repository checks under scripts/ run from it."
-# The Python floor mirrors [tool.ruff] target-version; scripts/checks/check_python_pins.py holds the mirror.
+# The Python floor mirrors [tool.ruff] target-version; the gate step python-floor holds the mirror.
 requires-python = ">=3.13"
 dependencies = ["pyyaml==6.0.4"]
 

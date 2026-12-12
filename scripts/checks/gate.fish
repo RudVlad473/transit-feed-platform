@@ -164,6 +164,40 @@ function check_typescript_pins
     end
 end
 
+# Every requires-python, of a pyproject.toml and of a PEP 723 block, mirrors target-version of
+# [tool.ruff]. Not checked: a dependency's specifier form, or that a pyproject.toml with
+# dependencies has a lock.
+function check_python_floor
+    set -l target (yq -p toml -oy -r '.tool.ruff."target-version"' pyproject.toml); or return 1
+    if not string match -qr '^py3[0-9]+$' -- "$target"
+        echo "check_python_floor: pyproject.toml tool.ruff target-version $target is not of the form py3NN" >&2
+        return 1
+    end
+    set -l floor ">=3."(string replace py3 '' -- $target)
+    set -l checked
+    set -l wrong
+    for file in (repo_files)
+        set -l value
+        if test (path basename $file) = pyproject.toml
+            set value (yq -p toml -oy -r '.project."requires-python"' $file); or return 1
+        else if string match -q '*.py' -- $file; and grep -qx '# /// script' $file
+            set value (sed -n '/^# \/\/\/ script$/,/^# \/\/\/$/{//!s/^# \?//p}' $file | yq -p toml -oy -r '."requires-python"'); or return 1
+        else
+            continue
+        end
+        set -a checked $file
+        if test "$value" != "$floor"
+            echo "check_python_floor: $file: requires-python $value, expected $floor" >&2
+            set -a wrong $file
+        end
+    end
+    if test (count $checked) -eq 0
+        echo "check_python_floor: no pyproject.toml and no PEP 723 block found, so nothing was checked" >&2
+        return 2
+    end
+    test (count $wrong) -eq 0
+end
+
 # Exactly one thing is reachable from outside the cluster: the console-server Service. The platform
 # overlay is rendered with each services overlay on its own, never all three (console-server would be
 # listed twice). Strimzi creates the Services of an external Kafka listener itself, so they are not in
@@ -548,7 +582,7 @@ if test $mode = fast -o $mode = full
     step uv-lock-workspace uv lock --check
     step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
     step uv-lock-refinement-processor uv lock --check --project services/refinement-processor
-    step python-pins uv run python scripts/checks/check_python_pins.py (repo_files)
+    step python-floor check_python_floor
     step image-digests uv run python scripts/checks/check_image_digests.py (repo_files)
     step workload-operators check_overlay deploy/overlays/nonprod/1-operators
     step workload-platform check_overlay deploy/overlays/nonprod/2-platform
