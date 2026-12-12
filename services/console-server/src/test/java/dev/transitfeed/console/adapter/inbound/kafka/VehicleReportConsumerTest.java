@@ -189,10 +189,14 @@ class VehicleReportConsumerTest {
                 Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:00.250Z"),
                 60.1699, 24.9384, 90, 5.5, 57);
         ConsumerRecord foreign = new ConsumerRecord<>(TOPIC, 0, 10L, "0055/01216", uncleaned);
+        List<String> handedOn = new ArrayList<>();
+        VehicleReportConsumer recording = consumer(
+                stageAge, (report, origin) -> handedOn.add(report.vehicleId().vehicleNumber()));
 
-        consumer.dispatch(List.of((ConsumerRecord<String, CleanVehiclePosition>) foreign), replay);
+        recording.dispatch(List.of((ConsumerRecord<String, CleanVehiclePosition>) foreign), replay);
 
         assertThat(ingestReceiptCount()).isEqualTo(0.0);
+        assertThat(handedOn).isEmpty();
     }
 
     // A name under .invalid never resolves (RFC 2606), so building the Kafka client fails each time.
