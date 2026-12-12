@@ -30,6 +30,20 @@ describe("fetchBasemapStyle", () => {
         expect(style).toBeNull();
     });
 
+    it("returns null when the answer is not OK, even with a style as its body", async () => {
+        const server = createServer((_request, response) => {
+            response.writeHead(404, { "content-type": "application/json" });
+            response.end('{"version":8,"sources":{},"layers":[{"id":"water","type":"fill"}]}');
+        }).listen(0, "127.0.0.1");
+        await once(server, "listening");
+        const { port } = server.address() as AddressInfo;
+
+        const style = await fetchBasemapStyle(`http://127.0.0.1:${port.toString()}/style.json`, ["symbol"]);
+
+        server.close();
+        expect(style).toBeNull();
+    });
+
     it("returns null when the body is not JSON", async () => {
         const styleUrl = "data:application/json,%3Chtml%3E";
 
