@@ -1,10 +1,11 @@
 """Real dependencies for the integration tests, and the service running against them.
 
-Kafka, the Schema Registry and the patched Mosquitto are containers these fixtures start and
+Kafka, the Schema Registry, Flipt and the patched Mosquitto are containers these fixtures start and
 remove; the service is `python -m hfp_feed_ingest` as a subprocess. Nothing here builds an image,
 and nothing runs unless a test asks for a fixture, so the unit run needs no Docker.
 """
 
+import json
 import socket
 import subprocess
 import sys
@@ -12,6 +13,8 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from contextlib import contextmanager
+from http import HTTPStatus
 from pathlib import Path
 
 import pytest
@@ -212,6 +215,87 @@ def mqtt_address(container_network: Network) -> Iterator[tuple[str, int]]:
     )
     with mosquitto:
         yield mosquitto.get_container_host_ip(), int(mosquitto.get_exposed_port(1883))
+
+
+FLIPT_CONFIG_PATH = "/etc/flipt/config.yml"
+FLIPT_CONFIG = b"""\
+storage:
+  default:
+    backend:
+      type: local
+      path: /var/opt/flipt/flags
+    branch: main
+meta:
+  telemetry_enabled: false
+  check_for_updates: false
+"""
+FLAG_RESOURCES_PATH = "/api/v2/environments/default/namespaces/default/resources"
+
+
+class FlagServiceDriver:
+    """A test's way into a running Flipt: the flag `live-feed`, set and removed by its API."""
+
+    def __init__(self, container: DockerContainer) -> None:
+        self._container = container
+        self.url = f"http://{container.get_container_host_ip()}:{container.get_exposed_port(8080)}"
+
+    def apply_flag(self, *, enabled: bool) -> None:
+        """Create the boolean flag, or set it where it exists already."""
+        resource = {
+            "key": "live-feed",
+            "payload": {
+                "@type": "flipt.core.Flag",
+                "key": "live-feed",
+                "name": "live-feed",
+                "type": "BOOLEAN_FLAG_TYPE",
+                "enabled": enabled,
+            },
+        }
+        try:
+            self._send("POST", FLAG_RESOURCES_PATH, resource)
+        except urllib.error.HTTPError as error:
+            if error.code != HTTPStatus.CONFLICT:
+                raise
+            self._send("PUT", FLAG_RESOURCES_PATH, resource)
+
+    def remove_flag(self) -> None:
+        self._send("DELETE", f"{FLAG_RESOURCES_PATH}/flipt.core.Flag/live-feed")
+
+    def stop(self) -> None:
+        self._container.get_wrapped_container().stop()
+
+    def _send(self, method: str, path: str, body: object = None) -> None:
+        request = urllib.request.Request(  # noqa: S310  # an http URL of this class's container
+            f"{self.url}{path}",
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+            method=method,
+        )
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS):  # noqa: S310  # as above
+            pass
+
+
+@contextmanager
+def running_flag_service() -> Iterator[FlagServiceDriver]:
+    """A Flipt of its own, holding no flag yet; a caller outside a fixture needs `reaper`."""
+    flipt = (
+        DockerContainer(
+            "docker.flipt.io/flipt/flipt:v2.14.2"
+            "@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8"
+        )
+        .with_exposed_ports(8080)
+        .with_copy_into_container(FLIPT_CONFIG, FLIPT_CONFIG_PATH)
+        .with_command(["/flipt", "server", "--config", FLIPT_CONFIG_PATH])
+        .waiting_for(HttpWaitStrategy(8080, "/health").for_status_code(200))
+    )
+    with flipt:
+        yield FlagServiceDriver(flipt)
+
+
+@pytest.fixture(scope="module")
+def flag_service(reaper: None) -> Iterator[FlagServiceDriver]:
+    with running_flag_service() as service:
+        yield service
 
 
 @pytest.fixture(scope="module")
