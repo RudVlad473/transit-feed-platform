@@ -61,8 +61,7 @@ class RecordedEventSource extends EventSource {
 // An event name the hook does not listen for, sent after a case's own events.
 const END_OF_SEND = "end-of-send";
 
-/** Mounts the hook against the test server and returns once its stream is open. */
-const mountHook = async () => {
+const mountUnanswered = async () => {
     const requested = once(server, "request") as Promise<[IncomingMessage, ServerResponse]>;
     const { unmount } = renderHook(useVehicleStream);
     const [request, response] = await requested;
@@ -70,6 +69,12 @@ const mountHook = async () => {
     if (!source) {
         throw new Error("the hook opened no EventSource");
     }
+    return { request, response, source, unmount };
+};
+
+/** Mounts the hook against the test server and returns once its stream is open. */
+const mountHook = async () => {
+    const { request, response, source, unmount } = await mountUnanswered();
     const open = new Promise<void>((resolve, reject) => {
         source.addEventListener(
             "open",
@@ -118,10 +123,20 @@ const mountHook = async () => {
     return { requestedPath: request.url, response, source, send, deliver, unmount };
 };
 
+/** Mounts the hook against a server that refuses its stream, as a proxy with no backend does. */
+const mountRefused = async () => {
+    const { response, source, unmount } = await mountUnanswered();
+    const failed = once(source, "error");
+    response.writeHead(502);
+    response.end();
+    await failed;
+    return { unmount };
+};
+
 describe("useVehicleStream", () => {
     beforeEach(async () => {
-        // Only what the hook reads: the socket and the SSE client keep their real timers.
-        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+        // The SSE client's wait before its own retry runs on these fake timers too.
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"] });
         opened = [];
         server = createServer();
         server.listen(0, "127.0.0.1");
@@ -513,6 +528,49 @@ describe("useVehicleStream", () => {
         });
 
         expect(selectHaltRings(held())).toEqual([ARRIVAL_RING]);
+    });
+
+    it("opens a new stream and takes its backlog 3000 ms after a 502", async () => {
+        await mountRefused();
+        server.once("request", (_request, response: ServerResponse) => {
+            response.writeHead(200, { "content-type": "text/event-stream" });
+            response.write(`event: vehicle-backlog\ndata: ${BACKLOG_OF_THREE}\n\n`);
+        });
+
+        vi.advanceTimersByTime(3000);
+
+        await vi.waitFor(() => {
+            expect(heldVehicles().map((v) => v.vehicle_number)).toEqual(["01216"]);
+        });
+        expect(opened).toHaveLength(2);
+    });
+
+    it("opens no new stream before 3000 ms have passed since a 502", async () => {
+        await mountRefused();
+
+        vi.advanceTimersByTime(2999);
+
+        expect(opened).toHaveLength(1);
+    });
+
+    it("opens no new stream when unmounted while waiting after a 502", async () => {
+        const stream = await mountRefused();
+
+        stream.unmount();
+        vi.advanceTimersByTime(3000);
+
+        expect(opened).toHaveLength(1);
+    });
+
+    it("leaves a stream that drops to the browser's own retry", async () => {
+        const stream = await mountHook();
+        const dropped = once(stream.source, "error");
+
+        stream.response.end();
+        await dropped;
+        vi.advanceTimersByTime(3000);
+
+        expect(opened).toHaveLength(1);
     });
 
     it("closes the stream when the component unmounts", async () => {
