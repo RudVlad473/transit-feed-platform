@@ -39,45 +39,59 @@ export const useVehicleStream = (): void => {
         // performance.now() of each pending message, on the clock of requestAnimationFrame's timestamp.
         let receivedAtMs: number[] = [];
         let pendingHalts: VehicleHaltEvent[] = [];
-        const source = new EventSource(VEHICLE_STREAM_SETTINGS.PATH);
+        let source: EventSource;
+        let retry: ReturnType<typeof setTimeout> | undefined;
 
-        source.addEventListener(STREAM_EVENT_NAME.VEHICLE_BACKLOG, (event) => {
-            const data: unknown = event instanceof MessageEvent ? event.data : undefined;
-            if (typeof data !== "string") {
-                console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: event carried no text data`);
-                return;
-            }
-            const result = parseBacklog(data);
-            if (result.kind === BACKLOG_KIND.REJECTED) {
-                console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: ${result.reason}`);
-                return;
-            }
-            /*
-             * The backlog is the first event of every connection, so what waits belongs to the one before
-             * and is dropped with what the browser holds.
-             */
-            pending = [];
-            receivedAtMs = [];
-            pendingHalts = [];
-            useVehicleStore.getState().receiveBacklog(result.reports, Date.now(), result.halts);
-        });
+        const open = (): void => {
+            source = new EventSource(VEHICLE_STREAM_SETTINGS.PATH);
 
-        source.addEventListener(STREAM_EVENT_NAME.VEHICLE_POSITION, (event) => {
-            const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_POSITION, event);
-            if (isNil(message)) {
-                return;
-            }
-            // The type is generated from the schema; console-server is the party that validates.
-            pending.push(message as VehiclePositionEvent);
-            receivedAtMs.push(performance.now());
-        });
+            source.addEventListener(STREAM_EVENT_NAME.VEHICLE_BACKLOG, (event) => {
+                const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+                if (typeof data !== "string") {
+                    console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: event carried no text data`);
+                    return;
+                }
+                const result = parseBacklog(data);
+                if (result.kind === BACKLOG_KIND.REJECTED) {
+                    console.warn(`${STREAM_EVENT_NAME.VEHICLE_BACKLOG} rejected: ${result.reason}`);
+                    return;
+                }
+                /*
+                 * The backlog is the first event of every connection, so what waits belongs to the one before
+                 * and is dropped with what the browser holds.
+                 */
+                pending = [];
+                receivedAtMs = [];
+                pendingHalts = [];
+                useVehicleStore.getState().receiveBacklog(result.reports, Date.now(), result.halts);
+            });
 
-        source.addEventListener(STREAM_EVENT_NAME.VEHICLE_HALT, (event) => {
-            const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_HALT, event);
-            if (!isNil(message)) {
-                pendingHalts.push(message as VehicleHaltEvent);
-            }
-        });
+            source.addEventListener(STREAM_EVENT_NAME.VEHICLE_POSITION, (event) => {
+                const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_POSITION, event);
+                if (isNil(message)) {
+                    return;
+                }
+                // The type is generated from the schema; console-server is the party that validates.
+                pending.push(message as VehiclePositionEvent);
+                receivedAtMs.push(performance.now());
+            });
+
+            source.addEventListener(STREAM_EVENT_NAME.VEHICLE_HALT, (event) => {
+                const message = parseMessage(STREAM_EVENT_NAME.VEHICLE_HALT, event);
+                if (!isNil(message)) {
+                    pendingHalts.push(message as VehicleHaltEvent);
+                }
+            });
+
+            // The browser retries a dropped stream itself, but gives up for good on an answer such as 502 or 429.
+            source.addEventListener("error", () => {
+                if (source.readyState === EventSource.CLOSED) {
+                    source.close();
+                    retry = setTimeout(open, VEHICLE_STREAM_SETTINGS.RECONNECT_MS);
+                }
+            });
+        };
+        open();
 
         const tick = setInterval(() => {
             const batch = pending;
@@ -93,6 +107,7 @@ export const useVehicleStream = (): void => {
 
         return () => {
             clearInterval(tick);
+            clearTimeout(retry);
             source.close();
         };
     }, []);
