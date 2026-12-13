@@ -32,6 +32,7 @@ Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka S
 | property test      | `<noun>` + `properties`          | `<Noun>PropertyTest`                       | `test_<noun>_properties`    | N/A        | N/A                     |
 | test of one aspect | `<noun> <aspect>`                | `<Noun><Aspect>Test`                       | N/A                         | N/A        | N/A                     |
 | test case          | `<behavior> <outcome>`           | default                                    | `test_<behavior>_<outcome>` | a sentence | N/A                     |
+| test group (X-06)  | `<unit> <group>`                 | `<Group>`, nested in `<Unit>Test`          | `Test<Unit><Group>`         | same       | N/A                     |
 | task that acts     | `<scope> <verb> <noun>`          | N/A                                        | N/A                         | N/A        | `<scope>:<verb>-<noun>` |
 | task that reads    | `<scope> <noun>`                 | N/A                                        | N/A                         | N/A        | `<scope>:<noun>`        |
 

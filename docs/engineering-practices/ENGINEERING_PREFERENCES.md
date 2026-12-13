@@ -86,3 +86,15 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Mechanical:** `review-only`
 - **Gap:** The lint does not see an object without `as const`, an `as const` array, an `as const` object that holds a function, a re-export that gathers objects, test files or `tests/browser`, and it does not compare the file's name with the object's
 - **Source:** user decision 2026-12-02
+
+### X-06 tests-are-grouped-by-what-changes-together
+
+- **Rule:** Cases that differ only in their data become one parametrised case. A test file with two or more groups of two or more cases then groups them one level deep: `describe` in TypeScript, `@Nested` in Java, a `Test…` class in Python. The principle is the first that applies of setup condition, behaviour, entry point, outcome, and sibling groups follow one principle. The questions that pick it, and an example per language, are in [`references/X-06-detail.md`](references/X-06-detail.md). The group title and the case name together satisfy X-03's form.
+- **Why:** Cases that hold one promise are read and changed together, so side by side a duplicate or a missing boundary shows. A group with no principle (`edge cases`, `misc`) tells a reader nothing and collects whatever comes next.
+- **Accomplishes:** A reader finds every case for one behaviour in one place, and knows where a new case goes.
+- **Bad:** `describe("edge cases", ...)` holding an eviction case, a trail case and a rejected message; or `class TestMisc`.
+- **Good:** `describe("VehicleStore eviction", ...)` beside `describe("VehicleStore trails", ...)` (`vehicle-store.test.ts`).
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check tells which principle fits or whether a title names it. Test files written before this rule are not retrofitted; a file is brought into the form when it is next changed for another reason
+- **Source:** user, 2026-12-13: "add that as an ngineering preference and also add an example for ts jhava and python on how to do it, also provide a heuristic for agent to understand what principle to use to actually group elements"
