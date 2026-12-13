@@ -28,7 +28,7 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 ## Accessibility
 
 - Delay is never carried by colour alone, the Staleness state and the latency figures are shown as text, with no table of the vehicles, and every control is keyboard operable with a visible focus. (WCAG: 2.2, AA) Enforcement: axe through Playwright in `gate.fish --browser`, run by hand and not in CI, plus a manual keyboard pass before a release.
-- The OpenFreeMap attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" is visible on the map. Enforcement: a Playwright assertion for the attribution element.
+- The attribution text "OpenFreeMap © OpenMapTiles Data from OpenStreetMap Vehicles © HSL 2026" (OpenFreeMap's terms and HSL's CC BY 4.0) is visible on the map. Enforcement: a Playwright assertion for the attribution element.
 
 ## Testing: traceability
 

@@ -8,7 +8,15 @@ import { expect, test } from "../../fixtures";
 test.describe.configure({ retries: 0 });
 
 // The tab stops in DOM order.
-const TAB_STOPS = ["deck-events-root", "map canvas", "trail slider", "OpenFreeMap", "© OpenMapTiles", "OpenStreetMap"];
+const TAB_STOPS = [
+    "deck-events-root",
+    "map canvas",
+    "trail slider",
+    "OpenFreeMap",
+    "© OpenMapTiles",
+    "OpenStreetMap",
+    "Vehicles © HSL 2026",
+];
 
 test("every tab stop shows a visible focus outline", async ({ consolePage }) => {
     await openConsole(consolePage);

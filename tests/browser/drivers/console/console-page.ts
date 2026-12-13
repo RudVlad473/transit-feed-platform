@@ -87,6 +87,14 @@ export class ConsolePage {
         return this.findMapLink(name).boundingBox();
     }
 
+    async readMapTextBox(text: string) {
+        return this.findMapText(text).boundingBox();
+    }
+
+    async readLegendBox() {
+        return this.#map.getByRole("list", { name: "Vehicle kinds" }).boundingBox();
+    }
+
     /**
      * The element the page returns at the point, as `tag#id.class:link` when it is a link or inside one and
      * `tag#id.class:other` when it is not, or `none`.

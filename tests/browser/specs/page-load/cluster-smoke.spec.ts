@@ -79,3 +79,22 @@ test.describe("console on nonprod", () => {
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
     });
 });
+
+test.describe("console on a phone", () => {
+    // The phone of the design brief (docs/design/claude-design-live-map-mocks-prompt.md).
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the attribution does not cover the legend", async ({ consolePage }) => {
+        const attribution = consolePage.findMapText(ATTRIBUTION);
+
+        await consolePage.load();
+
+        await expect(attribution).toBeVisible({ timeout: 30_000 });
+        const legend = await consolePage.readLegendBox();
+        const credit = await consolePage.readMapTextBox(ATTRIBUTION);
+        expect(legend, "the legend has a box").not.toBeNull();
+        expect((legend?.y ?? 0) + (legend?.height ?? 0), "the legend's bottom edge").toBeLessThanOrEqual(
+            credit?.y ?? 0,
+        );
+    });
+});
