@@ -12,9 +12,9 @@ Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka S
 | Concept            | Base formula                     | Java                                       | Python                      | TypeScript | Platform                |
 | ------------------ | -------------------------------- | ------------------------------------------ | --------------------------- | ---------- | ----------------------- |
 | domain type        | `<noun>`                         | `<Noun>Record`                             | default                     | default    | N/A                     |
-| closed set         | `<noun>`                         | `<Noun>Enum`                               | default                     | default    | N/A                     |
+| closed set         | `<noun>`                         | `<Noun>Enum`                               | `<Noun>Enum`                | default    | N/A                     |
 | message outcome    | `<outcome>`                      | `<Outcome>Record`                          | default                     | N/A        | N/A                     |
-| use case           | `<verb> <noun>`                  | `<Verb><Noun>Service`                      | default                     | N/A        | N/A                     |
+| use case           | `<verb> <noun>`                  | `<Verb><Noun>Service`                      | `<verb>_<noun>_service.py`  | N/A        | N/A                     |
 | port               | `<verb> <noun>`                  | `<Verb><Noun>Port`                         | `<Verb><Noun>Port`          | N/A        | N/A                     |
 | stream stage       | `<verb> <noun>` + `Processor`    | default                                    | `<Noun><Verb>ingProcessor`  | N/A        | N/A                     |
 | decoded to domain  | `<noun>` + `Mapper`              | `<Noun>Mapper.toDomain`                    | `to_<noun>`                 | `to<Noun>` | N/A                     |
@@ -37,7 +37,7 @@ Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka S
 
 ## Role words
 
-A type's name ends in one of these, role before construct. Exempt: glossary nouns (they still take a construct word), generated code, the entry class, names a framework requires. A module of functions is named by its concept.
+A type's name ends in one of these, role before construct. Exempt: glossary nouns (they still take a construct word), generated code, the entry class, names a framework requires. A module of functions is named by its concept, except a Python use case module, which ends in `_service`.
 
 | Word          | Language   | Means                                          | Not                          |
 | ------------- | ---------- | ---------------------------------------------- | ---------------------------- |
@@ -58,6 +58,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Record`      | Java       | a `record` type                                | a role                       |
 | `Enum`        | Java       | an `enum` type                                 | a role                       |
 | `Exception`   | Java       | spells `Error`                                 |                              |
+| `Enum`        | Python     | an `Enum` or `StrEnum` class                   | a role                       |
 | `Read`        | Java       | one pass of reading stored items               | a stored item                |
 | `Series`      | Java       | values ordered in time                         | a window that drops old ones |
 | `Subscriber`  | Java       | one browser connection and its send loop       | the broadcaster              |

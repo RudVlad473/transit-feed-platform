@@ -41,7 +41,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - In Java, use cases sit in `application/service`, and each adapter under `adapter/inbound/<system>` or `adapter/outbound/<system>`, such as `web`, `kafka` and `stream`.
 - A Java record, enum or exception sits in a `records/`, `enums/` or `exceptions/` folder of its layer. The stream's own controller sits in `adapter/outbound/stream`.
 - Python parse functions sit in `application/parsing`.
-- Python keeps its package under `src/<package>/` with `domain`, `application` and `adapters`: role words are class suffixes, modules are named by concept and there are no kind folders.
+- Python keeps its package under `src/<package>/` with `domain`, `application` and `adapters`: role words are class suffixes, modules are named by concept (a use case module ends in `_service`) and there are no kind folders.
 - Python splits `adapters/` into `inbound/` and `outbound/`, and keeps its ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. These direction folders are not kind folders.
 - Inbound is what a service consumes as its work and what it is asked (reading Kafka, a health probe). Outbound is what it produces and what it asks (writing Kafka, a schema registry lookup).
 - Setup shared by both sides sits directly in `adapters/` (`spark_session.py`).
