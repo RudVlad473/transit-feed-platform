@@ -16,6 +16,7 @@ from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
 from hfp_feed_ingest.application.ingest_message import ingest_message
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import Settings
@@ -45,6 +46,10 @@ def main() -> None:
         health.disconnected()
         log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
 
+    source = FeedSourceEnum.TEST if settings.test_environment else FeedSourceEnum.LIVE
+    send = partial(producer.send, feed_source=source)
+    send_stop_event = partial(producer.send_stop_event, feed_source=source)
+
     def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
         health.message_seen()
         ingest_message(
@@ -52,8 +57,8 @@ def main() -> None:
             payload,
             topic_is_utf8=topic_is_utf8,
             clock=utc_now,
-            send=producer.send,
-            send_stop_event=producer.send_stop_event,
+            send=send,
+            send_stop_event=send_stop_event,
             reject=producer.send_rejected,
             count_rejected=metrics.count_rejected,
             ignore=metrics.count_ignored,

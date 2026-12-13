@@ -10,6 +10,7 @@ import subprocess
 import sys
 from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from io import StringIO
 from pathlib import Path
 from typing import cast
@@ -23,6 +24,7 @@ from hypothesis import strategies as st
 
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, ValueSerializer
 from hfp_feed_ingest.application.ingest_message import ingest_message
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,
     example_payload,
@@ -279,8 +281,8 @@ def test_the_event_log_takes_or_refuses_every_position_report_without_raising(
             example_topic(),
             payload,
             clock=fixed_clock,
-            send=event_log.send,
-            send_stop_event=event_log.send_stop_event,
+            send=partial(event_log.send, feed_source=FeedSourceEnum.TEST),
+            send_stop_event=partial(event_log.send_stop_event, feed_source=FeedSourceEnum.TEST),
             reject=lambda letter: set_aside.append(letter),
             count_rejected=lambda reason: set_aside.append(reason),
             ignore=lambda event_type: set_aside.append(event_type),

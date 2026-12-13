@@ -21,6 +21,7 @@ from confluent_kafka.serialization import (
 
 from hfp_feed_ingest.adapters.outbound.drop_reason import DropReason
 from hfp_feed_ingest.application.dead_letter import DeadLetter
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import PRODUCER_WAIT, Settings
@@ -120,12 +121,16 @@ class EventLogProducer:
             stop_events=AvroTopic(settings.stop_event_topic, stop_event_serializer),
         )
 
-    def send_stop_event(self, key: str, stop_event: StopEvent) -> None:
+    def send_stop_event(
+        self, key: str, stop_event: StopEvent, *, feed_source: FeedSourceEnum
+    ) -> None:
         if self._stop_events is None:
             raise RuntimeError("this producer was built without a stop-event topic")
         self._send_avro(self._stop_events, key, to_avro(stop_event))
 
-    def send(self, key: str, vehicle_position: VehiclePosition) -> None:
+    def send(
+        self, key: str, vehicle_position: VehiclePosition, *, feed_source: FeedSourceEnum
+    ) -> None:
         self._send_avro(self._positions, key, to_avro(vehicle_position))
 
     def _send_avro(self, topic: AvroTopic, key: str, avro_record: dict[str, object]) -> None:

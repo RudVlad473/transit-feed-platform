@@ -29,6 +29,7 @@ from hfp_feed_ingest.adapters.outbound.event_log import (
 from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent, accept
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.domain.parse_failure import FailureReason
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.settings import Settings
@@ -220,9 +221,9 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
         on_produced=lambda: events.append("produced"),
     )
 
-    producer.send(KEY, VEHICLE_POSITION)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
-    producer.send(KEY, VEHICLE_POSITION)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
     lines = log_lines(capsys.readouterr().out)
     refusal = "required argument is not an integer"
@@ -339,11 +340,12 @@ def test_a_position_report_is_recorded_under_the_vehicle_key_as_the_avro_record_
     producer = EventLogProducer.from_settings(event_log_settings)
     start = end_offset(reader, TOPIC)
 
-    producer.send(KEY, VEHICLE_POSITION)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
     producer.flush()
     [message] = messages_since(reader, TOPIC, start)
     assert message.key() == b"0055/01216"
+    assert message.headers() == [("feed_source", b"test")]
     assert decoded(registry_url, "hfp.vehicle-position.v1", message) == {
         "operator_id": "0055",
         "vehicle_number": "01216",
@@ -375,11 +377,12 @@ def test_a_stop_event_is_recorded_on_its_own_topic_as_the_avro_record_of_that_to
     start = end_offset(reader, STOP_EVENT_TOPIC)
     position_start = end_offset(reader, TOPIC)
 
-    producer.send_stop_event(KEY, STOP_EVENT)
+    producer.send_stop_event(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
 
     producer.flush()
     [message] = messages_since(reader, STOP_EVENT_TOPIC, start)
     assert message.key() == b"0055/01216"
+    assert message.headers() == [("feed_source", b"live")]
     assert decoded(registry_url, "hfp.stop-event.v1", message) == {
         "event_type": "DEP",
         "operator_id": "0055",
@@ -439,8 +442,8 @@ def test_a_record_whose_subject_is_not_registered_is_dropped_logged_and_not_fata
         on_produced=lambda: events.append("produced"),
     )
 
-    producer.send(KEY, VEHICLE_POSITION)
-    producer.send(KEY, VEHICLE_POSITION)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
     assert events == []
     lines = log_lines(capsys.readouterr().out)
@@ -481,7 +484,7 @@ def test_a_full_queue_is_polled_and_retried_once_and_the_message_is_produced(
     start = end_offset(reader, vehicle_position_topic)
     fill(client)
 
-    producer.send(KEY, VEHICLE_POSITION)
+    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
     producer.flush()
     [message] = messages_since(reader, vehicle_position_topic, start)
@@ -501,7 +504,7 @@ def test_a_stop_event_meeting_a_full_queue_is_polled_and_retried(
     start = end_offset(reader, stop_event_topic)
     fill(client)
 
-    producer.send_stop_event(KEY, STOP_EVENT)
+    producer.send_stop_event(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
 
     producer.flush()
     [message] = messages_since(reader, stop_event_topic, start)

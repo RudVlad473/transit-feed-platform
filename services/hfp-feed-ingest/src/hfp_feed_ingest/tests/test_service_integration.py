@@ -256,6 +256,11 @@ def consumer_from_start(kafka_bootstrap: str, topic: str) -> Iterator[Consumer]:
 
 
 @pytest.fixture(scope="module")
+def position_consumer(kafka_bootstrap: str, vehicle_position_topic: str) -> Iterator[Consumer]:
+    yield from consumer_from_start(kafka_bootstrap, vehicle_position_topic)
+
+
+@pytest.fixture(scope="module")
 def dead_letter_consumer(kafka_bootstrap: str, dlq_topic: str) -> Iterator[Consumer]:
     yield from consumer_from_start(kafka_bootstrap, dlq_topic)
 
@@ -293,6 +298,15 @@ def feed_topic_of(dead_letter: Message) -> bytes:
 def dead_letters_through(consumer: Consumer, feed_topic: str) -> list[Message]:
     """The dead letters read, up to and with that of the message published on `feed_topic`."""
     return read_through(consumer, lambda message: feed_topic_of(message) == feed_topic.encode())
+
+
+def test_a_report_from_the_configured_broker_is_recorded_as_from_the_live_feed(
+    platform: Platform, position_consumer: Consumer
+) -> None:
+    platform.publish(vehicle_topic("00050"), example_payload())
+
+    messages = read_through(position_consumer, lambda message: message.key() == b"0055/00050")
+    assert headers_of(messages[-1]) == {"feed_source": b"live"}
 
 
 # The 18 event types of the HSL page, as the topic spells them.
@@ -369,6 +383,10 @@ def test_stop_events_are_recorded_with_the_event_and_ingest_times_as_timestamps(
     assert [(event["event_type"], event["event_time"]) for event in stop_events] == [
         ("ARS", datetime(2019, 5, 23, 14, 15, 16, tzinfo=UTC)),
         ("DEP", datetime(2019, 5, 23, 14, 15, 36, tzinfo=UTC)),
+    ]
+    assert [headers_of(message) for message in stop_messages if message.key() == b"0055/00041"] == [
+        {"feed_source": b"live"},
+        {"feed_source": b"live"},
     ]
     for event in stop_events:
         assert isinstance(event["ingest_time"], datetime)
