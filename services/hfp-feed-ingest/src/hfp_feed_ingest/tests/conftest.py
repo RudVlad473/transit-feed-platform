@@ -40,7 +40,7 @@ EVENT_LOG = REPO_ROOT / "contracts" / "event-log.json"
 SERVICE_SOURCE = REPO_ROOT / "services" / "hfp-feed-ingest" / "src"
 
 
-def _free_port() -> int:
+def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("", 0))
         return int(probe.getsockname()[1])
@@ -107,7 +107,7 @@ def container_network(reaper: None) -> Iterator[Network]:
 def kafka_bootstrap(container_network: Network) -> Iterator[str]:
     """The address the host reaches Kafka at; containers use KAFKA_ALIAS_ADDRESS."""
     # Fixed before the start, because Kafka advertises the port its host clients must use.
-    host_port = _free_port()
+    host_port = free_port()
     kafka = (
         DockerContainer(
             "apache/kafka:4.3.2"
@@ -204,17 +204,23 @@ def registry_url(
         yield url
 
 
-@pytest.fixture(scope="module")
-def mqtt_address(container_network: Network) -> Iterator[tuple[str, int]]:
+@contextmanager
+def running_broker(network: Network) -> Iterator[tuple[str, int]]:
     mosquitto = (
         DockerContainer("mosquitto:dev")
-        .with_network(container_network)
+        .with_network(network)
         .with_exposed_ports(1883)
         .with_command(["mosquitto", "-c", "/mosquitto-no-auth.conf"])
         .waiting_for(LogMessageWaitStrategy(r"mosquitto version .* running"))
     )
     with mosquitto:
         yield mosquitto.get_container_host_ip(), int(mosquitto.get_exposed_port(1883))
+
+
+@pytest.fixture(scope="module")
+def mqtt_address(container_network: Network) -> Iterator[tuple[str, int]]:
+    with running_broker(container_network) as address:
+        yield address
 
 
 FLIPT_CONFIG_PATH = "/etc/flipt/config.yml"
@@ -325,10 +331,43 @@ def _wait_until_ready(process: subprocess.Popen[bytes], health_port: int, output
     )
 
 
+@contextmanager
+def running_ingest(
+    variables: dict[str, str], health_port: int, output: Path
+) -> Iterator[subprocess.Popen[bytes]]:
+    """The service as a process, ready, writing its output to `output`."""
+    # Only these variables: a setting exported in the developer's shell must not reach the service.
+    environment = {
+        "PYTHONPATH": str(SERVICE_SOURCE),
+        "PYTHONUNBUFFERED": "1",
+        "HEALTH_PORT": str(health_port),
+        **variables,
+    }
+    with output.open("wb") as sink:
+        process = subprocess.Popen(
+            [sys.executable, "-m", "hfp_feed_ingest"],
+            # The default SCHEMA_PATH is relative to the repository root.
+            cwd=REPO_ROOT,
+            env=environment,
+            stdout=sink,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            _wait_until_ready(process, health_port, output)
+            yield process
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=TIMEOUT_SECONDS)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
 @pytest.fixture(scope="module")
 def health_port() -> int:
     """Where the running service answers its health paths and `/metrics`."""
-    return _free_port()
+    return free_port()
 
 
 @pytest.fixture(scope="module")
@@ -342,32 +381,11 @@ def ingest_service(
     health_port: int,
 ) -> Iterator[subprocess.Popen[bytes]]:
     mqtt_host, mqtt_port = mqtt_address
-    # Only these variables: a setting exported in the developer's shell must not reach the service.
-    environment = {
-        "PYTHONPATH": str(SERVICE_SOURCE),
-        "PYTHONUNBUFFERED": "1",
+    variables = {
         "KAFKA_BOOTSTRAP_SERVERS": kafka_bootstrap,
         "SCHEMA_REGISTRY_URL": registry_url,
         "MQTT_HOST": mqtt_host,
         "MQTT_PORT": str(mqtt_port),
-        "HEALTH_PORT": str(health_port),
     }
-    with ingest_output.open("wb") as output:
-        process = subprocess.Popen(
-            [sys.executable, "-m", "hfp_feed_ingest"],
-            # The default SCHEMA_PATH is relative to the repository root.
-            cwd=REPO_ROOT,
-            env=environment,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-        )
-        try:
-            _wait_until_ready(process, health_port, ingest_output)
-            yield process
-        finally:
-            process.terminate()
-            try:
-                process.wait(timeout=TIMEOUT_SECONDS)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
+    with running_ingest(variables, health_port, ingest_output) as process:
+        yield process

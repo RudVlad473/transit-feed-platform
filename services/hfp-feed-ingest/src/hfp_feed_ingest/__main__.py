@@ -16,7 +16,6 @@ from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
 from hfp_feed_ingest.application.ingest_message import ingest_message
-from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
 from hfp_feed_ingest.settings import Settings
@@ -46,7 +45,7 @@ def main() -> None:
         health.disconnected()
         log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
 
-    source = FeedSourceEnum.TEST if settings.test_environment else FeedSourceEnum.LIVE
+    source = settings.start_source
     send = partial(producer.send, feed_source=source)
     send_stop_event = partial(producer.send_stop_event, feed_source=source)
 
@@ -64,17 +63,17 @@ def main() -> None:
             ignore=metrics.count_ignored,
         )
 
-    feed = MqttFeedConsumer(settings, on_connected, on_disconnected, on_message)
+    broker = settings.resolve_broker(source)
+    feed = MqttFeedConsumer(broker, on_connected, on_disconnected, on_message)
 
     def on_sigterm(signal_number: int, frame: FrameType | None) -> None:
         feed.stop()
 
     signal.signal(signal.SIGTERM, on_sigterm)
-    host, port = settings.broker_address()
     log_event(
         LogEvent.BROKER_SELECTED,
-        host=host,
-        port=str(port),
+        host=broker.host,
+        port=str(broker.port),
         test_environment=str(settings.test_environment).lower(),
     )
     feed.run()

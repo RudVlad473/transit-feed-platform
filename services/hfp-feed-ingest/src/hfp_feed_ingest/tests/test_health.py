@@ -6,6 +6,7 @@ from http import HTTPStatus
 
 import pytest
 
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.health import HealthState, health_response
 
 START = datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC)
@@ -187,6 +188,37 @@ def test_an_undelivered_message_past_the_timeout_ends_liveness_when_idleness_doe
     clock.advance(TIMEOUT + timedelta(microseconds=1))
 
     assert not state.is_live()
+
+
+class TestHealthStateSourceRule:
+    def test_a_quiet_feed_past_the_timeout_is_not_live_once_the_live_broker_is_read(
+        self, clock: SteppedClock
+    ) -> None:
+        state = HealthState(clock, idle_ends_liveness=False)
+        state.apply_source(FeedSourceEnum.LIVE)
+
+        clock.advance(timedelta(seconds=121))
+
+        assert not state.is_live()
+
+    def test_a_quiet_feed_past_the_timeout_is_live_once_the_test_broker_is_read(
+        self, state: HealthState, clock: SteppedClock
+    ) -> None:
+        state.apply_source(FeedSourceEnum.TEST)
+
+        clock.advance(timedelta(seconds=121))
+
+        assert state.is_live()
+
+    def test_a_change_to_the_live_broker_after_a_long_quiet_spell_is_live(
+        self, clock: SteppedClock
+    ) -> None:
+        state = HealthState(clock, idle_ends_liveness=False)
+        clock.advance(timedelta(seconds=121))
+
+        state.apply_source(FeedSourceEnum.LIVE)
+
+        assert state.is_live()
 
 
 def test_live_endpoint_answers_200_ok_when_live(state: HealthState) -> None:

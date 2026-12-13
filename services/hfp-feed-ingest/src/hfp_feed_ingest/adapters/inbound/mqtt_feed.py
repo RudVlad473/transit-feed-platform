@@ -16,7 +16,11 @@ from paho.mqtt.reasoncodes import ReasonCode
 
 from hfp_feed_ingest.application.ports.inbound import IngestMessage
 from hfp_feed_ingest.domain.event_type import EventType
-from hfp_feed_ingest.settings import ONGOING_JOURNEY_PREFIX, ReconnectDelaySeconds, Settings
+from hfp_feed_ingest.settings import (
+    ONGOING_JOURNEY_PREFIX,
+    BrokerSettings,
+    ReconnectDelaySeconds,
+)
 
 # One filter per event type the platform takes, so the broker sends no other.
 TOPIC_FILTERS = [
@@ -28,7 +32,7 @@ TOPIC_FILTERS = [
 class MqttFeedConsumer:
     def __init__(
         self,
-        settings: Settings,
+        broker: BrokerSettings,
         on_connected: Callable[[str], None],
         on_disconnected: Callable[[str], None],
         on_message: IngestMessage,
@@ -36,7 +40,7 @@ class MqttFeedConsumer:
         """`on_connected` and `on_disconnected` get the client's reason as text, `on_message` the
         topic, the payload and whether the topic was UTF-8; if not, each invalid byte is a
         backslash escape in the text."""
-        self._settings = settings
+        self._broker = broker
         client = mqtt.Client(CallbackAPIVersion.VERSION2)
 
         def handle_connect(
@@ -78,7 +82,7 @@ class MqttFeedConsumer:
 
     def run(self) -> None:
         """Block until `stop`, connecting again after every failure, the first one included."""
-        self._client.connect_async(*self._settings.broker_address())
+        self._client.connect_async(self._broker.host, self._broker.port)
         self._client.loop_forever(retry_first_connection=True)
 
     def stop(self) -> None:

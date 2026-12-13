@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.settings import LIVENESS_TIMEOUT
 
 
@@ -31,6 +32,9 @@ class HealthState:
         self._newest_event = clock()
         self._undelivered_since: datetime | None = None
         self._is_connected = False
+
+    def apply_source(self, source: FeedSourceEnum) -> None:
+        """Take over the idle rule of the broker now read."""
 
     def connected(self) -> None:
         self._is_connected = True

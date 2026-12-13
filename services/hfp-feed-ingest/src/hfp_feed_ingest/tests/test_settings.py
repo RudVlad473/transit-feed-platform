@@ -1,7 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from hfp_feed_ingest.settings import Settings
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
+from hfp_feed_ingest.settings import BrokerSettings, Settings
 
 ENVIRONMENT_NAMES = (
     "MQTT_HOST",
@@ -13,6 +14,9 @@ ENVIRONMENT_NAMES = (
     "SCHEMA_PATH",
     "HEALTH_PORT",
     "TEST_ENVIRONMENT",
+    "TEST_BROKER_HOST",
+    "TEST_BROKER_PORT",
+    "FLAG_SERVICE_URL",
 )
 
 
@@ -40,7 +44,8 @@ def test_by_default_the_broker_is_the_live_feed() -> None:
     settings = Settings()
 
     assert settings.test_environment is False
-    assert settings.broker_address() == ("mqtt.hsl.fi", 1883)
+    assert settings.flag_service_url is None
+    assert settings.resolve_broker(settings.start_source) == BrokerSettings("mqtt.hsl.fi", 1883)
 
 
 def test_the_test_environment_selects_the_test_broker_over_the_configured_host(
@@ -48,10 +53,39 @@ def test_the_test_environment_selects_the_test_broker_over_the_configured_host(
 ) -> None:
     monkeypatch.setenv("TEST_ENVIRONMENT", "true")
     monkeypatch.setenv("MQTT_HOST", "elsewhere.example")
+    settings = Settings()
 
-    address = Settings().broker_address()
+    broker = settings.resolve_broker(settings.start_source)
 
-    assert address == ("mosquitto", 1883)
+    assert broker == BrokerSettings("mosquitto", 1883)
+
+
+@pytest.mark.parametrize(
+    ("source", "broker"),
+    [
+        (FeedSourceEnum.LIVE, BrokerSettings("live.example", 8883)),
+        (FeedSourceEnum.TEST, BrokerSettings("test.example", 18830)),
+    ],
+    ids=["live", "test"],
+)
+def test_each_source_has_the_broker_configured_for_it(
+    monkeypatch: pytest.MonkeyPatch, source: FeedSourceEnum, broker: BrokerSettings
+) -> None:
+    monkeypatch.setenv("MQTT_HOST", "live.example")
+    monkeypatch.setenv("MQTT_PORT", "8883")
+    monkeypatch.setenv("TEST_BROKER_HOST", "test.example")
+    monkeypatch.setenv("TEST_BROKER_PORT", "18830")
+
+    resolved = Settings().resolve_broker(source)
+
+    assert resolved == broker
+
+
+def test_an_empty_flag_service_url_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FLAG_SERVICE_URL", "")
+
+    with pytest.raises(ValidationError):
+        Settings()
 
 
 def test_an_unreadable_test_environment_flag_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,7 +118,7 @@ def test_environment_overrides_every_default(monkeypatch: pytest.MonkeyPatch) ->
     assert settings.health_port == 9090
 
 
-@pytest.mark.parametrize("name", ["MQTT_PORT", "HEALTH_PORT"])
+@pytest.mark.parametrize("name", ["MQTT_PORT", "HEALTH_PORT", "TEST_BROKER_PORT"])
 @pytest.mark.parametrize("value", ["abc", "", "18.83", "0x75b"])
 def test_a_non_numeric_port_is_rejected(
     monkeypatch: pytest.MonkeyPatch, name: str, value: str
@@ -95,7 +129,7 @@ def test_a_non_numeric_port_is_rejected(
         Settings()
 
 
-@pytest.mark.parametrize("name", ["MQTT_PORT", "HEALTH_PORT"])
+@pytest.mark.parametrize("name", ["MQTT_PORT", "HEALTH_PORT", "TEST_BROKER_PORT"])
 @pytest.mark.parametrize("value", ["0", "65536", "-1"])
 def test_a_port_outside_one_to_65535_is_rejected(
     monkeypatch: pytest.MonkeyPatch, name: str, value: str

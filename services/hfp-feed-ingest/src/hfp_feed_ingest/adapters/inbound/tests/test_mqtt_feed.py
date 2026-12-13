@@ -13,7 +13,7 @@ from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
-from hfp_feed_ingest.settings import Settings
+from hfp_feed_ingest.settings import BrokerSettings
 
 TIMEOUT_SECONDS = 30
 
@@ -53,12 +53,7 @@ def test_feed_subscribes_to_the_four_wanted_event_types_when_it_connects(
         subscribed.set()
 
     feed = MqttFeedConsumer(
-        Settings(
-            mqtt_host=host,
-            mqtt_port=port,
-            kafka_bootstrap_servers="kafka:9092",
-            schema_registry_url="http://registry:8081",
-        ),
+        BrokerSettings(host=host, port=port),
         on_connected=lambda reason: None,
         on_disconnected=lambda reason: None,
         on_message=take,
@@ -105,7 +100,7 @@ def test_feed_hands_on_a_message_with_its_topic_as_text_and_whether_it_was_utf8(
 ) -> None:
     handed_on: list[tuple[str, bytes, bool]] = []
     feed = MqttFeedConsumer(
-        Settings(kafka_bootstrap_servers="kafka:9092", schema_registry_url="http://registry:8081"),
+        BrokerSettings(host="mqtt.hsl.fi", port=1883),
         on_connected=lambda reason: None,
         on_disconnected=lambda reason: None,
         on_message=lambda topic, payload, utf8: handed_on.append((topic, payload, utf8)),

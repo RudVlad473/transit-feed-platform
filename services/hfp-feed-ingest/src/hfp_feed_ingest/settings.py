@@ -13,6 +13,8 @@ from typing import Annotated
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
+
 LIVENESS_TIMEOUT = timedelta(seconds=120)
 
 # A compact VP payload is about 400 bytes; the cap leaves room for fields HSL adds.
@@ -31,14 +33,15 @@ class ProducerWaitSettings:
 
 PRODUCER_WAIT = ProducerWaitSettings(full_queue_poll_seconds=1.0, flush_seconds=10.0)
 
+# Seconds between two reads of the flag `live-feed`, so a flip takes effect within a few seconds.
+FLAG_POLL_SECONDS = 3
+
 
 @dataclass(frozen=True)
 class BrokerSettings:
     host: str
     port: int
 
-
-TEST_BROKER = BrokerSettings(host="mosquitto", port=1883)
 
 # The first levels, split on `/`, of every topic the service subscribes to and parses.
 ONGOING_JOURNEY_PREFIX = ["", "hfp", "v2", "journey", "ongoing"]
@@ -66,8 +69,17 @@ class Settings(BaseSettings):
     schema_path: str = "schemas/VehiclePosition.avsc"
     health_port: Port = 8080
     test_environment: bool = False
+    test_broker_host: str = "mosquitto"
+    test_broker_port: Port = 1883
+    # Without it the flag is not read, and the start source stays.
+    flag_service_url: NonEmpty | None = None
 
-    def broker_address(self) -> tuple[str, int]:
-        if self.test_environment:
-            return (TEST_BROKER.host, TEST_BROKER.port)
-        return (self.mqtt_host, self.mqtt_port)
+    @property
+    def start_source(self) -> FeedSourceEnum:
+        """The broker to read until the flag names one."""
+        return FeedSourceEnum.TEST if self.test_environment else FeedSourceEnum.LIVE
+
+    def resolve_broker(self, source: FeedSourceEnum) -> BrokerSettings:
+        if source is FeedSourceEnum.TEST:
+            return BrokerSettings(host=self.test_broker_host, port=self.test_broker_port)
+        return BrokerSettings(host=self.mqtt_host, port=self.mqtt_port)
