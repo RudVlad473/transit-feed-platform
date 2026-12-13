@@ -28,12 +28,13 @@ from hfp_feed_ingest.settings import PRODUCER_WAIT, Settings
 
 
 class Header(StrEnum):
-    """Header names stored with a dead-letter record: never rename one."""
+    """Header names stored with a record: never rename one."""
 
     REASON = "reason"
     MQTT_TOPIC = "mqtt_topic"
     INGEST_TIME = "ingest_time"
     PAYLOAD_BYTES = "payload_bytes"
+    FEED_SOURCE = "feed_source"
 
 
 ValueSerializer = Callable[[object, SerializationContext | None], bytes | None]
@@ -126,14 +127,20 @@ class EventLogProducer:
     ) -> None:
         if self._stop_events is None:
             raise RuntimeError("this producer was built without a stop-event topic")
-        self._send_avro(self._stop_events, key, to_avro(stop_event))
+        self._send_avro(self._stop_events, key, to_avro(stop_event), feed_source)
 
     def send(
         self, key: str, vehicle_position: VehiclePosition, *, feed_source: FeedSourceEnum
     ) -> None:
-        self._send_avro(self._positions, key, to_avro(vehicle_position))
+        self._send_avro(self._positions, key, to_avro(vehicle_position), feed_source)
 
-    def _send_avro(self, topic: AvroTopic, key: str, avro_record: dict[str, object]) -> None:
+    def _send_avro(
+        self,
+        topic: AvroTopic,
+        key: str,
+        avro_record: dict[str, object],
+        feed_source: FeedSourceEnum,
+    ) -> None:
         try:
             value = topic.serialize_value(
                 avro_record, SerializationContext(topic.name, MessageField.VALUE)
@@ -146,7 +153,8 @@ class EventLogProducer:
                 detail=str(error),
             )
             return
-        self._produce(topic.name, key, value)
+        headers: Headers = [(Header.FEED_SOURCE.value, feed_source.value.encode())]
+        self._produce(topic.name, key, value, headers)
 
     def send_rejected(self, dead_letter: DeadLetter) -> None:
         utc_time = dead_letter.ingest_time.astimezone(UTC).isoformat(timespec="milliseconds")
