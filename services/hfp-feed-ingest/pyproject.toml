@@ -12,6 +12,8 @@ dependencies = [
     "confluent-kafka[avro]==2.16.2",
     "dataclasses-avroschema==0.71.3",
     "fastavro==1.13.1",
+    "openfeature-provider-ofrep==0.3.0",
+    "openfeature-sdk==0.11.0",
     "paho-mqtt==2.2.0",
     "prometheus-client==0.26.0",
     "pydantic==2.14.4",
@@ -72,6 +74,7 @@ exhaustive_ignores = ["settings", "log", "health", "generated", "tests"]
 name = "adapters are independent"
 type = "independence"
 modules = [
+    "hfp_feed_ingest.adapters.inbound.feed_flag",
     "hfp_feed_ingest.adapters.inbound.health_server",
     "hfp_feed_ingest.adapters.inbound.mqtt_feed",
     "hfp_feed_ingest.adapters.outbound.event_log",

@@ -685,6 +685,8 @@ dependencies = [
     { name = "confluent-kafka", extra = ["avro"] },
     { name = "dataclasses-avroschema" },
     { name = "fastavro" },
+    { name = "openfeature-provider-ofrep" },
+    { name = "openfeature-sdk" },
     { name = "paho-mqtt" },
     { name = "prometheus-client" },
     { name = "pydantic" },
@@ -708,6 +710,8 @@ requires-dist = [
     { name = "confluent-kafka", extras = ["avro"], specifier = "==2.16.2" },
     { name = "dataclasses-avroschema", specifier = "==0.71.3" },
     { name = "fastavro", specifier = "==1.13.1" },
+    { name = "openfeature-provider-ofrep", specifier = "==0.3.0" },
+    { name = "openfeature-sdk", specifier = "==0.11.0" },
     { name = "paho-mqtt", specifier = "==2.2.0" },
     { name = "prometheus-client", specifier = "==0.26.0" },
     { name = "pydantic", specifier = "==2.14.4" },
@@ -1223,6 +1227,28 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/99/3a/ab02c902cb380d0b950eccda4f0b67ac4f66ba490c98756d38adc4b3ccb5/numpy-2.5.5-cp315-cp315t-win32.whl", hash = "sha256:b5d08742de581c9eb61102768ccca125a2982913de399611b56981a07278de74", size = 6344124, upload-time = "2026-11-15T21:32:22.058Z" },
     { url = "https://files.pythonhosted.org/packages/fd/49/b04b1f12231e6fbcf26fd5e7949f629530e11c46a6fcd91923f61b017243/numpy-2.5.5-cp315-cp315t-win_amd64.whl", hash = "sha256:410eab02c6718cb42d06ccbb8604659f3522d2ce06ae70cacd5042092659f5af", size = 12898288, upload-time = "2026-11-15T21:32:23.871Z" },
     { url = "https://files.pythonhosted.org/packages/36/7b/935a5896b0bd441c6dd6da81f39bc5ebf8d5da891b7dcff768e1e1c088b5/numpy-2.5.5-cp315-cp315t-win_arm64.whl", hash = "sha256:b6ecbc1ff292c6799067d8064a4dd35cd25ba9d1a24aa41dd635d701691a49b5", size = 10891314, upload-time = "2026-11-15T21:32:26.357Z" },
+]
+
+[[package]]
+name = "openfeature-provider-ofrep"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "openfeature-sdk" },
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e4/61/710d8910ed91967fc3ced209e73f28bd38954583c74d2017006cc10c61e3/openfeature_provider_ofrep-0.3.0.tar.gz", hash = "sha256:aab6f08a56008b338b24de1c180130db902df7d5b702ed37e961e2f1ad73e0fb", size = 7698, upload-time = "2026-05-07T20:19:57.148Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9f/6b/86e6c383c19055a620ff87e9fb684566ce6d5be1db136020067724c714d4/openfeature_provider_ofrep-0.3.0-py3-none-any.whl", hash = "sha256:7d12cba212a863aa837fa56019281e19c484cf922c5962a24dc041eda32d0672", size = 8894, upload-time = "2026-05-07T20:19:56.079Z" },
+]
+
+[[package]]
+name = "openfeature-sdk"
+version = "0.11.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/01/b2d86467db0334ab3e8134e8ee09d7097c1519ff32cac56661e3abd5d835/openfeature_sdk-0.11.0.tar.gz", hash = "sha256:117bdd8f742bbf9e433816e63f4eaf6db48ab64409855b6d5eb79f686b67e16c", size = 36758, upload-time = "2026-11-30T13:36:42.245Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/63/c1/27b13b9362ac3d6f96ed1bc4299bb930fc5a959518e067833f9a7c70bb49/openfeature_sdk-0.11.0-py3-none-any.whl", hash = "sha256:3e59e4943e6a9077de722da110ebfb0efe0e9510c63185a10931807a82fb4b55", size = 39684, upload-time = "2026-11-30T13:36:41.237Z" },
 ]
 
 [[package]]
