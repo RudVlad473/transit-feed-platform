@@ -14,6 +14,12 @@
 Thumbs.db
 *.swp
 *~
+# Eclipse and Java language server project files; bin/ is their build output
+.project
+.classpath
+.factorypath
+.settings/
+services/console-server/bin/
 
 # JVM and Gradle
 .gradle/
