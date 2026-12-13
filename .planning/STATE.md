@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-12-12T22:48:45.746Z"
-last_activity: 2026-12-12
+stopped_at: Completed 05-03-PLAN.md
+last_updated: "2026-12-13T14:02:55.682Z"
+last_activity: 2026-12-13
 last_activity_desc: Phase 05 execution started
-state_head: d5e280727d711cb5e65f9b8aa5aa7955fe49673b
+state_head: 3cecdcee83be5a8fb5ad98f38ee51a5a4b53504d
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 173
-  completed_plans: 157
+  completed_plans: 158
   percent: 40
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 3 of 18
-Status: Paused (user, 2026-12-12) after plan 05-02; 05-03 is next
-Last activity: 2026-12-12 — Phase 05 paused after 05-02; plans 05-06 to 05-18 replanned around Traefik (D-15)
+Plan: 4 of 18
+Status: Ready to execute
+Last activity: 2026-12-13 — Phase 05 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -200,6 +200,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P33 | about 1 h (not timed) | 3 tasks | 26 files |
 | Phase 04.2 P34 | 34 min | 3 tasks | 11 files |
 | Phase 05 P02 | 30min | 2 tasks | 6 files |
+| Phase 05 P03 | 93 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -456,6 +457,8 @@ Recent decisions affecting current work:
 - [Phase 04.2]: Plan 34: every phase finding, the D-02 doubles, the D-04 declines, the open items and the closing run are in 04.2-FINDINGS.md
 - [Phase 04.2]: Plan 34: WINDOWS.md entry 15 (latency spec) marked fixed after the closing run passed it
 - [Phase 05]: console-server retries an undecodable record only for a network failure or a registry 5xx; 408 and 429 are still skipped
+- [Phase 05]: 05-03: the console reopens its vehicle stream 3000 ms after EventSource closes for good; a stream that only drops stays with the browser's own retry
+- [Phase 05]: 05-03: the map credit reads 'Vehicles © HSL 2026'; below 640 px the mode legend sits higher to clear the two-row attribution
 
 ### Pending Todos
 
@@ -526,6 +529,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-12T22:48:43.393Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-12-13T14:02:53.729Z
+Stopped at: Completed 05-03-PLAN.md
 Resume file: None
