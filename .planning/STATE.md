@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-06-PLAN.md
-last_updated: "2026-12-14T13:14:49.138Z"
+stopped_at: Completed 05-18-PLAN.md
+last_updated: "2026-12-14T13:49:02.440Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: ddbb2322e48ceaf4dc09348dbd5c7b102a9bc88f
+state_head: a393600499c90598876ad8ca5260930f9b5b3b94
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 161
+  completed_plans: 162
   percent: 36
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 7 of 18
+Plan: 8 of 18
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 05 execution started
 
@@ -204,6 +204,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P04 | 40min | 3 tasks | 21 files |
 | Phase 05 P05 | 34 min | 2 tasks | 18 files |
 | Phase 05 P06 | 22min | 3 tasks | 22 files |
+| Phase 05 P18 | 34 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -470,6 +471,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-06: Traefik 3.8.2, not 3.8.1 (3 fixable HIGH CVEs), approved by the user; its certificate is still Let's Encrypt staging
 - [Phase 05]: 05-06: the host-only public route refuses any path with ';', as console-server ignores ';...' and such a path reached the stream without the caps
 - [Phase 05]: 05-06: the deploy publishes ports 80 and 443 and writes the serverlb proxy template after the kubeconfig context is written
+- [Phase 05]: 05-18: no public limit changed; each rejected at its number through the public URL
+- [Phase 05]: 05-18: each public route counts its own request rate, so one address gets 10 a second on each of the two routes
 
 ### Pending Todos
 
@@ -542,6 +545,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T13:12:42.773Z
-Stopped at: Completed 05-06-PLAN.md
+Last session: 2026-12-14T13:48:59.803Z
+Stopped at: Completed 05-18-PLAN.md
 Resume file: None

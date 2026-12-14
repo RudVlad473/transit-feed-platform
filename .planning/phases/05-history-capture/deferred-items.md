@@ -6,3 +6,9 @@
 - `mise run gate:remote-images` fails on four images that plan 05-05 did not touch: Schema Registry 8.4.1 (8 HIGH), Strimzi Kafka 1.3.1 (10 HIGH, plus 1 in its Kafka exporter), Strimzi operator 1.3.1 (10 HIGH), Fluent Bit 5.2.1 (1 HIGH)
   status: open
   **What:** found by plan 05-05 on 2026-12-14. The ids in that run: CVE-2026-107494, -116591, -124709, -124851, -136270, -82049. All have a fix listed. The Flipt image has no finding left. Each needs a pin bump (a new approval) or an accepted entry, which is the user's call. The scheduled scan workflow would fail on the same findings.
+- Two texts still speak of the Drills, which were descoped: the Trust bullet of `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md` (a fault button, rate-limited Drill commands) and `DRILL-03` in `.planning/REQUIREMENTS.md` (the Bucket4j filter)
+  status: open
+  **What:** found by plan 05-18 while amending `ADR-tech-0016`. Left alone: both are about the Drills, not about this phase.
+- The unused staging storage file `/data/acme-staging.json` is still on the claim `traefik-acme`
+  status: open
+  **What:** left by plan 05-18. Traefik reads `/data/acme.json` now. The `rm` in the pod was stopped by the machine's deletion guard and was not retried.
