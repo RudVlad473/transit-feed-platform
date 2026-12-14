@@ -30,7 +30,7 @@ def decode_history(frame: DataFrame, raw: RegisteredSchema, topic_id: str) -> Da
     """The Kafka source's rows as the fields of `raw` and the archive's own columns.
 
     A record is decoded when it starts with the zero byte and the id of `raw` and its payload
-    reads as that schema.
+    reads as that schema. Any other record has null fields and its value in `undecoded_value`.
     """
     return run_sql_file(
         frame.sparkSession,

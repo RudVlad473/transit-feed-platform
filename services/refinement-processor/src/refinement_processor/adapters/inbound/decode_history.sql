@@ -1,6 +1,7 @@
 -- Confluent's header is 5 bytes, so the payload starts at byte 6.
 WITH framed_records AS (
     SELECT
+        value,
         partition,
         offset,
         timestamp,
@@ -21,11 +22,14 @@ WITH framed_records AS (
 
 readable_records AS (
     SELECT
+        value,
         partition,
         offset,
         timestamp,
         feed_source,
-        if(framed, record, NULL) AS record
+        -- PERMISSIVE turns bytes it cannot read into a record of nulls, so a record was read
+        -- only when its required Event time is there.
+        if(framed AND record.event_time IS NOT NULL, record, NULL) AS record
     FROM framed_records
 )
 
@@ -36,5 +40,5 @@ SELECT
     partition AS kafka_partition,
     offset AS kafka_offset,
     timestamp AS appended_time,
-    cast(NULL AS BINARY) AS undecoded_value
+    if(record IS NULL, value, NULL) AS undecoded_value
 FROM readable_records
