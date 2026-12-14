@@ -5,7 +5,7 @@ WITH framed_records AS (
         partition,
         offset,
         timestamp,
-        -- The record's own header or null; the last one wins, as Kafka's clients read it.
+        -- The record's own header or null, never a value the processor infers. The last one wins.
         try_element_at(
             filter(headers, header -> header.key = 'feed_source'), -1
         ).value AS feed_source,

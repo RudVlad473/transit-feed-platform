@@ -9,19 +9,24 @@ from refinement_processor.adapters.sql_query import run_sql_script
 from refinement_processor.settings import Settings
 
 
-class HistoryTable(StrEnum):
+class HistoryTableEnum(StrEnum):
     """The history's tables, as `create_history_tables.sql` names them."""
 
     POSITIONS = "lake.history.positions"
+    STOP_EVENTS = "lake.history.stop_events"
 
     @property
     def short_name(self) -> str:
-        """The name without its catalog and namespace."""
         return self.value.rsplit(".", 1)[1]
 
 
 def create_history_tables(spark: SparkSession) -> None:
     run_sql_script(spark, __file__, "create_history_tables.sql")
+
+
+def fetch_columns(spark: SparkSession, table: str) -> list[str]:
+    """The columns the table has in the catalog now, in the order a row has to hold them."""
+    return spark.table(table).columns
 
 
 def write_history(

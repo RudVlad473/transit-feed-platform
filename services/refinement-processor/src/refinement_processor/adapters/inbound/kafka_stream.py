@@ -53,7 +53,7 @@ def run_archive(
     archive: ArchiveRecords,
     write: WriteHistory,
 ) -> StreamingQuery:
-    """Drive the archive of one topic: read it, decode it, shape the rows and start the query."""
+    """Drive the archive use case over one topic and return the query `write` started."""
     return write(archive(decode(_read_archived_records(spark, settings, topic))))
 
 

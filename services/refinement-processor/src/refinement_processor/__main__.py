@@ -17,8 +17,9 @@ from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.iceberg_table import (
-    HistoryTable,
+    HistoryTableEnum,
     create_history_tables,
+    fetch_columns,
     write_history,
 )
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
@@ -41,7 +42,7 @@ def utc_now() -> datetime:
 
 
 def _start_archive(
-    spark: SparkSession, settings: Settings, table: HistoryTable, topic: str
+    spark: SparkSession, settings: Settings, table: HistoryTableEnum, topic: str
 ) -> StreamingQuery:
     """Start the archive of `topic` into `table`: the one place an archive query is started.
 
@@ -57,7 +58,7 @@ def _start_archive(
             raw=latest_schema(settings, topic),
             topic_id=topic_id(settings, topic),
         ),
-        partial(archive_raw_records, columns=spark.table(table).columns),
+        partial(archive_raw_records, columns=fetch_columns(spark, table)),
         partial(
             write_history,
             settings=settings,
@@ -92,7 +93,8 @@ def main() -> None:
     # After the live query, so the live path does not wait for the history store.
     if settings.catalog_uri is not None:
         create_history_tables(spark)
-        _start_archive(spark, settings, HistoryTable.POSITIONS, settings.vehicle_position_topic)
+        _start_archive(spark, settings, HistoryTableEnum.POSITIONS, settings.vehicle_position_topic)
+        _start_archive(spark, settings, HistoryTableEnum.STOP_EVENTS, settings.stop_event_topic)
     log_event(
         LogEvent.PROCESSOR_STARTED,
         raw_topic=settings.vehicle_position_topic,
@@ -111,7 +113,6 @@ def main() -> None:
         # The query ended on its own: this raises the failure, so the process exits non-zero.
         query.awaitTermination()
     log_event(LogEvent.PROCESSOR_STOPPING)
-    # The live query and the archive ones.
     for active in spark.streams.active:
         active.stop()
     spark.stop()

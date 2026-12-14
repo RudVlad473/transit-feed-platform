@@ -8,9 +8,20 @@ time capped at its Ingest time plus 5 s and a `rule_version` field added; no oth
 The rules are in `src/refinement_processor/domain/cleaning_rules.py`, the thresholds in
 `project.toml` (`[cleaning]`, and `[trail] max_gap_seconds`).
 
-It is one Spark Structured Streaming query in local mode. A per-Vehicle `transformWithState`
-operator keeps what was last kept of each Vehicle in a RocksDB state store, and the checkpoint holds
-it. A record that is no readable frame of the raw schema is skipped and the query goes on.
+The cleaning is one Spark Structured Streaming query in local mode, the live query. A per-Vehicle
+`transformWithState` operator keeps what was last kept of each Vehicle in a RocksDB state store, and
+the checkpoint holds it. A record that is no readable frame of the raw schema is skipped and the
+query goes on.
+
+## History
+
+With `CATALOG_URI` set, two more queries archive the raw topic and the stop-event topic
+(`hfp.stop-event.v1`) into the Iceberg tables `lake.history.positions` and
+`lake.history.stop_events`, which the processor creates when they are missing. Every record is one
+row, with no cleaning rule and no watermark. A row holds the value schema's fields, the record's
+`feed_source` header, the topic's id, the partition, the offset and the append time. A record that
+is not a readable frame of the schema version its query started with has null fields and its value
+in `undecoded_value`. A field the table has no column for is not stored.
 
 ## Layout
 
@@ -23,20 +34,21 @@ Inbound is what the processor consumes as its work and what it is asked, outboun
 and what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
-- `adapters/inbound/`: `kafka_stream` (the driver: it builds the raw topic's source, calls the use
-  case and the writer it is given and starts the query), `confluent_avro` (decodes) and
-  `health_server` (answers the probes and the scrape).
+- `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, calls the use case
+  and the writer it is given and starts the query), `confluent_avro` (decodes) and `health_server`
+  (answers the probes and the scrape).
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
-  `drop_metrics` (the drop counters), `query_health` (the query's one listener: it feeds the health
-  state and passes each batch's observed counts to the function `__main__` gives it, that of
-  `drop_metrics`) and `schema_registry` (looks up the registered schemas).
+  `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
+  counters), `query_health` (the one query listener: it feeds the health state and passes each
+  batch's observed counts to the function `__main__` gives it, that of `drop_metrics`),
+  `schema_registry` (looks up the registered schemas) and `topic_identity` (a topic's id).
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
   `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
-  `sql_query.py` (runs a query kept in a `.sql` file beside the module that asks, the one place
-  `spark.sql` is called; `adapters/inbound/decode_positions.sql` and
-  `adapters/outbound/encode_clean_records.sql` are the two such queries).
-- `application/ports/inbound.py` holds `CleanPositions` (the use case's signature, which the Kafka
-  adapter is given), `application/ports/outbound.py` holds `WritePositions`.
+  `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place
+  `spark.sql` is called).
+- `application/ports/inbound.py` holds `CleanPositions` and `ArchiveRecords` (the use cases'
+  signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
+  `WritePositions` and `WriteHistory`.
 
 ### Departures from the preset
 
@@ -73,7 +85,10 @@ Settings are read from the environment.
 | `SCHEMA_REGISTRY_URL`     | yes                |
 | `VEHICLE_POSITION_TOPIC`  | no                 |
 | `CLEAN_TOPIC`             | no                 |
+| `STOP_EVENT_TOPIC`        | no                 |
 | `CHECKPOINT_DIR`          | no                 |
+| `ARCHIVE_CHECKPOINT_DIR`  | no                 |
+| `ARCHIVE_TRIGGER_INTERVAL`| no                 |
 | `HEALTH_PORT`             | no                 |
 | `PROJECT_SETTINGS_PATH`   | no                 |
 | `CATALOG_URI`             | no                 |
@@ -82,8 +97,8 @@ Settings are read from the environment.
 | `AWS_SECRET_ACCESS_KEY`   | with `CATALOG_URI` |
 | `HISTORY_WAREHOUSE`       | no                 |
 
-With `CATALOG_URI` set, the session holds the Iceberg REST catalog `lake` over the history store;
-nothing reads or writes it yet. The two keys are the only secrets the
+With `CATALOG_URI` set, the session holds the Iceberg REST catalog `lake` over the history store,
+which the archive queries write. The two keys are the only secrets the
 processor holds. The AWS SDK in the JVM reads them from the environment: they
 are never Spark options, which PySpark puts on the JVM's command line.
 
@@ -130,8 +145,12 @@ lint-imports --no-cache`; the rule that keeps stream input and output out of the
 
 ## Limits
 
-- The checkpoint is an `emptyDir` in the cluster. A container restart keeps it; a pod deletion
-  starts from the newest offsets with empty state.
+- The live query's checkpoint is an `emptyDir` in the cluster. A container restart keeps it; a pod
+  deletion starts from the newest offsets with empty state. The archive queries' checkpoints are on
+  a claim.
+- The query listener hears every query, so with a catalog set an archive query's progress can hide
+  a stalled live query, and a stopped archive query fails liveness.
+- An archive query that stops is not started again.
 - A micro-batch replayed after a restart can write some records twice (at-least-once), and can
   count its dropped reports twice: the counters are added up from each batch's progress event.
 - The counters start at 0 with every process start, as a Prometheus counter does; `rate()` and

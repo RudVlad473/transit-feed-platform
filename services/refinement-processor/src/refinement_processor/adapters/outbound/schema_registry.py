@@ -24,8 +24,9 @@ def _latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSche
 def latest_schema(settings: Settings, topic: str) -> RegisteredSchema:
     """The topic's latest value schema, asked by a client of its own.
 
-    A client keeps the latest version it was told for a while, so a shared one could answer a
-    restarted query with the version of its first start.
+    A client keeps the latest version it was first told (confluent-kafka 2.16, with no
+    `cache.latest.ttl.sec`), so a shared one would answer a restarted query with that of its
+    first start.
     """
     return _latest_schema(SchemaRegistryClient({"url": settings.schema_registry_url}), topic)
 

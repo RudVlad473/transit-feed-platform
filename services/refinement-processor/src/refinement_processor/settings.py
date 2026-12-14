@@ -50,7 +50,6 @@ MICRO_BATCH = MicroBatchSettings(max_offsets=10_000, trigger_interval="1 second"
 # Each archive query's bound and trigger (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
 ARCHIVE_MICRO_BATCH = MicroBatchSettings(max_offsets=500_000, trigger_interval="1 minute")
 
-# How long the answer about a topic's id is waited for.
 TOPIC_DESCRIBE_TIMEOUT = timedelta(seconds=30)
 
 # The longest the query may go without a progress or idle event before the pod is restarted.
@@ -70,6 +69,7 @@ class Settings(BaseSettings):
     schema_registry_url: NonEmpty
     vehicle_position_topic: str = "hfp.vehicle-position.v1"
     clean_topic: str = "hfp.vehicle-position.clean.v1"
+    stop_event_topic: str = "hfp.stop-event.v1"
     checkpoint_dir: str = "/var/lib/refinement-processor/checkpoint"
     health_port: Port = 8080
     project_settings_path: str = "project.toml"
