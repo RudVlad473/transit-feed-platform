@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-04-PLAN.md
-last_updated: "2026-12-14T00:12:13.419Z"
+stopped_at: Completed 05-05-PLAN.md
+last_updated: "2026-12-14T00:48:47.780Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 3174f6dc04f21afc7992bfa9e54e824ff6fea118
+state_head: 4298909e4710e60969b7d9ee947de8d6b5b4ed3f
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 173
-  completed_plans: 159
+  completed_plans: 160
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 5 of 18
+Plan: 6 of 18
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 05 execution started
 
@@ -202,6 +202,7 @@ Progress: [████░░░░░░] 40%
 | Phase 05 P02 | 30min | 2 tasks | 6 files |
 | Phase 05 P03 | 93 min | 2 tasks | 10 files |
 | Phase 05 P04 | 40min | 3 tasks | 21 files |
+| Phase 05 P05 | 34 min | 2 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -463,6 +464,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-04: the ingest's Python names follow the Entity Router over the plan (FeedSourceEnum, fetch_source, resolve_broker, apply_source); Reader added to the Python role words
 - [Phase 05]: 05-04: the ingest binds feed_source to the MQTT client that received the message and keeps its broker on any flag read error
 - [Phase 05]: 05-04: FeedFlagReader uses set_provider_and_wait, so the read before the first connection does not race the provider's start
+- [Phase 05]: 05-05: cluster.fish open reuses a running Flipt page forward only when the page answers; it stays alive and useless after its pod is replaced
+- [Phase 05]: 05-05: the D-14 acceptance of Flipt's image findings is a recorded exception in SECURITY.md, narrowed to the image until 2027-03-31
 
 ### Pending Todos
 
@@ -492,6 +495,7 @@ Recent decisions affecting current work:
 - 01-18: with WebGL2 off the page throws and the vehicle table does not render (zero rows); SERVE-09 owns the degrade
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - Plan 04.1-13 waits for the user's answer to 'Decision for the user' in 04.1-12-SUMMARY.md (raise two browser limits and print machine state on failure, longer limits, fix the machine, or accept as a known limit)
+- 05-05: gate:remote-images exits 1 on Schema Registry, Strimzi Kafka, Strimzi operator and Fluent Bit images (untouched by the plan); a pin bump or an accepted entry is the user's call
 
 ### Quick Tasks Completed
 
@@ -533,6 +537,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T00:12:11.152Z
-Stopped at: Completed 05-04-PLAN.md
+Last session: 2026-12-14T00:48:45.520Z
+Stopped at: Completed 05-05-PLAN.md
 Resume file: None

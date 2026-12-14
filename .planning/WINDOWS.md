@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 0
+open_count: 1
 waived_count: 4
 fixed_count: 11
-total_count: 15
-last_updated: 2026-12-12T16:38:11.890Z
+total_count: 16
+last_updated: 2026-12-14T00:47:51.440Z
 ---
 
 # Broken Windows Ledger
@@ -30,6 +30,7 @@ last_updated: 2026-12-12T16:38:11.890Z
 | 13 | 04.2 | unrun-verify | scripts/server/harden.sh |  | Firewall rollback restoring /etc/nftables.conf is reviewed only, never run on a server (plan 04.2-04) | waived | Accepted by the user 2026-12-12: the rollback was tested in a container with real nft and stubbed systemd, never on the server | 2026-12-11T14:45:09.797Z | 2026-12-12T16:38:11.736Z |
 | 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | waived | Accepted by the user 2026-12-12: the stream and server-time paths are routes, not values to tune | 2026-12-11T15:50:38.558Z | 2026-12-12T16:38:11.890Z |
 | 15 | 04.2 | unmet-truth | tests/browser/specs/scenario-map/feed-latency.spec.ts | 32 | feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md | fixed |  | 2026-12-11T19:03:59.110Z | 2026-12-12T13:15:14.941Z |
+| 16 | 05 | deviation | scripts/checks/gate.fish |  | gate:remote-images exits 1 since 2026-12-14 on Schema Registry, Strimzi Kafka, Strimzi operator and Fluent Bit images (not touched by 05-05; Flipt image clean); see phase 05 deferred-items.md | open |  | 2026-12-14T00:47:51.440Z |  |
 
 ````json
 [
@@ -226,6 +227,19 @@ last_updated: 2026-12-12T16:38:11.890Z
     "reason": "",
     "recorded_at": "2026-12-11T19:03:59.110Z",
     "resolved_at": "2026-12-12T13:15:14.941Z",
+    "milestone": "v1.0"
+  },
+  {
+    "id": 16,
+    "kind": "deviation",
+    "phase": "05",
+    "file": "scripts/checks/gate.fish",
+    "line": null,
+    "description": "gate:remote-images exits 1 since 2026-12-14 on Schema Registry, Strimzi Kafka, Strimzi operator and Fluent Bit images (not touched by 05-05; Flipt image clean); see phase 05 deferred-items.md",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-14T00:47:51.440Z",
+    "resolved_at": null,
     "milestone": "v1.0"
   }
 ]
