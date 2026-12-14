@@ -67,6 +67,9 @@ The one-day Event-time measurement (SPIKE-03) and the watermark setting are no l
 - **D-17:** Traefik (3.8.1 in the planner's reading) is installed as soon as it is approved, without waiting for its
   image to be 7 days old. The waiver covers this image only; SeaweedFS still waits for 2026-12-15. —
   **Reversibility:** reversible.
+- **D-18:** SeaweedFS 4.57 is installed on 2026-12-14, a few hours before its image is 7 days old (user, 2026-12-14,
+  choosing "Waive the age rule for SeaweedFS" over waiting for 2026-12-15). It replaces D-17's last clause and covers
+  only the digest approved as Q3 in `05-01-SUMMARY.md`. — **Reversibility:** reversible.
 
 ### Claude's Discretion
 - The rate limit's numbers and where it is enforced.
