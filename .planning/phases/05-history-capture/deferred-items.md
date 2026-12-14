@@ -9,6 +9,9 @@
 - Two texts still speak of the Drills, which were descoped: the Trust bullet of `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md` (a fault button, rate-limited Drill commands) and `DRILL-03` in `.planning/REQUIREMENTS.md` (the Bucket4j filter)
   status: open
   **What:** found by plan 05-18 while amending `ADR-tech-0016`. Left alone: both are about the Drills, not about this phase.
+- `hfp-feed-ingest` failed its liveness probe and restarted after a burst of reports stopped
+  status: open
+  **What:** found by plan 05-09 on 2026-12-14. A 60 s publish of 72,000 reports to the test broker ended at about 15:12:55 UTC, all recorded; at 15:15:35 the container was killed on a liveness 503 (exit 0). Suspected, not reproduced: `_produce` in `adapters/outbound/event_log.py` polls for delivery reports only right after a produce, so the last message of a burst can stay "undelivered" for over the 120 s limit, which the idle rule of test mode does not switch off.
 - The unused staging storage file `/data/acme-staging.json` is still on the claim `traefik-acme`
   status: open
   **What:** left by plan 05-18. Traefik reads `/data/acme.json` now. The `rm` in the pod was stopped by the machine's deletion guard and was not retried.

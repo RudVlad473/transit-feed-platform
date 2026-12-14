@@ -12,18 +12,26 @@ index 5350579..30425c1 100644
            startupProbe:
              httpGet:
 diff --git a/services/refinement-processor/src/refinement_processor/__main__.py b/services/refinement-processor/src/refinement_processor/__main__.py
-index 6411726..879ea29 100644
+index 6411726..7d20960 100644
 --- a/services/refinement-processor/src/refinement_processor/__main__.py
 +++ b/services/refinement-processor/src/refinement_processor/__main__.py
 @@ -18,6 +18,7 @@ from refinement_processor.adapters.outbound.kafka_stream import write_clean_reco
  from refinement_processor.adapters.outbound.query_health import QueryHealthListener
  from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
  from refinement_processor.adapters.spark_session import create_session
-+from refinement_processor.adapters.spike_archive import start_archive
++from refinement_processor.adapters.spike_archive import start_archive, use_pool
  from refinement_processor.application.clean_live_positions import clean_live_positions
  from refinement_processor.health import HealthState, health_response
  from refinement_processor.log import LogEvent, log_event
-@@ -49,6 +50,7 @@ def main() -> None:
+@@ -42,6 +43,7 @@ def main() -> None:
+     spark = create_session(settings)
+     spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
+ 
++    use_pool(spark, "live")
+     query = run(
+         spark,
+         settings,
+@@ -49,6 +51,7 @@ def main() -> None:
          partial(clean_live_positions, thresholds=thresholds),
          lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
      )
@@ -31,18 +39,41 @@ index 6411726..879ea29 100644
      log_event(
          LogEvent.PROCESSOR_STARTED,
          raw_topic=settings.vehicle_position_topic,
+diff --git a/services/refinement-processor/src/refinement_processor/adapters/spark_session.py b/services/refinement-processor/src/refinement_processor/adapters/spark_session.py
+index 20172cf..a471d21 100644
+--- a/services/refinement-processor/src/refinement_processor/adapters/spark_session.py
++++ b/services/refinement-processor/src/refinement_processor/adapters/spark_session.py
+@@ -1,5 +1,7 @@
+ """The Spark session: local mode in one JVM, as SPIKE-06 sized it."""
+ 
++import os
++
+ from pyspark.sql import SparkSession
+ 
+ from refinement_processor.settings import SPARK_SESSION, Settings
+@@ -52,6 +54,9 @@ def create_session(settings: Settings) -> SparkSession:
+     )
+     for key, value in _lake_catalog(settings).items():
+         builder = builder.config(key, value)
++    # SPIKE-05 throwaway: the second run's scheduling.
++    if os.environ.get("SPIKE_FAIR"):
++        builder = builder.config("spark.scheduler.mode", "FAIR")
+     spark = builder.getOrCreate()
+     spark.sparkContext.setLogLevel("WARN")
+     return spark
 diff --git a/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py b/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py
 new file mode 100644
-index 0000000..cdb1ad4
+index 0000000..226fd48
 --- /dev/null
 +++ b/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,121 @@
 +"""SPIKE-05 throwaway: two archive queries beside the live one, and a log line per micro-batch.
 +
 +Kept only as docs/spikes/SPIKE-05-archive.patch; this is not repository code.
 +"""
 +
 +import json
++import os
 +
 +from confluent_kafka import TopicCollection
 +from confluent_kafka.admin import AdminClient
@@ -56,7 +87,24 @@ index 0000000..cdb1ad4
 +TRIGGER = "1 minute"
 +
 +
++def use_pool(spark: SparkSession, name: str | None) -> None:
++    """With SPIKE_FAIR set, the queries started from here on run in the FAIR pool `name`."""
++    if os.environ.get("SPIKE_FAIR"):
++        spark.sparkContext.setLocalProperty("spark.scheduler.pool", name)
++
++
++def _pool_names(spark: SparkSession) -> list[str]:
++    iterator = spark.sparkContext._jsc.sc().getAllPools().iterator()
++    names = []
++    while iterator.hasNext():
++        names.append(iterator.next().name())
++    return names
++
++
 +class _ProgressLog(StreamingQueryListener):
++    def __init__(self, spark: SparkSession) -> None:
++        self._spark = spark
++
 +    def onQueryStarted(self, event):  # noqa: N802
 +        pass
 +
@@ -75,6 +123,7 @@ index 0000000..cdb1ad4
 +                    "end": source["endOffset"],
 +                    "latest": source["latestOffset"],
 +                    "ms": progress["durationMs"],
++                    "pools": _pool_names(self._spark),
 +                }
 +            ),
 +            flush=True,
@@ -90,7 +139,7 @@ index 0000000..cdb1ad4
 +def start_archive(spark: SparkSession, bootstrap_servers: str) -> None:
 +    admin = AdminClient({"bootstrap.servers": bootstrap_servers})
 +    described = admin.describe_topics(TopicCollection(list(TOPICS.values())))
-+    spark.streams.addListener(_ProgressLog())
++    spark.streams.addListener(_ProgressLog(spark))
 +    spark.sql("CREATE NAMESPACE IF NOT EXISTS lake.spike")
 +    for table, topic in TOPICS.items():
 +        topic_id = str(described[topic].result(timeout=30).topic_id)
@@ -109,6 +158,7 @@ index 0000000..cdb1ad4
 +                'write.metadata.previous-versions-max' = '100'
 +            )"""
 +        )
++        use_pool(spark, f"archive_{table}")
 +        records = (
 +            spark.readStream.format("kafka")
 +            .option("kafka.bootstrap.servers", bootstrap_servers)
@@ -137,3 +187,4 @@ index 0000000..cdb1ad4
 +            .trigger(processingTime=TRIGGER)
 +            .toTable(f"lake.spike.{table}")
 +        )
++    use_pool(spark, None)

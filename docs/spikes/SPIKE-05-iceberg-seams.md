@@ -3,7 +3,7 @@
 
 # Spike SPIKE-05: the Iceberg seams
 
-Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Open: the decision rules below are fixed, and nothing has been measured under load.
+Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Open: measured under load (see Result); rules 2, 4 and 6 are missed, and the decisions wait for the user.
 
 ## Question
 
@@ -38,6 +38,142 @@ What the words mean:
 - Rule 6 is judged with the replay's own publisher pod running, which production will not have; its working set is recorded beside the reading.
 - The queries start with Spark's default scheduling. FAIR pools are tried only when rule 4 or 5 misses; when both hold, the record decides for no pools.
 - The archive runs with `maxOffsetsPerTrigger` 500,000 and a 1-minute trigger. The upkeep pod runs with 1 GiB requested and a 1.5 GiB limit.
+
+## Setup
+
+Measured on 2026-12-14. All times are UTC.
+
+- Server netcup-hsl (8 CPUs, 16 GB), the node container `k3d-hsl-server-0` capped at 6 GiB with no extra swap. `live-feed` was off throughout. The whole platform ran beside the spike.
+- Processor image of the measured run: `refinement-processor:84348ecf…`, digest `sha256:c58785d133d9f4529f704b0e6e58ba660588a20d07a1024d9a37ac6afafbceff`, built from the committed tree plus `SPIKE-05-archive.patch`. The second run's: `refinement-processor:ad224c24…`, digest `sha256:380c8b32691e88f5f2b623c92db53c81d0d16c4eb36c5cadd304d097912a8420`, the same patch with `SPIKE_FAIR` set.
+- Pods (requests, limits): processor 500m and 2 CPU, 2Gi and 3Gi (the temporary limit of rule 3); SeaweedFS 50m and 1 CPU, 256Mi and 512Mi; upkeep 250m and 1 CPU, 1Gi and 1.5Gi.
+- Load: `data/hfp-vp-0800.jsonl` published to the test broker at 1,200 reports a second by a pod of the ingest's image, so that the deployed ingest consumed it as it consumes the feed. SPIKE-06 wrote to the topic itself; its script no longer matches the ingest's signature. Event times were moved onto the replay by a linear map. Every 60th report was sent a second time as an `ars` stop event (20 a second). A 60 s smoke before the run recorded 72,000 of 72,000 reports and 1,200 of 1,200 stop events.
+- Archive tables `lake.spike.positions` and `lake.spike.stop_events`: the record's value and headers as bytes, topic, topic id, partition, offset and append time, partitioned by day. A real archive holds the decoded columns, so its bytes per row will differ.
+- Day-sized partition for the upkeep: 238 copies of 294,270 archived rows, 70,036,260 rows with offsets of their own, written under 2026-12-13 from the developer's machine before the run (1,429 files, 3,209,868,951 bytes).
+- Readings: the node and pod cgroups on the server every 5 s; a log line per micro-batch from the processor; latency from the Clean topic's append times. The harness scripts were throwaway and are not in the repository.
+- The SSH tunnel to the server dropped from about 16:15 to 16:16. The replay ran in a pod and did not pause; the cgroup samples have a gap of about a minute.
+
+## Result
+
+First run, with Spark's default scheduling. Idle reading 15:20:30 to 15:23:00, replay from 15:23:21, 5,400,000 reports by 16:38:22 and about 800,000 more until 16:50.
+
+| # | Rule | Reading | Verdict |
+| --- | --- | --- | --- |
+| 1 | No failed commit, gap or duplicate | No query and no upkeep procedure failed. One append lost a race and was retried. Rows equal distinct offsets and none is missing | **Met** |
+| 2 | SeaweedFS `memory.peak` at most 512 MiB, no OOM kill, no restart | `memory.peak` 537,923,584 bytes, 1,052,672 above 512 MiB (536,870,912). 0 OOM kills, 0 restarts | **Missed** |
+| 3 | A limit of at most 3 GiB leaves 300 MiB | Largest `memory.peak` of the three runs 1,843,765,248 bytes (third run); 2 GiB leaves 10,854,400 bytes less than 300 MiB, 2,304 MiB leaves 546 MiB. 0 OOM kills | **Met** (2,304 MiB) |
+| 4 | Live p95 at most 5.5 s, backlog not growing | p95 5,972 ms over the steady window (6,082 before the kill, 5,725 after). Backlog median 3,449 reports in the first 5 minutes, 2,597 in minutes 25 to 30. Over minutes 2 to 15: 8,672 ms with FAIR pools (second run), 4,282 ms with a CPU limit of 4 (third run), against 5,873 | **Missed** (latency) at 2 CPUs |
+| 5 | Caught up within 10 minutes, p95 holds | Both queries caught up 56 s after the new process started; p95 5,220 ms from minute 1 to 10 | **Met** |
+| 6 | Node working set at most 5,798,205,849 bytes | 6,418,927,616 bytes (99.6% of the cap) with the upkeep; no new OOM kill | **Missed** (cap 8 GiB) |
+| 7 | DuckDB's set equals Spark's | Equal for both tables (16:57 and 17:07) | **Met** |
+
+### Commits, kills and sets
+
+- First archive commit, 15:05:59: 294,269 positions in a 31 s batch and 5,655 stop events. DuckDB read 294,270 positions and 5,655 stop events at 15:06:48, rows equal to distinct keys.
+- Kill 1, 15:39:06: SIGKILL to the JVM (PID 15). `restartCount` 0 to 1 within 3 s, same pod UID `f7f79fa5`, last state exit 1 `Error`, ready 51 s after the kill. Both archive batches of 15:39:00 had already committed, so it cut only the live query's batch.
+- Kill 2, 16:17:02: SIGKILL to PID 16. `restartCount` 0 to 1, pod UID `0fd2b3a3`, exit 1 `Error`, ready after 45 s. Positions batch 48 (offsets 4,155,069 to 4,227,085) had been planned and not committed; the restarted query ran it again.
+- 16:37:17: `Commit failed: Requirement failed: branch "main" has changed`. A streaming append lost the race with `rewrite_manifests`; Iceberg retried it and it was in at 16:37:20. No other commit error is in the logs.
+- Final sets, read after the archive had drained:
+
+| Table and topic id | Rows | Distinct offsets | First to last | Missing |
+| --- | --- | --- | --- | --- |
+| `positions`, the topic's | 6,611,122 | 6,611,122 | 0 to 6,611,121 | 0 |
+| `positions`, `generated` | 70,036,260 | 70,036,260 | 0 to 70,036,259 | 0 |
+| `stop_events` | 110,936 | 110,936 | 0 to 110,935 | 0 |
+
+DuckDB 1.5.6 and Spark gave the same rows, distinct offsets, first, last and sum of offsets in every group. A group whose distinct offsets number last minus first plus one is one unbroken range, so equal figures mean equal sets.
+
+### Live latency
+
+Append time on the Clean topic minus `ingest_time`, in milliseconds.
+
+| Window | Records | p50 | p95 | p99 |
+| --- | --- | --- | --- | --- |
+| Steady before the kill | 600,650 | 2,829 | 6,082 | 10,567 |
+| 5 minutes after the kill | 221,015 | 11,538 | 72,244 | 76,235 |
+| Steady after the kill, to minute 30 | 408,390 | 2,591 | 5,725 | 9,837 |
+| Catch-up, minute 1 to 10 | 404,554 | 2,554 | 5,220 | 9,020 |
+| During the upkeep | 1,265,384 | 3,980 | 128,470 | 144,210 |
+
+The slow records sit around the archive's 1-minute commit. In the steady windows, records ingested from second 15 to 54 of a minute have a p95 between 4.0 and 4.9 s (SPIKE-06 read 4.0 to 4.4 s for its job alone); those from second 55 to 14 have 6.4 to 11.4 s. No run without the archive was made.
+
+### Memory
+
+Bytes. The idle reading came after the day-sized partition had been written, so SeaweedFS's peak was already at its limit then.
+
+| Scope | Idle working set | Largest working set under load | Largest working set with upkeep | Largest `memory.peak` |
+| --- | --- | --- | --- | --- |
+| Node container | 5,497,524,224 | 5,956,050,944 | 6,418,927,616 | at the 6 GiB cap from before the spike |
+| Processor (first run) | 1,058,091,008 | 1,553,416,192 | 1,620,635,648 | 1,697,046,528 |
+| SeaweedFS | 395,698,176 | 531,726,336 (catch-up) | 473,333,760 | 537,923,584 |
+| Upkeep | not running | not running | 1,205,321,728 | 1,231,265,792 |
+
+- The node is over rule 6's line before the upkeep starts: 92.4% of the cap under load.
+- SeaweedFS reached its limit and reclaimed 1,638 times (`memory.events` `max`). Its largest anonymous memory was 425,963,520 bytes. The note under the rules, that a pod's `memory.peak` cannot pass its limit, is wrong: the kernel read 1 MiB above it. The rule is judged as written.
+- The node's OOM kill count stayed at 14, all from before the run.
+- The processor used 1.92 to 1.94 of its 2 CPUs while loaded and was throttled for 243 to 333 s in each window of 9 to 14 minutes.
+
+### Upkeep
+
+One pod, 16:17:49 to 16:47:30, beside the replay and the two archive queries.
+
+| Procedure | Seconds | Result |
+| --- | --- | --- |
+| `rewrite_data_files` on 2026-12-13 | 1,065 | 1,429 files into 25, 0 failed |
+| `rewrite_manifests` | 75 | 69 manifests into 1 |
+| `expire_snapshots`, `retain_last => 100` | 519 | nothing to delete |
+| `remove_orphan_files`, `prefix_listing => true` | 98 | nothing to delete |
+
+- Both commit kinds landed in minute 16:37: `rewrite_manifests` at 16:37:01.1 and streaming epoch 68 at 16:37:20.8. `rewrite_data_files` committed at 16:35:55.8, 33 s before epoch 67.
+- The node's largest working set was 6,418,927,616 bytes, at 16:46:09.
+- The pipeline stalled from about 16:36 to 16:47: live p50 117 s and p95 141 s during `expire_snapshots`, a live batch of 69 s, archive batches up to 163 s, a 1,200-row stop-event batch of 40 s. For most of `rewrite_data_files` before that, from 16:20 (after the second kill's recovery) to 16:35, the live p95 in 2-minute slices was 4.5 to 8.1 s. The upkeep row in the latency table also holds the second kill's recovery, at its start. The stall began when the node had about 60 MB of inactive file cache left, which points to memory starvation; that cause is not proven. The kernel's memory pressure on the node at 16:53 read `full avg300=5.87`.
+- The upkeep pod used 0.62 of its 1 CPU on average and was throttled for 892 s.
+
+### Second run: FAIR pools
+
+Rule 4 was missed, so the run was repeated with `spark.scheduler.mode=FAIR` and one pool each for the live query and the two archive queries; the progress lines listed `live`, `archive_positions` and `archive_stop_events`. Replay from 17:11:48 to 17:26:52, the processor stopped until 17:36:53, then 11 minutes watched. Nothing else differs from the first run except that the tables already held its rows. Both runs are compared over the same minutes, 2 to 15 of the replay.
+
+| Reading | First run, default | Second run, FAIR |
+| --- | --- | --- |
+| Live p50, p95, p99 (ms), minutes 2 to 15 | 2,846, 5,873, 8,034 | 3,574, 8,672, 12,059 |
+| p95 of records from second 15 to 49 of a minute | 4,680 | 5,789 |
+| p95 of records from second 50 to 14 | 7,091 | 10,475 |
+| Live p95 during the catch-up (ms) | 5,220 | 5,142 |
+| Positions caught up, seconds after the start | 56 | 56 |
+
+The backlog median was 3,499 reports in the first 5 minutes and 3,917 in the last 5 of the load, within rule 4's 2,400. Largest working set: node 5,590,409,216, processor 1,583,927,296, SeaweedFS 535,953,408 (99.8% of its limit); processor `memory.peak` 1,761,554,432; no OOM kill. FAIR pools did not meet rule 4 and read worse than the default, in one run each.
+
+### Third run: a CPU limit of 4
+
+Not in the rules: added because the processor had used 1.88 to 1.94 of its 2 CPUs in both runs. Default scheduling, the same image as the second run with `SPIKE_FAIR` unset, limit 4 CPUs, under the replay that was still running. One window of 13 minutes, starting 3 minutes after the deploy (about 17:54 to 18:07); no kill, no stop, no upkeep.
+
+| Reading | 2 CPUs (first run, minutes 2 to 15) | 4 CPUs |
+| --- | --- | --- |
+| Live p50, p95, p99 (ms) | 2,846, 5,873, 8,034 | 2,160, 4,282, 6,202 |
+| p95 from second 15 to 49, and from 50 to 14 | 4,680 and 7,091 | 3,666 and 5,290 |
+| CPUs used on average | 1.92 | 2.18 |
+| Throttled seconds in the window | 333 | 0.3 |
+| Processor `memory.peak` | 1,570,787,328 | 1,843,765,248 |
+
+The backlog median fell from 2,681 to 2,148. With 4 CPUs rule 4 is met in this window. The node's largest working set was 5,976,199,168 bytes (92.8% of the cap).
+
+### After the runs
+
+The committed tree was deployed back to nonprod (no archive query, 2 CPUs, 2Gi), and the page-load browser project passed on it (11 of 11, exit 0). The tables `lake.spike.positions`, `stop_events` and `seam` were dropped with `PURGE`, and the namespace with them. The checkpoint directory `/var/lib/refinement-processor/archive/spike` (3.3 MB) is still on the claim `refinement-processor-archive`: deleting it needs `rm` in the pod, which this machine's deletion guard refuses. Plan 05-10's checkpoints are under other names.
+
+`SPIKE-05-archive.patch` holds the queries as run: apply it, set `SPIKE_FAIR=1` in the Deployment for the second run's form, or the CPU limit to 4 for the third's.
+
+### Disk
+
+Bytes per row from the `files` metadata table: 37.2 for the 1-minute streaming files of 2026-12-14 (236,343,154 bytes, 6,347,844 rows, 80 files); 45.8 for the generated day, both before the compaction (3,209,868,951 bytes) and after it (3,206,088,290 bytes).
+
+### Not measured
+
+- Recreating a spike topic under a running and a stopped query (05-RESEARCH.md's loss logging). The throwaway queries log no loss; plan 05-10's code is where it is testable.
+- Anything at an 8 GiB cap. The node's figures were read while the 6 GiB cap was pressing on them.
+- A day's worth of 1-minute commits and their snapshots: the table had fewer than 100, so `expire_snapshots` expired none.
+- A CPU limit of 4 with a kill, a catch-up or the upkeep, or for longer than 13 minutes.
+- SeaweedFS with a limit above 512 MiB, and SeaweedFS behind another catalog.
+- The upkeep a second time: its stall was seen once.
 
 ## Storage on nonprod
 
