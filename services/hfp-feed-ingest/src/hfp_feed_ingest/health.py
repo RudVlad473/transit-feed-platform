@@ -5,8 +5,8 @@ MQTT loop is restarted, and that no produced message has waited longer than the 
 delivery report, so a producer that cannot reach the broker is restarted too. Ready means it is
 connected, so traffic is not routed to a pod that cannot yet do its job.
 
-In test mode the first half is off: the test broker is quiet between scenarios, and a restart
-for that would be wrong. The wait for a delivery report still counts.
+While the test broker is read the first half is off: that broker is quiet between scenarios, and a
+restart for that would be wrong. The wait for a delivery report still counts.
 """
 
 from collections.abc import Callable
@@ -34,7 +34,10 @@ class HealthState:
         self._is_connected = False
 
     def apply_source(self, source: FeedSourceEnum) -> None:
-        """Take over the idle rule of the broker now read."""
+        """Take over the idle rule of the broker now read. The quiet time counts from now, so a
+        long quiet test broker does not end liveness at the change to the live one."""
+        self._idle_ends_liveness = source is FeedSourceEnum.LIVE
+        self._newest_event = self._clock()
 
     def connected(self) -> None:
         self._is_connected = True

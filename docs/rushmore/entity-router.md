@@ -74,6 +74,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Forwarder`   | Java       | relays TCP connections, in a test              | a producer                   |
 | `Payload`     | Python     | outside data as received                       | a domain type                |
 | `Listener`    | Python     | is told of a framework's events                | a consumer                   |
+| `Reader`      | Python     | asks a service outside for one value           | a consumer                   |
 | `State`       | Python     | process-wide values that change                | settings                     |
 | `Handler`     | Python     | answers the requests of an HTTP server         | a use case                   |
 | `Recorder`    | Python     | keeps what a test's subject handed it          | metrics                      |

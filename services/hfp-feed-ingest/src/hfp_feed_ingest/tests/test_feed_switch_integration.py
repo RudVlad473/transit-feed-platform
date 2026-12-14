@@ -35,7 +35,7 @@ SWITCH_SECONDS = 15
 
 
 @dataclass(frozen=True)
-class Addresses:
+class PlatformSettings:
     """Where the service under test finds its brokers and its event log."""
 
     kafka_bootstrap: str
@@ -89,6 +89,11 @@ class FeedSwitchDriver:
         key = f"0055/{vehicle_number}".encode()
         return [headers for seen, headers in self._records if seen == key]
 
+    def terminate(self) -> int:
+        """Send SIGTERM, as a rollout does, and answer the service's exit status."""
+        self._service.terminate()
+        return self._service.wait(SWITCH_SECONDS)
+
     def logged(self, event: str) -> list[dict[str, str]]:
         """The service's log lines of one event."""
         lines = self._output.read_text(encoding="utf-8").splitlines()
@@ -106,13 +111,15 @@ class FeedSwitchDriver:
 
 
 @contextmanager
-def running_switch(addresses: Addresses, flag_url: str, output: Path) -> Iterator[FeedSwitchDriver]:
+def running_switch(
+    settings: PlatformSettings, flag_url: str, output: Path
+) -> Iterator[FeedSwitchDriver]:
     """The service started in a test environment, reading the flag at `flag_url`."""
-    live_host, live_port = addresses.brokers[FeedSourceEnum.LIVE]
-    test_host, test_port = addresses.brokers[FeedSourceEnum.TEST]
+    live_host, live_port = settings.brokers[FeedSourceEnum.LIVE]
+    test_host, test_port = settings.brokers[FeedSourceEnum.TEST]
     variables = {
-        "KAFKA_BOOTSTRAP_SERVERS": addresses.kafka_bootstrap,
-        "SCHEMA_REGISTRY_URL": addresses.registry_url,
+        "KAFKA_BOOTSTRAP_SERVERS": settings.kafka_bootstrap,
+        "SCHEMA_REGISTRY_URL": settings.registry_url,
         "MQTT_HOST": live_host,
         "MQTT_PORT": str(live_port),
         "TEST_BROKER_HOST": test_host,
@@ -121,19 +128,19 @@ def running_switch(addresses: Addresses, flag_url: str, output: Path) -> Iterato
         "FLAG_SERVICE_URL": flag_url,
     }
     publishers = {}
-    for source, address in addresses.brokers.items():
+    for source, address in settings.brokers.items():
         publisher = mqtt.Client(CallbackAPIVersion.VERSION2)
         publisher.connect(*address)
         publisher.loop_start()
         publishers[source] = publisher
     consumer = Consumer(
         {
-            "bootstrap.servers": addresses.kafka_bootstrap,
+            "bootstrap.servers": settings.kafka_bootstrap,
             "group.id": "feed-switch-integration-test",
             "enable.auto.commit": False,
         }
     )
-    consumer.assign([TopicPartition(addresses.topic, 0, OFFSET_BEGINNING)])
+    consumer.assign([TopicPartition(settings.topic, 0, OFFSET_BEGINNING)])
     try:
         with running_ingest(variables, free_port(), output) as service:
             yield FeedSwitchDriver(publishers, consumer, service, output)
@@ -145,45 +152,45 @@ def running_switch(addresses: Addresses, flag_url: str, output: Path) -> Iterato
 
 
 @pytest.fixture(scope="module")
-def test_broker_address(container_network: Network) -> Iterator[tuple[str, int]]:
+def second_mqtt_address(container_network: Network) -> Iterator[tuple[str, int]]:
     with running_broker(container_network) as address:
         yield address
 
 
 @pytest.fixture(scope="module")
-def addresses(
+def platform_settings(
     kafka_bootstrap: str,
     registry_url: str,
     vehicle_position_topic: str,
     stop_event_topic: str,
     dlq_topic: str,
     mqtt_address: tuple[str, int],
-    test_broker_address: tuple[str, int],
-) -> Addresses:
-    return Addresses(
+    second_mqtt_address: tuple[str, int],
+) -> PlatformSettings:
+    return PlatformSettings(
         kafka_bootstrap=kafka_bootstrap,
         registry_url=registry_url,
         topic=vehicle_position_topic,
-        brokers={FeedSourceEnum.LIVE: mqtt_address, FeedSourceEnum.TEST: test_broker_address},
+        brokers={FeedSourceEnum.LIVE: mqtt_address, FeedSourceEnum.TEST: second_mqtt_address},
     )
 
 
 class TestFeedSwitchStartedWithTheFlagOff:
     def test_a_report_from_the_test_broker_is_recorded_as_test(
-        self, addresses: Addresses, flag_service: FlagServiceDriver, tmp_path: Path
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
     ) -> None:
         flag_service.apply_flag(enabled=False)
 
-        with running_switch(addresses, flag_service.url, tmp_path / "output.log") as ingest:
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
             headers = ingest.publish_until_recorded(FeedSourceEnum.TEST, "00060")
 
         assert headers == {"feed_source": b"test"}
 
     def test_the_live_broker_is_read_once_the_flag_is_turned_on(
-        self, addresses: Addresses, flag_service: FlagServiceDriver, tmp_path: Path
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
     ) -> None:
         flag_service.apply_flag(enabled=False)
-        with running_switch(addresses, flag_service.url, tmp_path / "output.log") as ingest:
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
             flag_service.apply_flag(enabled=True)
 
             headers = ingest.publish_until_recorded(FeedSourceEnum.LIVE, "00061")
@@ -195,10 +202,10 @@ class TestFeedSwitchStartedWithTheFlagOff:
         assert list(selected[-1]) == ["event", "host", "port", "test_environment"]
 
     def test_the_test_broker_is_no_longer_read_once_the_flag_is_turned_on(
-        self, addresses: Addresses, flag_service: FlagServiceDriver, tmp_path: Path
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
     ) -> None:
         flag_service.apply_flag(enabled=False)
-        with running_switch(addresses, flag_service.url, tmp_path / "output.log") as ingest:
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
             flag_service.apply_flag(enabled=True)
             ingest.publish_until_recorded(FeedSourceEnum.LIVE, "00062")
 
@@ -208,14 +215,23 @@ class TestFeedSwitchStartedWithTheFlagOff:
 
         assert ingest.recorded("00063") == []
 
+    def test_sigterm_ends_the_service_with_status_zero_while_the_flag_is_being_read(
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
+    ) -> None:
+        flag_service.apply_flag(enabled=False)
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
+            status = ingest.terminate()
+
+        assert status == 0
+
 
 class TestFeedSwitchStartedWithTheFlagOn:
     def test_the_live_broker_is_the_only_one_selected_in_a_test_environment(
-        self, addresses: Addresses, flag_service: FlagServiceDriver, tmp_path: Path
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
     ) -> None:
         flag_service.apply_flag(enabled=True)
 
-        with running_switch(addresses, flag_service.url, tmp_path / "output.log") as ingest:
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
             headers = ingest.publish_until_recorded(FeedSourceEnum.LIVE, "00065")
             selected = ingest.logged("broker_selected")
 
@@ -223,10 +239,10 @@ class TestFeedSwitchStartedWithTheFlagOn:
         assert [line["test_environment"] for line in selected] == ["false"]
 
     def test_the_test_broker_is_read_again_once_the_flag_is_turned_off(
-        self, addresses: Addresses, flag_service: FlagServiceDriver, tmp_path: Path
+        self, platform_settings: PlatformSettings, flag_service: FlagServiceDriver, tmp_path: Path
     ) -> None:
         flag_service.apply_flag(enabled=True)
-        with running_switch(addresses, flag_service.url, tmp_path / "output.log") as ingest:
+        with running_switch(platform_settings, flag_service.url, tmp_path / "output.log") as ingest:
             flag_service.apply_flag(enabled=False)
 
             headers = ingest.publish_until_recorded(FeedSourceEnum.TEST, "00066")
@@ -234,11 +250,13 @@ class TestFeedSwitchStartedWithTheFlagOn:
         assert headers == {"feed_source": b"test"}
 
     def test_the_live_broker_is_still_read_once_the_flag_service_is_stopped(
-        self, addresses: Addresses, reaper: None, tmp_path: Path
+        self, platform_settings: PlatformSettings, reaper: None, tmp_path: Path
     ) -> None:
         with running_flag_service() as stopping_service:
             stopping_service.apply_flag(enabled=True)
-            with running_switch(addresses, stopping_service.url, tmp_path / "output.log") as ingest:
+            with running_switch(
+                platform_settings, stopping_service.url, tmp_path / "output.log"
+            ) as ingest:
                 stopping_service.stop()
                 # Past two further reads, so that a line for each failed read would show.
                 time.sleep(3 * FLAG_POLL_SECONDS)
