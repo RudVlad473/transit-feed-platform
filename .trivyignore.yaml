@@ -4,7 +4,7 @@
 # entry states why and expires: after `expired_at` the gate fails on the finding again.
 # The exceptions are recorded in docs/engineering-practices/SECURITY.md. One (user decision
 # 2026-12-06): the jars of the refinement-processor image. A finding with a fix that sits in a shaded
-# jar of pyspark is accepted, because the library is compiled into that jar and has no file of its
+# jar of pyspark, or of the Iceberg runtime (D-14 of phase 5), is accepted, because the library is compiled into that jar and has no file of its
 # own to replace. Those entries name `refinement-processor` in their statement. A standalone jar is
 # swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
@@ -687,6 +687,56 @@ vulnerabilities:
       user approved (D-19, D-24). Accepted under the D-19 exception for shaded jars.
       Narrowed by `paths` to the exact jar.
     expired_at: 2027-05-27
+  # The Iceberg runtime jar (user decision 2026-12-12, D-14 of phase 5). Its jackson and guava are
+  # shaded, so they have no jar of their own to swap, and 1.12.0 is the newest release on 2026-12-14.
+  - id: CVE-2026-102554
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.google.guava:guava 33.7.1-jre shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 33.7.2-android). Accepted under D-14.
+      Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
+  - id: CVE-2026-68497
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.fasterxml.jackson.core:jackson-databind 2.21.4 shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.10, 2.21.6, 2.22.2). Accepted under
+      D-14. Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
+  - id: CVE-2026-89407
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.fasterxml.jackson.core:jackson-core 2.21.4 shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). Accepted under
+      D-14. Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
+  - id: CVE-2026-89425
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.fasterxml.jackson.core:jackson-core 2.21.4 shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). Accepted under
+      D-14. Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
+  - id: CVE-2026-91776
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.fasterxml.jackson.core:jackson-databind 2.21.4 shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). Accepted under
+      D-14. Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
+  - id: CVE-2026-91777
+    paths:
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"
+    statement: >-
+      refinement-processor image: com.fasterxml.jackson.core:jackson-databind 2.21.4 shaded inside
+      iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). Accepted under
+      D-14. Narrowed by `paths` to the exact jar.
+    expired_at: 2027-03-31
   # Flipt v2.14.2 (user decision 2026-12-12, D-14 of phase 5). These have a fix upstream and none in
   # an image of Flipt: v2.14.2 is still its newest release on 2026-12-14.
   - id: CVE-2026-107494
