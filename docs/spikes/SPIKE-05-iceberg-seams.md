@@ -160,7 +160,7 @@ The backlog median fell from 2,681 to 2,148. With 4 CPUs rule 4 is met in this w
 
 The committed tree was deployed back to nonprod (no archive query, 2 CPUs, 2Gi), and the page-load browser project passed on it (11 of 11, exit 0). The tables `lake.spike.positions`, `stop_events` and `seam` were dropped with `PURGE`, and the namespace with them. The checkpoint directory `/var/lib/refinement-processor/archive/spike` (3.3 MB) is still on the claim `refinement-processor-archive`: deleting it needs `rm` in the pod, which this machine's deletion guard refuses. Plan 05-10's checkpoints are under other names.
 
-`SPIKE-05-archive.patch` holds the queries as run: apply it, set `SPIKE_FAIR=1` in the Deployment for the second run's form, or the CPU limit to 4 for the third's.
+`SPIKE-05-archive.patch` holds the queries as run: apply it, set `SPIKE_FAIR=1` in the Deployment for the second run's form, or the CPU limit to 4 for the third's. Its Deployment hunk, the temporary 3Gi limit, applies only to trees from before the decisions; on a later one use `git apply --exclude='deploy/*'`.
 
 ### Disk
 
