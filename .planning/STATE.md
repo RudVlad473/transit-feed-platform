@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-18-PLAN.md
-last_updated: "2026-12-14T13:49:02.440Z"
+stopped_at: "Phase 05 waits for 2026-12-15 UTC: 05-07 needs SeaweedFS 4.57 to pass the 7-day age rule"
+last_updated: "2026-12-14T13:49:48.799Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: a393600499c90598876ad8ca5260930f9b5b3b94
+state_head: 2e23977d213b8f5aafb7db28dc279b6f5e1cd8ad
 progress:
   total_phases: 11
   completed_phases: 4
@@ -545,6 +545,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T13:48:59.803Z
-Stopped at: Completed 05-18-PLAN.md
+Last session: 2026-12-14T13:49:46.554Z
+Stopped at: Phase 05 waits for 2026-12-15 UTC: 05-07 needs SeaweedFS 4.57 to pass the 7-day age rule
 Resume file: None
