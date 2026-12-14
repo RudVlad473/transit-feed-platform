@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05 (History capture) — EXECUTING
 Plan: 6 of 18
-Status: Ready to execute
-Last activity: 2026-12-14 — Phase 05 execution started
+Status: Paused (user, 2026-12-14) after plan 05-05; 05-06 is next
+Last activity: 2026-12-14 — Phase 05 paused after 05-05
 
 Progress: [████░░░░░░] 40%
 
