@@ -56,13 +56,14 @@ spec:
               containerPort: 8333
             - name: iceberg
               containerPort: 8181
+          # docs/spikes/SPIKE-05-iceberg-seams.md, Decisions: 512Mi was passed under load.
           resources:
             requests:
               cpu: 50m
               memory: 256Mi
             limits:
               cpu: "1"
-              memory: 512Mi
+              memory: 768Mi
           # TCP, not HTTP: an unsigned GET answers 403, which a kubelet counts as a failure.
           readinessProbe:
             tcpSocket:

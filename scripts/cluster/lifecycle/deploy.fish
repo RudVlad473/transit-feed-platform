@@ -18,8 +18,10 @@
 # Tried: no cluster, a running cluster, a stopped one, a held cluster lock, a deploy with `live-feed`
 # off and one with it on, the two public ports added to a running cluster, the serverlb's template
 # written and then left alone by the next deploy, the history keys and bucket created and then left
-# alone by the next deploy. Not tried: a server reboot, a create that fails halfway, a new cluster
-# with the public ports and the template, a build or a status check that fails, an ingest that names
+# alone by the next deploy, a new memory size on a running cluster (the node stopped once, Kafka came
+# back empty, and that deploy failed its status check on the ingest; the next one passed). Not tried:
+# a server reboot, a create that fails halfway, a new cluster
+# with the public ports and the template, a build that fails, an ingest that names
 # another broker than the flag asks for, no vehicle position at the end of a deploy, putting the stock
 # template back, a bucket list or create that fails. Not checked: nginx rejecting a changed template
 # over an earlier one of ours keeps the earlier configuration and passes.
@@ -220,8 +222,18 @@ function cluster_deploy
     # right after the create is repaired by the next one.
     set -l limits (ssh $cluster_host "docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' k3d-hsl-server-0")
     or exit 1
-    if test "$limits" != "6442450944 6442450944"
-        ssh $cluster_host 'docker update --memory 6g --memory-swap 6g k3d-hsl-server-0'; or exit 1
+    if test "$limits" != "8589934592 8589934592"
+        ssh $cluster_host 'docker update --memory 8g --memory-swap 8g k3d-hsl-server-0'; or exit 1
+    end
+    # The kubelet caps the pods at the size in the meminfo file k3d wrote at the create, which
+    # `docker update` leaves alone. 8589934 is what k3d writes for serversMemory 8g. Stopped before
+    # the write, so a failed run is retried; the start below brings the cluster back.
+    set -l meminfo /root/.config/k3d/.k3d-hsl-server-0/meminfo
+    set -l seen (ssh $cluster_host "head -n 1 $meminfo")
+    or exit 1
+    if test "$seen" != "MemTotal: 8589934 kB"
+        ssh $cluster_host "k3d cluster stop hsl && printf 'MemTotal: 8589934 kB\nSwapTotal: 0 kB' >$meminfo"
+        or exit 1
     end
     set -l balancer (ssh $cluster_host "docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb")
     or exit 1

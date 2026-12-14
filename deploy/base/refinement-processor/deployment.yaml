@@ -55,14 +55,15 @@ spec:
             # The archive queries' checkpoints.
             - name: archive
               mountPath: /var/lib/refinement-processor/archive
-          # Sized as SPIKE-06 measured the job (docs/spikes/SPIKE-06-pyspark-live-cleaning.md).
+          # Sized for the live query with the two archive queries beside it
+          # (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
           resources:
             requests:
               cpu: 500m
-              memory: 2Gi
+              memory: 2304Mi
             limits:
-              cpu: "2"
-              memory: 2Gi
+              cpu: "4"
+              memory: 2304Mi
           # Spark's JVM and the first batch take minutes on a loaded host; liveness starts after this.
           startupProbe:
             httpGet:
