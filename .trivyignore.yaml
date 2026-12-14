@@ -4,9 +4,9 @@
 # entry states why and expires: after `expired_at` the gate fails on the finding again.
 # The exceptions are recorded in docs/engineering-practices/SECURITY.md. One (user decision
 # 2026-12-06): the jars of the refinement-processor image. A finding with a fix that sits in a shaded
-# jar of pyspark, or of the Iceberg runtime (D-14 of phase 5), is accepted, because the library is compiled into that jar and has no file of its
-# own to replace. Those entries name `refinement-processor` in their statement. A standalone jar is
-# swapped or deleted.
+# jar of pyspark, or of the Iceberg runtime, is accepted, because the library is compiled into that
+# jar and has no file of its own to replace. Those entries name `refinement-processor` in their
+# statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
 # `1-operators.yaml` is the rendered operators overlay (written by the gate to build/scan/); it holds
 # the vendored, unedited Strimzi operator manifest.
@@ -687,8 +687,8 @@ vulnerabilities:
       user approved (D-19, D-24). Accepted under the D-19 exception for shaded jars.
       Narrowed by `paths` to the exact jar.
     expired_at: 2027-05-27
-  # The Iceberg runtime jar (user decision 2026-12-12, D-14 of phase 5). Its jackson and guava are
-  # shaded, so they have no jar of their own to swap, and 1.12.0 is the newest release on 2026-12-14.
+  # The Iceberg runtime jar (user decision 2026-12-12). Its jackson and guava are shaded, so they
+  # have no jar of their own to swap; 1.12.0 was the newest release on 2026-12-14.
   - id: CVE-2026-102554
     paths:
       - "app/.venv/lib/python3.13/site-packages/pyspark/jars/iceberg-spark-runtime-4.1_2.13-1.12.0.jar"

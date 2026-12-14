@@ -19,82 +19,82 @@ max_repeat_seconds = 4
 """
 
 
-def test_the_cleaning_table_and_the_gap_load_as_the_literal_thresholds(tmp_path: Path) -> None:
-    path = tmp_path / "project.toml"
-    path.write_text(PROJECT_TOML, encoding="utf-8")
-
-    thresholds = load_cleaning_thresholds(path)
-
-    assert thresholds == CleaningThresholds(
-        max_event_ahead_seconds=7,
-        max_event_behind_seconds=200,
-        max_gap_seconds=12,
-        max_speed_ms=55,
-        max_repeat_seconds=4,
-    )
-
-
-def test_a_missing_key_raises(tmp_path: Path) -> None:
-    path = tmp_path / "project.toml"
-    path.write_text(PROJECT_TOML.replace("max_speed_ms = 55\n", ""), encoding="utf-8")
-
-    with pytest.raises(ValidationError, match="max_speed_ms"):
-        load_cleaning_thresholds(path)
-
-
-def test_a_mistyped_key_raises(tmp_path: Path) -> None:
-    path = tmp_path / "project.toml"
-    path.write_text(
-        PROJECT_TOML.replace("max_repeat_seconds = 4", 'max_repeat_seconds = "4"'), encoding="utf-8"
-    )
-
-    with pytest.raises(ValidationError, match="max_repeat_seconds"):
-        load_cleaning_thresholds(path)
-
-
 def settings(**overrides: object) -> Settings:
     values: dict[str, object] = {"kafka_bootstrap_servers": "k:9092", "schema_registry_url": "u"}
     return Settings.model_validate(values | overrides)
 
 
-def test_the_catalog_settings_load_from_their_environment_names_and_hide_the_secret(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("CATALOG_URI", "http://store:8181")
-    monkeypatch.setenv("S3_ENDPOINT", "http://store:8333")
-    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "key-of-the-store")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret-of-the-store")
+class TestLoadCleaningThresholds:
+    def test_the_cleaning_table_and_the_gap_load_as_the_literal_thresholds(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text(PROJECT_TOML, encoding="utf-8")
 
-    loaded = settings()
+        thresholds = load_cleaning_thresholds(path)
 
-    assert loaded.catalog_uri == "http://store:8181"
-    assert loaded.s3_endpoint == "http://store:8333"
-    assert loaded.aws_access_key_id == "key-of-the-store"
-    assert loaded.aws_secret_access_key == SecretStr("secret-of-the-store")
-    assert "secret-of-the-store" not in repr(loaded)
+        assert thresholds == CleaningThresholds(
+            max_event_ahead_seconds=7,
+            max_event_behind_seconds=200,
+            max_gap_seconds=12,
+            max_speed_ms=55,
+            max_repeat_seconds=4,
+        )
+
+    @pytest.mark.parametrize(
+        ("line", "replacement", "key"),
+        [
+            ("max_speed_ms = 55\n", "", "max_speed_ms"),
+            ("max_repeat_seconds = 4", 'max_repeat_seconds = "4"', "max_repeat_seconds"),
+        ],
+        ids=["missing", "mistyped"],
+    )
+    def test_a_missing_or_mistyped_key_raises(
+        self, tmp_path: Path, line: str, replacement: str, key: str
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text(PROJECT_TOML.replace(line, replacement), encoding="utf-8")
+
+        with pytest.raises(ValidationError, match=key):
+            load_cleaning_thresholds(path)
 
 
-def test_no_catalog_is_set_when_the_environment_names_none(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("CATALOG_URI", raising=False)
+class TestSettings:
+    def test_the_catalog_settings_load_from_their_environment_names_and_hide_the_secret(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("CATALOG_URI", "http://store:8181")
+        monkeypatch.setenv("S3_ENDPOINT", "http://store:8333")
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", "key-of-the-store")
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret-of-the-store")
 
-    loaded = settings()
+        loaded = settings()
 
-    assert loaded.catalog_uri is None
+        assert loaded.catalog_uri == "http://store:8181"
+        assert loaded.s3_endpoint == "http://store:8333"
+        assert loaded.aws_access_key_id == "key-of-the-store"
+        assert loaded.aws_secret_access_key == SecretStr("secret-of-the-store")
+        assert "secret-of-the-store" not in repr(loaded)
 
+    def test_no_catalog_is_set_when_the_environment_names_none(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("CATALOG_URI", raising=False)
 
-@pytest.mark.parametrize("port", [1, 65535])
-def test_a_health_port_at_either_end_of_the_range_is_accepted(port: int) -> None:
-    loaded = settings(health_port=port)
+        loaded = settings()
 
-    assert loaded.health_port == port
+        assert loaded.catalog_uri is None
 
+    @pytest.mark.parametrize("port", [1, 65535])
+    def test_a_health_port_at_either_end_of_the_range_is_accepted(self, port: int) -> None:
+        loaded = settings(health_port=port)
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [("health_port", 0), ("health_port", 65536), ("kafka_bootstrap_servers", "")],
-)
-def test_a_setting_outside_its_bounds_raises(field: str, value: object) -> None:
-    with pytest.raises(ValidationError, match=field):
-        settings(**{field: value})
+        assert loaded.health_port == port
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [("health_port", 0), ("health_port", 65536), ("kafka_bootstrap_servers", "")],
+    )
+    def test_a_setting_outside_its_bounds_raises(self, field: str, value: object) -> None:
+        with pytest.raises(ValidationError, match=field):
+            settings(**{field: value})

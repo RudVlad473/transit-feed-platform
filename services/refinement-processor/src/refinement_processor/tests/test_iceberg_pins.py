@@ -1,4 +1,4 @@
-"""The image's Iceberg jars agree with the pyspark pin (HIST-04).
+"""The image's Iceberg jars agree with the pyspark pin.
 
 The Iceberg runtime is built for one Spark minor and one Scala version, and the AWS bundle is
 released with it. The versions are read from the Dockerfile's ADD URLs and from pyproject.toml's

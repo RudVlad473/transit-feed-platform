@@ -67,9 +67,8 @@ class Settings(BaseSettings):
     checkpoint_dir: str = "/var/lib/refinement-processor/checkpoint"
     health_port: Port = 8080
     project_settings_path: str = "project.toml"
-    # The history's Iceberg REST catalog and the object store behind it. Without a catalog the
-    # session has none; with one, the endpoint and the two keys are required. The store's clients
-    # read the keys from the environment themselves.
+    # The history's catalog and the object store behind it. With a catalog, the endpoint and both
+    # keys are required; the store's clients read the keys from the environment themselves.
     catalog_uri: str | None = None
     s3_endpoint: str | None = None
     history_warehouse: str = "s3://history"
