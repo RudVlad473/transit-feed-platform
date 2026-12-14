@@ -1,5 +1,7 @@
 # The limits of the public routes (D-09); each answers 429 past its limit. `ipStrategy` with depth 0
-# is the connection's address, which the PROXY protocol makes the visitor's.
+# is the connection's address, which the PROXY protocol makes the visitor's. A route that names a
+# middleware counts on its own, so an address has visitor-rate once on each of the two routes
+# (measured 2026-12-14).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
