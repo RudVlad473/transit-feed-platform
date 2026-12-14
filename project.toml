@@ -91,3 +91,5 @@ ease = 0.2
 # so a change here is made there too.
 console_port = 18473
 test_broker_port = 18883
+# Flipt's page, a port-forward that `cluster.fish open` leaves running and `close` ends.
+flag_service_port = 18080

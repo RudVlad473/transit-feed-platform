@@ -39,16 +39,16 @@ run = "fish scripts/cluster/cluster.fish deploy"
 
 # mise drops the `--` that follows the task name, so the run line writes its own; dir keeps the caller's directory.
 [tasks."nonprod:run"]
-description = "Run a command against nonprod, with the test broker at 127.0.0.1:18883: mise run nonprod:run -- <command> [args] (scripts/cluster/cluster.fish run)"
+description = "Run a command against nonprod, with the test broker at 127.0.0.1:18883, refused while the flag live-feed is on or unreadable: mise run nonprod:run -- <command> [args] (scripts/cluster/cluster.fish run)"
 dir = "{{cwd}}"
 run = 'fish "{{config_root}}/scripts/cluster/cluster.fish" run --'
 
 [tasks."nonprod:open"]
-description = "Open the SSH tunnel to nonprod, leave it open and print the console URL (scripts/cluster/cluster.fish open)"
+description = "Open the SSH tunnel to nonprod and a port-forward to Flipt's page, leave both open and print the console and flag service URLs (scripts/cluster/cluster.fish open)"
 run = "fish scripts/cluster/cluster.fish open"
 
 [tasks."nonprod:close"]
-description = "Close the SSH tunnel to nonprod; the cluster stays on (scripts/cluster/cluster.fish close)"
+description = "End the port-forward to Flipt's page and close the SSH tunnel to nonprod; the cluster stays on (scripts/cluster/cluster.fish close)"
 run = "fish scripts/cluster/cluster.fish close"
 
 [tasks."nonprod:status"]

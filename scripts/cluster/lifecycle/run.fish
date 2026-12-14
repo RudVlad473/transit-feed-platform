@@ -2,10 +2,11 @@
 # not run.
 #
 # Holds the cluster lock, opens the tunnel (and leaves it open), refuses a clock too far from the
-# server's, waits until the cluster is healthy and runs the command with the test broker reachable at
-# 127.0.0.1 on the `test_broker_port` of project.toml, through a port-forward that lives as long as
-# the command. The command is an external program (run through env), run from the caller's
-# directory with its arguments untouched.
+# server's, refuses while the flag `live-feed` is on or cannot be read (a test run would put fake
+# vehicles beside live ones), waits until the cluster is healthy and runs the command with the test
+# broker reachable at 127.0.0.1 on the `test_broker_port` of project.toml, through a port-forward that
+# lives as long as the command. The command is an external program (run through env), run from the
+# caller's directory with its arguments untouched.
 # The status is the command's; 2 for bad usage; 1 when the lock is held or the setup failed, and then
 # the command is not run. The messages of `run` go to stderr, so stdout is the command's. After a
 # failing command the deployments' logs are written to build/stack-test-logs/. The
@@ -14,7 +15,8 @@
 #
 # Tried against the cluster: a command that succeeds and one that fails, a taken test broker port,
 # a clock ahead of the server's (a `date` that adds 5 s), INT during the command, a deploy refused
-# meanwhile.
+# meanwhile, `live-feed` on (refused), off (run) and unreadable with the flag service at 0 replicas
+# (refused).
 # Not tried: TERM, INT during the setup, a clock really skewed by WSL sleep, a forward that dies while
 # the command runs, SIGHUP and SIGKILL (which can leave the port-forward behind).
 
@@ -49,6 +51,22 @@ function check_clock
     echo "      this machine's clock is $ahead s ahead of $cluster_host's"
 end
 
+function check_feed_flag
+    set -l remedy "turn live-feed off in Flipt's page (mise run nonprod:open), then run the command again"
+    set -l flag (read_live_feed_flag)
+    or begin
+        echo "refused: the live-feed flag could not be read" >&2
+        echo $remedy >&2
+        return 1
+    end
+    if test $flag = on
+        echo "refused: nonprod reads HSL's live feed (live-feed is on), and a test run would publish fake vehicles beside live ones" >&2
+        echo $remedy >&2
+        return 1
+    end
+    echo "      live-feed is off"
+end
+
 function cluster_run
     if test (count $argv) -lt 2; or test "$argv[1]" != --
         usage_error "cluster.fish run -- <command> [args...]"
@@ -65,6 +83,7 @@ function cluster_run
 
     tunnel_open >&2; or exit 1
     check_clock >&2; or exit 1
+    check_feed_flag >&2; or exit 1
     wait_healthy >&2; or exit 1
 
     set -l port $cluster_broker_port

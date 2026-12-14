@@ -1,10 +1,11 @@
 #!/usr/bin/env fish
-# The nonprod cluster hsl on netcup-hsl: always on, always in test mode, reached through an SSH tunnel.
+# The nonprod cluster hsl on netcup-hsl: always on, reached through an SSH tunnel. It reads the test
+# broker unless the flag `live-feed` is on.
 #
 #   fish scripts/cluster/cluster.fish deploy                   deploy the working tree
-#   fish scripts/cluster/cluster.fish run -- <command> [args]  run a command against it
-#   fish scripts/cluster/cluster.fish open                     open the tunnel, leave it open, print the console URL
-#   fish scripts/cluster/cluster.fish close                    close the tunnel
+#   fish scripts/cluster/cluster.fish run -- <command> [args]  run a command against it, with live-feed off
+#   fish scripts/cluster/cluster.fish open                     open the tunnel and Flipt's page, leave both open, print their URLs
+#   fish scripts/cluster/cluster.fish close                    close both
 #   fish scripts/cluster/cluster.fish status                   list the pods, and name those replaced or restarted since the last status
 #   fish scripts/cluster/cluster.fish metric <query>           one Prometheus instant query, one line per series
 #   fish scripts/cluster/cluster.fish stream <seconds>         the console's live stream for that many seconds
@@ -37,7 +38,7 @@ switch "$subcommand"
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
         ensure_tools $entry_point yq -- $subcommand $argv
     case open close
-        ensure_tools $entry_point yq -- $subcommand $argv
+        ensure_tools $entry_point kubectl yq -- $subcommand $argv
     case '*'
         usage_error "cluster.fish deploy | run -- <command> | open | close | status | metric <query> | stream <seconds>"
 end
@@ -46,6 +47,7 @@ source $here/lifecycle/state.fish; or exit 1
 source $here/lifecycle/health.fish; or exit 1
 source $here/lifecycle/tunnel.fish; or exit 1
 if test $subcommand = run
+    source $here/lifecycle/feed_flag.fish; or exit 1
     source $here/lifecycle/run.fish; or exit 1
     cluster_run $argv
 else if contains -- $subcommand status metric stream
@@ -63,7 +65,11 @@ else
         case open
             tunnel_open; or exit 1
             echo "console: $cluster_console_url"
+            flag_forward_open; or exit 1
+            echo "flag service: $cluster_flag_url"
         case close
-            tunnel_close
+            flag_forward_close
+            set -l forward_closed $status
+            tunnel_close; and test $forward_closed -eq 0
     end
 end

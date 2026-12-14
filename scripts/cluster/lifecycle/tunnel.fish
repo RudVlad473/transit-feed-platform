@@ -9,7 +9,9 @@
 #
 # Tried: opening it, a second open while it is open, a socket left by a killed master, a port held by
 # the paused local cluster (since deleted), closing it, a server reboot (2026-12-09: the old master was
-# gone and the next open made a new one). Not tried: a dropped network, this machine's sleep.
+# gone and the next open made a new one). Of the flag page's forward: an open, a second open while it
+# answers, an open after the Flipt pod was replaced (restarted), a taken flag page port (refused), two
+# closes. Not tried: a dropped network, this machine's sleep.
 
 set -g cluster_host netcup-hsl
 set -g cluster_tunnel_ports $cluster_console_port 6550 5111
@@ -55,4 +57,64 @@ end
 function tunnel_close
     tunnel_is_open; or return 0
     ssh -S $cluster_tunnel_socket -O exit $cluster_host
+end
+
+# Flipt's page has no port outside the cluster, so `open` also leaves a `kubectl port-forward` to it
+# running, through the tunnel, and `close` ends it.
+set -g cluster_flag_port (read_nonprod_port flag_service_port); or return 1
+set -g cluster_flag_url http://127.0.0.1:$cluster_flag_port
+set -g cluster_flag_pid_file $cluster_state_dir/flag-forward.pid
+set -g cluster_flag_log $cluster_state_dir/flag-forward.log
+set -g cluster_flag_listen_limit 30
+
+# The PID file's process, only while it is still that forward: a PID can be given out again.
+function _flag_forward_pid
+    test -s $cluster_flag_pid_file; or return 1
+    set -l pid (cat $cluster_flag_pid_file)
+    set -l command_line (ps -o args= -p $pid 2>/dev/null)
+    string match -q '*port-forward*svc/flipt*' -- "$command_line"; or return 1
+    echo $pid
+end
+
+function flag_forward_open
+    set -l pid (_flag_forward_pid)
+    # A forward stays running, and useless, after its pod was replaced, so ask the page itself.
+    if test -n "$pid"; and curl -fsS -o /dev/null --max-time 5 $cluster_flag_url 2>/dev/null
+        echo "      flag page forward already open"
+        return 0
+    end
+    flag_forward_close; or return 1
+    set -l listening (ss -H -ltnp "sport = :$cluster_flag_port")
+    if test -n "$listening"
+        echo "local port $cluster_flag_port is in use; the flag page would be whatever holds it" >&2
+        printf '%s\n' $listening >&2
+        echo "stop what holds it, then run the command again" >&2
+        return 1
+    end
+    # setsid and no inherited stream, so the forward outlives this command and its terminal.
+    setsid kubectl --context $cluster_context -n $cluster_namespace port-forward --address 127.0.0.1 \
+        svc/flipt $cluster_flag_port:8080 </dev/null >$cluster_flag_log 2>&1 &
+    set -l forward $last_pid
+    disown $forward
+    echo $forward >$cluster_flag_pid_file
+    set -l deadline (math (date +%s) + $cluster_flag_listen_limit)
+    while test (date +%s) -lt $deadline; and kill -0 $forward 2>/dev/null
+        if test -n "$(ss -H -ltn "sport = :$cluster_flag_port")"
+            return 0
+        end
+        sleep 0.2
+    end
+    echo "the port-forward to the flag service did not listen on $cluster_flag_port:" >&2
+    cat $cluster_flag_log >&2
+    flag_forward_close
+    return 1
+end
+
+function flag_forward_close
+    set -l pid (_flag_forward_pid)
+    if test -n "$pid"
+        kill $pid; or return 1
+    end
+    test -e $cluster_flag_pid_file; or return 0
+    trash-put $cluster_flag_pid_file
 end
