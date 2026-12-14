@@ -1,4 +1,4 @@
-"""Process wiring: the raw event log in, the Clean event log out."""
+"""Process wiring: the raw event log in, the Clean event log and the history out."""
 
 import signal
 from datetime import UTC, datetime
@@ -8,16 +8,28 @@ from threading import Event, Thread
 from types import FrameType
 
 from prometheus_client import CollectorRegistry
+from pyspark.sql import SparkSession
+from pyspark.sql.streaming.query import StreamingQuery
 
-from refinement_processor.adapters.inbound.confluent_avro import decode_positions
+from refinement_processor.adapters.inbound.confluent_avro import decode_history, decode_positions
 from refinement_processor.adapters.inbound.health_server import serve_health
-from refinement_processor.adapters.inbound.kafka_stream import run
+from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.iceberg_table import (
+    HistoryTable,
+    create_history_tables,
+    write_history,
+)
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
-from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
+from refinement_processor.adapters.outbound.schema_registry import (
+    latest_schema,
+    raw_and_clean_schemas,
+)
+from refinement_processor.adapters.outbound.topic_identity import topic_id
 from refinement_processor.adapters.spark_session import create_session
+from refinement_processor.application.archive_raw_records import archive_raw_records
 from refinement_processor.application.clean_live_positions import clean_live_positions
 from refinement_processor.health import HealthState, health_response
 from refinement_processor.log import LogEvent, log_event
@@ -26,6 +38,34 @@ from refinement_processor.settings import STOP_POLL_SECONDS, Settings, load_clea
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+def _start_archive(
+    spark: SparkSession, settings: Settings, table: HistoryTable, topic: str
+) -> StreamingQuery:
+    """Start the archive of `topic` into `table`: the one place an archive query is started.
+
+    The topic's id and the latest value schema are read on every call, so a restarted query
+    decodes with the schema registered when it starts.
+    """
+    return run_archive(
+        spark,
+        settings,
+        topic,
+        partial(
+            decode_history,
+            raw=latest_schema(settings, topic),
+            topic_id=topic_id(settings, topic),
+        ),
+        partial(archive_raw_records, columns=spark.table(table).columns),
+        partial(
+            write_history,
+            settings=settings,
+            table=table,
+            query_name=f"archive-{table.short_name.replace('_', '-')}",
+            checkpoint_dir=f"{settings.archive_checkpoint_dir}/{table.short_name}",
+        ),
+    )
 
 
 def main() -> None:
@@ -49,6 +89,10 @@ def main() -> None:
         partial(clean_live_positions, thresholds=thresholds),
         lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
     )
+    # After the live query, so the live path does not wait for the history store.
+    if settings.catalog_uri is not None:
+        create_history_tables(spark)
+        _start_archive(spark, settings, HistoryTable.POSITIONS, settings.vehicle_position_topic)
     log_event(
         LogEvent.PROCESSOR_STARTED,
         raw_topic=settings.vehicle_position_topic,
@@ -67,7 +111,9 @@ def main() -> None:
         # The query ended on its own: this raises the failure, so the process exits non-zero.
         query.awaitTermination()
     log_event(LogEvent.PROCESSOR_STOPPING)
-    query.stop()
+    # The live query and the archive ones.
+    for active in spark.streams.active:
+        active.stop()
     spark.stop()
     health_server.shutdown()
 

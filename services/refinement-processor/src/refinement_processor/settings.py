@@ -47,6 +47,12 @@ class MicroBatchSettings:
 # The offset bound keeps a batch small while the processor catches up; the spike read without one.
 MICRO_BATCH = MicroBatchSettings(max_offsets=10_000, trigger_interval="1 second")
 
+# Each archive query's bound and trigger (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
+ARCHIVE_MICRO_BATCH = MicroBatchSettings(max_offsets=500_000, trigger_interval="1 minute")
+
+# How long the answer about a topic's id is waited for.
+TOPIC_DESCRIBE_TIMEOUT = timedelta(seconds=30)
+
 # The longest the query may go without a progress or idle event before the pod is restarted.
 LIVENESS_TIMEOUT = timedelta(seconds=120)
 
@@ -72,6 +78,9 @@ class Settings(BaseSettings):
     catalog_uri: str | None = None
     s3_endpoint: str | None = None
     history_warehouse: str = "s3://history"
+    # The archive queries' checkpoints, one folder per table; the pod mounts its claim there.
+    archive_checkpoint_dir: str = "/var/lib/refinement-processor/archive"
+    archive_trigger_interval: str = ARCHIVE_MICRO_BATCH.trigger_interval
     aws_access_key_id: str | None = None
     aws_secret_access_key: SecretStr | None = None
 

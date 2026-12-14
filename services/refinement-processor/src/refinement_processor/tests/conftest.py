@@ -2,24 +2,26 @@
 
 Kafka and the Schema Registry are containers these fixtures start and remove, the same two images
 the ingest's tests use (fixtures are not importable across services); the processor is the image
-`refinement-processor:dev`, started on their network. Nothing here builds an image, and nothing runs
-unless a test asks for a fixture, so the unit run needs no Docker.
+`refinement-processor:dev`, started on their network. The history store, SeaweedFS, is started for
+the modules that ask for it. Nothing here builds an image, and nothing runs unless a test asks for
+a fixture, so the unit run needs no Docker.
 """
 
 import itertools
+import json
 import socket
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, NoReturn
 
 import pytest
-from confluent_kafka import OFFSET_BEGINNING, Consumer, Producer, TopicPartition
+from confluent_kafka import OFFSET_BEGINNING, Consumer, Message, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
 from confluent_kafka.schema_registry import SchemaRegistryClient
@@ -49,6 +51,27 @@ EVENT_LOG = REPO_ROOT / "contracts" / "event-log.json"
 PROCESSOR_MEMORY_LIMIT = "2g"
 # The port the image serves /healthz/* and /metrics on (its default HEALTH_PORT).
 HEALTH_PORT = 8080
+# The arguments of deploy/base/seaweedfs/deployment.yaml.
+SEAWEEDFS_ARGUMENTS = (
+    "server -dir=/data -filer -s3 -s3.port.iceberg=8181 -s3.port.lance=0 -ip=127.0.0.1 "
+    "-ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0"
+)
+HISTORY_STORE_KEYS = {
+    "AWS_ACCESS_KEY_ID": "history-test-key",
+    "AWS_SECRET_ACCESS_KEY": "history-test-secret",
+}
+# What a processor with a history needs, and what the reader of its tables is given too.
+HISTORY_ENVIRONMENT = {
+    "KAFKA_BOOTSTRAP_SERVERS": KAFKA_ALIAS_ADDRESS,
+    "SCHEMA_REGISTRY_URL": REGISTRY_ALIAS_URL,
+    "CATALOG_URI": "http://seaweedfs:8181",
+    "S3_ENDPOINT": "http://seaweedfs:8333",
+    **HISTORY_STORE_KEYS,
+    "ARCHIVE_TRIGGER_INTERVAL": "5 seconds",
+}
+# The script that prints a table's rows. .dockerignore keeps tests/ out of the image, so it is
+# handed to the image's Python on standard input.
+HISTORY_READER = Path(__file__).with_name("history_rows.py")
 
 
 def _free_port() -> int:
@@ -218,13 +241,55 @@ def processor(container_network: Network, registry_url: str) -> Iterator[DockerC
         yield container
 
 
+@pytest.fixture(scope="module")
+def history_store(container_network: Network) -> Iterator[None]:
+    """SeaweedFS as the cluster runs it, holding the table bucket `history`."""
+    store = (
+        # The image of deploy/base/seaweedfs/deployment.yaml.
+        DockerContainer(
+            "chrislusf/seaweedfs:4.57"
+            "@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f"
+        )
+        .with_network(container_network)
+        .with_network_aliases("seaweedfs")
+        .with_exposed_ports(8181)
+        .with_envs(**HISTORY_STORE_KEYS)
+        .with_command(SEAWEEDFS_ARGUMENTS)
+        # An unsigned request to the catalog is refused, so a 403 says it is serving.
+        .waiting_for(HttpWaitStrategy(8181, "/v1/config").for_status_code(403))
+    )
+    with store:
+        _create_history_bucket(store.get_wrapped_container().id)
+        yield
+
+
+def _create_history_bucket(container_id: str) -> None:
+    # `weed server` creates no table bucket. The bucket is listed afterwards, because what
+    # `weed shell` prints, not its exit status, says whether it was created.
+    command = ["docker", "exec", "-i", container_id, "weed", "shell", "-master=127.0.0.1:9333"]
+    listed = ""
+    for operation in ("-create -name history", "-list"):
+        listed = subprocess.run(  # noqa: S603  # a fixed command in the container started above
+            command,
+            input=f"s3tables.bucket {operation} -account 000000000000\n",
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=TIMEOUT_SECONDS,
+        ).stdout
+    assert "Name: history" in listed, listed
+
+
 REPORT_TIMEOUT_SECONDS = 30
+# A trigger every 5 s, then a container and a JVM of the reader's own for each look at a table.
+ARCHIVE_TIMEOUT_SECONDS = 120
 # Starting the JVM and the first batch take a while on a loaded host.
 STARTUP_TIMEOUT_SECONDS = 240
 T0 = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
 OPERATOR = "0055"
 
 Record = dict[str, object]
+Headers = list[tuple[str, str | bytes | None]]
 
 
 def raw_report(
@@ -267,6 +332,10 @@ def key_of(vehicle: str) -> bytes:
     return f"{OPERATOR}/{vehicle}".encode()
 
 
+class HistoryReadError(Exception):
+    """The reader could not print the table; the message ends its error output."""
+
+
 class Platform:
     """The two ends of the running processor: the raw topic it reads and the Clean one it writes."""
 
@@ -292,20 +361,91 @@ class Platform:
         assert framed is not None
         return framed
 
-    def send(self, key: bytes | None, value: bytes | None) -> None:
-        """Publish bytes as they are, so a test can send a copy or something that is no frame."""
-        self._ensure_running()
-        self._produce(key, value)
+    def send(
+        self,
+        key: bytes | None,
+        value: bytes | None,
+        *,
+        topic: Topic = Topic.RAW,
+        headers: Headers | None = None,
+    ) -> int:
+        """Publish bytes as they are, so a test can send a copy or something that is no frame.
 
-    def publish(self, vehicle: str, report: Record) -> None:
-        self.send(key_of(vehicle), self.frame(report))
+        The answer is the offset Kafka gave the record.
+        """
+        self._ensure_running()
+        return self._produce(key, value, topic=topic, headers=headers)
+
+    def publish(self, vehicle: str, report: Record, *, headers: Headers | None = None) -> int:
+        return self.send(key_of(vehicle), self.frame(report), headers=headers)
+
+    def history_rows(self, table: str) -> list[Record]:
+        """The table's rows, read by the image's Spark in a container of its own."""
+        wrapped = self._container.get_wrapped_container()
+        wrapped.reload()
+        [network] = wrapped.attrs["NetworkSettings"]["Networks"]
+        command = ["docker", "run", "--rm", "-i", "--pull=never", "--network", network]
+        # Ryuk removes the container with the session's others if this process dies.
+        command += ["--label", f"{LABEL_SESSION_ID}={SESSION_ID}"]
+        for name, value in HISTORY_ENVIRONMENT.items():
+            command += ["--env", f"{name}={value}"]
+        command += ["refinement-processor:dev", "python", "-", table]
+        read = subprocess.run(  # noqa: S603  # a fixed command and a script of this repository
+            command,
+            input=HISTORY_READER.read_text(encoding="utf-8"),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=ARCHIVE_TIMEOUT_SECONDS,
+        )
+        if read.returncode != 0:
+            raise HistoryReadError(read.stderr[-3000:])
+        return [json.loads(line) for line in read.stdout.splitlines() if line.startswith("{")]
+
+    def archived(self, table: str, offsets: Collection[int]) -> list[Record]:
+        """The table's rows at these offsets, in offset order, once all of them are there."""
+        deadline = time.monotonic() + ARCHIVE_TIMEOUT_SECONDS
+        while True:
+            failure = ""
+            try:
+                rows = self.history_rows(table)
+            except HistoryReadError as error:
+                rows, failure = [], str(error)
+            found = sorted(
+                (row for row in rows if row["kafka_offset"] in offsets),
+                key=lambda row: int(str(row["kafka_offset"])),
+            )
+            if {row["kafka_offset"] for row in found} == set(offsets):
+                return found
+            if time.monotonic() > deadline or self._stopped():
+                self._fail(
+                    f"offsets {sorted(offsets)} did not reach {table}; the reader said: {failure}"
+                )
 
     def recorded_without_a_key(self) -> list[Record]:
         return [value for seen, value in self._records if seen is None]
 
-    def _produce(self, key: bytes | None, value: bytes | None) -> None:
-        self._producer.produce(Topic.RAW, key=key, value=value)
+    def _produce(
+        self,
+        key: bytes | None,
+        value: bytes | None,
+        *,
+        topic: Topic = Topic.RAW,
+        headers: Headers | None = None,
+    ) -> int:
+        delivered: list[int] = []
+
+        def on_delivery(error: object, message: Message) -> None:
+            offset = message.offset()
+            assert error is None and offset is not None, error
+            delivered.append(offset)
+
+        self._producer.produce(
+            topic, key=key, value=value, headers=headers, on_delivery=on_delivery
+        )
         self._producer.flush(REPORT_TIMEOUT_SECONDS)
+        [offset] = delivered
+        return offset
 
     def recorded(self, vehicle: str, until: datetime) -> list[Record]:
         """Every Clean record of the Vehicle, once one with Event time `until` has come out."""
@@ -379,7 +519,7 @@ class Platform:
         assert isinstance(value, dict)
         self._records.append((raw_key, value))
 
-    def _fail(self, what: str) -> None:
+    def _fail(self, what: str) -> NoReturn:
         wrapped = self._container.get_wrapped_container()
         wrapped.reload()
         output = wrapped.logs(tail=60).decode("utf-8", errors="replace")

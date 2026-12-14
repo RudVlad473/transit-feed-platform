@@ -1,4 +1,4 @@
-"""The two topics the processor works between."""
+"""The topics the processor reads and writes."""
 
 from enum import StrEnum
 

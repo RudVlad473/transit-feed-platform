@@ -5,9 +5,9 @@ from collections.abc import Callable
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql.streaming.query import StreamingQuery
 
-from refinement_processor.application.ports.inbound import CleanPositions
-from refinement_processor.application.ports.outbound import WritePositions
-from refinement_processor.settings import MICRO_BATCH, Settings
+from refinement_processor.application.ports.inbound import ArchiveRecords, CleanPositions
+from refinement_processor.application.ports.outbound import WriteHistory, WritePositions
+from refinement_processor.settings import ARCHIVE_MICRO_BATCH, MICRO_BATCH, Settings
 
 
 def _read_raw_records(spark: SparkSession, settings: Settings) -> DataFrame:
@@ -25,6 +25,36 @@ def _read_raw_records(spark: SparkSession, settings: Settings) -> DataFrame:
         .option("maxOffsetsPerTrigger", MICRO_BATCH.max_offsets)
         .load()
     )
+
+
+def _read_archived_records(spark: SparkSession, settings: Settings, topic: str) -> DataFrame:
+    """The topic's records with their `headers`.
+
+    A new checkpoint takes everything the topic still holds; an existing one resumes where it
+    stopped. A deleted or expired offset is skipped, not fatal (the local Kafka is ephemeral).
+    """
+    return (
+        spark.readStream.format("kafka")
+        .option("kafka.bootstrap.servers", settings.kafka_bootstrap_servers)
+        .option("subscribe", topic)
+        .option("startingOffsets", "earliest")
+        .option("failOnDataLoss", "false")
+        .option("includeHeaders", "true")
+        .option("maxOffsetsPerTrigger", ARCHIVE_MICRO_BATCH.max_offsets)
+        .load()
+    )
+
+
+def run_archive(
+    spark: SparkSession,
+    settings: Settings,
+    topic: str,
+    decode: Callable[[DataFrame], DataFrame],
+    archive: ArchiveRecords,
+    write: WriteHistory,
+) -> StreamingQuery:
+    """Drive the archive of one topic: read it, decode it, shape the rows and start the query."""
+    return write(archive(decode(_read_archived_records(spark, settings, topic))))
 
 
 def run(

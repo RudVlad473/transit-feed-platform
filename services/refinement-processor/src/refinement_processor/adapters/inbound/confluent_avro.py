@@ -24,3 +24,18 @@ def decode_positions(frame: DataFrame, raw: RegisteredSchema) -> DataFrame:
         {"header": header_bytes(raw), "raw_schema": raw.schema_text},
         frame=frame,
     )
+
+
+def decode_history(frame: DataFrame, raw: RegisteredSchema, topic_id: str) -> DataFrame:
+    """The Kafka source's rows as the fields of `raw` and the archive's own columns.
+
+    A record is decoded when it starts with the zero byte and the id of `raw` and its payload
+    reads as that schema.
+    """
+    return run_sql_file(
+        frame.sparkSession,
+        __file__,
+        "decode_history.sql",
+        {"header": header_bytes(raw), "raw_schema": raw.schema_text, "topic_id": topic_id},
+        frame=frame,
+    )

@@ -21,6 +21,15 @@ def _latest_schema(registry: SchemaRegistryClient, topic: str) -> RegisteredSche
     return RegisteredSchema(registered.schema_id, schema.schema_str)
 
 
+def latest_schema(settings: Settings, topic: str) -> RegisteredSchema:
+    """The topic's latest value schema, asked by a client of its own.
+
+    A client keeps the latest version it was told for a while, so a shared one could answer a
+    restarted query with the version of its first start.
+    """
+    return _latest_schema(SchemaRegistryClient({"url": settings.schema_registry_url}), topic)
+
+
 def raw_and_clean_schemas(settings: Settings) -> tuple[RegisteredSchema, RegisteredSchema]:
     registry = SchemaRegistryClient({"url": settings.schema_registry_url})
     return (
