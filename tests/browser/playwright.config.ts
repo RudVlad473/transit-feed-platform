@@ -13,8 +13,9 @@ const CHROMIUM = {
 
 /*
  * Every case needs the nonprod cluster, which reads only the test broker, so it runs under
- * `mise run nonprod:run`. The cluster publishes the console on this port (deploy/k3d/cluster.yaml),
- * forwarded here by the SSH tunnel.
+ * `mise run nonprod:run`. The default `baseURL` is the console's port (deploy/k3d/cluster.yaml)
+ * through the SSH tunnel. The environment can name another address, such as the public URL, but a
+ * case that publishes a scenario still needs the tunnel to the test broker.
  */
 export default defineConfig({
     testMatch: "*.spec.ts",
@@ -24,7 +25,7 @@ export default defineConfig({
     globalTimeout: 900_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
-        baseURL: "http://127.0.0.1:18473",
+        baseURL: process.env.CONSOLE_BASE_URL ?? "http://127.0.0.1:18473",
         screenshot: "on",
         trace: "retain-on-failure",
     },
