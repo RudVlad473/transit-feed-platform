@@ -7,7 +7,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## What it is
 
 - The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on and permanently in test mode.
-- One server node capped at 8 GiB of memory and swap (`ADR-tech-0012` as amended 2026-12-14), Traefik and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09).
+- One server node capped at 8 GiB of memory and swap, Traefik and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
 - Every published port (the console on 18473, the Kubernetes API on 6550, the registry on 5111) is on the server's loopback and is reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
 - The server was set up once by `scripts/server/harden.sh` and then `scripts/server/bootstrap.sh` (Constitution Section 4). The first deploy creates the cluster.
 - The PVCs `data-prometheus-0` and `fluent-bit-logs` are local-path volumes on the server: they survive a pod deletion and a restart of the node but not `k3d cluster delete`. How to read what they hold is in [PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings".
