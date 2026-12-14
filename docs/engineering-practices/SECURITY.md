@@ -26,7 +26,9 @@ Anything else (a new artifact, a changed group or name, a major bump, another so
 
 One exception is for the jars of the `refinement-processor` image only (user decision 2026-12-06, phase 3 D-19): a finding with a fix that sits in a shaded or non-swappable jar is accepted, narrowed by `paths` to that jar and with an expiry. Such a library is compiled into `hadoop-client-runtime`, `parquet-jackson`, `spark-core` or `spark-network-common`, so it has no jar of its own to replace. A standalone jar with a patched release is swapped and a jar the job never loads is deleted, never accepted. The image's own jars and every other image stay under the rule.
 
-The other exception is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
+Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image and with an expiry of 2027-03-31 in `.trivyignore.yaml`.
+
+The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
 ## Adding a remote image
 

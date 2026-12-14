@@ -1,7 +1,7 @@
 # The services stage of nonprod, deployed by Skaffold (skaffold.yaml) from `cluster.fish deploy`,
-# after the platform stages and the schema registration. Nonprod is permanently in test mode: the
-# ingest reads the test broker, never HSL's. It names the first-party images on the registry beside
-# the cluster and lets the node pull them. The base keeps its bare names and
+# after the platform stages and the schema registration. The ingest reads the test broker unless the
+# flag `live-feed` (deploy/base/flipt) is on, and then HSL's. It names the first-party images on the
+# registry beside the cluster and lets the node pull them. The base keeps its bare names and
 # `imagePullPolicy: Never`, so a render applied without Skaffold can never pull a same-named image
 # from Docker Hub.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -17,6 +17,7 @@ configMapGenerator:
     behavior: merge
     literals:
       - TEST_ENVIRONMENT=true
+      - FLAG_SERVICE_URL=http://flipt:8080
 images:
   - name: hfp-feed-ingest
     newName: localhost:5111/hfp-feed-ingest

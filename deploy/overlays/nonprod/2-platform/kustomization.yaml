@@ -6,6 +6,7 @@ resources:
   - ../../../base/schema-registry
   - ../../../base/prometheus
   - ../../../base/fluent-bit
+  - ../../../base/flipt
 components:
   - ../../../components/hardened-workload
 patches:

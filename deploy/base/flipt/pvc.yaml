@@ -1,0 +1,15 @@
+# Flipt keeps the flags and their history in a git repository here; the platform has one boolean flag,
+# so 100Mi is a wide margin and not a measurement. k3d's local-path does not enforce the claim size.
+# Survives a cluster stop, not a cluster delete, after which the next deploy seeds the flag off.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flipt-flags
+  labels:
+    app.kubernetes.io/name: flipt
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi

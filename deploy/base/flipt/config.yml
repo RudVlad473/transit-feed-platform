@@ -1,0 +1,9 @@
+storage:
+  default:
+    backend:
+      type: local
+      path: /var/opt/flipt/flags
+    branch: main
+meta:
+  telemetry_enabled: false
+  check_for_updates: false

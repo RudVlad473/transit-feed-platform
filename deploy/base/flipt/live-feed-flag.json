@@ -1,0 +1,11 @@
+{
+  "key": "live-feed",
+  "payload": {
+    "@type": "flipt.core.Flag",
+    "key": "live-feed",
+    "name": "live-feed",
+    "type": "BOOLEAN_FLAG_TYPE",
+    "description": "On: the ingest reads HSL's live feed. Off: it reads the test broker.",
+    "enabled": false
+  }
+}

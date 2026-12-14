@@ -3,17 +3,19 @@
 # Run from this machine: open the tunnel, create the nonprod cluster on netcup-hsl
 # (deploy/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
-# them, register the schema subjects and let Skaffold (skaffold.yaml) build the services and the test
-# broker from the working tree on the server's Docker, push them and deploy them in test mode. It ends
-# only when the ingest's log names the test broker and a warm-up report has reached the console
-# stream. It holds the cluster lock and refuses, with status 1, while that is taken.
+# them, register the schema subjects, create the flag `live-feed`, off, when the flag service has none
+# (an existing flag stays as it is), and let Skaffold (skaffold.yaml) build the services and the test
+# broker from the working tree on the server's Docker, push them and deploy them. It ends only when the
+# ingest's newest broker_selected line names the broker the flag asks for and a vehicle position has
+# reached the console stream. It holds the cluster lock and refuses, with status 1, while that is taken.
 #
 # The context ($cluster_context) must not start with "k3d-": Skaffold takes such a context for a local
 # cluster and imports images instead of pushing them.
 #
-# Tried: no cluster, a running cluster, a stopped one, a held cluster lock. Not tried: a server
-# reboot, a create that fails halfway, a build or a status check that fails, an ingest that names
-# another broker, a warm-up that never arrives at the end of a deploy.
+# Tried: no cluster, a running cluster, a stopped one, a held cluster lock, a deploy with `live-feed`
+# off and one with it on. Not tried: a server reboot, a create that fails halfway, a build or a status
+# check that fails, an ingest that names another broker than the flag asks for, no vehicle position at
+# the end of a deploy.
 
 # Write the server's client credentials into this machine's kubeconfig, entry by entry. The fetched
 # file names its entries k3d-hsl, while the context here is hsl-nonprod, so it is never merged.
@@ -44,31 +46,38 @@ function _write_nonprod_context --argument-names scratch
     kubectl config set-context $cluster_context --cluster=$cluster_context --user=$cluster_context
 end
 
-# An ingest image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's broker and logs no
-# broker_selected line, so a missing line fails too.
-function ingest_names_test_broker
+# The ingest logs a broker_selected line at the start and at each switch, so only the newest one says
+# which broker it reads now. An image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's
+# broker and logs no such line, so a missing line fails too. Usage: ingest_names_broker <on|off>,
+# the value of the flag `live-feed`.
+function ingest_names_broker --argument-names flag
     set -l lines (kubectl --context $cluster_context -n $cluster_namespace logs deploy/hfp-feed-ingest); or return 1
     # `count` first, so an empty log never leaves `string match` without an operand, where it can
     # read standard input instead.
-    if not count $lines >/dev/null
-        or not string match -q '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*' -- $lines
-        echo "the ingest's log does not name the test broker" >&2
+    set -l selected
+    count $lines >/dev/null; and set selected (string match -- '*"event": "broker_selected"*' $lines)
+    set -l pattern '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*'
+    test $flag = on; and set pattern '*"event": "broker_selected", "host": "mqtt.hsl.fi", *'
+    if not string match -q -- $pattern "$selected[-1]"
+        echo "live-feed is $flag, and the ingest's newest broker_selected line does not name that broker: $selected[-1]" >&2
         return 1
     end
+    echo "      live-feed is $flag: $selected[-1]"
 end
 
 # Readiness does not prove the subscription exists, so publish until a report reaches the console
 # stream. The limit is the health limit, because a deploy may have just restarted the processor.
+# With live-feed on the ingest does not read the warm-up, and HSL's own reports pass the probe.
 function wait_for_test_ingest
     set -l deadline (math (date +%s) + $cluster_health_limit)
     while test (date +%s) -lt $deadline
         if cluster_stream_carries_position
-            echo "      a test report reached the console stream"
+            echo "      a vehicle position reached the console stream"
             return 0
         end
         sleep 2
     end
-    echo "no warm-up report reached the console stream in $cluster_health_limit s" >&2
+    echo "no vehicle position reached the console stream in $cluster_health_limit s" >&2
     echo "look at: kubectl --context $cluster_context -n $cluster_namespace get pods, then deploy again" >&2
     return 1
 end
@@ -86,7 +95,8 @@ function cluster_deploy
     for part in stages waits registry_subjects
         source (status dirname)/../deploy/$part.fish; or exit 1
     end
-    set -g stage_total 10
+    source (status dirname)/feed_flag.fish; or exit 1
+    set -g stage_total 11
 
     stage 1 "preflight"
     require_tools kubectl kustomize skaffold docker uv yq ssh curl ss trash-put
@@ -149,7 +159,7 @@ function cluster_deploy
         exit 1
     end
 
-    stage 6 "waiting for Kafka, the Schema Registry, Prometheus and Fluent Bit"
+    stage 6 "waiting for Kafka, the Schema Registry, Prometheus, Fluent Bit and Flipt"
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace wait kafkatopic/hfp.vehicle-position.v1 kafkatopic/hfp.vehicle-position.clean.v1 kafkatopic/hfp.stop-event.v1 --for=condition=Ready --timeout=300s
     # After a stop and start the two waits above return at once on the Ready status Kafka had before the
@@ -158,6 +168,7 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/schema-registry --timeout=900s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status statefulset/prometheus --timeout=300s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status daemonset/fluent-bit --timeout=300s
+    wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/flipt --timeout=300s
 
     stage 7 "schema registry subjects"
     register_subjects $namespace; or begin
@@ -165,7 +176,13 @@ function cluster_deploy
         exit 1
     end
 
-    stage 8 "services: build on $cluster_host, push, deploy"
+    stage 8 "live-feed flag"
+    seed_live_feed_flag; or begin
+        echo "live-feed flag stage failed" >&2
+        exit 1
+    end
+
+    stage 9 "services: build on $cluster_host, push, deploy"
     # DOCKER_HOST on this command only: everything else on this machine keeps its own Docker.
     env DOCKER_HOST=ssh://$cluster_host skaffold run --kube-context $cluster_context --label skaffold.dev/run-id=nonprod
     or begin
@@ -173,11 +190,12 @@ function cluster_deploy
         exit 1
     end
 
-    stage 9 "test broker"
-    ingest_names_test_broker; or exit 1
+    stage 10 "broker"
+    set -l flag (read_live_feed_flag); or exit 1
+    ingest_names_broker $flag; or exit 1
     wait_for_test_ingest; or exit 1
 
-    stage 10 "state"
+    stage 11 "state"
     kubectl --context $cluster_context get node; or exit 1
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     finish_stages

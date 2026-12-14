@@ -2,11 +2,11 @@
 #
 # An entry is for a finding that cannot be fixed here; a finding that can be fixed is fixed. Each
 # entry states why and expires: after `expired_at` the gate fails on the finding again.
-# One exception (user decision 2026-12-06, recorded in the Constitution's Section 4):
-# the jars of the refinement-processor image. A finding with a fix that sits in a shaded jar of
-# pyspark is accepted,
-# because the library is compiled into that jar and has no file of its own to replace. Those
-# entries name `refinement-processor` in their statement. A standalone jar is swapped or deleted.
+# The exceptions are recorded in docs/engineering-practices/SECURITY.md. One (user decision
+# 2026-12-06): the jars of the refinement-processor image. A finding with a fix that sits in a shaded
+# jar of pyspark is accepted, because the library is compiled into that jar and has no file of its
+# own to replace. Those entries name `refinement-processor` in their statement. A standalone jar is
+# swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
 # `1-operators.yaml` is the rendered operators overlay (written by the gate to build/scan/); it holds
 # the vendored, unedited Strimzi operator manifest.
@@ -78,8 +78,8 @@ misconfigurations:
   - id: KSV-0125
     paths: ["1-operators.yaml", "2-platform.yaml"]
     statement: >-
-      The images come from quay.io (Strimzi) and docker.io (Confluent), which Trivy's default list of
-      trusted registries does not hold. Each reference carries a sha256 digest, which
+      The images come from quay.io (Strimzi), docker.io (Confluent) and docker.flipt.io (Flipt),
+      which Trivy's default list of trusted registries does not hold. Each reference carries a sha256 digest, which
       scripts/checks/check_image_digests.py enforces, so the content is pinned whatever the registry.
     expired_at: 2027-05-27
   - id: KSV-0125
@@ -660,6 +660,48 @@ vulnerabilities:
       user approved (D-19, D-24). Accepted under the D-19 exception for shaded jars.
       Narrowed by `paths` to the exact jar.
     expired_at: 2027-05-27
+  # Flipt v2.14.2 (user decision 2026-12-12, D-14 of phase 5). These have a fix upstream and none in
+  # an image of Flipt: v2.14.2 is still its newest release on 2026-12-14.
+  - id: CVE-2026-107494
+    paths:
+      - "docker.flipt.io/flipt/flipt:v2.14.2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8*"
+    statement: >-
+      Flipt image libcrypto3 and libssl3 3.5.9-r0 (fixed in 3.5.10-r0). Accepted under D-14.
+      Third-party images are not rebuilt here. Narrowed by `paths` to the image reference with its
+      digest, because an operating-system package has no file path.
+    expired_at: 2027-03-31
+  - id: CVE-2026-124709
+    paths:
+      - "docker.flipt.io/flipt/flipt:v2.14.2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8*"
+    statement: >-
+      Flipt image libcrypto3 and libssl3 3.5.9-r0 (fixed in 3.5.9-r2). Accepted under D-14.
+      Third-party images are not rebuilt here. Narrowed by `paths` to the image reference with its
+      digest, because an operating-system package has no file path.
+    expired_at: 2027-03-31
+  - id: CVE-2026-140044
+    paths:
+      - "docker.flipt.io/flipt/flipt:v2.14.2@sha256:121830e237c3a0d2b875f73905944d6ff301fdd7881c5abdec5f24f5549537e8*"
+    statement: >-
+      Flipt image busybox, busybox-binsh and ssl_client 1.37.0-r31 (fixed in 1.37.0-r32). Accepted
+      under D-14. Third-party images are not rebuilt here. Narrowed by `paths` to the image
+      reference with its digest, because an operating-system package has no file path.
+    expired_at: 2027-03-31
+  - id: CVE-2026-116591
+    paths:
+      - "flipt"
+    statement: >-
+      Flipt image github.com/klauspost/compress v1.20.1 (fixed in 1.20.2), compiled into the
+      `flipt` binary. Accepted under D-14. Third-party images are not rebuilt here. Narrowed by
+      `paths` to that binary.
+    expired_at: 2027-03-31
+  - id: CVE-2026-78661
+    paths:
+      - "flipt"
+    statement: >-
+      Flipt image golang.org/x/net v0.61.0 (fixed in 0.62.0), compiled into the `flipt` binary.
+      Accepted under D-14. Third-party images are not rebuilt here. Narrowed by `paths` to that
+      binary.
+    expired_at: 2027-03-31
 
 # Licenses of dependencies, from the Gradle lockfile. The repository publishes nothing, so a
 # copyleft licence matters only for what ships in an image: the console-server jar. Each entry
