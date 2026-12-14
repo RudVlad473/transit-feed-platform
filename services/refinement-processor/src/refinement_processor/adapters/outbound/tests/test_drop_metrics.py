@@ -18,7 +18,7 @@ from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
 
 
 def observed_rows(**observed: Mapping[str, int]) -> Mapping[str, Row]:
-    return QueryProgressEvent.fromJson(progress_json(**observed)).progress.observedMetrics
+    return QueryProgressEvent.fromJson(progress_json(observed=observed)).progress.observedMetrics
 
 
 @pytest.fixture

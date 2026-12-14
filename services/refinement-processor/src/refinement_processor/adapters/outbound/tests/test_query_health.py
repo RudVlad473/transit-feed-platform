@@ -1,5 +1,5 @@
 """QueryHealthListener: what Spark's four listener events do to the health state, the log and the
-drop counters.
+drop counters. Only the live query's events count; the archive queries' are heard and left alone.
 
 The events are built by pyspark's own classes from JSON; the running query is held by the
 integration cases.
@@ -24,14 +24,32 @@ from refinement_processor.adapters.outbound.tests.progress_json import progress_
 from refinement_processor.domain.drop_reason import DropReason
 from refinement_processor.health import HealthState
 
-QUERY_IDS = {
-    "id": "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11",
-    "runId": "0d9e7c54-33a1-4f0b-8f62-5a1c9b7e2d40",
-}
+LIVE_ID = "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11"
+ARCHIVE_ID = "b3a1f0d2-7c44-4e9a-8a21-3f5d9c0e7b66"
+RUN_ID = "0d9e7c54-33a1-4f0b-8f62-5a1c9b7e2d40"
+TIMESTAMP = "2026-12-06T12:00:00.000Z"
 
 
-def progress(**observed: Mapping[str, int]) -> QueryProgressEvent:
-    return QueryProgressEvent.fromJson(progress_json(**observed))
+def started(query_id: str, name: str) -> QueryStartedEvent:
+    return QueryStartedEvent.fromJson(
+        {"id": query_id, "runId": RUN_ID, "name": name, "timestamp": TIMESTAMP}
+    )
+
+
+def progress(
+    query_id: str = LIVE_ID, name: str = "live-cleaning", **observed: Mapping[str, int]
+) -> QueryProgressEvent:
+    return QueryProgressEvent.fromJson(progress_json(id=query_id, name=name, observed=observed))
+
+
+def idle(query_id: str) -> QueryIdleEvent:
+    return QueryIdleEvent.fromJson({"id": query_id, "runId": RUN_ID, "timestamp": TIMESTAMP})
+
+
+def terminated(query_id: str) -> QueryTerminatedEvent:
+    return QueryTerminatedEvent.fromJson(
+        {"id": query_id, "runId": RUN_ID, "exception": "boom", "errorClassOnException": None}
+    )
 
 
 @pytest.fixture
@@ -46,7 +64,11 @@ def health() -> HealthState:
 
 @pytest.fixture
 def listener(registry: CollectorRegistry, health: HealthState) -> QueryHealthListener:
-    return QueryHealthListener(health, DropMetrics(registry).record)
+    """A listener told that the live query and one archive query have started."""
+    listener = QueryHealthListener(health, DropMetrics(registry).record)
+    listener.onQueryStarted(started(LIVE_ID, "live-cleaning"))
+    listener.onQueryStarted(started(ARCHIVE_ID, "archive-positions"))
+    return listener
 
 
 def test_a_progress_event_hands_its_observed_rows_to_the_drop_counters(
@@ -79,38 +101,63 @@ def test_a_batch_that_observed_nothing_is_progress(
 def test_an_idle_event_makes_the_processor_ready(
     listener: QueryHealthListener, health: HealthState
 ) -> None:
-    listener.onQueryIdle(
-        QueryIdleEvent.fromJson(QUERY_IDS | {"timestamp": "2026-12-06T12:00:00.000Z"})
-    )
+    listener.onQueryIdle(idle(LIVE_ID))
 
     assert health.is_ready()
 
 
-def test_a_started_query_is_logged_with_its_id(
-    listener: QueryHealthListener, capsys: pytest.CaptureFixture[str]
+def test_an_archive_querys_progress_is_no_sign_of_life_and_counts_no_drop(
+    registry: CollectorRegistry, listener: QueryHealthListener, health: HealthState
 ) -> None:
-    listener.onQueryStarted(
-        QueryStartedEvent.fromJson(
-            QUERY_IDS | {"name": None, "timestamp": "2026-12-06T12:00:00.000Z"}
-        )
+    listener.onQueryProgress(
+        progress(ARCHIVE_ID, "archive-positions", rules={DropReason.DUPLICATE: 2})
     )
 
-    assert json.loads(capsys.readouterr().out) == {
-        "event": "query_started",
-        "query_id": "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11",
-    }
+    assert not health.is_ready()
+    counted = registry.get_sample_value("position_reports_dropped_total", {"reason": "duplicate"})
+    assert counted == 0.0
 
 
-def test_a_terminated_query_stops_health_and_is_logged_with_its_exception(
-    listener: QueryHealthListener, health: HealthState, capsys: pytest.CaptureFixture[str]
+def test_an_archive_querys_idle_event_is_no_sign_of_life(
+    listener: QueryHealthListener, health: HealthState
+) -> None:
+    listener.onQueryIdle(idle(ARCHIVE_ID))
+
+    assert not health.is_ready()
+
+
+def test_an_archive_query_that_ends_leaves_the_processor_live_and_ready(
+    listener: QueryHealthListener, health: HealthState
 ) -> None:
     listener.onQueryProgress(progress())
 
-    listener.onQueryTerminated(
-        QueryTerminatedEvent.fromJson(
-            QUERY_IDS | {"exception": "boom", "errorClassOnException": None}
-        )
-    )
+    listener.onQueryTerminated(terminated(ARCHIVE_ID))
+
+    assert health.is_live()
+    assert health.is_ready()
+
+
+def test_a_started_query_is_logged_with_its_id_and_name(
+    listener: QueryHealthListener, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+
+    listener.onQueryStarted(started(ARCHIVE_ID, "archive-positions"))
+
+    assert json.loads(capsys.readouterr().out) == {
+        "event": "query_started",
+        "query_id": "b3a1f0d2-7c44-4e9a-8a21-3f5d9c0e7b66",
+        "name": "archive-positions",
+    }
+
+
+def test_a_terminated_live_query_stops_health_and_is_logged_with_its_exception(
+    listener: QueryHealthListener, health: HealthState, capsys: pytest.CaptureFixture[str]
+) -> None:
+    listener.onQueryProgress(progress())
+    capsys.readouterr()
+
+    listener.onQueryTerminated(terminated(LIVE_ID))
 
     assert not health.is_ready()
     assert not health.is_live()

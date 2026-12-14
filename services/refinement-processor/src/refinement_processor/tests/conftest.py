@@ -7,6 +7,7 @@ the modules that ask for it. Nothing here builds an image, and nothing runs unle
 a fixture, so the unit run needs no Docker.
 """
 
+import contextlib
 import itertools
 import json
 import socket
@@ -21,7 +22,15 @@ from pathlib import Path
 from typing import NamedTuple, NoReturn
 
 import pytest
-from confluent_kafka import OFFSET_BEGINNING, Consumer, Message, Producer, TopicPartition
+from confluent_kafka import (
+    OFFSET_BEGINNING,
+    Consumer,
+    KafkaException,
+    Message,
+    Producer,
+    TopicCollection,
+    TopicPartition,
+)
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
 from confluent_kafka.schema_registry import SchemaRegistryClient
@@ -241,8 +250,56 @@ def processor(container_network: Network, registry_url: str) -> Iterator[DockerC
         yield container
 
 
+def history_processor(container_network: Network) -> DockerContainer:
+    """The built image with the history catalog set, not yet started."""
+    return (
+        DockerContainer("refinement-processor:dev")
+        .with_network(container_network)
+        .with_exposed_ports(HEALTH_PORT)
+        .with_envs(**HISTORY_ENVIRONMENT)
+        .with_kwargs(mem_limit=PROCESSOR_MEMORY_LIMIT)
+    )
+
+
+def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:
+    admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
+    described = admin.describe_topics(TopicCollection([topic]))[topic]
+    return str(described.result(timeout=TIMEOUT_SECONDS).topic_id)
+
+
+def recreate_topic(kafka_bootstrap: str, topic: Topic) -> str:
+    """Delete the topic and create it again, as a Kafka wipe leaves it; answers the new id."""
+    admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
+    old = topic_id_in(kafka_bootstrap, topic)
+    admin.delete_topics([topic])[topic].result(timeout=TIMEOUT_SECONDS)
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        # Refused while the deletion is under way, and when a client's request created it first.
+        with contextlib.suppress(KafkaException):
+            new = NewTopic(topic, num_partitions=1, replication_factor=1)
+            admin.create_topics([new])[topic].result(timeout=TIMEOUT_SECONDS)
+        with contextlib.suppress(KafkaException):
+            current = topic_id_in(kafka_bootstrap, topic)
+            if current != old:
+                return current
+        time.sleep(0.2)
+    pytest.fail(f"{topic} was not created again", pytrace=False)
+
+
+def fetch_logged_events(container: DockerContainer, event: str) -> list[dict[str, str]]:
+    """The processor's own log lines of this event, among whatever else its output holds."""
+    output = container.get_wrapped_container().logs().decode("utf-8", errors="replace")
+    logged = []
+    for line in output.splitlines():
+        if line.startswith('{"event": '):
+            fields = json.loads(line)
+            if fields["event"] == event:
+                logged.append(fields)
+    return logged
+
+
 @pytest.fixture(scope="module")
-def history_store(container_network: Network) -> Iterator[None]:
+def history_store(container_network: Network) -> Iterator[DockerContainer]:
     """SeaweedFS as the cluster runs it, holding the table bucket `history`."""
     store = (
         # The image of deploy/base/seaweedfs/deployment.yaml.
@@ -260,7 +317,7 @@ def history_store(container_network: Network) -> Iterator[None]:
     )
     with store:
         _create_history_bucket(store.get_wrapped_container().id)
-        yield
+        yield store
 
 
 def _create_history_bucket(container_id: str) -> None:
@@ -401,9 +458,19 @@ class Platform:
             raise HistoryReadError(read.stderr[-3000:])
         return [json.loads(line) for line in read.stdout.splitlines() if line.startswith("{")]
 
-    def archived(self, table: str, offsets: Collection[int]) -> list[Record]:
-        """The table's rows at these offsets, in offset order, once all of them are there."""
-        deadline = time.monotonic() + ARCHIVE_TIMEOUT_SECONDS
+    def archived(
+        self,
+        table: str,
+        offsets: Collection[int],
+        *,
+        topic_id: str | None = None,
+        seconds: float = ARCHIVE_TIMEOUT_SECONDS,
+    ) -> list[Record]:
+        """The table's rows at these offsets, in offset order, once all of them are there.
+
+        `topic_id` keeps to one topic's rows: a topic created again starts its offsets at 0.
+        """
+        deadline = time.monotonic() + seconds
         while True:
             failure = ""
             try:
@@ -411,7 +478,11 @@ class Platform:
             except HistoryReadError as error:
                 rows, failure = [], str(error)
             found = sorted(
-                (row for row in rows if row["kafka_offset"] in offsets),
+                (
+                    row
+                    for row in rows
+                    if row["kafka_offset"] in offsets and topic_id in (None, row["kafka_topic_id"])
+                ),
                 key=lambda row: int(str(row["kafka_offset"])),
             )
             if {row["kafka_offset"] for row in found} == set(offsets):
@@ -534,6 +605,15 @@ class Platform:
 def platform(
     processor: DockerContainer, kafka_bootstrap: str, registry_url: str
 ) -> Iterator[Platform]:
+    with run_platform(processor, kafka_bootstrap, registry_url) as ends:
+        yield ends
+
+
+@contextlib.contextmanager
+def run_platform(
+    processor: DockerContainer, kafka_bootstrap: str, registry_url: str
+) -> Iterator[Platform]:
+    """The two ends of `processor`, the Clean topic read from its beginning."""
     registry = SchemaRegistryClient({"url": registry_url})
     raw_schema = (REPO_ROOT / "schemas" / "VehiclePosition.avsc").read_text(encoding="utf-8")
     producer = Producer({"bootstrap.servers": kafka_bootstrap, "partitioner": "murmur2_random"})

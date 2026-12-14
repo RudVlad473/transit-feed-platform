@@ -12,8 +12,6 @@ from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from confluent_kafka import TopicCollection
-from confluent_kafka.admin import AdminClient
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroSerializer
 from confluent_kafka.serialization import MessageField, SerializationContext
@@ -21,16 +19,14 @@ from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
 from refinement_processor.tests.conftest import (
-    HEALTH_PORT,
-    HISTORY_ENVIRONMENT,
-    PROCESSOR_MEMORY_LIMIT,
     REPO_ROOT,
     T0,
-    TIMEOUT_SECONDS,
     Platform,
     Record,
+    history_processor,
     key_of,
     raw_report,
+    topic_id_in,
 )
 from refinement_processor.tests.topic import Topic
 
@@ -88,12 +84,6 @@ def with_added_field(schema_file: str, name: str) -> Schema:
     return Schema(json.dumps(schema), "AVRO")
 
 
-def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:
-    admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
-    described = admin.describe_topics(TopicCollection([topic]))[topic]
-    return str(described.result(timeout=TIMEOUT_SECONDS).topic_id)
-
-
 def millisecond_before_now() -> datetime:
     # Kafka keeps a record's time to the millisecond, cut off.
     return datetime.now(UTC) - timedelta(milliseconds=1)
@@ -118,16 +108,9 @@ def registry_url(registry_url: str) -> str:
 
 @pytest.fixture(scope="module")
 def processor(
-    container_network: Network, registry_url: str, history_store: None
+    container_network: Network, registry_url: str, history_store: DockerContainer
 ) -> Iterator[DockerContainer]:
-    container = (
-        DockerContainer("refinement-processor:dev")
-        .with_network(container_network)
-        .with_exposed_ports(HEALTH_PORT)
-        .with_envs(**HISTORY_ENVIRONMENT)
-        .with_kwargs(mem_limit=PROCESSOR_MEMORY_LIMIT)
-    )
-    with container:
+    with history_processor(container_network) as container:
         yield container
 
 
