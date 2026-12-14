@@ -1,0 +1,139 @@
+diff --git a/deploy/base/refinement-processor/deployment.yaml b/deploy/base/refinement-processor/deployment.yaml
+index 5350579..30425c1 100644
+--- a/deploy/base/refinement-processor/deployment.yaml
++++ b/deploy/base/refinement-processor/deployment.yaml
+@@ -62,7 +62,7 @@ spec:
+               memory: 2Gi
+             limits:
+               cpu: "2"
+-              memory: 2Gi
++              memory: 3Gi
+           # Spark's JVM and the first batch take minutes on a loaded host; liveness starts after this.
+           startupProbe:
+             httpGet:
+diff --git a/services/refinement-processor/src/refinement_processor/__main__.py b/services/refinement-processor/src/refinement_processor/__main__.py
+index 6411726..879ea29 100644
+--- a/services/refinement-processor/src/refinement_processor/__main__.py
++++ b/services/refinement-processor/src/refinement_processor/__main__.py
+@@ -18,6 +18,7 @@ from refinement_processor.adapters.outbound.kafka_stream import write_clean_reco
+ from refinement_processor.adapters.outbound.query_health import QueryHealthListener
+ from refinement_processor.adapters.outbound.schema_registry import raw_and_clean_schemas
+ from refinement_processor.adapters.spark_session import create_session
++from refinement_processor.adapters.spike_archive import start_archive
+ from refinement_processor.application.clean_live_positions import clean_live_positions
+ from refinement_processor.health import HealthState, health_response
+ from refinement_processor.log import LogEvent, log_event
+@@ -49,6 +50,7 @@ def main() -> None:
+         partial(clean_live_positions, thresholds=thresholds),
+         lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
+     )
++    start_archive(spark, settings.kafka_bootstrap_servers)
+     log_event(
+         LogEvent.PROCESSOR_STARTED,
+         raw_topic=settings.vehicle_position_topic,
+diff --git a/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py b/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py
+new file mode 100644
+index 0000000..cdb1ad4
+--- /dev/null
++++ b/services/refinement-processor/src/refinement_processor/adapters/spike_archive.py
+@@ -0,0 +1,100 @@
++"""SPIKE-05 throwaway: two archive queries beside the live one, and a log line per micro-batch.
++
++Kept only as docs/spikes/SPIKE-05-archive.patch; this is not repository code.
++"""
++
++import json
++
++from confluent_kafka import TopicCollection
++from confluent_kafka.admin import AdminClient
++from pyspark.sql import SparkSession
++from pyspark.sql import functions as F
++from pyspark.sql.streaming.listener import StreamingQueryListener
++
++TOPICS = {"positions": "hfp.vehicle-position.v1", "stop_events": "hfp.stop-event.v1"}
++CHECKPOINTS = "/var/lib/refinement-processor/archive/spike"
++MAX_OFFSETS = 500_000
++TRIGGER = "1 minute"
++
++
++class _ProgressLog(StreamingQueryListener):
++    def onQueryStarted(self, event):  # noqa: N802
++        pass
++
++    def onQueryProgress(self, event):  # noqa: N802
++        progress = json.loads(event.progress.json)
++        source = progress["sources"][0]
++        print(
++            json.dumps(
++                {
++                    "event": "spike_progress",
++                    "query": progress.get("name") or "live",
++                    "batch": progress["batchId"],
++                    "at": progress["timestamp"],
++                    "rows": progress["numInputRows"],
++                    "start": source["startOffset"],
++                    "end": source["endOffset"],
++                    "latest": source["latestOffset"],
++                    "ms": progress["durationMs"],
++                }
++            ),
++            flush=True,
++        )
++
++    def onQueryIdle(self, event):  # noqa: N802
++        pass
++
++    def onQueryTerminated(self, event):  # noqa: N802
++        pass
++
++
++def start_archive(spark: SparkSession, bootstrap_servers: str) -> None:
++    admin = AdminClient({"bootstrap.servers": bootstrap_servers})
++    described = admin.describe_topics(TopicCollection(list(TOPICS.values())))
++    spark.streams.addListener(_ProgressLog())
++    spark.sql("CREATE NAMESPACE IF NOT EXISTS lake.spike")
++    for table, topic in TOPICS.items():
++        topic_id = str(described[topic].result(timeout=30).topic_id)
++        spark.sql(
++            f"""CREATE TABLE IF NOT EXISTS lake.spike.{table} (
++                value BINARY,
++                headers ARRAY<STRUCT<key: STRING, value: BINARY>>,
++                topic STRING,
++                kafka_topic_id STRING,
++                kafka_partition INT,
++                kafka_offset BIGINT,
++                appended_time TIMESTAMP
++            ) USING ICEBERG PARTITIONED BY (DAYS(appended_time))
++            TBLPROPERTIES (
++                'write.metadata.delete-after-commit.enabled' = 'true',
++                'write.metadata.previous-versions-max' = '100'
++            )"""
++        )
++        records = (
++            spark.readStream.format("kafka")
++            .option("kafka.bootstrap.servers", bootstrap_servers)
++            .option("subscribe", topic)
++            .option("startingOffsets", "earliest")
++            .option("failOnDataLoss", "false")
++            .option("includeHeaders", "true")
++            .option("maxOffsetsPerTrigger", MAX_OFFSETS)
++            .load()
++            .select(
++                "value",
++                "headers",
++                "topic",
++                F.lit(topic_id).alias("kafka_topic_id"),
++                F.col("partition").alias("kafka_partition"),
++                F.col("offset").alias("kafka_offset"),
++                F.col("timestamp").alias("appended_time"),
++            )
++        )
++        (
++            records.writeStream.queryName(f"spike_{table}")
++            .format("iceberg")
++            .outputMode("append")
++            .option("checkpointLocation", f"{CHECKPOINTS}/{table}")
++            .option("fanout-enabled", "true")
++            .trigger(processingTime=TRIGGER)
++            .toTable(f"lake.spike.{table}")
++        )
