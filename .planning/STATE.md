@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-05-PLAN.md
-last_updated: "2026-12-14T00:48:47.780Z"
+stopped_at: Completed 05-06-PLAN.md
+last_updated: "2026-12-14T13:12:45.236Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 4298909e4710e60969b7d9ee947de8d6b5b4ed3f
+state_head: f3312e180a64a23543a8af10aee89287cd26785d
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 173
-  completed_plans: 160
+  completed_plans: 161
   percent: 40
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 6 of 18
-Status: Paused (user, 2026-12-14) after plan 05-05; 05-06 is next
-Last activity: 2026-12-14 — Phase 05 paused after 05-05
+Plan: 7 of 18
+Status: Ready to execute
+Last activity: 2026-12-14 — Phase 05 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -203,6 +203,7 @@ Progress: [████░░░░░░] 40%
 | Phase 05 P03 | 93 min | 2 tasks | 10 files |
 | Phase 05 P04 | 40min | 3 tasks | 21 files |
 | Phase 05 P05 | 34 min | 2 tasks | 18 files |
+| Phase 05 P06 | 22min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -466,6 +467,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-04: FeedFlagReader uses set_provider_and_wait, so the read before the first connection does not race the provider's start
 - [Phase 05]: 05-05: cluster.fish open reuses a running Flipt page forward only when the page answers; it stays alive and useless after its pod is replaced
 - [Phase 05]: 05-05: the D-14 acceptance of Flipt's image findings is a recorded exception in SECURITY.md, narrowed to the image until 2027-03-31
+- [Phase 05]: 05-06: Traefik 3.8.2, not 3.8.1 (3 fixable HIGH CVEs), approved by the user; its certificate is still Let's Encrypt staging
+- [Phase 05]: 05-06: the host-only public route refuses any path with ';', as console-server ignores ';...' and such a path reached the stream without the caps
+- [Phase 05]: 05-06: the deploy publishes ports 80 and 443 and writes the serverlb proxy template after the kubeconfig context is written
 
 ### Pending Todos
 
@@ -537,6 +541,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T00:48:45.520Z
-Stopped at: Completed 05-05-PLAN.md
+Last session: 2026-12-14T13:12:42.773Z
+Stopped at: Completed 05-06-PLAN.md
 Resume file: None
