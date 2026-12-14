@@ -40,6 +40,13 @@ TCP connects from the Mosquitto pod at 14:05 UTC, to the Service name for 8333 a
 
 The bind flags keep every port but three on loopback. The third, 18333, follows `-s3.ip.bind` and SeaweedFS 4.57 has no flag of its own for it, so `deploy/base/seaweedfs/networkpolicy.yaml` admits 8333 and 8181 only. Its admin calls also refuse a remote caller while no signing key is set (`messaging_pb.SeaweedS3IamCache` `ListPolicies` and `PutIdentity`, and `LifecycleReady`, answered gRPC status 16); that was read in a local container of the same digest, not on nonprod.
 
+### Restarts
+
+The table bucket `history` was there after both, read with `s3tables.bucket -list`.
+
+- `kubectl rollout restart` (the `Recreate` strategy, what a deploy with a changed pod does): rolled out in 23 s, 0 restarts.
+- `kubectl delete pod`: the new pod started while the old one was still stopping, failed twice with `filer store open dir /data/filerldb2/00: resource temporarily unavailable` (exit 255) and was ready on the third start, about 30 s after the delete. `Recreate` does not govern a deleted pod, and local-path lets both mount the claim. A test that kills the store should expect this.
+
 ### Idle memory
 
 Read at 14:06:13 UTC, 6 minutes after the pod started, with the bucket empty (`/data` 228 KiB), after two deploys and one DuckDB attach.
