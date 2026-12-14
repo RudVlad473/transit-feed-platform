@@ -21,3 +21,9 @@
 - The live query once failed its first batch with "Python worker failed to connect back" in an integration run with the history catalog set
   status: open
   **What:** seen by plan 05-10 on 2026-12-14, in the first run with the first archive query; the same image passed on the next run, and no later run showed it. Cause unknown. Table creation runs beside that first batch, on a host with 4 CPUs.
+- An archive start or topic id check that hangs holds the main loop
+  status: open
+  **What:** left by plan 05-11. `handle_archive` runs on the thread that waits for the live query, so while a history store, registry or Kafka that accepts connections but does not answer holds a call, SIGTERM and the live query's own end are acted on only after it returns. Liveness does not wait: the listener marks a dead live query on its own thread. Only a stopped store (refused at once) was run.
+- The archive checkpoints of earlier topic ids stay on the claim
+  status: open
+  **What:** left by plan 05-11. Each wipe of Kafka adds one directory per topic under `<table>/`, and nothing removes them. `topic_recreated` is read from them only at the first start on a new id.

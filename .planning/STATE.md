@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-10-PLAN.md
-last_updated: "2026-12-14T20:10:58.721Z"
+stopped_at: Completed 05-11-PLAN.md
+last_updated: "2026-12-14T21:39:46.622Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 82fcb86d1b1b6b7826d789bb919825fe2e94ec6f
+state_head: ada65480608732909c54cc7006c12a4af58c7741
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 166
+  completed_plans: 167
   percent: 36
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 11 of 18
+Plan: 12 of 18
 Status: Executing — 05-10 complete; 05-11 is next
 Last activity: 2026-12-14 — 05-10's archive queries and history tables committed, not deployed
 
@@ -209,6 +209,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P08 | 40min | 3 tasks | 15 files |
 | Phase 05 P09 | 3h50m | 3 tasks | 9 files |
 | Phase 05 P10 | 72min | 3 tasks | 20 files |
+| Phase 05 P11 | 90min | 2 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -486,6 +487,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-09: archive maxOffsetsPerTrigger 500,000 and 1-minute trigger, no FAIR pools; upkeep pod 1Gi/1.5Gi, 1 CPU; plan 05-14 measures the upkeep again at 8 GiB before scheduling it
 - [Phase 05]: 05-10: the archive reads each table's columns from the catalog at query start and selects the rows to them
 - [Phase 05]: 05-10: the processor with the archive queries is not to be deployed before 05-11 changes the health listener
+- [Phase 05]: 05-11: health, drop counters and the process's end belong to the query named live-cleaning; archive queries are restarted from the wait loop with a 5 s to 300 s backoff
+- [Phase 05]: 05-11: the archive checkpoint is <table>/<topic id>, + and / of the base64 id written as - and _; topic_recreated is logged at the first start on a new id
 
 ### Pending Todos
 
@@ -558,6 +561,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T20:10:55.910Z
-Stopped at: Completed 05-10-PLAN.md
+Last session: 2026-12-14T21:39:43.491Z
+Stopped at: Completed 05-11-PLAN.md
 Resume file: None
