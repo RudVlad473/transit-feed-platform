@@ -1,7 +1,9 @@
 # The public front (criterion 8): the one workload the internet reaches. Its whole static
 # configuration is these flags; the routes are IngressRoute objects of the overlay. The API and the
 # dashboard stay off (no --api flag). No ACME e-mail address is set. The certificate comes from
-# Let's Encrypt's staging CA, with a storage file of its own.
+# Let's Encrypt's production CA, which refuses a sixth failed validation of a name in an hour and a
+# sixth identical certificate in a week: try a change to the resolver on the staging CA first, with a
+# storage file of its own.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -49,8 +51,7 @@ spec:
             - --providers.kubernetescrd.allowexternalnameservices=true
             - --providers.kubernetescrd.disableclusterscoperesources=true
             - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
-            - --certificatesresolvers.letsencrypt.acme.storage=/data/acme-staging.json
-            - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+            - --certificatesresolvers.letsencrypt.acme.storage=/data/acme.json
             - --accesslog=true
             - --accesslog.format=json
           ports:
