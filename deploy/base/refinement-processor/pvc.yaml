@@ -1,0 +1,16 @@
+# The archive queries' checkpoints.
+#
+# A restart must keep them while the raw topics still hold the data. k3d's local-path does not
+# enforce the claim size; the claim survives a cluster stop, not a cluster delete.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: refinement-processor-archive
+  labels:
+    app.kubernetes.io/name: refinement-processor
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

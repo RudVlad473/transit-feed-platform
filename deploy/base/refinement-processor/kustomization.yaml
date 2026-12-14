@@ -4,9 +4,11 @@ resources:
   - deployment.yaml
   - serviceaccount.yaml
   - service-metrics.yaml
+  - pvc.yaml
 # Configuration lives here and never in the image (Constitution Section 1). Names are the
 # upper-case Settings fields of src/refinement_processor/settings.py. None of them is a credential:
-# the in-cluster brokers take no login.
+# the in-cluster brokers take no login, and the history store's two keys come from its Secret
+# (deployment.yaml).
 configMapGenerator:
   - name: refinement-processor-config
     literals:
@@ -15,3 +17,5 @@ configMapGenerator:
       - VEHICLE_POSITION_TOPIC=hfp.vehicle-position.v1
       - CLEAN_TOPIC=hfp.vehicle-position.clean.v1
       - HEALTH_PORT=8080
+      - CATALOG_URI=http://seaweedfs:8181
+      - S3_ENDPOINT=http://seaweedfs:8333

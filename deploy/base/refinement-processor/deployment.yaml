@@ -29,6 +29,18 @@ spec:
           envFrom:
             - configMapRef:
                 name: refinement-processor-config
+          env:
+            # The keys of the history store's catalog and S3; the deploy creates the Secret.
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-credentials
+                  key: AWS_SECRET_ACCESS_KEY
           ports:
             - name: health
               containerPort: 8080
@@ -40,6 +52,9 @@ spec:
             # restart, not a pod deletion (README, Limits).
             - name: checkpoint
               mountPath: /var/lib/refinement-processor/checkpoint
+            # The archive queries' checkpoints.
+            - name: archive
+              mountPath: /var/lib/refinement-processor/archive
           # Sized as SPIKE-06 measured the job (docs/spikes/SPIKE-06-pyspark-live-cleaning.md).
           resources:
             requests:
@@ -73,3 +88,6 @@ spec:
         - name: checkpoint
           emptyDir:
             sizeLimit: 512Mi
+        - name: archive
+          persistentVolumeClaim:
+            claimName: refinement-processor-archive
