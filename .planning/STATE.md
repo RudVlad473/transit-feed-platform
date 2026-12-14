@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Phase 05 paused by user; 05-09 stopped at its Task 3 decision checkpoint (Q1 history store, Q2 processor CPU limit); 05-10 not started
-last_updated: "2026-12-14T18:18:11.588Z"
+stopped_at: Completed 05-09-PLAN.md
+last_updated: "2026-12-14T18:56:12.313Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: c750674c3bf930881b4e9694030cf8199dae8d0a
+state_head: 70ec1756ea15226cb8581226d28a2de41c16d3af
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 164
+  completed_plans: 165
   percent: 36
 ---
 
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05 (History capture) — EXECUTING
 Plan: 10 of 18
-Status: Executing — resumed by the user 2026-12-14; 05-09 decision Q1 1 (built-in catalog, SeaweedFS 768 MiB), Q2 1 (processor CPU limit 4)
-Last activity: 2026-12-14 — 05-09 measured run recorded
+Status: Executing — 05-09 complete; 05-10 is next
+Last activity: 2026-12-14 — 05-09's decisions applied to nonprod (8 GiB node, built-in catalog)
 
 Progress: [████░░░░░░] 36%
 
@@ -207,6 +207,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P18 | 34 min | 3 tasks | 7 files |
 | Phase 05 P07 | 21 min | 2 tasks | 9 files |
 | Phase 05 P08 | 40min | 3 tasks | 15 files |
+| Phase 05 P09 | 3h50m | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -479,6 +480,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-07: a deleted SeaweedFS pod fails twice before it is ready (the old process still holds the filer store lock); a Recreate rollout does not
 - [Phase 05]: The lake catalog gets no key options: PySpark puts every option on the JVM command line, so the AWS SDK reads both keys from the environment (05-08)
 - [Phase 05]: Settings.archive_checkpoint_dir is not added in 05-08 (EP-17); plan 05-10 adds it with its first reader
+- [Phase 05]: 05-09: keep SeaweedFS's built-in Iceberg catalog, not Lakekeeper, at a 768Mi limit (user; accepts the miss of SPIKE-05 rule 2; 768Mi unmeasured)
+- [Phase 05]: 05-09: nonprod node cap 8 GiB (SPIKE-05 rule 6, D-04); processor 2304Mi (rule 3) and CPU limit 4 (user; one 13-minute window)
+- [Phase 05]: 05-09: archive maxOffsetsPerTrigger 500,000 and 1-minute trigger, no FAIR pools; upkeep pod 1Gi/1.5Gi, 1 CPU; plan 05-14 measures the upkeep again at 8 GiB before scheduling it
 
 ### Pending Todos
 
@@ -551,6 +555,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T18:18:09.168Z
-Stopped at: Phase 05 paused by user; 05-09 stopped at its Task 3 decision checkpoint (Q1 history store, Q2 processor CPU limit); 05-10 not started
-Resume file: .planning/phases/05-history-capture/05-09-SUMMARY.md
+Last session: 2026-12-14T18:56:09.743Z
+Stopped at: Completed 05-09-PLAN.md
+Resume file: None
