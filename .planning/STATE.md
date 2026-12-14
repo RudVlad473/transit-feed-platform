@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-13T14:02:55.682Z"
-last_activity: 2026-12-13
+stopped_at: Completed 05-04-PLAN.md
+last_updated: "2026-12-14T00:12:13.419Z"
+last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 3cecdcee83be5a8fb5ad98f38ee51a5a4b53504d
+state_head: 3174f6dc04f21afc7992bfa9e54e824ff6fea118
 progress:
   total_phases: 10
   completed_phases: 4
   total_plans: 173
-  completed_plans: 158
+  completed_plans: 159
   percent: 40
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 4 of 18
-Status: Paused (user, 2026-12-13) after plan 05-03; 05-04 is next
-Last activity: 2026-12-13 — Phase 05 paused after 05-03
+Plan: 5 of 18
+Status: Ready to execute
+Last activity: 2026-12-14 — Phase 05 execution started
 
 Progress: [████░░░░░░] 40%
 
@@ -201,6 +201,7 @@ Progress: [████░░░░░░] 40%
 | Phase 04.2 P34 | 34 min | 3 tasks | 11 files |
 | Phase 05 P02 | 30min | 2 tasks | 6 files |
 | Phase 05 P03 | 93 min | 2 tasks | 10 files |
+| Phase 05 P04 | 40min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -459,6 +460,9 @@ Recent decisions affecting current work:
 - [Phase 05]: console-server retries an undecodable record only for a network failure or a registry 5xx; 408 and 429 are still skipped
 - [Phase 05]: 05-03: the console reopens its vehicle stream 3000 ms after EventSource closes for good; a stream that only drops stays with the browser's own retry
 - [Phase 05]: 05-03: the map credit reads 'Vehicles © HSL 2026'; below 640 px the mode legend sits higher to clear the two-row attribution
+- [Phase 05]: 05-04: the ingest's Python names follow the Entity Router over the plan (FeedSourceEnum, fetch_source, resolve_broker, apply_source); Reader added to the Python role words
+- [Phase 05]: 05-04: the ingest binds feed_source to the MQTT client that received the message and keeps its broker on any flag read error
+- [Phase 05]: 05-04: FeedFlagReader uses set_provider_and_wait, so the read before the first connection does not race the provider's start
 
 ### Pending Todos
 
@@ -529,6 +533,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-13T14:02:53.729Z
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-12-14T00:12:11.152Z
+Stopped at: Completed 05-04-PLAN.md
 Resume file: None
