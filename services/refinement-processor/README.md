@@ -23,6 +23,11 @@ row, with no cleaning rule and no watermark. A row holds the value schema's fiel
 is not a readable frame of the schema version its query started with has null fields and its value
 in `undecoded_value`. A field the table has no column for is not stored.
 
+The archive never takes the live query down. An archive query that ends, or does not start because
+the history store, the registry or Kafka does not answer, is logged as `archive_query_failed` and
+started again after 5 s, doubling up to 300 s; a query that made progress waits 5 s again. Its
+checkpoint keeps its place, so it reads on from there for as long as the topic holds the records.
+
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop
@@ -40,7 +45,8 @@ and what it asks, after the "Which side" table of
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
   `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
   counters), `query_health` (the one query listener: it feeds the health state and passes each
-  batch's observed counts to the function `__main__` gives it, that of `drop_metrics`),
+  batch's observed counts to the function `__main__` gives it, that of `drop_metrics`, both for the
+  live query only),
   `schema_registry` (looks up the registered schemas) and `topic_identity` (a topic's id).
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
   `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
@@ -111,10 +117,10 @@ sets in `PYSPARK_SUBMIT_ARGS` because the JVM is running before a session exists
 One HTTP port (`HEALTH_PORT`, 8080) answers three paths, started before Spark so a probe can reach
 it while the JVM starts:
 
-- `/healthz/ready` answers 200 once the query has reported its first progress or idle event, and
-  503 before that and after the query stopped.
-- `/healthz/live` answers 200 while the query's last progress or idle event is at most 120 s old
-  (`LIVENESS_TIMEOUT`) and the query has not stopped. It never needs data: an integration case
+- `/healthz/ready` answers 200 once the live query has reported its first progress or idle event,
+  and 503 before that and after it stopped. The archive queries have no part in either answer.
+- `/healthz/live` answers 200 while the live query's last progress or idle event is at most 120 s
+  old (`LIVENESS_TIMEOUT`) and it has not stopped. It never needs data: an integration case
   reads a processor that has been published nothing and finds it ready and live.
 - `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`too_old`,
   `duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported
@@ -148,9 +154,6 @@ lint-imports --no-cache`; the rule that keeps stream input and output out of the
 - The live query's checkpoint is an `emptyDir` in the cluster. A container restart keeps it; a pod
   deletion starts from the newest offsets with empty state. The archive queries' checkpoints are on
   a claim.
-- The query listener hears every query, so with a catalog set an archive query's progress can hide
-  a stalled live query, and a stopped archive query fails liveness.
-- An archive query that stops is not started again.
 - A micro-batch replayed after a restart can write some records twice (at-least-once), and can
   count its dropped reports twice: the counters are added up from each batch's progress event.
 - The counters start at 0 with every process start, as a Prometheus counter does; `rate()` and

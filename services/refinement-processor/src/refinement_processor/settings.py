@@ -50,6 +50,21 @@ MICRO_BATCH = MicroBatchSettings(max_offsets=10_000, trigger_interval="1 second"
 # Each archive query's bound and trigger (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
 ARCHIVE_MICRO_BATCH = MicroBatchSettings(max_offsets=500_000, trigger_interval="1 minute")
 
+# The query whose progress is the process's health; every other query is supervised apart.
+LIVE_QUERY_NAME = "live-cleaning"
+
+
+@dataclass(frozen=True)
+class BackoffSettings:
+    first: timedelta
+    longest: timedelta
+
+
+# The wait before an archive query that ended, or did not start, is started again; it doubles.
+ARCHIVE_RESTART_BACKOFF = BackoffSettings(
+    first=timedelta(seconds=5), longest=timedelta(seconds=300)
+)
+
 TOPIC_DESCRIBE_TIMEOUT = timedelta(seconds=30)
 
 # The longest the query may go without a progress or idle event before the pod is restarted.

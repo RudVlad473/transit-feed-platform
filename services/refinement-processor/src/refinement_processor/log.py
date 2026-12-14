@@ -8,6 +8,7 @@ class LogEvent(StrEnum):
     PROCESSOR_STARTED = "processor_started"
     QUERY_STARTED = "query_started"
     QUERY_TERMINATED = "query_terminated"
+    ARCHIVE_QUERY_FAILED = "archive_query_failed"
     PROCESSOR_STOPPING = "processor_stopping"
 
 

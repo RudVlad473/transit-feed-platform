@@ -1,7 +1,10 @@
 """Process wiring: the raw event log in, the Clean event log and the history out."""
 
 import signal
-from datetime import UTC, datetime
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from threading import Event, Thread
@@ -34,7 +37,12 @@ from refinement_processor.application.archive_raw_records import archive_raw_rec
 from refinement_processor.application.clean_live_positions import clean_live_positions
 from refinement_processor.health import HealthState, health_response
 from refinement_processor.log import LogEvent, log_event
-from refinement_processor.settings import STOP_POLL_SECONDS, Settings, load_cleaning_thresholds
+from refinement_processor.settings import (
+    ARCHIVE_RESTART_BACKOFF,
+    STOP_POLL_SECONDS,
+    Settings,
+    load_cleaning_thresholds,
+)
 
 
 def utc_now() -> datetime:
@@ -47,8 +55,10 @@ def _start_archive(
     """Start the archive of `topic` into `table`: the one place an archive query is started.
 
     The topic's id and the latest value schema are read on every call, so a restarted query
-    decodes with the schema registered when it starts.
+    decodes with the schema registered when it starts. The tables are created here, where a
+    history store that does not answer is retried.
     """
+    create_history_tables(spark)
     return run_archive(
         spark,
         settings,
@@ -67,6 +77,48 @@ def _start_archive(
             checkpoint_dir=f"{settings.archive_checkpoint_dir}/{table.short_name}",
         ),
     )
+
+
+@dataclass
+class ArchiveState:
+    """One archive query as its supervision last left it."""
+
+    table: HistoryTableEnum
+    topic: str
+    backoff: timedelta = ARCHIVE_RESTART_BACKOFF.first
+    # On the supervision's clock.
+    next_start: float = 0.0
+    query: StreamingQuery | None = None
+
+
+def handle_archive(
+    archive: ArchiveState,
+    start: Callable[[HistoryTableEnum, str], StreamingQuery],
+    clock: Callable[[], float],
+) -> None:
+    """One turn of an archive query's supervision, which raises nothing of the archive's.
+
+    A query that ended, or did not start, is logged and started again after its backoff. A query
+    that made progress waits the first backoff again.
+    """
+    if archive.query is not None:
+        if not archive.query.isActive:
+            if archive.query.lastProgress is not None:
+                archive.backoff = ARCHIVE_RESTART_BACKOFF.first
+            _record_failure(archive, str(archive.query.exception()), clock())
+    elif clock() >= archive.next_start:
+        try:
+            archive.query = start(archive.table, archive.topic)
+        # Whatever the store, the registry or Kafka raises: the archive never ends the process.
+        except Exception as error:  # noqa: BLE001
+            _record_failure(archive, str(error), clock())
+
+
+def _record_failure(archive: ArchiveState, exception: str, now: float) -> None:
+    log_event(LogEvent.ARCHIVE_QUERY_FAILED, table=archive.table, exception=exception)
+    archive.query = None
+    archive.next_start = now + archive.backoff.total_seconds()
+    archive.backoff = min(archive.backoff * 2, ARCHIVE_RESTART_BACKOFF.longest)
 
 
 def main() -> None:
@@ -90,11 +142,16 @@ def main() -> None:
         partial(clean_live_positions, thresholds=thresholds),
         lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
     )
-    # After the live query, so the live path does not wait for the history store.
-    if settings.catalog_uri is not None:
-        create_history_tables(spark)
-        _start_archive(spark, settings, HistoryTableEnum.POSITIONS, settings.vehicle_position_topic)
-        _start_archive(spark, settings, HistoryTableEnum.STOP_EVENTS, settings.stop_event_topic)
+    # Started by the loop below, so the live path does not wait for the history store.
+    archives = (
+        []
+        if settings.catalog_uri is None
+        else [
+            ArchiveState(HistoryTableEnum.POSITIONS, settings.vehicle_position_topic),
+            ArchiveState(HistoryTableEnum.STOP_EVENTS, settings.stop_event_topic),
+        ]
+    )
+    start_archive = partial(_start_archive, spark, settings)
     log_event(
         LogEvent.PROCESSOR_STARTED,
         raw_topic=settings.vehicle_position_topic,
@@ -108,6 +165,8 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, on_sigterm)
     while query.isActive and not stop_requested.is_set():
+        for archive in archives:
+            handle_archive(archive, start_archive, time.monotonic)
         query.awaitTermination(STOP_POLL_SECONDS)
     if not stop_requested.is_set():
         # The query ended on its own: this raises the failure, so the process exits non-zero.
