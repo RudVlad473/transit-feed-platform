@@ -585,7 +585,7 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 8/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 9/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -613,7 +613,7 @@ Plans:
 - [x] 05-07-PLAN.md — HIST-01: SeaweedFS on nonprod with deploy-time keys and the history bucket; the spike record started
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 05-08-PLAN.md — HIST-04: Iceberg jars pinned with the version test; the lake catalog in the session; one commit read by DuckDB; the archive claim
+- [x] 05-08-PLAN.md — HIST-04: Iceberg jars pinned with the version test; the lake catalog in the session; one commit read by DuckDB; the archive claim
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 05-09-PLAN.md — criterion 2, SPIKE-05: rules first, the measured run on nonprod, the catalog and cap decisions (D-04)
@@ -701,7 +701,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
-| 5. History capture | v1.0 | 8/18 | In Progress | - |
+| 5. History capture | v1.0 | 9/18 | In Progress | - |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

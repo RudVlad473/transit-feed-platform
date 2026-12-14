@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-12-14T14:14:10.991Z"
+stopped_at: Completed 05-08-PLAN.md
+last_updated: "2026-12-14T14:56:13.850Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 4dd38fe58321d904d11986e88a473315a95f5a45
+state_head: 067dbdd334463796610152c97f341f49c147637e
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 163
+  completed_plans: 164
   percent: 36
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 9 of 18
+Plan: 10 of 18
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 05 execution started
 
@@ -206,6 +206,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P06 | 22min | 3 tasks | 22 files |
 | Phase 05 P18 | 34 min | 3 tasks | 7 files |
 | Phase 05 P07 | 21 min | 2 tasks | 9 files |
+| Phase 05 P08 | 40min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -476,6 +477,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-18: each public route counts its own request rate, so one address gets 10 a second on each of the two routes
 - [Phase 05]: 05-07: a NetworkPolicy admits only 8333 and 8181 to SeaweedFS, because -s3.ip.bind also opens the S3 gateway gRPC on 18333 and 4.57 has no flag that binds it apart
 - [Phase 05]: 05-07: a deleted SeaweedFS pod fails twice before it is ready (the old process still holds the filer store lock); a Recreate rollout does not
+- [Phase 05]: The lake catalog gets no key options: PySpark puts every option on the JVM command line, so the AWS SDK reads both keys from the environment (05-08)
+- [Phase 05]: Settings.archive_checkpoint_dir is not added in 05-08 (EP-17); plan 05-10 adds it with its first reader
 
 ### Pending Todos
 
@@ -548,6 +551,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:14:08.816Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-12-14T14:56:11.739Z
+Stopped at: Completed 05-08-PLAN.md
 Resume file: None
