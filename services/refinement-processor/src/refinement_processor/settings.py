@@ -68,7 +68,8 @@ class Settings(BaseSettings):
     health_port: Port = 8080
     project_settings_path: str = "project.toml"
     # The history's Iceberg REST catalog and the object store behind it. Without a catalog the
-    # session has none; with one, the other three are required.
+    # session has none; with one, the endpoint and the two keys are required. The store's clients
+    # read the keys from the environment themselves.
     catalog_uri: str | None = None
     s3_endpoint: str | None = None
     history_warehouse: str = "s3://history"

@@ -8,14 +8,19 @@ from refinement_processor.settings import SPARK_SESSION, Settings
 def _lake_catalog(settings: Settings) -> dict[str, str]:
     """The Iceberg REST catalog `lake` over the object store; empty when no catalog is set.
 
-    Both APIs of the store take the same SigV4 keys, and its S3 answers path-style requests only.
+    Both APIs of the store take SigV4 with the same keys, and its S3 answers path-style requests
+    only. The keys are never options here: PySpark puts every option on the JVM's command line,
+    which any process can read. The AWS SDK in the JVM reads AWS_ACCESS_KEY_ID and
+    AWS_SECRET_ACCESS_KEY from the environment it inherits.
     """
     if settings.catalog_uri is None:
         return {}
     endpoint = settings.s3_endpoint
-    key_id = settings.aws_access_key_id
-    secret = settings.aws_secret_access_key
-    if endpoint is None or key_id is None or secret is None:
+    if (
+        endpoint is None
+        or settings.aws_access_key_id is None
+        or settings.aws_secret_access_key is None
+    ):
         raise ValueError("CATALOG_URI needs S3_ENDPOINT, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY")
     return {
         "spark.sql.extensions": "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
@@ -26,13 +31,9 @@ def _lake_catalog(settings: Settings) -> dict[str, str]:
         "spark.sql.catalog.lake.rest.auth.type": "sigv4",
         "spark.sql.catalog.lake.rest.signing-name": "s3",
         "spark.sql.catalog.lake.rest.signing-region": "us-east-1",
-        "spark.sql.catalog.lake.rest.access-key-id": key_id,
-        "spark.sql.catalog.lake.rest.secret-access-key": secret.get_secret_value(),
         "spark.sql.catalog.lake.io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
         "spark.sql.catalog.lake.s3.endpoint": endpoint,
         "spark.sql.catalog.lake.s3.path-style-access": "true",
-        "spark.sql.catalog.lake.s3.access-key-id": key_id,
-        "spark.sql.catalog.lake.s3.secret-access-key": secret.get_secret_value(),
         "spark.sql.catalog.lake.client.region": "us-east-1",
     }
 

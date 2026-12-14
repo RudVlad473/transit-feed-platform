@@ -83,7 +83,9 @@ Settings are read from the environment.
 | `HISTORY_WAREHOUSE`       | no                 |
 
 With `CATALOG_URI` set, the session holds the Iceberg REST catalog `lake` over the history store;
-nothing reads or writes it yet. The two keys are the only secrets the processor holds.
+nothing reads or writes it yet. The two keys are the only secrets the
+processor holds. The AWS SDK in the JVM reads them from the environment: they
+are never Spark options, which PySpark puts on the JVM's command line.
 
 The defaults are the fields of `Settings` in `src/refinement_processor/settings.py`. The Spark
 settings SPIKE-06 passed on are constants there, except the driver's memory, which the Dockerfile
