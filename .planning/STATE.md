@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-11-PLAN.md
-last_updated: "2026-12-14T21:39:46.622Z"
+stopped_at: Phase 05 paused by user after 05-11; 05-12 is next
+last_updated: "2026-12-14T21:40:13.510Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: ada65480608732909c54cc7006c12a4af58c7741
+state_head: 1c4a2e9b96100f940bea3d08314b460cd3c58481
 progress:
   total_phases: 11
   completed_phases: 4
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05 (History capture) — EXECUTING
 Plan: 12 of 18
-Status: Executing — 05-10 complete; 05-11 is next
-Last activity: 2026-12-14 — 05-10's archive queries and history tables committed, not deployed
+Status: Paused (user, 2026-12-14) — 05-11 complete; 05-12 is next, do not start it until the user resumes
+Last activity: 2026-12-14 — 05-11 committed; the archive is not deployed to nonprod yet
 
 Progress: [████░░░░░░] 36%
 
@@ -561,6 +561,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T21:39:43.491Z
-Stopped at: Completed 05-11-PLAN.md
+Last session: 2026-12-14T21:40:09.298Z
+Stopped at: Phase 05 paused by user after 05-11; 05-12 is next
 Resume file: None
