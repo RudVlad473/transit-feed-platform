@@ -15,3 +15,9 @@
 - The unused staging storage file `/data/acme-staging.json` is still on the claim `traefik-acme`
   status: open
   **What:** left by plan 05-18. Traefik reads `/data/acme.json` now. The `rm` in the pod was stopped by the machine's deletion guard and was not retried.
+- The live query stops at start when the raw subject's latest version has a field the Clean subject's lacks
+  status: open
+  **What:** found by plan 05-10 on 2026-12-14, in existing code. An integration run that registered an added optional field on the raw subject only ended with `IncompatibleSchemaException: Cannot find field 'added_later' in Avro schema`, and the processor container exited. The cluster start registers both subjects together, so this needs one of the two registered alone.
+- The live query once failed its first batch with "Python worker failed to connect back" in an integration run with the history catalog set
+  status: open
+  **What:** seen by plan 05-10 on 2026-12-14, in the first run with the first archive query; the same image passed on the next run, and no later run showed it. Cause unknown. Table creation runs beside that first batch, on a host with 4 CPUs.
