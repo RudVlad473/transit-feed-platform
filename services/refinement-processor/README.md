@@ -28,6 +28,14 @@ the history store, the registry or Kafka does not answer, is logged as `archive_
 started again after 5 s, doubling up to 300 s; a query that made progress waits 5 s again. Its
 checkpoint keeps its place, so it reads on from there for as long as the topic holds the records.
 
+The checkpoint is `<ARCHIVE_CHECKPOINT_DIR>/<table>/<topic id>`, `+` and `/` of the id written as
+`-` and `_`. A topic deleted and created again, as a Kafka wipe on nonprod does, has a new id: its
+archive starts a checkpoint of its own at the earliest offset, and the first such start logs
+`topic_recreated` with the old id, the new one and the last offsets held for the old. A running
+query's id is compared every 30 s (`TOPIC_ID_CHECK_SECONDS`) and the query is started again when it
+changed; a comparison Kafka does not answer is logged as `topic_id_check_failed`. What the old topic
+held and the archive had not read is lost.
+
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop
@@ -47,7 +55,8 @@ and what it asks, after the "Which side" table of
   counters), `query_health` (the one query listener: it feeds the health state and passes each
   batch's observed counts to the function `__main__` gives it, that of `drop_metrics`, both for the
   live query only),
-  `schema_registry` (looks up the registered schemas) and `topic_identity` (a topic's id).
+  `schema_registry` (looks up the registered schemas) and `topic_identity` (a topic's id, and the
+  checkpoint directory kept under it).
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
   `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
   `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place

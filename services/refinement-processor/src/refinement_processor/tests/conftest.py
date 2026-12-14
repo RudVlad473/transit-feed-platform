@@ -33,7 +33,7 @@ from confluent_kafka import (
 )
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
-from confluent_kafka.schema_registry import SchemaRegistryClient
+from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroDeserializer, AvroSerializer
 from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.config import testcontainers_config
@@ -435,6 +435,26 @@ class Platform:
     def publish(self, vehicle: str, report: Record, *, headers: Headers | None = None) -> int:
         return self.send(key_of(vehicle), self.frame(report), headers=headers)
 
+    def publish_frames(self, values: Collection[bytes]) -> list[int]:
+        """Publish raw values whether or not a processor is reading; answers their offsets.
+
+        No marker Vehicle goes first, so the topic holds these records and nothing else of them.
+        """
+        delivered: list[int] = []
+
+        def on_delivery(error: object, message: Message) -> None:
+            offset = message.offset()
+            assert error is None and offset is not None, error
+            delivered.append(offset)
+
+        for value in values:
+            self._producer.produce(
+                Topic.RAW, key=b"published", value=value, on_delivery=on_delivery
+            )
+        self._producer.flush(REPORT_TIMEOUT_SECONDS)
+        assert len(delivered) == len(values)
+        return delivered
+
     def history_rows(self, table: str) -> list[Record]:
         """The table's rows, read by the image's Spark in a container of its own."""
         wrapped = self._container.get_wrapped_container()
@@ -489,7 +509,8 @@ class Platform:
                 return found
             if time.monotonic() > deadline or self._stopped():
                 self._fail(
-                    f"offsets {sorted(offsets)} did not reach {table}; the reader said: {failure}"
+                    f"{len(found)} of {len(offsets)} offsets reached {table}: of "
+                    f"{min(offsets)} to {max(offsets)}; the reader said: {failure}"
                 )
 
     def recorded_without_a_key(self) -> list[Record]:
@@ -639,6 +660,27 @@ def run_platform(
         )
     finally:
         consumer.close()
+
+
+@contextlib.contextmanager
+def running_processor(
+    container_network: Network, kafka_bootstrap: str, registry_url: str
+) -> Iterator[tuple[DockerContainer, Platform]]:
+    """A processor with a history, started on raw and Clean topics created again."""
+    recreate_topic(kafka_bootstrap, Topic.RAW)
+    recreate_topic(kafka_bootstrap, Topic.CLEAN)
+    with (
+        history_processor(container_network) as processor,
+        run_platform(processor, kafka_bootstrap, registry_url) as ends,
+    ):
+        yield processor, ends
+
+
+def with_added_field(schema_file: str, name: str) -> Schema:
+    """The schema of `schema_file` with one more optional field, `name`."""
+    schema = json.loads((REPO_ROOT / "schemas" / schema_file).read_text(encoding="utf-8"))
+    schema["fields"].append({"name": name, "type": ["null", "string"], "default": None})
+    return Schema(json.dumps(schema), "AVRO")
 
 
 class HttpAnswer(NamedTuple):

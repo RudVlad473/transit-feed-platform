@@ -67,6 +67,9 @@ ARCHIVE_RESTART_BACKOFF = BackoffSettings(
 
 TOPIC_DESCRIBE_TIMEOUT = timedelta(seconds=30)
 
+# How often each running archive query's topic id is compared with the topic's.
+TOPIC_ID_CHECK_SECONDS = 30
+
 # The longest the query may go without a progress or idle event before the pod is restarted.
 LIVENESS_TIMEOUT = timedelta(seconds=120)
 

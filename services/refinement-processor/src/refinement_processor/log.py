@@ -9,6 +9,8 @@ class LogEvent(StrEnum):
     QUERY_STARTED = "query_started"
     QUERY_TERMINATED = "query_terminated"
     ARCHIVE_QUERY_FAILED = "archive_query_failed"
+    TOPIC_RECREATED = "topic_recreated"
+    TOPIC_ID_CHECK_FAILED = "topic_id_check_failed"
     PROCESSOR_STOPPING = "processor_stopping"
 
 

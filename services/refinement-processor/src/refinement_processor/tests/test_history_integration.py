@@ -6,13 +6,12 @@ field of. The fixtures and the `Platform` helper are in conftest.py.
 """
 
 import base64
-import json
 import time
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
+from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroSerializer
 from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.container import DockerContainer
@@ -27,6 +26,7 @@ from refinement_processor.tests.conftest import (
     key_of,
     raw_report,
     topic_id_in,
+    with_added_field,
 )
 from refinement_processor.tests.topic import Topic
 
@@ -75,13 +75,6 @@ def decoded_of(row: Record) -> Record:
 def base64_of(value: bytes) -> str:
     """How the reader of the tables prints a binary column."""
     return base64.b64encode(value).decode()
-
-
-def with_added_field(schema_file: str, name: str) -> Schema:
-    """The schema of `schema_file` with one more optional field, `name`."""
-    schema = json.loads((REPO_ROOT / "schemas" / schema_file).read_text(encoding="utf-8"))
-    schema["fields"].append({"name": name, "type": ["null", "string"], "default": None})
-    return Schema(json.dumps(schema), "AVRO")
 
 
 def millisecond_before_now() -> datetime:

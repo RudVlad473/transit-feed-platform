@@ -1,9 +1,8 @@
 """The process's health, fed by what the live query reports about itself.
 
-This is the one listener registered with Spark, so it is told of every query. The health is the
-live query's alone: an archive query that reports progress is no sign the live one does, and one
-that ends does not stop the process. The live query's observed rows are passed to the function
-the listener is given.
+Spark tells a listener of every query. The health is the live query's alone: an archive query
+that reports progress is no sign the live one does, and one that ends does not stop the process.
+The live query's observed rows are passed to the function the listener is given.
 """
 
 from collections.abc import Callable, Mapping
@@ -29,7 +28,7 @@ class QueryHealthListener(StreamingQueryListener):
     ) -> None:
         self._health = health
         self._record_observed = record_observed
-        # Spark tells of a query's start before any other event of it, and only then by name.
+        # Idle and terminated events carry no name: the id is taken at the start, which comes first.
         self._live_query_id: UUID | None = None
 
     def onQueryStarted(self, event: QueryStartedEvent) -> None:  # noqa: N802  # the name pyspark fixes

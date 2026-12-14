@@ -31,7 +31,11 @@ from refinement_processor.adapters.outbound.schema_registry import (
     latest_schema,
     raw_and_clean_schemas,
 )
-from refinement_processor.adapters.outbound.topic_identity import topic_id
+from refinement_processor.adapters.outbound.topic_identity import (
+    build_checkpoint_dir,
+    load_earlier_checkpoint,
+    topic_id,
+)
 from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.archive_raw_records import archive_raw_records
 from refinement_processor.application.clean_live_positions import clean_live_positions
@@ -40,6 +44,7 @@ from refinement_processor.log import LogEvent, log_event
 from refinement_processor.settings import (
     ARCHIVE_RESTART_BACKOFF,
     STOP_POLL_SECONDS,
+    TOPIC_ID_CHECK_SECONDS,
     Settings,
     load_cleaning_thresholds,
 )
@@ -51,32 +56,42 @@ def utc_now() -> datetime:
 
 def _start_archive(
     spark: SparkSession, settings: Settings, table: HistoryTableEnum, topic: str
-) -> StreamingQuery:
+) -> tuple[StreamingQuery, str]:
     """Start the archive of `topic` into `table`: the one place an archive query is started.
 
     The topic's id and the latest value schema are read on every call, so a restarted query
-    decodes with the schema registered when it starts. The tables are created here, where a
-    history store that does not answer is retried.
+    decodes with the schema registered when it starts. The checkpoint is the id's own, so a topic
+    created again is read from its start. The tables are created here, where a history store that
+    does not answer is retried. The answer is the query and the id it archives.
     """
     create_history_tables(spark)
-    return run_archive(
+    current_id = topic_id(settings, topic)
+    table_dir = f"{settings.archive_checkpoint_dir}/{table.short_name}"
+    earlier = load_earlier_checkpoint(table_dir, current_id)
+    if earlier is not None:
+        old_id, last_offset = earlier
+        log_event(
+            LogEvent.TOPIC_RECREATED,
+            table=table,
+            old_topic_id=old_id,
+            new_topic_id=current_id,
+            last_offset=last_offset,
+        )
+    query = run_archive(
         spark,
         settings,
         topic,
-        partial(
-            decode_history,
-            raw=latest_schema(settings, topic),
-            topic_id=topic_id(settings, topic),
-        ),
+        partial(decode_history, raw=latest_schema(settings, topic), topic_id=current_id),
         partial(archive_raw_records, columns=fetch_columns(spark, table)),
         partial(
             write_history,
             settings=settings,
             table=table,
             query_name=f"archive-{table.short_name.replace('_', '-')}",
-            checkpoint_dir=f"{settings.archive_checkpoint_dir}/{table.short_name}",
+            checkpoint_dir=build_checkpoint_dir(table_dir, current_id),
         ),
     )
+    return query, current_id
 
 
 @dataclass
@@ -89,32 +104,51 @@ class ArchiveState:
     # On the supervision's clock.
     next_start: float = 0.0
     query: StreamingQuery | None = None
+    topic_id: str = ""
+    next_id_check: float = 0.0
 
 
 def handle_archive(
     archive: ArchiveState,
-    start: Callable[[HistoryTableEnum, str], StreamingQuery],
+    start: Callable[[HistoryTableEnum, str], tuple[StreamingQuery, str]],
+    fetch_topic_id: Callable[[str], str],
     clock: Callable[[], float],
 ) -> None:
     """One turn of an archive query's supervision, which raises nothing of the archive's.
 
-    A query that ended, or did not start, is logged and started again after its backoff. A query
-    that made progress waits the first backoff again.
+    A query that ended, or did not start, is started again after its backoff. A running query
+    whose topic has a new id is stopped, and the next turn starts it on that id.
     """
-    if archive.query is not None:
-        if not archive.query.isActive:
-            if archive.query.lastProgress is not None:
-                archive.backoff = ARCHIVE_RESTART_BACKOFF.first
-            _record_failure(archive, str(archive.query.exception()), clock())
-    elif clock() >= archive.next_start:
+    if archive.query is None:
+        if clock() >= archive.next_start:
+            try:
+                archive.query, archive.topic_id = start(archive.table, archive.topic)
+                archive.next_id_check = clock() + TOPIC_ID_CHECK_SECONDS
+            except Exception as error:  # noqa: BLE001  # the archive never ends the process
+                record_failure(archive, str(error), clock())
+    elif not archive.query.isActive:
+        made_progress = archive.query.lastProgress is not None
+        record_failure(archive, str(archive.query.exception()), clock(), made_progress)
+    elif clock() >= archive.next_id_check:
+        archive.next_id_check = clock() + TOPIC_ID_CHECK_SECONDS
         try:
-            archive.query = start(archive.table, archive.topic)
-        # Whatever the store, the registry or Kafka raises: the archive never ends the process.
-        except Exception as error:  # noqa: BLE001
-            _record_failure(archive, str(error), clock())
+            if fetch_topic_id(archive.topic) != archive.topic_id:
+                archive.query.stop()
+                archive.query = None
+        except Exception as error:  # noqa: BLE001  # Kafka may have no id for a deleted topic
+            log_event(LogEvent.TOPIC_ID_CHECK_FAILED, table=archive.table, exception=str(error))
 
 
-def _record_failure(archive: ArchiveState, exception: str, now: float) -> None:
+def record_failure(
+    archive: ArchiveState, exception: str, now: float, made_progress: bool = False
+) -> None:
+    """Log an archive query that ended, or did not start, and set when its next start is due.
+
+    The wait is the backoff, which doubles for the time after. A query that made progress waits
+    the first one again.
+    """
+    if made_progress:
+        archive.backoff = ARCHIVE_RESTART_BACKOFF.first
     log_event(LogEvent.ARCHIVE_QUERY_FAILED, table=archive.table, exception=exception)
     archive.query = None
     archive.next_start = now + archive.backoff.total_seconds()
@@ -152,6 +186,7 @@ def main() -> None:
         ]
     )
     start_archive = partial(_start_archive, spark, settings)
+    fetch_topic_id = partial(topic_id, settings)
     log_event(
         LogEvent.PROCESSOR_STARTED,
         raw_topic=settings.vehicle_position_topic,
@@ -166,7 +201,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, on_sigterm)
     while query.isActive and not stop_requested.is_set():
         for archive in archives:
-            handle_archive(archive, start_archive, time.monotonic)
+            handle_archive(archive, start_archive, fetch_topic_id, time.monotonic)
         query.awaitTermination(STOP_POLL_SECONDS)
     if not stop_requested.is_set():
         # The query ended on its own: this raises the failure, so the process exits non-zero.

@@ -5,7 +5,6 @@ Each case starts a processor of its own on topics created again, and the fixture
 `Platform` helper are in conftest.py.
 """
 
-import contextlib
 import time
 from collections.abc import Iterator
 from datetime import timedelta
@@ -16,23 +15,20 @@ from testcontainers.core.network import Network
 
 from refinement_processor.tests.conftest import (
     T0,
-    Platform,
     fetch_logged_events,
     get_from_processor,
-    history_processor,
     raw_report,
-    recreate_topic,
-    run_platform,
+    running_processor,
     topic_id_in,
 )
 from refinement_processor.tests.topic import Topic
 
-# Over the default limit: a case waits a minute of its own, and then up to
-# CATCH_UP_TIMEOUT_SECONDS for the archive, beside the containers' and the processor's starts.
+# Over the default limit: the longer case took 146 s (2026-12-14), and each may wait
+# CATCH_UP_TIMEOUT_SECONDS for the archive.
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
 
 POSITIONS = "lake.history.positions"
-# Past the longest wait between two starts of an archive query (300 s) and a trigger after it.
+# Past the longest wait between two starts of an archive query, and a trigger after it.
 CATCH_UP_TIMEOUT_SECONDS = 360
 
 
@@ -43,19 +39,6 @@ def store(history_store: DockerContainer) -> Iterator[DockerContainer]:
         yield history_store
     finally:
         history_store.get_wrapped_container().start()
-
-
-@contextlib.contextmanager
-def running_processor(
-    container_network: Network, kafka_bootstrap: str, registry_url: str
-) -> Iterator[tuple[DockerContainer, Platform]]:
-    recreate_topic(kafka_bootstrap, Topic.RAW)
-    recreate_topic(kafka_bootstrap, Topic.CLEAN)
-    with (
-        history_processor(container_network) as processor,
-        run_platform(processor, kafka_bootstrap, registry_url) as platform,
-    ):
-        yield processor, platform
 
 
 def health_of(processor: DockerContainer) -> tuple[int, int]:
@@ -81,11 +64,13 @@ def test_a_processor_started_without_its_history_store_serves_the_live_path_and_
         processor,
         platform,
     ):
+        started = time.monotonic()
         offset = platform.publish("05001", raw_report("05001", 0))
         [kept] = platform.recorded("05001", T0)
         assert kept["vehicle_number"] == "05001"
 
-        time.sleep(60)
+        # A minute from the processor's start, by which several starts of the archive have failed.
+        time.sleep(max(0.0, started + 60 - time.monotonic()))
         assert health_of(processor) == (200, 200)
         failed = {line["table"] for line in fetch_logged_events(processor, "archive_query_failed")}
         assert failed == {"lake.history.positions", "lake.history.stop_events"}
