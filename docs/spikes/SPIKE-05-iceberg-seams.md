@@ -13,7 +13,7 @@ SPIKE-05's other question, whether DuckDB reads the Parquet timetable of ADR-tec
 
 ## Storage on nonprod
 
-Read on 2026-12-14. No table has been written, so this shows that the store is there and closed, not that it answers the question above.
+Read on 2026-12-14, before any table was written, so this shows that the store is there and closed, not that it answers the question above.
 
 - Image: `chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f` (`deploy/base/seaweedfs/`, the pod's `imageID` holds the same digest).
 - Arguments: `server -dir=/data -filer -s3 -s3.port.iceberg=8181 -s3.port.lance=0 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0`.
@@ -58,3 +58,36 @@ Read at 14:06:13 UTC, 6 minutes after the pod started, with the bucket empty (`/
 | `memory.peak` | 215,613,440 (206 MiB) | the pod's cgroup, which also held the deploys' `weed shell` runs |
 
 The node's working set at 14:06:23 UTC was 5,012,307,968 bytes (4.67 GiB) of its 6 GiB cap. It is one reading of each, not a range.
+
+## Commit seam
+
+Run on 2026-12-14 at 14:31 UTC: one batch commit through nonprod's catalog, from the built processor image on the developer's machine, read back by DuckDB. It answers only whether the two clients agree through this catalog. It is not the streaming write, not from the processor's pod and not under load.
+
+- Image: `refinement-processor:dev`, id `sha256:7ca2fe6f318d07571004cc06d3929f73602c3116768e40693090046ff8309108` (PySpark 4.1.3, `iceberg-spark-runtime-4.1_2.13` and `iceberg-aws-bundle` 1.12.0).
+- Run with `docker run --network host` through `kubectl port-forward` of `svc/seaweedfs` (8181, 8333): `CATALOG_URI=http://127.0.0.1:8181`, `S3_ENDPOINT=http://127.0.0.1:8333`, the two keys of the Secret passed through from the one command's environment, and dummy Kafka and registry addresses, which the snippet never uses. The whole run went through `mise run nonprod:run`.
+- The snippet, on the container's standard input, once with `create` and once with `insert`. It is the spike's, not repository code.
+
+```python
+import sys
+
+from refinement_processor.adapters.spark_session import create_session
+from refinement_processor.settings import Settings
+
+spark = create_session(Settings())
+if sys.argv[1] == "create":
+    spark.sql("CREATE NAMESPACE lake.spike")
+    spark.sql("CREATE TABLE lake.spike.seam (n INT) USING iceberg")
+else:
+    spark.sql("INSERT INTO lake.spike.seam VALUES (1)")
+print("spark count:", spark.sql("SELECT count(*) FROM lake.spike.seam").collect()[0][0])
+spark.stop()
+```
+
+DuckDB 1.5.6 read it after each step, with a catalog secret and an S3 secret (path style, no TLS) and `ATTACH 's3://history' AS lake (TYPE iceberg, ...)`, then `SELECT count(*) FROM lake.spike.seam`.
+
+| Step | Spark count | DuckDB count | Spark seconds | DuckDB seconds |
+| --- | --- | --- | --- | --- |
+| Namespace and table created | 0 | 0 | 40.6 | 0.5 |
+| One row inserted | 1 | 1 | 15.3 | 0.7 |
+
+The seconds are wall-clock of each whole command (container and JVM start included for Spark), one reading each, over a port-forward to another machine, so they say nothing about commit latency in the cluster. The table `lake.spike.seam` is left in the bucket.

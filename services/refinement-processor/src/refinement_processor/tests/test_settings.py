@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
 from refinement_processor.settings import Settings, load_cleaning_thresholds
@@ -55,6 +55,33 @@ def test_a_mistyped_key_raises(tmp_path: Path) -> None:
 def settings(**overrides: object) -> Settings:
     values: dict[str, object] = {"kafka_bootstrap_servers": "k:9092", "schema_registry_url": "u"}
     return Settings.model_validate(values | overrides)
+
+
+def test_the_catalog_settings_load_from_their_environment_names_and_hide_the_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CATALOG_URI", "http://store:8181")
+    monkeypatch.setenv("S3_ENDPOINT", "http://store:8333")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "key-of-the-store")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret-of-the-store")
+
+    loaded = settings()
+
+    assert loaded.catalog_uri == "http://store:8181"
+    assert loaded.s3_endpoint == "http://store:8333"
+    assert loaded.aws_access_key_id == "key-of-the-store"
+    assert loaded.aws_secret_access_key == SecretStr("secret-of-the-store")
+    assert "secret-of-the-store" not in repr(loaded)
+
+
+def test_no_catalog_is_set_when_the_environment_names_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CATALOG_URI", raising=False)
+
+    loaded = settings()
+
+    assert loaded.catalog_uri is None
 
 
 @pytest.mark.parametrize("port", [1, 65535])

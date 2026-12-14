@@ -65,17 +65,25 @@ mise run image:build refinement-processor
 docker run --rm -e KAFKA_BOOTSTRAP_SERVERS=<host:port> -e SCHEMA_REGISTRY_URL=<url> refinement-processor:dev
 ```
 
-Settings are read from the environment; the processor holds no secret.
+Settings are read from the environment.
 
-| Variable                  | Required |
-| ------------------------- | -------- |
-| `KAFKA_BOOTSTRAP_SERVERS` | yes      |
-| `SCHEMA_REGISTRY_URL`     | yes      |
-| `VEHICLE_POSITION_TOPIC`  | no       |
-| `CLEAN_TOPIC`             | no       |
-| `CHECKPOINT_DIR`          | no       |
-| `HEALTH_PORT`             | no       |
-| `PROJECT_SETTINGS_PATH`   | no       |
+| Variable                  | Required           |
+| ------------------------- | ------------------ |
+| `KAFKA_BOOTSTRAP_SERVERS` | yes                |
+| `SCHEMA_REGISTRY_URL`     | yes                |
+| `VEHICLE_POSITION_TOPIC`  | no                 |
+| `CLEAN_TOPIC`             | no                 |
+| `CHECKPOINT_DIR`          | no                 |
+| `HEALTH_PORT`             | no                 |
+| `PROJECT_SETTINGS_PATH`   | no                 |
+| `CATALOG_URI`             | no                 |
+| `S3_ENDPOINT`             | with `CATALOG_URI` |
+| `AWS_ACCESS_KEY_ID`       | with `CATALOG_URI` |
+| `AWS_SECRET_ACCESS_KEY`   | with `CATALOG_URI` |
+| `HISTORY_WAREHOUSE`       | no                 |
+
+With `CATALOG_URI` set, the session holds the Iceberg REST catalog `lake` over the history store;
+nothing reads or writes it yet. The two keys are the only secrets the processor holds.
 
 The defaults are the fields of `Settings` in `src/refinement_processor/settings.py`. The Spark
 settings SPIKE-06 passed on are constants there, except the driver's memory, which the Dockerfile

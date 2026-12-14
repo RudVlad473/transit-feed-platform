@@ -39,7 +39,7 @@ def main() -> None:
     Thread(target=health_server.serve_forever, daemon=True).start()
 
     raw, clean_schema = raw_and_clean_schemas(settings)
-    spark = create_session()
+    spark = create_session(settings)
     spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
 
     query = run(
