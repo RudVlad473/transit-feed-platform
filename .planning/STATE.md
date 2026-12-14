@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05 (History capture) — EXECUTING
 Plan: 10 of 18
-Status: Paused (user, 2026-12-14) — 05-09 waits at its Task 3 decision (Q1 history store, Q2 processor CPU limit); do not start 05-10
+Status: Executing — resumed by the user 2026-12-14; 05-09 decision Q1 1 (built-in catalog, SeaweedFS 768 MiB), Q2 1 (processor CPU limit 4)
 Last activity: 2026-12-14 — 05-09 measured run recorded
 
 Progress: [████░░░░░░] 36%
