@@ -124,13 +124,25 @@ Option 1 is the recommendation in each.
   1. Go; D-09 and D-15 decided the exposure. (recommended)
   2. Wait. The plan stops and 05-18 waits with it.
 
+## Approvals
+
+The orchestrator put two questions to the user. Q1: which Traefik image (1. 3.8.2, recommended, digest `sha256:2726607832a1...`, with the CRD file of tag v3.8.2, installed at once under the D-17 waiver; 2. refuse; 3. 3.8.1). Q2: publish ports 80 and 443 publicly (1. go, recommended; 2. wait).
+
+The user's reply, verbatim, on 2026-12-14:
+
+> approved
+
+**Reading (the orchestrator's, not the user's words):** Q1 1 and Q2 1. The orchestrator told the user that reading.
+
+So Task 3 uses `docker.io/library/traefik:v3.8.2` at the index digest of the table above and the CRD file of tag v3.8.2 at the table's SHA-256, wherever the plan says 3.8.1. The approval covers Task 3 as the plan writes it (the deploy to nonprod, the two public ports, the serverlb template) and nothing beyond that.
+
 ## Task Commits
 
-1. **Task 1: Collect the evidence for Traefik and check the name, installing nothing** - the commit that adds this file (`docs(05-06)`).
+1. **Task 1: Collect the evidence for Traefik and check the name, installing nothing** - `5238806` (docs).
 
 ## Decisions Made
 
-None yet. The user's answers go under an "Approvals" section.
+Traefik 3.8.2 and the publishing of ports 80 and 443 are approved (see Approvals).
 
 ## Deviations from Plan
 
