@@ -1,0 +1,110 @@
+# The public front (criterion 8): the one workload the internet reaches. Its whole static
+# configuration is these flags; the routes are IngressRoute objects of the overlay. The API and the
+# dashboard stay off (no --api flag). No ACME e-mail address is set. The certificate comes from
+# Let's Encrypt's staging CA, with a storage file of its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+spec:
+  replicas: 1
+  # One writer of the certificate claim at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: traefik
+    spec:
+      serviceAccountName: traefik
+      # A Service named traefik makes Kubernetes inject TRAEFIK_ variables, which Traefik reads as
+      # settings.
+      enableServiceLinks: false
+      containers:
+        - name: traefik
+          image: docker.io/library/traefik:v3.8.2@sha256:2726607832a1f9475c4b011547ccc27bba3d29bca70841696e46fd3f3cdaf267
+          args:
+            - --global.checknewversion=false
+            - --global.sendanonymoususage=false
+            - --entrypoints.web.address=:8000
+            # The port written out: naming the entry point would send a visitor to :8443.
+            - --entrypoints.web.http.redirections.entrypoint.to=:443
+            - --entrypoints.web.http.redirections.entrypoint.scheme=https
+            - --entrypoints.web.http.redirections.entrypoint.permanent=true
+            - --entrypoints.websecure.address=:8443
+            # The Docker range that holds the k3d network, where the serverlb that sends the
+            # visitor's address is (deploy/k3d/serverlb-nginx.tmpl).
+            - --entrypoints.web.proxyprotocol.trustedips=172.16.0.0/12
+            - --entrypoints.websecure.proxyprotocol.trustedips=172.16.0.0/12
+            - --entrypoints.ping.address=:8082
+            - --ping=true
+            - --ping.entrypoint=ping
+            - --providers.kubernetescrd=true
+            - --providers.kubernetescrd.namespaces=hsl-front
+            - --providers.kubernetescrd.allowexternalnameservices=true
+            - --providers.kubernetescrd.disableclusterscoperesources=true
+            - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+            - --certificatesresolvers.letsencrypt.acme.storage=/data/acme-staging.json
+            - --certificatesresolvers.letsencrypt.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+            - --accesslog=true
+            - --accesslog.format=json
+          ports:
+            - name: web
+              containerPort: 8000
+            - name: websecure
+              containerPort: 8443
+            - name: ping
+              containerPort: 8082
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: ping
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: ping
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+            - name: kube-api-access
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: traefik-acme
+        - name: tmp
+          emptyDir: {}
+        # The baseline sets automountServiceAccountToken false; this explicit volume is the one
+        # token, as for Prometheus. Its Role is rbac.yaml's.
+        - name: kube-api-access
+          projected:
+            defaultMode: 420
+            sources:
+              - serviceAccountToken:
+                  path: token
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        apiVersion: v1
+                        fieldPath: metadata.namespace

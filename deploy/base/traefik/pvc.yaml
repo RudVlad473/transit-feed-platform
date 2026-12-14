@@ -1,0 +1,14 @@
+# The ACME account and certificates, so a restarted pod does not ask Let's Encrypt again. Survives a
+# cluster stop, not a cluster delete. k3d's local-path does not enforce the claim size.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: traefik-acme
+  labels:
+    app.kubernetes.io/name: traefik
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 128Mi

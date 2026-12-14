@@ -1,0 +1,32 @@
+# nonprod's public routes, to console-server only (the gate holds that). No buffering or compression
+# middleware: Traefik passes an event stream on as it is written.
+# console-server ignores `;...` in a path segment, so `.../stream;x` reaches the stream (2026-12-14)
+# without matching the exact Path of the stream rule and its caps. The other rule therefore refuses
+# any path with a `;`, which the gate also holds.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: console
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`nonprod.hsl-rudvlad473.duckdns.org`) && Path(`/api/v1/vehicle-positions/stream`)
+      middlewares:
+        - name: visitor-rate
+        - name: visitor-streams
+        - name: stream-cap-key
+        - name: total-streams
+      services:
+        - name: console-server
+          port: 8080
+    - kind: Rule
+      match: Host(`nonprod.hsl-rudvlad473.duckdns.org`) && !PathRegexp(`;`)
+      middlewares:
+        - name: visitor-rate
+      services:
+        - name: console-server
+          port: 8080
+  tls:
+    certResolver: letsencrypt

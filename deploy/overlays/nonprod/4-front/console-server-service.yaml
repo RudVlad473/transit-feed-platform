@@ -1,0 +1,14 @@
+# A name in this namespace for console-server, the only backend, so Traefik needs no right in
+# hsl-platform.
+apiVersion: v1
+kind: Service
+metadata:
+  name: console-server
+  labels:
+    app.kubernetes.io/name: console-server
+spec:
+  type: ExternalName
+  externalName: console-server.hsl-platform.svc.cluster.local
+  ports:
+    - name: http
+      port: 8080

@@ -1,0 +1,23 @@
+# The public node ports: deploy/k3d/cluster.yaml publishes the server's ports 80 and 443 on 30180
+# and 30443. `Local`, so that kube-proxy does not rewrite the source address: Traefik reads the
+# visitor's address only from a connection whose source is the serverlb.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: traefik
+  ports:
+    - name: web
+      port: 8000
+      targetPort: web
+      nodePort: 30180
+    - name: websecure
+      port: 8443
+      targetPort: websecure
+      nodePort: 30443

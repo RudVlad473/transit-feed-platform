@@ -1,0 +1,47 @@
+# The limits of the public routes (D-09); each answers 429 past its limit. `ipStrategy` with depth 0
+# is the connection's address, which the PROXY protocol makes the visitor's.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: visitor-rate
+spec:
+  rateLimit:
+    average: 10
+    period: 1s
+    burst: 40
+    sourceCriterion:
+      ipStrategy:
+        depth: 0
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: visitor-streams
+spec:
+  inFlightReq:
+    amount: 4
+    # Written out: inFlightReq groups by the request's host when nothing is named.
+    sourceCriterion:
+      ipStrategy:
+        depth: 0
+---
+# The key of the total cap, set here over whatever the client sent. A key taken from the Host header
+# would include its port, so a client could open a fresh total by changing it.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: stream-cap-key
+spec:
+  headers:
+    customRequestHeaders:
+      X-Stream-Cap: all
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: total-streams
+spec:
+  inFlightReq:
+    amount: 50
+    sourceCriterion:
+      requestHeaderName: X-Stream-Cap
