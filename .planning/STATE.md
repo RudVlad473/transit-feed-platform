@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-08-PLAN.md
-last_updated: "2026-12-14T14:56:13.850Z"
+stopped_at: Phase 05 paused by user; 05-09 stopped at its Task 3 decision checkpoint (Q1 history store, Q2 processor CPU limit); 05-10 not started
+last_updated: "2026-12-14T18:18:11.588Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: 067dbdd334463796610152c97f341f49c147637e
+state_head: c750674c3bf930881b4e9694030cf8199dae8d0a
 progress:
   total_phases: 11
   completed_phases: 4
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05 (History capture) — EXECUTING
 Plan: 10 of 18
-Status: Ready to execute
-Last activity: 2026-12-14 — Phase 05 execution started
+Status: Paused (user, 2026-12-14) — 05-09 waits at its Task 3 decision (Q1 history store, Q2 processor CPU limit); do not start 05-10
+Last activity: 2026-12-14 — 05-09 measured run recorded
 
 Progress: [████░░░░░░] 36%
 
@@ -551,6 +551,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:56:11.739Z
-Stopped at: Completed 05-08-PLAN.md
-Resume file: None
+Last session: 2026-12-14T18:18:09.168Z
+Stopped at: Phase 05 paused by user; 05-09 stopped at its Task 3 decision checkpoint (Q1 history store, Q2 processor CPU limit); 05-10 not started
+Resume file: .planning/phases/05-history-capture/05-09-SUMMARY.md
