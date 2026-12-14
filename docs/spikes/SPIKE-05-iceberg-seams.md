@@ -3,7 +3,7 @@
 
 # Spike SPIKE-05: the Iceberg seams
 
-Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Open: measured under load (see Result); rules 2, 4 and 6 are missed, and the decisions wait for the user.
+Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Closed 2026-12-14: measured under load (see Result); rules 2, 4 and 6 were missed, and the decisions are under Decisions.
 
 ## Question
 
@@ -174,6 +174,45 @@ Bytes per row from the `files` metadata table: 37.2 for the 1-minute streaming f
 - A CPU limit of 4 with a kill, a catch-up or the upkeep, or for longer than 13 minutes.
 - SeaweedFS with a limit above 512 MiB, and SeaweedFS behind another catalog.
 - The upkeep a second time: its stall was seen once.
+
+## Decisions
+
+Taken on 2026-12-14. Rules 2, 4 and 6 were missed. The user was shown the readings with a recommended option for each open choice and replied "i approve recommended approach".
+
+| Decision | Value | Rests on | Decided by |
+| --- | --- | --- | --- |
+| Catalog | SeaweedFS's built-in Iceberg REST catalog, not Lakekeeper | Rules 1 and 7: no failed query, gap or duplicate through two hard kills and the upkeep, and DuckDB read what Spark wrote | The user, against rule 2's written consequence |
+| SeaweedFS memory limit | 768 MiB, from 512 MiB | Rule 2: `memory.peak` 537,923,584 bytes, 1,052,672 above 512 MiB; working set up to 535,953,408 of 536,870,912 | The user |
+| Node cap | 8 GiB, from 6 GiB (D-04) | Rule 6: 6,418,927,616 bytes with the upkeep, 99.6% of 6 GiB against at most 90%, and 92.4% under load before the upkeep | Rule 6 |
+| Processor memory request and limit | 2,304 MiB, from 2 GiB | Rule 3: largest `memory.peak` 1,843,765,248 bytes; 2 GiB leaves 10,854,400 bytes less than 300 MiB | Rule 3 |
+| Processor CPU limit | 4, from 2; the request stays 500m | Third run: live p95 4,282 ms against 5,873 over the same minutes, 0.3 s throttled against 333, 2.18 CPUs used | The user |
+| Archive `maxOffsetsPerTrigger` and trigger | 500,000 and 1 minute | Rule 5: caught up 56 s after the start, live p95 5,220 ms meanwhile | Rule 5 |
+| FAIR pools | No | Rule 4's second run: live p95 8,672 ms against 5,873 over the same minutes, one run each | The reading |
+| Upkeep pod | 1 GiB requested, 1.5 GiB limit, 1 CPU | Rule 1's run: `memory.peak` 1,231,265,792 bytes, 29 minutes, throttled 892 s at 1 CPU | As measured |
+
+What these rest on that is thin:
+
+- **The catalog** is kept with rule 2 missed. The rule said a miss tries Lakekeeper; the user accepted the miss instead. No commit, gap or duplicate was missed, only the memory margin.
+- **768 MiB has not been measured.** No run had SeaweedFS above 512 MiB, so neither what it takes with more room nor whether it reclaims less is known.
+- **The CPU limit of 4** rests on one window of 13 minutes with no kill, no catch-up and no upkeep.
+- **The 8 GiB cap and the values together** have had no load run. Rules 1 to 7 were read at 6 GiB.
+
+Left to measure: the live path stalled while the upkeep ran (p95 141 s during `expire_snapshots`). The cause is not proven; memory starvation under the 6 GiB cap is the suspicion. The suggestion put to the user is to run the upkeep beside the pipeline again at 8 GiB before plan 05-14 schedules it, and that plan carries the step.
+
+The upkeep pod's values are applied by plan 05-14, which makes the job. The offset bound and trigger are applied by plan 05-10, which writes the queries.
+
+### Applied
+
+Deployed and read back on 2026-12-14, 18:38 to 18:51 UTC.
+
+- Node: `docker inspect` reads `8589934592 8589934592`; the node's capacity and allocatable are 8,589,934 KiB, and the pods' cgroup limit is 8,796,090,368 bytes (6,597,066,752 before).
+- `docker update` is not enough on a running cluster. The kubelet takes its size from the meminfo file k3d wrote at the create, and held the pods to it (read before the change: 6,597,066,752 bytes). `deploy.fish` now writes that file too and stops the node once when it differs. 05-RESEARCH.md's "no cluster recreate is needed" still holds; a restart is.
+- Processor: request and limit 2,304 MiB, CPU limit 4. SeaweedFS: limit 768 MiB.
+- The node's restart emptied Kafka (`hfp.vehicle-position.v1` end offset 10,767,522 before, 2 after), as NONPROD.md's known limit for a server reboot says. `live-feed` was off, so it was test data. The history bucket was still there.
+- The first deploy exited 1 at the services stage: the ingest started before the Schema Registry was up and Skaffold saw it backing off. The next deploy passed in 46 s and left the node running.
+- Requests after the change: 5,238 MiB, 62% of the node. No ERROR line in the new processor's or SeaweedFS's log. The page-load browser project passed, 11 of 11.
+
+The deployed values have not been measured under load: no replay ran after the change, so the live latency, the node's and SeaweedFS's memory and the upkeep are unread for this configuration. The nonprod code has no archive query yet.
 
 ## Storage on nonprod
 
