@@ -1,4 +1,4 @@
-"""Each history table holds its value schema's fields in order, then the archive's six columns.
+"""Each history table holds its value schema's fields in order, then the archive's own columns.
 
 The archive leaves out a field its table has no column for, so a field added to a schema would
 go unstored without a word if the table definition did not follow.
@@ -41,7 +41,10 @@ def columns_of(table: str) -> list[str]:
 
 @pytest.mark.parametrize(
     ("table", "schema_file"),
-    [("lake.history.positions", "VehiclePosition.avsc")],
+    [
+        ("lake.history.positions", "VehiclePosition.avsc"),
+        ("lake.history.stop_events", "StopEvent.avsc"),
+    ],
 )
 def test_a_history_table_holds_its_schemas_fields_then_the_archive_columns(
     table: str, schema_file: str

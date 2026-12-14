@@ -174,7 +174,7 @@ def kafka_bootstrap(container_network: Network) -> Iterator[str]:
 
 @pytest.fixture(scope="module")
 def topics(kafka_bootstrap: str) -> None:
-    """The raw and the Clean topic, one partition each as in the event-log record."""
+    """The topics of `Topic`, one partition each as in the event-log record."""
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
     created = admin.create_topics(
         [NewTopic(topic, num_partitions=1, replication_factor=1) for topic in Topic]
@@ -264,8 +264,7 @@ def history_store(container_network: Network) -> Iterator[None]:
 
 
 def _create_history_bucket(container_id: str) -> None:
-    # `weed server` creates no table bucket. The bucket is listed afterwards, because what
-    # `weed shell` prints, not its exit status, says whether it was created.
+    # `weed server` creates no table bucket (SeaweedFS 4.57).
     command = ["docker", "exec", "-i", container_id, "weed", "shell", "-master=127.0.0.1:9333"]
     listed = ""
     for operation in ("-create -name history", "-list"):
@@ -281,7 +280,7 @@ def _create_history_bucket(container_id: str) -> None:
 
 
 REPORT_TIMEOUT_SECONDS = 30
-# A trigger every 5 s, then a container and a JVM of the reader's own for each look at a table.
+# Long enough for a trigger and then a container and a JVM of the reader's own.
 ARCHIVE_TIMEOUT_SECONDS = 120
 # Starting the JVM and the first batch take a while on a loaded host.
 STARTUP_TIMEOUT_SECONDS = 240

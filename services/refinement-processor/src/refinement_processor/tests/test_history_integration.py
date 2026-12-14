@@ -34,11 +34,13 @@ from refinement_processor.tests.conftest import (
 )
 from refinement_processor.tests.topic import Topic
 
-# Over the default limit: a case pays for the containers' starts and for a JVM of its own at every
-# look at a table.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
+# Over the default limit: the longest case took 102 s (2026-12-14, a JVM of its own at every look
+# at a table), and the one that starts the containers may also wait STARTUP_TIMEOUT_SECONDS for the
+# processor on a loaded host.
+pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
 
 POSITIONS = "lake.history.positions"
+STOP_EVENTS = "lake.history.stop_events"
 ARCHIVE_COLUMNS = (
     "feed_source",
     "kafka_topic_id",
@@ -220,6 +222,75 @@ class TestADecodedRecord:
         [row] = platform.archived(POSITIONS, [offset])
         assert (row["vehicle_number"], row["feed_source"]) == ("04005", None)
 
+    def test_a_stop_event_is_a_row_of_the_stop_events_table_and_of_no_other(
+        self, platform: Platform, kafka_bootstrap: str, registry_url: str
+    ) -> None:
+        vehicle = "04003"
+        serialize = AvroSerializer(
+            SchemaRegistryClient({"url": registry_url}),
+            (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8"),
+            conf={"auto.register.schemas": False, "use.latest.version": True},
+        )
+        arrival = serialize(
+            {
+                "event_type": "ARS",
+                "operator_id": "0055",
+                "vehicle_number": vehicle,
+                "operating_contractor_id": 17,
+                "mode": "bus",
+                "route_id": "1007",
+                "designation": "7",
+                "direction": 1,
+                "headsign": "Kamppi",
+                "operating_day": date(2026, 12, 1),
+                "start_time": "12:00",
+                "stop_id": "1020450",
+                "event_time": T0,
+                "ingest_time": T0 + timedelta(seconds=1),
+                "scheduled_time": T0 - timedelta(seconds=30),
+                "delay_seconds": 30,
+                "latitude": 60.17,
+                "longitude": 24.94,
+            },
+            SerializationContext(Topic.STOP_EVENT, MessageField.VALUE),
+        )
+
+        stop_offset = platform.send(
+            key_of(vehicle), arrival, topic=Topic.STOP_EVENT, headers=[("feed_source", b"live")]
+        )
+        position_offset = platform.publish(vehicle, raw_report(vehicle, 0))
+
+        [stop_event] = platform.archived(STOP_EVENTS, [stop_offset])
+        platform.archived(POSITIONS, [position_offset])
+        assert decoded_of(stop_event) == {
+            "event_type": "ARS",
+            "operator_id": "0055",
+            "vehicle_number": "04003",
+            "operating_contractor_id": 17,
+            "mode": "bus",
+            "route_id": "1007",
+            "designation": "7",
+            "direction": 1,
+            "headsign": "Kamppi",
+            "operating_day": "2026-12-01",
+            "start_time": "12:00",
+            "stop_id": "1020450",
+            "event_time": "2026-12-01T10:00:00.000Z",
+            "ingest_time": "2026-12-01T10:00:01.000Z",
+            "scheduled_time": "2026-12-01T09:59:30.000Z",
+            "delay_seconds": 30,
+            "latitude": 60.17,
+            "longitude": 24.94,
+        }
+        assert (stop_event["feed_source"], stop_event["undecoded_value"]) == ("live", None)
+        # Each table holds its own topic's records only.
+        assert {row["kafka_topic_id"] for row in platform.history_rows(STOP_EVENTS)} == {
+            topic_id_in(kafka_bootstrap, Topic.STOP_EVENT)
+        }
+        assert {row["kafka_topic_id"] for row in platform.history_rows(POSITIONS)} == {
+            topic_id_in(kafka_bootstrap, Topic.RAW)
+        }
+
 
 class TestAnUndecodedRecord:
     @pytest.mark.parametrize(
@@ -296,7 +367,7 @@ class TestTheRows:
         platform.archived(POSITIONS, [platform.publish("04007", raw_report("04007", 0))])
         before = len(platform.history_rows(snapshots))
 
-        time.sleep(12)  # two of the 5-second triggers, with nothing published
+        time.sleep(12)  # past two triggers, with nothing published
         idle = len(platform.history_rows(snapshots))
         # One more record shows the query was running all along.
         platform.archived(POSITIONS, [platform.publish("04007", raw_report("04007", 10))])
