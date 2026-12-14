@@ -6,16 +6,16 @@ current_phase: 05
 current_phase_name: History capture
 status: executing
 stopped_at: Completed 05-06-PLAN.md
-last_updated: "2026-12-14T13:12:45.236Z"
+last_updated: "2026-12-14T13:14:49.138Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 05 execution started
-state_head: f3312e180a64a23543a8af10aee89287cd26785d
+state_head: ddbb2322e48ceaf4dc09348dbd5c7b102a9bc88f
 progress:
-  total_phases: 10
+  total_phases: 11
   completed_phases: 4
   total_plans: 173
   completed_plans: 161
-  percent: 40
+  percent: 36
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: 7 of 18
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 05 execution started
 
-Progress: [████░░░░░░] 40%
+Progress: [████░░░░░░] 36%
 
 ## Performance Metrics
 
@@ -529,6 +529,7 @@ Recent decisions affecting current work:
 - Phase 01.1 inserted after Phase 1: Observability floor: per-stage Staleness, ingest saturation, restart-proof evidence, client-side frame readout (user decision 2026-11-30)
 - 2026-12-03: phases 2-5 re-planned as 2-7 (feed emulator and test restructure, refinement processor, then hardening, history, history UI, acceptance); see `.planning/v1.0-replan-design.md`. Phase numbers in older entries are the old ones.
 - Phase 4.2 inserted after Phase 4: Refactoring and shared TypeScript config
+- Phase 05.1 inserted after Phase 5: Shared Kafka and Schema Registry library for Java and Python
 
 ## Deferred Items
 

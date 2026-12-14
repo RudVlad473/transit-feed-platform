@@ -34,6 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.1: Remote nonprod and test loop on the VPS** (completed 2026-12-11)
 - [x] **Phase 04.2: Refactoring and shared TypeScript config** (completed 2026-12-12)
 - [ ] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor`
+- [ ] **Phase 05.1: Shared Kafka and Schema Registry library** (INSERTED) - The Java and Python services share their Kafka and Schema Registry code, without pass-through methods
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 
@@ -641,6 +642,25 @@ Plans:
 **Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 05-17-PLAN.md — everything once, each check once; the user's dispositions
 
+### Phase 05.1: Shared Kafka and Schema Registry library (INSERTED)
+
+**Goal:** The services share one Kafka and Confluent Schema Registry library per language, Java and Python, and have moved to it, without pass-through methods.
+**Requirements**: TBD
+**Depends on:** Phase 5
+**Success Criteria** (what must be TRUE):
+  1. A shared Python and a shared Java library hold the Kafka producer and consumer code and the Schema Registry encoders and decoders (user, 2026-12-14).
+  2. `hfp-feed-ingest`, `refinement-processor` and `console-server` use them, and their own copies are deleted.
+  3. No method only forwards a call (`EP-17`); `EventLogProducer`'s pass-throughs are the case the user named.
+  4. Other code is moved into a shared place only where it is shared in fact; each candidate is recorded as moved or left, with the reason (user: "without being too fanatical").
+**Open for discussion** (read on 2026-12-14):
+  - `console-server` has one consumer and no producer outside its tests, so a Java producer would have no user.
+  - `refinement-processor` uses Spark's Kafka connector, so it can share the registry lookup and Confluent's header, not a producer or consumer.
+  - First candidates for criterion 4: the two `health_server.py` files and `log_event`, which the two Python services repeat.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 05.1 to break down)
+
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
 **Depends on**: Phase 5
@@ -673,7 +693,7 @@ Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Def
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 is closed before Phase 2 is executed.
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7. Phase 1 is closed before Phase 2 is executed.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -682,5 +702,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 1 
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 6/18 | In Progress | - |
+| 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
