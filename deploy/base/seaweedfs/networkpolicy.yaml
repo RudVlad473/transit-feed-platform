@@ -1,0 +1,22 @@
+# Close 18333 to other pods.
+#
+# -s3.ip.bind also opens the S3 gateway's gRPC there, and SeaweedFS 4.57 has no flag that binds it
+# apart. Its admin calls refuse a remote caller only while no signing key is set.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: seaweedfs
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8333
+        - protocol: TCP
+          port: 8181

@@ -1,0 +1,14 @@
+# Sized for about 1.6 GB of history a day over 8 to 9 days on disk, an estimate and not measured.
+# k3d's local-path does not enforce the claim size. Survives a cluster stop, not a cluster delete.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seaweedfs-data
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi

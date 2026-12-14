@@ -1,0 +1,17 @@
+# No node port and no Ingress: the history store is reached from inside the cluster only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  selector:
+    app.kubernetes.io/name: seaweedfs
+  ports:
+    - name: s3
+      port: 8333
+      targetPort: s3
+    - name: iceberg
+      port: 8181
+      targetPort: iceberg

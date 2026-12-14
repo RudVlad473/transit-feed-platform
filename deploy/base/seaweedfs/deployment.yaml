@@ -1,0 +1,83 @@
+# The history store (ADR-tech-0005).
+#
+# -ip.bind=127.0.0.1 keeps the master, the volume server and the filer in the pod: the filer's IAM
+# gRPC takes no authentication. Never `weed mini` or the maintenance worker, which would expire
+# snapshots by its own rules.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: seaweedfs
+  labels:
+    app.kubernetes.io/name: seaweedfs
+spec:
+  replicas: 1
+  # One writer of the claim at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seaweedfs
+    spec:
+      serviceAccountName: seaweedfs
+      enableServiceLinks: false
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+          args:
+            - server
+            - -dir=/data
+            - -filer
+            - -s3
+            - -s3.port.iceberg=8181
+            - -s3.port.lance=0
+            - -ip=127.0.0.1
+            - -ip.bind=127.0.0.1
+            - -s3.ip.bind=0.0.0.0
+            - -master.volumeSizeLimitMB=1024
+            - -volume.max=0
+          env:
+            # The admin identity of both APIs. The deploy creates the Secret; none is committed.
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+          ports:
+            - name: s3
+              containerPort: 8333
+            - name: iceberg
+              containerPort: 8181
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          # TCP, not HTTP: an unsigned GET answers 403, which a kubelet counts as a failure.
+          readinessProbe:
+            tcpSocket:
+              port: iceberg
+          livenessProbe:
+            tcpSocket:
+              port: s3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: seaweedfs-data
+        - name: tmp
+          emptyDir: {}

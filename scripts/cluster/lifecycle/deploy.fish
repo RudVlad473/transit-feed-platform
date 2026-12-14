@@ -4,7 +4,8 @@
 # (deploy/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
 # them, register the schema subjects, create the flag `live-feed`, off, when the flag service has none
-# (an existing flag stays as it is), and let Skaffold (skaffold.yaml) build the services and the test
+# (an existing flag stays as it is), create the history store's keys and its table bucket `history`
+# when they are absent, and let Skaffold (skaffold.yaml) build the services and the test
 # broker from the working tree on the server's Docker, push them and deploy them. Then apply the public
 # front, Traefik and its routes; the serverlb's two public ports are published before any of this. It
 # ends only when the ingest's newest broker_selected line names the broker the flag asks for and a
@@ -16,11 +17,12 @@
 #
 # Tried: no cluster, a running cluster, a stopped one, a held cluster lock, a deploy with `live-feed`
 # off and one with it on, the two public ports added to a running cluster, the serverlb's template
-# written and then left alone by the next deploy. Not tried: a server reboot, a create that fails
-# halfway, a new cluster with the public ports and the template, a build or a status check that fails,
-# an ingest that names another broker than the flag asks for, no vehicle position at the end of a
-# deploy, putting the stock template back. Not checked: nginx rejecting a changed template over an
-# earlier one of ours keeps the earlier configuration and passes.
+# written and then left alone by the next deploy, the history keys and bucket created and then left
+# alone by the next deploy. Not tried: a server reboot, a create that fails halfway, a new cluster
+# with the public ports and the template, a build or a status check that fails, an ingest that names
+# another broker than the flag asks for, no vehicle position at the end of a deploy, putting the stock
+# template back, a bucket list or create that fails. Not checked: nginx rejecting a changed template
+# over an earlier one of ours keeps the earlier configuration and passes.
 
 # Write the server's client credentials into this machine's kubeconfig, entry by entry. The fetched
 # file names its entries k3d-hsl, while the context here is hsl-nonprod, so it is never merged.
@@ -122,6 +124,28 @@ function wait_for_proxy_protocol
     return 1
 end
 
+# Keys made once and piped to kubectl, so none is printed or shows in a process's arguments.
+function create_history_credentials --argument-names namespace
+    set -l found (kubectl --context $cluster_context -n $namespace get secret seaweedfs-credentials --ignore-not-found -o name); or return 1
+    test -z "$found"; or return 0
+    set -l access_key (openssl rand -hex 20); or return 1
+    set -l secret_key (openssl rand -hex 20); or return 1
+    printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' $access_key $secret_key |
+        kubectl --context $cluster_context -n $namespace create secret generic seaweedfs-credentials --from-env-file=/dev/stdin
+end
+
+# SeaweedFS 4.57: `weed server` creates no table bucket, and creating an existing one fails.
+function create_history_bucket --argument-names namespace
+    set -l weed_shell kubectl --context $cluster_context -n $namespace exec -i deploy/seaweedfs -- weed shell -master=127.0.0.1:9333
+    set -l account -account 000000000000
+    set -l buckets (echo "s3tables.bucket -list $account" | $weed_shell); or return 1
+    if contains -- 'Name: history' $buckets
+        echo "      the table bucket history exists"
+        return 0
+    end
+    echo "s3tables.bucket -create -name history $account" | $weed_shell
+end
+
 # The ingest logs a broker_selected line at the start and at each switch, so only the newest one says
 # which broker it reads now. An image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's
 # broker and logs no such line, so a missing line fails too. Usage: ingest_names_broker <on|off>,
@@ -172,10 +196,10 @@ function cluster_deploy
         source (status dirname)/../deploy/$part.fish; or exit 1
     end
     source (status dirname)/feed_flag.fish; or exit 1
-    set -g stage_total 12
+    set -g stage_total 13
 
     stage 1 "preflight"
-    require_tools kubectl kustomize skaffold docker uv yq ssh curl ss trash-put
+    require_tools kubectl kustomize skaffold docker uv yq ssh curl ss openssl trash-put
     ssh -o BatchMode=yes $cluster_host true; or begin
         echo "cannot log in to $cluster_host with a key; check ~/.ssh/config" >&2
         exit 1
@@ -231,6 +255,11 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s
 
     stage 5 "platform"
+    # Before the apply: the history store's pod reads it.
+    create_history_credentials $namespace; or begin
+        echo "could not create the Secret seaweedfs-credentials" >&2
+        exit 1
+    end
     kustomize build deploy/overlays/nonprod/2-platform | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
     set stage $pipestatus
     if test "$stage" != "0 0"
@@ -238,7 +267,7 @@ function cluster_deploy
         exit 1
     end
 
-    stage 6 "waiting for Kafka, the Schema Registry, Prometheus, Fluent Bit and Flipt"
+    stage 6 "waiting for Kafka, the Schema Registry, Prometheus, Fluent Bit, Flipt and SeaweedFS"
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace wait kafkatopic/hfp.vehicle-position.v1 kafkatopic/hfp.vehicle-position.clean.v1 kafkatopic/hfp.stop-event.v1 --for=condition=Ready --timeout=300s
     # After a stop and start the two waits above return at once on the Ready status Kafka had before the
@@ -248,20 +277,27 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status statefulset/prometheus --timeout=300s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status daemonset/fluent-bit --timeout=300s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/flipt --timeout=300s
+    wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/seaweedfs --timeout=300s
 
-    stage 7 "schema registry subjects"
+    stage 7 "history bucket"
+    create_history_bucket $namespace; or begin
+        echo "history bucket stage failed" >&2
+        exit 1
+    end
+
+    stage 8 "schema registry subjects"
     register_subjects $namespace; or begin
         echo "schema registry stage failed" >&2
         exit 1
     end
 
-    stage 8 "live-feed flag"
+    stage 9 "live-feed flag"
     seed_live_feed_flag; or begin
         echo "live-feed flag stage failed" >&2
         exit 1
     end
 
-    stage 9 "services: build on $cluster_host, push, deploy"
+    stage 10 "services: build on $cluster_host, push, deploy"
     # DOCKER_HOST on this command only: everything else on this machine keeps its own Docker.
     env DOCKER_HOST=ssh://$cluster_host skaffold run --kube-context $cluster_context --label skaffold.dev/run-id=nonprod
     or begin
@@ -269,7 +305,7 @@ function cluster_deploy
         exit 1
     end
 
-    stage 10 "public front"
+    stage 11 "public front"
     kustomize build deploy/overlays/nonprod/4-front | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
     set stage $pipestatus
     if test "$stage" != "0 0"
@@ -278,12 +314,12 @@ function cluster_deploy
     end
     wait_or_dump hsl-front kubectl --context $cluster_context -n hsl-front rollout status deploy/traefik --timeout=300s
 
-    stage 11 "broker"
+    stage 12 "broker"
     set -l flag (read_live_feed_flag); or exit 1
     ingest_names_broker $flag; or exit 1
     wait_for_test_ingest; or exit 1
 
-    stage 12 "state"
+    stage 13 "state"
     kubectl --context $cluster_context get node; or exit 1
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     kubectl --context $cluster_context -n hsl-front get pods; or exit 1
