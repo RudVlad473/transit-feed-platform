@@ -3,13 +3,41 @@
 
 # Spike SPIKE-05: the Iceberg seams
 
-Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Open: the decision rules are not written and nothing has been measured under load; plan 05-09 writes the rules first and then runs.
+Started 2026-12-14. Requirement SPIKE-05 (phase 5), spike C-021 of `docs/stack/SPIKES.md`. Open: the decision rules below are fixed, and nothing has been measured under load.
 
 ## Question
 
 Do the pinned PySpark 4.1.3 and Iceberg 1.12.0 commit through SeaweedFS's built-in Iceberg REST catalog under nonprod's load, does DuckDB's `iceberg` extension read the result, and what memory does each process take on the host? The result decides the built-in catalog against Lakekeeper (ADR-tech-0005).
 
 SPIKE-05's other question, whether DuckDB reads the Parquet timetable of ADR-tech-0015 from the object store, went with MART-01, which is descoped.
+
+## Decision rules
+
+Written on 2026-12-14, before the measured run. Every number here is this plan's choice (05-RESEARCH.md proposed most of them without a measurement behind them), and none is moved after a reading is seen.
+
+The idle reading comes first: the node container and each pod, with the archive queries deployed and caught up and no replay running. The load is then 1,200 reports a second through the ingest's own code, with 20 stop events a second.
+
+| # | Rule | Met when | If missed |
+| --- | --- | --- | --- |
+| 1 | Commits through the built-in catalog, streaming for 30 minutes with one hard kill | No archive query or upkeep procedure fails on a commit; in each table rows equal distinct `(kafka_topic_id, kafka_partition, kafka_offset)`, and no offset is missing between the first and the last archived of a partition | Lakekeeper is tried |
+| 2 | SeaweedFS memory during load and upkeep | The pod's `memory.peak` is at most 512 MiB, with no OOM kill and no restart | Lakekeeper |
+| 3 | Processor memory with three queries | A limit of at most 3 GiB leaves at least 300 MiB above the pod's largest `memory.peak`, with no OOM kill | The user decides |
+| 4 | Live path latency | p95 of (append time on the Clean topic minus `ingest_time`) is at most 5.5 s, and the live query's backlog does not grow | The user decides, after a second run with FAIR pools |
+| 5 | Catch-up after the processor is stopped for 10 minutes | Both archive queries are caught up within 10 minutes of the new process's start, and rule 4's p95 holds meanwhile | The user decides, after a second run with FAIR pools |
+| 6 | Node memory with the upkeep job beside the pipeline | The node container's largest working set is at most 90% of its cap (5,798,205,849 bytes of 6 GiB), with no new OOM kill in the node | The cap is 8 GiB (D-04) |
+| 7 | DuckDB reads what Spark wrote | For each table DuckDB's set of `(kafka_topic_id, kafka_partition, kafka_offset)` equals Spark's, compared as sets | The user decides |
+
+What the words mean:
+
+- Working set is `memory.current` minus `inactive_file`, as the kubelet counts it, sampled from the cgroup on the server every 5 s. `memory.peak` also counts page cache. The node's `memory.peak` already stood at its 6 GiB cap before any spike code was deployed, so rule 6 reads the working set.
+- A pod cannot exceed its own limit, so rule 2's `memory.peak` cannot pass SeaweedFS's 512 MiB limit; the OOM kill and restart counts are what can fail it. The largest working set is recorded beside it.
+- Rule 3: the processor runs the spike with a temporary limit of 3 GiB, so that the run reads what it takes and not what the 2 GiB limit allows. The limit the record then chooses is the smallest multiple of 256 MiB, 2 GiB or more, that leaves the 300 MiB.
+- Rules 4 and 5, latency windows: the steady window is from 2 minutes after the replay starts to the kill, and from 5 minutes after the kill to minute 30. The minutes after the kill and the catch-up are reported on their own. The catch-up window is from 1 minute to 10 minutes after the new process logs `processor_started`.
+- Rule 4, backlog: the offsets waiting when a live batch is planned (the batch's `latestOffset` minus its `startOffset`). It does not grow when the median of the last 5 minutes of the run's first 30 is at most 2,400 reports (2 s of input, as SPIKE-06) above the median of the first 5 minutes.
+- Rule 5, caught up: an archive batch ends within 144,000 offsets (2 minutes of input) of the topic's end as that batch read it.
+- Rule 6 is judged with the replay's own publisher pod running, which production will not have; its working set is recorded beside the reading.
+- The queries start with Spark's default scheduling. FAIR pools are tried only when rule 4 or 5 misses; when both hold, the record decides for no pools.
+- The archive runs with `maxOffsetsPerTrigger` 500,000 and a 1-minute trigger. The upkeep pod runs with 1 GiB requested and a 1.5 GiB limit.
 
 ## Storage on nonprod
 
