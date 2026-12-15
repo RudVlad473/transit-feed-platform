@@ -12,6 +12,7 @@ class LogEvent(StrEnum):
     TOPIC_RECREATED = "topic_recreated"
     TOPIC_ID_CHECK_FAILED = "topic_id_check_failed"
     OFFSETS_LOST = "offsets_lost"
+    UPKEEP_STEP = "upkeep_step"
     PROCESSOR_STOPPING = "processor_stopping"
 
 

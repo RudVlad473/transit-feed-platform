@@ -1,0 +1,198 @@
+"""The built image's history upkeep over archived history (HIST-06, D-02).
+
+Each case archives ten days of records, ten a day in each table, through a processor of the image,
+and then runs `python -m refinement_processor.upkeep` in a container of it. The records are
+published with their own record times, noon UTC on each day from 2026-12-11 to 2026-12-20, so the
+archive's append time falls on those days. The fixtures and the `Platform` helper are in
+conftest.py.
+"""
+
+from collections import Counter
+from collections.abc import Collection, Iterator
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from confluent_kafka.admin import AdminClient
+
+# The package re-exports these without saying so, which `mypy --strict` does not accept.
+from confluent_kafka.admin._config import AlterConfigOpType, ConfigEntry, ConfigResource
+from confluent_kafka.schema_registry import SchemaRegistryClient
+from confluent_kafka.schema_registry.avro import AvroSerializer
+from confluent_kafka.serialization import MessageField, SerializationContext
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.network import Network
+
+from refinement_processor.tests.conftest import (
+    RAW_SCHEMA,
+    REPO_ROOT,
+    T0,
+    TIMEOUT_SECONDS,
+    Platform,
+    frames,
+    recreate_topic,
+    running_processor,
+    topic_id_in,
+)
+from refinement_processor.tests.topic import Topic
+
+# Over the default limit: a case starts a processor, archives three chunks (a JVM of the reader's
+# own at every look at a table) and runs the upkeep.
+pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(1500)]
+
+POSITIONS = "lake.history.positions"
+STOP_EVENTS = "lake.history.stop_events"
+DAYS = range(11, 21)
+# The records of each day in each chunk. A chunk is archived before the next is published, so
+# every day's partition is written three times and holds three data files before the upkeep.
+CHUNKS = (4, 3, 3)
+STOP_EVENT_SCHEMA = (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8")
+# Kafka refuses a CreateTime this far ahead of its clock; the days run to 2026-12-20.
+ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000
+
+
+@dataclass(frozen=True)
+class ArchivedDays:
+    platform: Platform
+    positions_topic_id: str
+    stop_events_topic_id: str
+
+    def topic_id_of(self, table: str) -> str:
+        return {POSITIONS: self.positions_topic_id, STOP_EVENTS: self.stop_events_topic_id}[table]
+
+
+def noon_ms(day: int) -> int:
+    return int(datetime(2026, 12, day, 12, tzinfo=UTC).timestamp() * 1000)
+
+
+def stamps(records_per_day: int) -> list[int]:
+    return [noon_ms(day) for day in DAYS for _ in range(records_per_day)]
+
+
+def accept_future_timestamps(kafka_bootstrap: str, topics: Collection[Topic]) -> None:
+    admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
+    entry = ConfigEntry(
+        "message.timestamp.after.max.ms",
+        str(ONE_YEAR_MS),
+        incremental_operation=AlterConfigOpType.SET,
+    )
+    resources = [
+        ConfigResource(ConfigResource.Type.TOPIC, topic.value, incremental_configs=[entry])
+        for topic in topics
+    ]
+    for future in admin.incremental_alter_configs(resources).values():
+        future.result(timeout=TIMEOUT_SECONDS)
+
+
+def stop_event_frames(registry_url: str, count: int) -> list[bytes]:
+    serialize = AvroSerializer(
+        SchemaRegistryClient({"url": registry_url}),
+        STOP_EVENT_SCHEMA,
+        conf={"auto.register.schemas": False, "use.latest.version": True},
+    )
+    context = SerializationContext(Topic.STOP_EVENT, MessageField.VALUE)
+    serialized = [
+        serialize(
+            {
+                "event_type": "ARS",
+                "operator_id": "0055",
+                "vehicle_number": "08002",
+                "operating_contractor_id": None,
+                "mode": "bus",
+                "route_id": None,
+                "designation": None,
+                "direction": None,
+                "headsign": None,
+                "operating_day": date(2026, 12, 1),
+                "start_time": None,
+                "stop_id": "1020450",
+                "event_time": T0 + timedelta(seconds=seconds),
+                "ingest_time": T0 + timedelta(seconds=seconds + 1),
+                "scheduled_time": None,
+                "delay_seconds": None,
+                "latitude": 60.17,
+                "longitude": 24.94,
+            },
+            context,
+        )
+        for seconds in range(count)
+    ]
+    return [value for value in serialized if value is not None]
+
+
+@pytest.fixture
+def archived_days(
+    container_network: Network,
+    kafka_bootstrap: str,
+    registry_url: str,
+    history_store: DockerContainer,
+) -> Iterator[ArchivedDays]:
+    """Ten days of records archived into both tables, the processor still running."""
+    recreate_topic(kafka_bootstrap, Topic.STOP_EVENT)
+    with running_processor(container_network, kafka_bootstrap, registry_url) as (_, platform):
+        accept_future_timestamps(kafka_bootstrap, [Topic.RAW, Topic.STOP_EVENT])
+        days = ArchivedDays(
+            platform,
+            positions_topic_id=topic_id_in(kafka_bootstrap, Topic.RAW),
+            stop_events_topic_id=topic_id_in(kafka_bootstrap, Topic.STOP_EVENT),
+        )
+        for records_per_day in CHUNKS:
+            count = records_per_day * len(DAYS)
+            positions = platform.publish_frames(
+                frames(registry_url, RAW_SCHEMA, "08001", count),
+                timestamps_ms=stamps(records_per_day),
+            )
+            stop_events = platform.publish_frames(
+                stop_event_frames(registry_url, count),
+                topic=Topic.STOP_EVENT,
+                timestamps_ms=stamps(records_per_day),
+            )
+            platform.archived(POSITIONS, positions, topic_id=days.positions_topic_id)
+            platform.archived(STOP_EVENTS, stop_events, topic_id=days.stop_events_topic_id)
+        yield days
+
+
+def records_per_day(days: ArchivedDays, table: str) -> Counter[str]:
+    """How many records of the case's topic the table holds for each day of its append time."""
+    rows = days.platform.history_rows(table)
+    topic_id = days.topic_id_of(table)
+    return Counter(
+        str(row["appended_time"])[:10] for row in rows if row["kafka_topic_id"] == topic_id
+    )
+
+
+def data_files_of_day(days: ArchivedDays, table: str, day: str) -> int:
+    files = days.platform.history_rows(f"{table}.files")
+    # Content 0 is a data file; a delete file is 1 or 2.
+    return sum(
+        1 for row in files if row["content"] == 0 and row["partition"] == {"appended_time_day": day}
+    )
+
+
+def snapshots_of(days: ArchivedDays, table: str) -> int:
+    return len(days.platform.history_rows(f"{table}.snapshots"))
+
+
+def test_one_upkeep_run_leaves_the_seven_days_up_to_its_date_compacted_in_both_tables(
+    archived_days: ArchivedDays,
+) -> None:
+    files_before = {
+        table: data_files_of_day(archived_days, table, "2026-12-20")
+        for table in (POSITIONS, STOP_EVENTS)
+    }
+
+    archived_days.platform.run_upkeep("2026-12-20")
+
+    for table in (POSITIONS, STOP_EVENTS):
+        assert files_before[table] > 1
+        assert records_per_day(archived_days, table) == {
+            "2026-12-14": 10,
+            "2026-12-15": 10,
+            "2026-12-16": 10,
+            "2026-12-17": 10,
+            "2026-12-18": 10,
+            "2026-12-19": 10,
+            "2026-12-20": 10,
+        }
+        assert data_files_of_day(archived_days, table, "2026-12-20") == 1
+        assert snapshots_of(archived_days, table) <= 100

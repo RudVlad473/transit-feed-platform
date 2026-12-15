@@ -58,7 +58,7 @@ include_external_packages = true
 name = "hexagonal layers"
 type = "layers"
 containers = ["refinement_processor"]
-layers = ["__main__", "adapters", "application", "domain"]
+layers = ["__main__ | upkeep", "adapters", "application", "domain"]
 exhaustive = true
 # Neither a layer nor part of the core: the settings, the process-wide health state and log, and the tests.
 exhaustive_ignores = ["settings", "health", "log", "tests"]
@@ -73,6 +73,7 @@ modules = [
     "refinement_processor.adapters.outbound.archive_progress",
     "refinement_processor.adapters.outbound.confluent_avro",
     "refinement_processor.adapters.outbound.drop_metrics",
+    "refinement_processor.adapters.outbound.history_upkeep",
     "refinement_processor.adapters.outbound.iceberg_table",
     "refinement_processor.adapters.outbound.kafka_stream",
     "refinement_processor.adapters.outbound.query_health",

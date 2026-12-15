@@ -16,7 +16,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple, NoReturn
@@ -354,6 +354,9 @@ REPORT_TIMEOUT_SECONDS = 30
 ARCHIVE_TIMEOUT_SECONDS = 120
 # Starting the JVM and the first batch take a while on a loaded host.
 STARTUP_TIMEOUT_SECONDS = 240
+# The upkeep pod's limit, and a run of it on a loaded host.
+UPKEEP_MEMORY_LIMIT = "1536m"
+UPKEEP_TIMEOUT_SECONDS = 300
 T0 = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
 OPERATOR = "0055"
 
@@ -418,6 +421,10 @@ class HistoryReadError(Exception):
     """The reader could not print the table; the message ends its error output."""
 
 
+class UpkeepError(Exception):
+    """The upkeep exited with an error; the message ends its error output."""
+
+
 class Platform:
     """The two ends of the running processor: the raw topic it reads and the Clean one it writes."""
 
@@ -461,11 +468,20 @@ class Platform:
     def publish(self, vehicle: str, report: Record, *, headers: Headers | None = None) -> int:
         return self.send(key_of(vehicle), self.frame(report), headers=headers)
 
-    def publish_frames(self, values: Collection[bytes]) -> list[int]:
-        """Publish raw values whether or not a processor is reading; answers their offsets.
+    def publish_frames(
+        self,
+        values: Collection[bytes],
+        *,
+        topic: Topic = Topic.RAW,
+        timestamps_ms: Sequence[int] | None = None,
+    ) -> list[int]:
+        """Publish values whether or not a processor is reading; answers their offsets.
 
         No marker Vehicle goes first, so the topic holds these records and nothing else of them.
+        With `timestamps_ms`, one for each value, the topic's own record time is that: a CreateTime
+        topic keeps it, and the archive's append time follows it.
         """
+        assert timestamps_ms is None or len(timestamps_ms) == len(values)
         delivered: list[int] = []
 
         def on_delivery(error: object, message: Message) -> None:
@@ -473,25 +489,37 @@ class Platform:
             assert error is None and offset is not None, error
             delivered.append(offset)
 
-        for value in values:
+        for position, value in enumerate(values):
+            # 0 is the client's own "no timestamp": the record gets the time it is sent at.
+            stamp = 0 if timestamps_ms is None else timestamps_ms[position]
             self._producer.produce(
-                Topic.RAW, key=b"published", value=value, on_delivery=on_delivery
+                topic, key=b"published", value=value, on_delivery=on_delivery, timestamp=stamp
             )
         self._producer.flush(REPORT_TIMEOUT_SECONDS)
         assert len(delivered) == len(values)
         return delivered
 
-    def history_rows(self, table: str) -> list[Record]:
-        """The table's rows, read by the image's Spark in a container of its own."""
+    def _image_command(self, *, interactive: bool, memory: str | None = None) -> list[str]:
+        """`docker run` of the processor's image on the network of the running processor.
+
+        It carries the processor's environment, so a container of it reaches the catalog and the
+        store the same way. Ryuk removes the container with the session's others if this process
+        dies.
+        """
         wrapped = self._container.get_wrapped_container()
         wrapped.reload()
         [network] = wrapped.attrs["NetworkSettings"]["Networks"]
-        command = ["docker", "run", "--rm", "-i", "--pull=never", "--network", network]
-        # Ryuk removes the container with the session's others if this process dies.
+        command = ["docker", "run", "--rm", "--pull=never", "--network", network]
+        command += ["-i"] if interactive else []
+        command += [] if memory is None else ["--memory", memory]
         command += ["--label", f"{LABEL_SESSION_ID}={SESSION_ID}"]
         for name, value in HISTORY_ENVIRONMENT.items():
             command += ["--env", f"{name}={value}"]
-        command += ["refinement-processor:dev", "python", "-", table]
+        return [*command, "refinement-processor:dev"]
+
+    def history_rows(self, table: str) -> list[Record]:
+        """The table's rows, read by the image's Spark in a container of its own."""
+        command = [*self._image_command(interactive=True), "python", "-", table]
         read = subprocess.run(  # noqa: S603  # a fixed command and a script of this repository
             command,
             input=HISTORY_READER.read_text(encoding="utf-8"),
@@ -503,6 +531,21 @@ class Platform:
         if read.returncode != 0:
             raise HistoryReadError(read.stderr[-3000:])
         return [json.loads(line) for line in read.stdout.splitlines() if line.startswith("{")]
+
+    def run_upkeep(self, run_date: str) -> None:
+        """The history upkeep for `run_date` (YYYY-MM-DD), in a container of the image.
+
+        The memory is the upkeep pod's limit (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
+        """
+        command = [
+            *self._image_command(interactive=False, memory=UPKEEP_MEMORY_LIMIT),
+            *["python", "-m", "refinement_processor.upkeep", "--date", run_date],
+        ]
+        done = subprocess.run(  # noqa: S603  # a fixed command with a date of the test's own
+            command, capture_output=True, text=True, check=False, timeout=UPKEEP_TIMEOUT_SECONDS
+        )
+        if done.returncode != 0:
+            raise UpkeepError(done.stderr[-3000:])
 
     def archived(
         self,
@@ -753,3 +796,48 @@ def wait_until_ready(container: DockerContainer) -> None:
         if time.monotonic() > deadline:
             return
         time.sleep(1)
+
+
+# Where the processor's checkpoint directory is mounted in the container `run_as_processor` starts.
+MOUNTED = "/archive"
+PROCESSOR_UID = "10001:10001"
+
+
+@pytest.fixture
+def checkpoints(tmp_path: Path) -> Iterator[Path]:
+    """An empty directory for the archive checkpoints, gone when the case is over."""
+    directory = tmp_path / "archive"
+    directory.mkdir()
+    # The processor's uid is not the test's, and has to write into it.
+    directory.chmod(0o777)
+    try:
+        yield directory
+    finally:
+        # What the processor wrote belongs to its uid, which the test's user cannot remove.
+        run_as_processor(directory, f"find {MOUNTED} -mindepth 1 -delete")
+        directory.rmdir()
+
+
+def run_as_processor(checkpoints: Path, script: str) -> str:
+    """Run `script` as the processor's uid, with `checkpoints` mounted at MOUNTED; its output."""
+    command = ["docker", "run", "--rm", "--pull=never", "--user", PROCESSOR_UID]
+    # Ryuk removes the container with the session's others if this process dies.
+    command += ["--label", f"{LABEL_SESSION_ID}={SESSION_ID}"]
+    command += ["--volume", f"{checkpoints}:{MOUNTED}", "--entrypoint", "sh"]
+    command += ["refinement-processor:dev", "-c", script]
+    done = subprocess.run(  # noqa: S603  # a fixed command and a script of this module
+        command, capture_output=True, text=True, check=True, timeout=TIMEOUT_SECONDS
+    )
+    return done.stdout.strip()
+
+
+def remove_newest_commit(checkpoints: Path) -> int:
+    """Remove the commit file of the positions query's newest batch; answers the batch's number.
+
+    Without it the processor finds the batch planned and not committed, and runs it again.
+    """
+    commits = f"{MOUNTED}/positions/*/commits"
+    newest = run_as_processor(checkpoints, f"ls {commits} | grep -E '^[0-9]+$' | sort -n | tail -1")
+    # `rm` without -f fails for a file that is not there, so no removal is never taken for one.
+    run_as_processor(checkpoints, f"rm {commits}/{newest} && rm -f {commits}/.{newest}.crc")
+    return int(newest)
