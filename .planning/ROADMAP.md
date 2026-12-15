@@ -585,7 +585,7 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 15/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 16/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -634,7 +634,7 @@ Plans:
 - [x] 05-14-PLAN.md — the archive on nonprod, the hardened upkeep CronJob, nonprod:run-upkeep
 
 **Wave 16** *(blocked on Wave 15 completion)*
-- [ ] 05-15-PLAN.md — rushmore update over the Constitution and the router; NONPROD and SECURITY
+- [x] 05-15-PLAN.md — rushmore update over the Constitution and the router; NONPROD and SECURITY
 
 **Wave 17** *(blocked on Wave 16 completion)*
 - [ ] 05-16-PLAN.md — the diagram (flag service, history path and public front, one pass), ADRs 0005, 0019 and 0020, the SPIKE-05 pointers, READMEs, REQUIREMENTS, stale statements swept
@@ -709,7 +709,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
-| 5. History capture | v1.0 | 15/18 | In Progress | - |
+| 5. History capture | v1.0 | 16/18 | In Progress | - |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
