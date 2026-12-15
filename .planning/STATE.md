@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Phase 05 paused by user after 05-11; 05-12 is next
-last_updated: "2026-12-14T21:40:13.510Z"
-last_activity: 2026-12-14
+stopped_at: Completed 05-12-PLAN.md
+last_updated: "2026-12-15T14:48:20.715Z"
+last_activity: 2026-12-15
 last_activity_desc: Phase 05 execution started
-state_head: 1c4a2e9b96100f940bea3d08314b460cd3c58481
+state_head: 83406484f866932bbe485aaf83787cead0b10b5a
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 167
+  completed_plans: 168
   percent: 36
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 12 of 18
-Status: Paused (user, 2026-12-14) — 05-11 complete; 05-12 is next, do not start it until the user resumes
-Last activity: 2026-12-14 — 05-11 committed; the archive is not deployed to nonprod yet
+Plan: 13 of 18
+Status: Ready to execute
+Last activity: 2026-12-15 — Phase 05 execution started
 
 Progress: [████░░░░░░] 36%
 
@@ -210,6 +210,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P09 | 3h50m | 3 tasks | 9 files |
 | Phase 05 P10 | 72min | 3 tasks | 20 files |
 | Phase 05 P11 | 90min | 2 tasks | 16 files |
+| Phase 05 P12 | 32 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -489,6 +490,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-10: the processor with the archive queries is not to be deployed before 05-11 changes the health listener
 - [Phase 05]: 05-11: health, drop counters and the process's end belong to the query named live-cleaning; archive queries are restarted from the wait loop with a 5 s to 300 s backoff
 - [Phase 05]: 05-11: the archive checkpoint is <table>/<topic id>, + and / of the base64 id written as - and _; topic_recreated is logged at the first start on a new id
+- [Phase 05]: 05-12: ArchiveLossListener is keyed by query name to table, so offsets_lost names the table the other archive events name
+- [Phase 05]: 05-12: a source of several partitions raises in skipped_offsets instead of splitting its rows by guess; both raw topics have one
 
 ### Pending Todos
 
@@ -561,6 +564,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T21:40:09.298Z
-Stopped at: Phase 05 paused by user after 05-11; 05-12 is next
+Last session: 2026-12-15T14:48:18.476Z
+Stopped at: Completed 05-12-PLAN.md
 Resume file: None
