@@ -32,7 +32,7 @@ requirements-completed: []
 
 duration: about 62 minutes of command time (3,434 s summed from the table below), not timed end to end
 completed: 2026-12-15
-status: blocked-on-user-decision
+status: complete
 ---
 
 # Phase 5 Plan 17: The closing run

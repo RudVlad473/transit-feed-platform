@@ -170,6 +170,13 @@ Checks this task could not run:
 4. A TCP connect to `seaweedfs:8333` and `seaweedfs:8181` from a pod without those labels (the Mosquitto pod, as SPIKE-05's port check did) now fails.
 5. WR-04's other half, a read-only SeaweedFS identity, which the review left to the user, is still open.
 
+Run on 2026-12-16 after `mise run nonprod:deploy` of commit `55a7572`, on the user's go-ahead. All four passed:
+
+1. SeaweedFS did not restart on the deploy (only its policy changed), so it was restarted with `kubectl rollout restart`: ready, 0 restarts, no ERROR in its log.
+2. One new positions data file appeared after `feed:publish` of `burst-with-duplicates.json`; the processor log holds no `archive_query_failed` and no `offsets_lost`.
+3. `mise run nonprod:run-upkeep 2026-12-14` exited 0, all five steps on both tables.
+4. From the Mosquitto pod, `nc -z` to `seaweedfs` 8333, 8181 and 9333 exits 1, while the same `nc` reaches `hsl-kafka-bootstrap:9092`; from the processor pod 8333 and 8181 connect.
+
 ## Deviations from Plan
 
 **1. [Rule 2 / CLAUDE.md adjacent: user to confirm] The EP-01 override line.** The plan adds one `EP-01` line to `ENGINEERING_PREFERENCES.md`, which the user did not name; the instruction was to write the `handle_archive` tests without forbidden stand-ins if that was possible. I tried. Spike, run in the processor's environment and deleted afterwards: a real local Spark 4.1.3 streaming query (rate source into the memory sink) works, but (a) starting a session took 12.9 s for the script, and it needs sockets, which the unit tier forbids (`--disable-socket`), and no unit case starts a JVM; (b) a stopped query reports `exception()` as None, so the failure text that `handle_archive` logs cannot be produced by a stopped query, and a failing query's text is a Java stack trace with no stable literal; (c) `lastProgress` of a freshly started query is None until a batch races in. The `start`, `fetch_topic_id` and `clock` arguments are plain functions, and the repository already records an override for each such use (`fixed_clock`, recorders, callbacks). So the cases pass functions of their own and a `StreamingQueryStub`, and I added the override line (scope: `test_archive_restart.py` only) saying so. The line's source reads "the override line itself is the executor's and awaits the user's confirmation". **The user should confirm or reject it.** If rejected, the cases in `test_archive_restart.py` have no basis and the line and the three classes go together.
