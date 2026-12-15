@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-15T21:04:15.110Z",
+  "session_id": "f2c01aed-4410-4923-8b21-6bbef5e186e6",
+  "role": null,
+  "role_id": null,
+  "phase": "05",
+  "phase_name": "history-capture",
+  "phase_dir": ".planning/phases/05-history-capture",
+  "plan": 18,
+  "task": 0,
+  "total_tasks": 0,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "05-12", "name": "offsets_lost logging and the HIST-05 restart test", "status": "done", "commit": "25e852a"},
+    {"id": "05-13", "name": "the history upkeep", "status": "done", "commit": "ae082de"},
+    {"id": "05-14", "name": "the archive on nonprod and the upkeep CronJob", "status": "done", "commit": "2b4902d"},
+    {"id": "05-15", "name": "Constitution, router, NONPROD and SECURITY", "status": "done", "commit": "296a8d3"},
+    {"id": "05-16", "name": "diagram, ADRs, READMEs, stale statements", "status": "done", "commit": "855a123"},
+    {"id": "05-17", "name": "closing run: 7 of 8 commands exit 0, gate:remote-images exit 1 on four third-party images, accepted by the user", "status": "done", "commit": "f1fc35d"},
+    {"id": "quick-261215-opm", "name": "Kubernetes naming standard and router rows", "status": "done", "commit": "49372aa"},
+    {"id": "quick-261215-sb3", "name": "phase 05 review FAIL fixes: processor tests, CronJob activeDeadlineSeconds, SeaweedFS NetworkPolicy", "status": "done", "commit": "0f6faa4"}
+  ],
+  "remaining_tasks": [
+    {"id": 1, "name": "get the user's answers to Q1 (keep the EP-01 override line) and Q2 (deploy nonprod now and run the post-deploy checks)", "status": "not_started"},
+    {"id": 2, "name": "if Q2 is yes: mise run nonprod:deploy, then the checks listed in section 5 of the 261215-sb3 SUMMARY", "status": "not_started"},
+    {"id": 3, "name": "tick SPIKE-05, HIST-01, HIST-02, HIST-04, HIST-05 and HIST-06 in REQUIREMENTS.md and its traceability rows, fix ROADMAP line 36, fix the stale status blocked-on-user-decision in 05-17-SUMMARY.md", "status": "not_started"},
+    {"id": 4, "name": "phase.complete for phase 05, then transition", "status": "not_started"},
+    {"id": 5, "name": "Phase 05.1: shared Kafka and Schema Registry library, criteria 5 and 6 (shared Python test package, tests/unit and tests/integration with the marker hook)", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Phase 05 verification is human_needed: criterion 5's expiry half was never seen deleting anything (every run had fewer than 100 snapshots before the quick task's new upkeep case), and the first nightly upkeep at a day's size is unobserved (WINDOWS.md row 17)", "type": "human_action", "workaround": "the user accepted these as recorded open rows (Q3 option 1, 2026-12-15)"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "answer Q1 and Q2 of the last decision message", "context": "the EP-01 override line in ENGINEERING_PREFERENCES.md was added by an executor and the user has not confirmed it; the NetworkPolicy and job deadline take effect only after nonprod:deploy", "blocking": true},
+    {"action": "optionally delete the old Middleware: kubectl --context hsl-nonprod -n hsl-front delete middleware stream-cap-key", "context": "left behind by the naming quick task; unreferenced", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Phase 05 closing items 1-4 (cp-schema-registry:8.4.1, fluent-bit:5.2.1, strimzi/kafka, strimzi/operator HIGH advisories) accepted, repin later; CLAUDE.md line 19 rewritten", "rationale": "user said approved to a decision recommending accept and apply", "phase": "05"},
+    {"decision": "review FAILs Q1 1 (fix as a small plan), Q2 1 (CronJob deadline and SeaweedFS NetworkPolicy), Q3 1 (three verifier items stay open rows)", "rationale": "user said approved 2026-12-15", "phase": "05"},
+    {"decision": "Python tests split into tests/unit and tests/integration with the integration marker added by a conftest hook, done in Phase 05.1 for both services", "rationale": "user chose option 1; architecture presets updated in custom-ai-skills commit 20de65c0", "phase": "05.1"}
+  ],
+  "uncommitted_files": [" M .planning/state.json"],
+  "next_action": "Re-ask Q1 and Q2 of the last decision message (EP-01 override line keep or reject; deploy nonprod now or not). The deploy waits for the user's explicit go-ahead.",
+  "context_notes": "Subagent rules: at most 2 at a time, explicit model, no time pressure in briefs. Executors send interim 'waiting on background work' notices; check with pgrep before treating a plan as unfinished. .planning/state.json was modified before this session and is not ours: leave it. A todo for the review-tests copy path was filed in custom-ai-skills .planning/todos/pending (gitignored, local). Reviews, verification and the review-fix SUMMARY: .planning/phases/05-history-capture/05-REVIEW.md, 05-VERIFICATION.md, .planning/quick/261215-sb3-close-the-phase-05-review-fails-processo/261215-sb3-SUMMARY.md."
+}
