@@ -70,6 +70,16 @@ patches:
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
   - target:
+      kind: CronJob
+      name: history-upkeep
+    patch: |-
+      - op: test
+        path: /spec/jobTemplate/spec/template/spec/containers/0/name
+        value: history-upkeep
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
       kind: Deployment
       name: mosquitto
     patch: |-

@@ -24,6 +24,13 @@ replacements:
           - spec.template.spec.initContainers.*.securityContext
         options:
           create: true
+      # A CronJob's pod is a level down, in the template of its job.
+      - select:
+          kind: CronJob
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.containers.*.securityContext
+        options:
+          create: true
       - select:
           kind: Kafka
         fieldPaths:
@@ -43,6 +50,12 @@ replacements:
         options:
           create: true
       - select:
+          kind: CronJob
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.securityContext
+        options:
+          create: true
+      - select:
           kind: Kafka
         fieldPaths:
           - spec.kafka.template.pod.securityContext
@@ -57,5 +70,11 @@ replacements:
           group: apps
         fieldPaths:
           - spec.template.spec.automountServiceAccountToken
+        options:
+          create: true
+      - select:
+          kind: CronJob
+        fieldPaths:
+          - spec.jobTemplate.spec.template.spec.automountServiceAccountToken
         options:
           create: true
