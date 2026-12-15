@@ -36,6 +36,12 @@ query's id is compared every 30 s (`TOPIC_ID_CHECK_SECONDS`) and the query is st
 changed; a comparison Kafka does not answer is logged as `topic_id_check_failed`. What the old topic
 held and the archive had not read is lost.
 
+Records Kafka trims past an archive query's position are lost too, and each batch that skipped
+offsets is logged as `offsets_lost` with the table, the partition and the number skipped. A stop or
+a kill of the processor, and a start again on the same checkpoint, adds no duplicate row: Iceberg's
+sink skips a batch it already holds. This is held for a restart during a streaming commit, not
+during the upkeep job's.
+
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop
