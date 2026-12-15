@@ -78,6 +78,8 @@ HISTORY_ENVIRONMENT = {
     **HISTORY_STORE_KEYS,
     "ARCHIVE_TRIGGER_INTERVAL": "5 seconds",
 }
+# Where the image keeps the archive queries' checkpoints (its default ARCHIVE_CHECKPOINT_DIR).
+ARCHIVE_CHECKPOINT_DIR = "/var/lib/refinement-processor/archive"
 # The script that prints a table's rows. .dockerignore keeps tests/ out of the image, so it is
 # handed to the image's Python on standard input.
 HISTORY_READER = Path(__file__).with_name("history_rows.py")
@@ -250,15 +252,26 @@ def processor(container_network: Network, registry_url: str) -> Iterator[DockerC
         yield container
 
 
-def history_processor(container_network: Network) -> DockerContainer:
-    """The built image with the history catalog set, not yet started."""
-    return (
+def history_processor(
+    container_network: Network, archive_checkpoints: Path | None = None
+) -> DockerContainer:
+    """The built image with the history catalog set, not yet started.
+
+    With `archive_checkpoints`, that host directory holds the archive queries' checkpoints, so a
+    test can read and change them while the processor is stopped.
+    """
+    container = (
         DockerContainer("refinement-processor:dev")
         .with_network(container_network)
         .with_exposed_ports(HEALTH_PORT)
         .with_envs(**HISTORY_ENVIRONMENT)
         .with_kwargs(mem_limit=PROCESSOR_MEMORY_LIMIT)
     )
+    if archive_checkpoints is not None:
+        container = container.with_volume_mapping(
+            str(archive_checkpoints), ARCHIVE_CHECKPOINT_DIR, "rw"
+        )
+    return container
 
 
 def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:
@@ -382,6 +395,19 @@ def raw_report(
     }
     record.update(fields)
     return record
+
+
+RAW_SCHEMA = (REPO_ROOT / "schemas" / "VehiclePosition.avsc").read_text(encoding="utf-8")
+
+
+def frames(registry_url: str, schema: str, vehicle: str, count: int) -> list[bytes]:
+    """`count` reports of `vehicle`, framed with the id `schema` itself is registered under."""
+    serialize = AvroSerializer(
+        SchemaRegistryClient({"url": registry_url}), schema, conf={"auto.register.schemas": False}
+    )
+    context = SerializationContext(Topic.RAW, MessageField.VALUE)
+    framed = [serialize(raw_report(vehicle, seconds), context) for seconds in range(count)]
+    return [value for value in framed if value is not None]
 
 
 def key_of(vehicle: str) -> bytes:
@@ -553,6 +579,17 @@ class Platform:
         self._running = False
         self._ensure_running()
 
+    def kill_processor(self) -> None:
+        """Kill the container with SIGKILL and start it again, so no query gets to stop.
+
+        No marker Vehicle is published: the topic keeps only the records a test published.
+        """
+        wrapped = self._container.get_wrapped_container()
+        wrapped.kill(signal="SIGKILL")
+        # A start before the container has stopped changes nothing and leaves it dying.
+        wrapped.wait(timeout=60)
+        wrapped.start()
+
     def _ensure_running(self) -> None:
         """Publish reports of a marker Vehicle until one of them comes out the other end.
 
@@ -664,13 +701,16 @@ def run_platform(
 
 @contextlib.contextmanager
 def running_processor(
-    container_network: Network, kafka_bootstrap: str, registry_url: str
+    container_network: Network,
+    kafka_bootstrap: str,
+    registry_url: str,
+    archive_checkpoints: Path | None = None,
 ) -> Iterator[tuple[DockerContainer, Platform]]:
     """A processor with a history, started on raw and Clean topics created again."""
     recreate_topic(kafka_bootstrap, Topic.RAW)
     recreate_topic(kafka_bootstrap, Topic.CLEAN)
     with (
-        history_processor(container_network) as processor,
+        history_processor(container_network, archive_checkpoints) as processor,
         run_platform(processor, kafka_bootstrap, registry_url) as ends,
     ):
         yield processor, ends

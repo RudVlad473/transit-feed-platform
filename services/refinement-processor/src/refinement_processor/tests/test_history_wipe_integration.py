@@ -11,16 +11,15 @@ import pytest
 from confluent_kafka import TopicPartition
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.schema_registry import SchemaRegistryClient
-from confluent_kafka.schema_registry.avro import AvroSerializer
-from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
 from refinement_processor.tests.conftest import (
-    REPO_ROOT,
+    RAW_SCHEMA,
     T0,
     TIMEOUT_SECONDS,
     fetch_logged_events,
+    frames,
     get_from_processor,
     key_of,
     raw_report,
@@ -37,17 +36,6 @@ from refinement_processor.tests.topic import Topic
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
 
 POSITIONS = "lake.history.positions"
-RAW_SCHEMA = (REPO_ROOT / "schemas" / "VehiclePosition.avsc").read_text(encoding="utf-8")
-
-
-def frames(registry_url: str, schema: str, vehicle: str, count: int) -> list[bytes]:
-    """`count` reports of `vehicle`, framed with the id `schema` itself is registered under."""
-    serialize = AvroSerializer(
-        SchemaRegistryClient({"url": registry_url}), schema, conf={"auto.register.schemas": False}
-    )
-    context = SerializationContext(Topic.RAW, MessageField.VALUE)
-    framed = [serialize(raw_report(vehicle, seconds), context) for seconds in range(count)]
-    return [value for value in framed if value is not None]
 
 
 def recreations_logged(processor: DockerContainer) -> list[tuple[str, str, str]]:
