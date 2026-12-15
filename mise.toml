@@ -43,6 +43,11 @@ description = "Run a command against nonprod, with the test broker at 127.0.0.1:
 dir = "{{cwd}}"
 run = 'fish "{{config_root}}/scripts/cluster/cluster.fish" run --'
 
+[tasks."nonprod:run-upkeep"]
+description = "Run a Job on nonprod that keeps the history tables for a past day (UTC, before today) and print its log; the same rows result however often it runs for that day: mise run nonprod:run-upkeep <date> (scripts/cluster/cluster.fish run-upkeep)"
+usage = 'arg "<date>" help="The day the upkeep is run for, YYYY-MM-DD in UTC, before today"'
+run = 'fish scripts/cluster/cluster.fish run-upkeep "$usage_date"'
+
 [tasks."nonprod:open"]
 description = "Open the SSH tunnel to nonprod and a port-forward to Flipt's page, leave both open and print the console and flag service URLs (scripts/cluster/cluster.fish open)"
 run = "fish scripts/cluster/cluster.fish open"
