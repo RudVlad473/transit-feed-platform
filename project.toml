@@ -56,6 +56,12 @@ max_speed_ms = 60
 # with repeats dropped. The 3 s is a guess from that sample, chosen to cover a two-second update interval.
 max_repeat_seconds = 3
 
+[history]
+# How many complete days of the history tables the upkeep keeps, with the day it is run for as the last:
+# the user's decision of 2026-12-12 (D-02). The bytes a day take are in docs/spikes/SPIKE-05-iceberg-seams.md.
+# Shortening it deletes days that cannot be rebuilt.
+days = 7
+
 [halt]
 # How far from the position of its arrival (ars) a Vehicle's report ends the halt ring before the departure
 # (dep) does: the user's decision of 2026-12-07 (D-05), since dep trails the actual departure. Unmeasured: no

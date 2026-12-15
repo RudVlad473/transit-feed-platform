@@ -4,7 +4,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
-from refinement_processor.settings import Settings, load_cleaning_thresholds
+from refinement_processor.settings import Settings, load_cleaning_thresholds, load_history_days
 
 PROJECT_TOML = """\
 [trail]
@@ -57,6 +57,28 @@ class TestLoadCleaningThresholds:
 
         with pytest.raises(ValidationError, match=key):
             load_cleaning_thresholds(path)
+
+
+class TestLoadHistoryDays:
+    def test_the_days_of_the_history_table_load_as_the_literal_number(self, tmp_path: Path) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text("[history]\ndays = 7\n", encoding="utf-8")
+
+        assert load_history_days(path) == 7
+
+    @pytest.mark.parametrize(
+        "document",
+        ["[trail]\nmax_gap_seconds = 12\n", "[history]\n", '[history]\ndays = "7"\n'],
+        ids=["no table", "no key", "mistyped"],
+    )
+    def test_a_missing_table_or_a_missing_or_mistyped_key_raises(
+        self, tmp_path: Path, document: str
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text(document, encoding="utf-8")
+
+        with pytest.raises(ValidationError, match="history"):
+            load_history_days(path)
 
 
 class TestSettings:

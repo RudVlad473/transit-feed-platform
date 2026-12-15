@@ -127,6 +127,27 @@ class _ProjectFile(BaseModel):
     trail: _TrailTable
 
 
+class _HistoryTable(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    days: int
+
+
+class _HistoryFile(BaseModel):
+    """The one table of project.toml the upkeep reads besides the settings above."""
+
+    model_config = ConfigDict(frozen=True)
+
+    history: _HistoryTable
+
+
+def load_history_days(path: Path) -> int:
+    """Read `[history] days`, the complete days kept; a missing or mistyped key raises."""
+    with path.open("rb") as file:
+        document: dict[str, object] = tomllib.load(file)
+    return _HistoryFile.model_validate(document).history.days
+
+
 def load_cleaning_thresholds(path: Path) -> CleaningThresholds:
     """Read `[cleaning]` and `[trail] max_gap_seconds`; a missing or mistyped key raises."""
     with path.open("rb") as file:
