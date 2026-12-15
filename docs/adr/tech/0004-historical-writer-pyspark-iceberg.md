@@ -20,7 +20,7 @@ ABSENCE: Python has the single absence value `None`; `Optional[T]` annotations a
 ## Consequences
 
 - Spark, PySpark and the Iceberg runtime are pinned exactly and move together.
-- The commit through the catalog is checked in spike C-021.
+- The commit through the catalog was tried in spike C-021 (SPIKE-05, 2026-12-14, `docs/spikes/SPIKE-05-iceberg-seams.md`): PySpark 4.1.3 with the 1.12.0 runtime committed through SeaweedFS's built-in catalog under 1,200 reports a second, through two hard kills, with no gap and no duplicate row, and DuckDB read the same sets. The archive is two queries inside `refinement-processor`, not a separate writer.
 - Unwind trigger: an Iceberg runtime for Spark 4.2 ships and the project wants it, or local-mode memory exceeds 2 GB: reopen the version pin or the engine.
 - Exit cost: the Iceberg tables are readable by any Iceberg engine; the Spark job and its checkpoint would be rewritten against another engine. Estimated days to a couple of weeks.
 

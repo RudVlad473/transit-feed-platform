@@ -42,6 +42,52 @@ a kill of the processor, and a start again on the same checkpoint, adds no dupli
 sink skips a batch it already holds. This is held for a restart during a streaming commit, not
 during the upkeep job's.
 
+Each archive query is Iceberg's native streaming sink, never `foreachBatch`, which loses the check
+that skips a batch the table already holds. A query reads from the earliest offset the topic still
+holds, at most 500,000 offsets (`ARCHIVE_MICRO_BATCH`) every minute (`ARCHIVE_TRIGGER_INTERVAL`),
+and both tables are partitioned by the day of `appended_time`. The checkpoints are on the claim
+`refinement-processor-archive`. The tables are written into a lake on SeaweedFS through its
+built-in Iceberg catalog, which SPIKE-05 kept (`docs/spikes/SPIKE-05-iceberg-seams.md`).
+
+The upkeep is not the processor's: the CronJob `history-upkeep` runs `python -m
+refinement_processor.upkeep` at 02:30 UTC. It deletes the days older than `[history] days` of
+`project.toml`, compacts the day, rewrites the manifests, expires snapshots and removes orphan
+files. `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day and gives the same
+result.
+
+### Known limits of the archive
+
+- **A deleted archive claim with a surviving lake re-reads up to 2 days and duplicates them.** The
+  checkpoint on the claim is what says which offsets are archived. Without it the queries start
+  again at the earliest offset the topics still hold, which is up to 2 days back, and the records
+  of that span that the lake already holds are written a second time. Nothing removes the copies.
+- **Rows read between a Kafka wipe and its detection may carry the old topic id.** A running query
+  compares its topic's id every 30 s and is started again when it changed; the records it reads
+  from the new topic before then are written under the old id. How many rows that is was not
+  counted.
+
+### A schema that gains a field
+
+Each archive query decodes with the latest value schema the registry holds at its start, and a
+restart reads it again; the live query does the same. This departs from the plan of
+`05-RESEARCH.md` (Pattern 2), which proposed one decode for every registered version: with one
+decode per version, every record of an ordinary additive schema change would go to
+`undecoded_value`, because no step alters an existing table, and only records written before the
+change would gain, which keep their bytes either way.
+
+- A record framed with another schema id than the one the query started with keeps its bytes in
+  `undecoded_value`, with its decoded columns null, until the processor restarts.
+- A field of the latest schema that the table has no column for is not stored, and a record that
+  carries it is otherwise decoded as usual.
+- A new field reaches the table in three steps. Add it to
+  `src/refinement_processor/adapters/outbound/create_history_tables.sql`, in the schema's order and
+  before the archive columns; the field test
+  (`src/refinement_processor/tests/test_history_table_fields.py`) fails until that is done. A table
+  that exists is left as it is, so run one `ALTER TABLE lake.history.<table> ADD COLUMN <field>
+  <type>` on the existing table, which puts the column last. Then restart the processor: it reads
+  the table's columns and the latest schema again at its start, and the new field is stored from
+  then on.
+
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop

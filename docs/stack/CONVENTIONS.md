@@ -6,7 +6,7 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 
 - Kafka brokers and every Kafka client (`hfp-feed-ingest`, `live-processor`, `console-server`) use Kafka 4.3.2; `console-server` overrides the `kafka-clients` version that Spring Boot's dependency management would choose, and Kafka 4.3.0 is never used. Enforcement: a Gradle dependency constraint plus a CI task that fails when `kafka-clients` resolves to any other version, and the `version` field of the Strimzi `Kafka` resource.
 - Every Python dependency is pinned exactly as `name==version`, including `pyspark==4.1.3` and `dbt-duckdb==1.11.1`. Enforcement: review-only (`uv lock --check` keeps the lock current, not the specifier form).
-- Spark, PySpark and the Iceberg runtime move together: `pyspark==4.1.3` with `iceberg-spark-runtime-4.1_2.13:1.12.0`. Enforcement: a test that fails when the two version strings disagree.
+- Spark, PySpark and the Iceberg runtime move together: `pyspark==4.1.3` with `iceberg-spark-runtime-4.1_2.13:1.12.0`. Enforcement: `services/refinement-processor/src/refinement_processor/tests/test_iceberg_pins.py`, which fails when the two version strings disagree.
 - PostgreSQL runs 18.7 or later, pinned by image digest, and a fresh full backup follows its first start. Enforcement: the digest in the manifest, checked by a CI grep for any unpinned `postgres` image reference.
 - Container base images are pinned by digest. Enforcement: a CI check that fails on an image reference without `@sha256:`.
 
@@ -68,5 +68,5 @@ Build order, not a roadmap. Each line names what cannot be reordered and why.
 - By the end of step 3 of section 10.1 of `hsl-event-platform.md`, before any other service is built, a cluster started with one command shows live vehicles on the map from the raw topic and an end-to-end test of that path through containers passes (`PROTOTYPE.md` acceptance test). It was met in Phase 1, and the test was retired in Phase 2.
 - Spike C-015 (the ingest libraries against the live feed) runs before `hfp-feed-ingest` is written, because it decides which client libraries the service uses.
 - The contract artifacts (the OpenAPI document and the JSON Schema files) exist before the browser and `console-server` are built independently, so neither side guesses the other's shape.
-- Spike C-021 (the Spark commit through SeaweedFS's catalog, DuckDB reads, and the write to PostgreSQL) runs before the first line of `history-processor` is written, because its result decides between the built-in catalog and Lakekeeper.
+- Spike C-021 (the Spark commit through SeaweedFS's catalog and DuckDB reads) ran before the archive was written, because its result decided between the built-in catalog and Lakekeeper: the built-in catalog was kept (`docs/spikes/SPIKE-05-iceberg-seams.md`). The archive is two queries of `refinement-processor`, not a `history-processor` service.
 - The capacity spike (C-022) and the grace-period spike (C-020) run before the grace period and dedup window are fixed in configuration.

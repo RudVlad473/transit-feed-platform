@@ -1,6 +1,6 @@
 # Use SeaweedFS as the object store and its built-in Iceberg REST catalog
 
-Status: accepted 2026-11-23 (user chose it at the walkthrough). Source proposition: P-005 (C-005 and C-006 merged). Release 2.
+Status: accepted 2026-11-23 (user chose it at the walkthrough), amended 2026-12-14 with the result of spike C-021 (see the [amendment](#amendment-2026-12-14-spike-c-021-kept-the-built-in-catalog)). Source proposition: P-005 (C-005 and C-006 merged). Release 2.
 
 ## Decision Drivers
 
@@ -24,6 +24,16 @@ Status: accepted 2026-11-23 (user chose it at the walkthrough). Source propositi
 - One `weed` process serves S3 on one port and the Iceberg catalog on another; tables live in a table bucket.
 - Unwind trigger: the Spark commit through SeaweedFS's catalog fails in spike C-021, or its measured memory exceeds the budget: fall back to SeaweedFS storage plus Lakekeeper, which keeps the same storage and changes only the catalog.
 - Exit cost: tables are plain Iceberg directories in S3 buckets, so any S3 client can copy them; the catalog metadata moves by registering tables in another REST catalog. Estimated days.
+
+## Amendment 2026-12-14: spike C-021 kept the built-in catalog
+
+SPIKE-05 ([`docs/spikes/SPIKE-05-iceberg-seams.md`](../../spikes/SPIKE-05-iceberg-seams.md)) ran PySpark 4.1.3 and Iceberg 1.12.0 against SeaweedFS 4.57's built-in catalog on nonprod, at 1,200 reports a second with 20 stop events a second, for 30 minutes with two hard kills of the processor, and the upkeep beside it.
+
+- The commit worked: no query or upkeep procedure failed, one append lost a race with `rewrite_manifests` and Iceberg retried it, and in each table rows equalled distinct offsets with none missing. DuckDB's `iceberg` extension read the same sets (rules 1 and 7).
+- The memory rule for SeaweedFS was missed: `memory.peak` 537,923,584 bytes against 512 MiB, with no OOM kill and no restart (rule 2). The unwind trigger above says to fall back to Lakekeeper when the commit fails or the memory exceeds the budget. The user was shown the readings and decided to keep the built-in catalog and raise SeaweedFS's limit to 768 MiB, which has not been measured.
+- The node's 6 GiB cap was raised to 8 GiB (rule 6), and the live path's p95 over the rule missed at two CPUs (rule 4).
+
+The Lakekeeper option stays open for the unwind trigger, now with these readings as the baseline.
 
 Sources:
 - https://github.com/SeaweedFS/seaweedfs — fetched 2026-11-23 (vendor, project README).

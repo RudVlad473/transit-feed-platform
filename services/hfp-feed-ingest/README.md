@@ -18,12 +18,23 @@ payload as received, cut at 8,192 bytes, with the headers `reason`, `mqtt_topic`
 
 ## Run
 
-In the nonprod cluster, with the rest of the platform, from the repository root (nonprod is always in test mode,
-so the ingest reads the test broker, never HSL's):
+In the nonprod cluster, with the rest of the platform, from the repository root (nonprod starts in
+test mode, so the ingest reads the test broker until the flag `live-feed` is turned on):
 
 ```bash
 mise run nonprod:deploy
 ```
+
+## The feed flag
+
+The broker is chosen while the service runs. The ingest reads the boolean flag `live-feed` from
+Flipt through OpenFeature's OFREP provider every 3 seconds (`FLAG_POLL_SECONDS`): on, it reads HSL's
+broker (`MQTT_HOST`, `MQTT_PORT`), off, the test broker (`TEST_BROKER_HOST`, `TEST_BROKER_PORT`),
+and it reconnects when the answer changes. A read that fails keeps the broker the service has and
+is logged as `flag_unread`. Until the first answer it reads the broker `TEST_ENVIRONMENT` names (the
+test broker when true, HSL's when false). With no `FLAG_SERVICE_URL` the flag is not read and that
+broker stays. Every record carries the header `feed_source`, `live` or `test`, from the broker that
+delivered it, so the archive can tell them apart. The decision is in `ADR-tech-0019`.
 
 By hand, from the repository root (the default `SCHEMA_PATH` is relative to it). This needs a Kafka
 broker, and a Schema Registry that already holds the subjects `<VEHICLE_POSITION_TOPIC>-value` and
@@ -50,6 +61,9 @@ Settings are read from the environment. The service holds no secret and reads no
 | `SCHEMA_PATH`             | no       |
 | `HEALTH_PORT`             | no       |
 | `TEST_ENVIRONMENT`        | no       |
+| `TEST_BROKER_HOST`        | no       |
+| `TEST_BROKER_PORT`        | no       |
+| `FLAG_SERVICE_URL`        | no       |
 
 The defaults are the fields of `Settings` in `src/hfp_feed_ingest/settings.py`.
 
