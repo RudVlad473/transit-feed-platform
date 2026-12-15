@@ -42,7 +42,7 @@ spec:
                   name: seaweedfs-credentials
                   key: AWS_SECRET_ACCESS_KEY
           ports:
-            - name: health
+            - name: http
               containerPort: 8080
           volumeMounts:
             # Spark's warehouse and local directories (SPARK_SESSION.scratch_dir); the root filesystem is read-only.
@@ -68,18 +68,18 @@ spec:
           startupProbe:
             httpGet:
               path: /healthz/ready
-              port: health
+              port: http
             periodSeconds: 5
             failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /healthz/ready
-              port: health
+              port: http
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /healthz/live
-              port: health
+              port: http
             periodSeconds: 20
             failureThreshold: 3
       volumes:

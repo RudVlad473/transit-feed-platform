@@ -77,7 +77,7 @@ spec:
               path: /ping
               port: ping
           volumeMounts:
-            - name: data
+            - name: acme
               mountPath: /data
             - name: tmp
               mountPath: /tmp
@@ -85,7 +85,7 @@ spec:
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
       volumes:
-        - name: data
+        - name: acme
           persistentVolumeClaim:
             claimName: traefik-acme
         - name: tmp

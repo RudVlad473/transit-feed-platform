@@ -16,7 +16,7 @@ spec:
       middlewares:
         - name: visitor-rate
         - name: visitor-streams
-        - name: stream-cap-key
+        - name: total-streams-key
         - name: total-streams
       services:
         - name: console-server

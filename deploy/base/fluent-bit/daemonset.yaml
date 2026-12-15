@@ -32,7 +32,7 @@ spec:
             - name: http
               containerPort: 2020
           volumeMounts:
-            - name: varlog
+            - name: host-logs
               mountPath: /var/log
               readOnly: true
             - name: config
@@ -59,7 +59,7 @@ spec:
             periodSeconds: 20
             failureThreshold: 3
       volumes:
-        - name: varlog
+        - name: host-logs
           hostPath:
             path: /var/log
             type: Directory

@@ -32,7 +32,7 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: stream-cap-key
+  name: total-streams-key
 spec:
   headers:
     customRequestHeaders:

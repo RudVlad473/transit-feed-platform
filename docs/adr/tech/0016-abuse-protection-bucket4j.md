@@ -38,7 +38,7 @@ The platform has no state-changing endpoint: the Drills were descoped on 2026-11
 
 The numbers were chosen as assumptions (05-RESEARCH.md, Pattern 6) and checked through the public URL on 2026-12-14 (plan 05-18's SUMMARY): each limit rejected, one address at its limit left another served, and the console's page-load tests met no 429. No number was changed.
 
-- The total is keyed by `X-Stream-Cap: all`, which the `stream-cap-key` middleware sets over whatever the client sent. Without a named key `inFlightReq` groups by the `Host` header, port included, so a client could open a fresh total by writing another port.
+- The total is keyed by `X-Stream-Cap: all`, which the `total-streams-key` middleware sets over whatever the client sent. Without a named key `inFlightReq` groups by the `Host` header, port included, so a client could open a fresh total by writing another port.
 - The route without the stream caps refuses a path with `;`, because `console-server` ignores `;...` in a path and such a spelling would reach the stream past both caps. The gate step `exposed-services` holds that.
 - The per-visitor keys are the connection's address, which is the visitor's only because the k3d serverlb sends the PROXY protocol (D-16, `deploy/k3d/serverlb-nginx.tmpl`). Behind the stock serverlb every visitor has one address, and a client can write its own.
 - Addresses behind one NAT share their limits. Thirteen addresses can hold all 50 streams, and every other visitor then gets 429 on the stream.
