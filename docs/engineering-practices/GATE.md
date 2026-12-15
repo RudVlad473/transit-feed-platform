@@ -17,7 +17,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 5. The gate is `scri
 - `--images`: build the images, then `trivy image` over each.
 - `--scan`: `pnpm install`, OSV-Scanner, `trivy fs`, `trivy-licences`, the image build, `trivy image`, and the remote image scan.
 - `--remote-images`: the third-party image scan alone; needs kustomize, yq, trivy and network.
-- `--browser`: deploys the working tree to nonprod (always in test mode), runs the spec files named in `gate.fish` against it and fails when a title in its `browser_required_titles` did not run and pass (`scripts/checks/check_browser_report.fish`). When the step that runs Playwright through `cluster.fish run` fails, the mode prints how long this machine's tasks waited for CPU, disk and memory during that step, its cluster checks included (the totals of `/proc/pressure/`), because a case can exceed its time limit on a stalled machine with no change at fault.
+- `--browser`: deploys the working tree to nonprod, runs the spec files named in `gate.fish` against it (through `cluster.fish run`, which refuses while the flag `live-feed` is on) and fails when a title in its `browser_required_titles` did not run and pass (`scripts/checks/check_browser_report.fish`). When the step that runs Playwright through `cluster.fish run` fails, the mode prints how long this machine's tasks waited for CPU, disk and memory during that step, its cluster checks included (the totals of `/proc/pressure/`), because a case can exceed its time limit on a stalled machine with no change at fault.
 
 The remote image scan is on the timer and not in `--images`, because an advisory appears against an image nobody touched, a push must not fail on one, and registries rate-limit anonymous pulls.
 

@@ -48,7 +48,7 @@ how consequential the slot is, and Phase 2 only has to confirm it is still curre
 | C-039 | CI system for the repository                                             | Default      | two-way; no remote exists yet, so the first gate may be local                                            |
 | C-040 | Cloud footprint, infrastructure as code, keyless CI and the cloud warehouse run | Defer | starts a 30-day credit clock; trigger is Release 2 running end to end locally                    |
 | C-041 | GitOps delivery of the manifests                                         | Defer        | good-to-have tier; trigger is Release 1 passing its acceptance test                                     |
-| C-042 | Public hosting, ingress and TLS for a hosted URL                         | Defer        | local cluster only for now; no hosted URL constraint exists                                              |
+| C-042 | Public hosting, ingress and TLS for a hosted URL                         | Decide       | decided in phase 5 for nonprod: Traefik in the cluster, `ADR-tech-0020`; prod's hosting waits for prod   |
 | C-043 | Path reconciliation job (Live path against Historical path)              | Defer        | needs both paths; Release 2                                                                              |
 | C-044 | History upkeep: compaction and snapshot expiry                           | Defer        | needs the history store; Release 2                                                                       |
 | C-045 | Alerting, bunching and the alert delivery channel                        | Defer        | outside the first release; the terms are not in the language yet                                         |

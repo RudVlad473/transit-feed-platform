@@ -8,8 +8,8 @@ delay, and the host's memory, io and cpu pressure-stall time in the window (PSI 
 percent of the window). Read-only: /proc, /sys/fs/cgroup, one HTTP GET.
 
 It reads this host's /proc and the Stage age of a live feed, so it runs on the host the cluster runs
-on, against a live feed. The nonprod cluster on netcup-hsl is in test mode and carries none,
-and from the developer's machine the ingest's process is not in /proc.
+on, against a live feed. The nonprod cluster on netcup-hsl carries one only while the flag
+`live-feed` is on, and from the developer's machine the ingest's process is not in /proc.
 
 usage: mise run feed:measure-ingest-threads TOTAL_SECONDS [WINDOW_SECONDS]
        python -I scripts/feed/measure_ingest_threads.py TOTAL_SECONDS [WINDOW_SECONDS]

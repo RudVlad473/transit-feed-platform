@@ -341,7 +341,7 @@ No check enforces these naming and grouping agreements.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
 - `status`, `metric` and `stream` take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
-- A prod environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041, C-042).
+- A prod environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041).
 - Nonprod already serves the public URL and reads HSL's feed when the flag is on, so neither waits for prod.
 
 ## How to Maintain

@@ -12,8 +12,9 @@ headed, WSL2 on Windows, GTX 1660 Ti through Mesa's d3d12 driver (renderer strin
 by the local k3d cluster with the live HSL feed. This is not the user's Windows browser (open question PQ-3).
 
 Those conditions describe every number dated before 2026-12-09. The local cluster no longer exists: since phase 04.1 the
-cluster is the nonprod one on the rented server netcup-hsl, permanently in test mode, so it has no live HSL feed. A
-number recorded here keeps the environment it ran on, and "Where the live measurements can run" says where a new one can.
+cluster is the nonprod one on the rented server netcup-hsl, which reads the test broker unless the flag `live-feed` is on
+and then HSL's feed (phase 5). A number recorded here keeps the environment it ran on, and "Where the live measurements can run"
+says where a new one can.
 
 ## Decisions in force
 
@@ -322,8 +323,9 @@ change was made (the handoff of 2026-11-29 and the commit messages); the decisio
 ## How to measure
 
 From the repository root. The two commands below are named in Constitution Section 2; everything else about them
-is here. Each runs against nonprod through `cluster.fish run --`, which opens the SSH tunnel itself. Nonprod has no
-live vehicles (see "Where the live measurements can run"), so the live-motion phases have nothing to move there.
+is here. Each runs against nonprod through `cluster.fish run --`, which opens the SSH tunnel itself and refuses while the
+flag `live-feed` is on. A run through it therefore sees the test broker's vehicles only (see "Where the live measurements
+can run"), and the live-motion phases have nothing live to move.
 
 **The command.** `mise run perf:frame-baseline` (54 s with the wait for a healthy cluster, 2026-12-10), which runs
 `tests/browser/drivers/perf/frame-baseline.mjs`. It needs WSL2 with `/dev/dxg` and the Chromium of
@@ -503,7 +505,7 @@ it runs on nonprod in the browser suite's `page-load` project (`mise run browser
 `mise run gate:browser` does not name it.
 
 **The ingest's cost per report.** (Taken on the local cluster's live feed; the script reads the host's `/proc`, so it runs
-on the host the cluster runs on, against a live feed, which nonprod does not carry.)
+on the host the cluster runs on, against a live feed, which nonprod carries only while the flag `live-feed` is on.)
 `mise run feed:measure-ingest-threads 300 10` (`scripts/feed/measure_ingest_threads.py`) divides the ingest
 cgroup's CPU cores by the reports per second counted on the stream, over 10 s windows with at least 100 reports per
 second. Median 0.362 ms per report before the phase's workloads were deployed (12:31 to 12:36Z) and 0.329 ms after
@@ -595,13 +597,14 @@ the schema subjects are gone (the topic's end offset went from 3,018 to 0). One 
 
 ## Where the live measurements can run
 
-Nonprod is permanently in test mode: its ingest reads the test broker and never HSL's, so it carries no live vehicles. The
-measurements that need them are the frame time with live motion (`frame-baseline.mjs`, "How to measure"), the ingest's cost per
-report (`mise run feed:measure-ingest-threads`, which also reads the host's `/proc`, so it runs on the host the cluster runs on),
+Nonprod reads the test broker unless the flag `live-feed` is on, and then HSL's feed, so it carries live vehicles while the flag is
+on. The measurements that need them are the frame time with live motion (`frame-baseline.mjs`, "How to measure"), the ingest's cost
+per report (`mise run feed:measure-ingest-threads`, which also reads the host's `/proc`, so it runs on the host the cluster runs on),
 the processor's lag and memory against the target ("Reading the processor against the target"), and later SPIKE-03, TUNE-01 and
 ACC-02.
 
-The user's answer of 2026-12-08, as `04.1-01-SUMMARY.md` records it (the single word "approved", read by the orchestrator as option
-1 of the question; no correction had reached the executor): a later prod environment carries the live feed, so these measurements
-wait for it. Until then the earlier readings stay the ones taken on the local cluster. The todo
-`.planning/todos/pending/2026-12-09-live-hsl-vehicles-need-the-prod-environment.md` lists the work this holds back.
+They can run on nonprod with the flag on, and not through `mise run nonprod:run`, which refuses while the flag is on, so a test never
+publishes fake vehicles beside live ones. `frame-baseline.mjs` is started through `cluster.fish run --` and so has to be reached some
+other way, which has not been tried. None of the measurements listed above has been taken on nonprod with the flag on, so the earlier readings stay the ones
+taken on the local cluster. The decision of 2026-12-08 that these measurements wait for a prod environment is replaced by the flag
+(phase 5; the todo of 2026-12-09 that listed the work it held back is in `.planning/todos/done/`).

@@ -25,8 +25,8 @@ end
 # Open the console's stream for one probe and succeed when a vehicle-position event arrives on it.
 #
 # A vehicle-backlog frame does not count: it is what the console already holds, minutes old, and
-# arrives with no processor running. Nonprod is always in test mode, where nothing publishes by itself,
-# so a warm-up report is published once the stream is open. The publisher is a fish of its own,
+# arrives with no processor running. Nonprod reads the test broker unless the flag `live-feed` is on,
+# and the test broker publishes nothing by itself, so a warm-up report is published once the stream is open. The publisher is a fish of its own,
 # because fish runs a `begin ... end &` block in the foreground, which published before the stream was
 # open.
 function cluster_stream_carries_position
