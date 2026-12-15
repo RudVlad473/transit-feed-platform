@@ -209,3 +209,15 @@ None.
 ## Self-Check: PASSED
 
 The four created files exist and the six task commits are ancestors of HEAD.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-01: open
+- WR-10: open
+- WR-12: open
+- WR-13: open
+- WR-14: open
+- WR-15: open
+- WR-21: open

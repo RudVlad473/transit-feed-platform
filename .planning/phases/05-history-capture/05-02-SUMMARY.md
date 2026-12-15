@@ -190,3 +190,10 @@ None - no external service configuration required.
 
 - FOUND: `TcpForwarder.java` and the moved todo.
 - FOUND: `4e2d57a`, `fb94520`, `782b8ca`, each an ancestor of HEAD.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-07: open
+- WR-11: open

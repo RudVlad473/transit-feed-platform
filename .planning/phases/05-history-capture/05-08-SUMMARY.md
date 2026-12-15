@@ -228,3 +228,9 @@ The four created files exist, and `e7fe050`, `5930a91`, `ed85ab6`, `b7cd499`, `a
 ---
 *Phase: 05-history-capture*
 *Completed: 2026-12-14*
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-04: NetworkPolicy half fixed in quick 261215-sb3; the read-only identity is open

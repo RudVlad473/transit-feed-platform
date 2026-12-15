@@ -354,3 +354,9 @@ None beyond the plan's register.
 ## Self-Check: PASSED
 
 Commits `5238806`, `fa5e88b` and `f3312e1` are ancestors of HEAD, and every file under `key-files` exists.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-05: open

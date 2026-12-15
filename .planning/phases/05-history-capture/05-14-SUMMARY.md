@@ -236,3 +236,10 @@ None.
 ## Self-Check: PASSED
 
 `deploy/base/refinement-processor/cronjob.yaml` and `scripts/cluster/lifecycle/upkeep.fish` exist; `2e2df5f`, `864a2bd` and `889e3fc` are ancestors of `HEAD`; `commits: 3` is the `rev-list` count from the ledger.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-03: fixed in quick 261215-sb3
+- WR-04: NetworkPolicy half fixed in quick 261215-sb3; the read-only identity is open

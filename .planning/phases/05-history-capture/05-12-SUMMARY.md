@@ -181,3 +181,13 @@ None.
 ## Self-Check: PASSED
 
 The three created files exist, and `3eb87b0`, `4f32ed7` and `8340648` are ancestors of `HEAD`.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-09: fixed in quick 261215-sb3
+- WR-13: open
+- WR-16: open
+- WR-18: open
+- WR-20: open

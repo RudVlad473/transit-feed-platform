@@ -226,3 +226,15 @@ None.
 ## Self-Check: PASSED
 
 The eight created files exist, and `d6763ba`, `239d7c4`, `b5181a8`, `2a0c988` and `82fcb86` are ancestors of `HEAD`.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-02: open
+- WR-06: open
+- WR-10: open
+- WR-13: open
+- WR-19: open
+- WR-20: open
+- WR-22: open

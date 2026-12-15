@@ -230,3 +230,9 @@ None - no external service configuration required.
 ## Self-Check: PASSED
 
 Commits `d404a5a`, `5cde355` and `3cecdce` are ancestors of `HEAD`; the hook, attribution, test text and this summary exist on disk.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-14: open

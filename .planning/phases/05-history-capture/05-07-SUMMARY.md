@@ -191,3 +191,9 @@ The seven created files exist, and `03bee62`, `03b2191` and `4dd38fe` are ancest
 ---
 *Phase: 05-history-capture*
 *Completed: 2026-12-14*
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-04: NetworkPolicy half fixed in quick 261215-sb3; the read-only identity is open

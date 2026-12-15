@@ -200,3 +200,14 @@ None.
 ## Self-Check: PASSED
 
 The four created test files and this file exist, and `a6bbb33`, `a8268d4` and `ada6548` are ancestors of `HEAD`.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-08: open
+- WR-09: fixed in quick 261215-sb3
+- WR-10: open
+- WR-13: open
+- WR-15: open
+- WR-20: open

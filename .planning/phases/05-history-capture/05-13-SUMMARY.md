@@ -231,3 +231,12 @@ None.
 ## Self-Check: PASSED
 
 The created files exist, and `6fcb450`, `afead0f` and `92fe979` are ancestors of `HEAD`.
+
+## Review warnings
+
+Traced to this plan by `git blame` on the lines `05-REVIEW.md` names; the text of each is there.
+
+- WR-06: open
+- WR-13: open
+- WR-17: open
+- WR-20: open
