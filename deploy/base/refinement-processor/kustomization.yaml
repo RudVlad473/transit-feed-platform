@@ -16,6 +16,7 @@ configMapGenerator:
       - SCHEMA_REGISTRY_URL=http://schema-registry:8081
       - VEHICLE_POSITION_TOPIC=hfp.vehicle-position.v1
       - CLEAN_TOPIC=hfp.vehicle-position.clean.v1
+      - STOP_EVENT_TOPIC=hfp.stop-event.v1
       - HEALTH_PORT=8080
       - CATALOG_URI=http://seaweedfs:8181
       - S3_ENDPOINT=http://seaweedfs:8333
