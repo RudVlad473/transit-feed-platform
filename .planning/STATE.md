@@ -553,6 +553,7 @@ Recent decisions affecting current work:
 | 261212-qlm | Cut the Constitution to the rushmore fixed outline; naming rows moved to the entity router | 2026-12-12 | dcb0953 | [261212-qlm-refactor-constitution-to-rushmore-fixed-](./quick/261212-qlm-refactor-constitution-to-rushmore-fixed-/) |
 | 261212-rct | Cut four low-value checks per approved design | 2026-12-12 | f157ea6 | [261212-rct-cut-four-low-value-checks-per-approved-d](./quick/261212-rct-cut-four-low-value-checks-per-approved-d/) |
 | 261215-opm | Standardize Kubernetes manifest, port, volume, middleware and script-variable names; rows added to the entity router | 2026-12-15 | 463df89, 6ad2eb0, 5b5f8ac, 812756b | [261215-opm-standardize-k8s-artifact-and-entity-name](./quick/261215-opm-standardize-k8s-artifact-and-entity-name/) |
+| 261215-sb3 | Close the phase 05 review FAILs (boundary, checkpoint, supervision and upkeep cases) and two findings (upkeep Job deadline, SeaweedFS ingress); not deployed | 2026-12-15 | 7c2ebed, 6e80b61, e588a39, 7c91a4e | [261215-sb3-close-the-phase-05-review-fails-processo](./quick/261215-sb3-close-the-phase-05-review-fails-processo/) |
 
 ### Roadmap Evolution
 
