@@ -83,6 +83,8 @@ ARCHIVE_CHECKPOINT_DIR = "/var/lib/refinement-processor/archive"
 # The script that prints a table's rows. .dockerignore keeps tests/ out of the image, so it is
 # handed to the image's Python on standard input.
 HISTORY_READER = Path(__file__).with_name("history_rows.py")
+# The script that gives tables more snapshots, handed over the same way.
+HISTORY_SNAPSHOTS = Path(__file__).with_name("history_snapshots.py")
 
 
 def _free_port() -> int:
@@ -302,6 +304,11 @@ def recreate_topic(kafka_bootstrap: str, topic: Topic) -> str:
 def fetch_logged_events(container: DockerContainer, event: str) -> list[dict[str, str]]:
     """The processor's own log lines of this event, among whatever else its output holds."""
     output = container.get_wrapped_container().logs().decode("utf-8", errors="replace")
+    return parse_logged_events(output, event)
+
+
+def parse_logged_events(output: str, event: str) -> list[dict[str, str]]:
+    """The log lines of this event in the output of a process, among whatever else it holds."""
     logged = []
     for line in output.splitlines():
         if line.startswith('{"event": '):
@@ -357,6 +364,8 @@ STARTUP_TIMEOUT_SECONDS = 240
 # The upkeep pod's limit, and a run of it on a loaded host.
 UPKEEP_MEMORY_LIMIT = "1536m"
 UPKEEP_TIMEOUT_SECONDS = 300
+# 101 commits to each of two tables took 92.9 s on 2026-12-15, so about three times that.
+SNAPSHOTS_TIMEOUT_SECONDS = 300
 T0 = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
 OPERATOR = "0055"
 
@@ -532,10 +541,25 @@ class Platform:
             raise HistoryReadError(read.stderr[-3000:])
         return [json.loads(line) for line in read.stdout.splitlines() if line.startswith("{")]
 
-    def run_upkeep(self, run_date: str) -> None:
+    def create_snapshots(self, tables: Sequence[str], count: int) -> None:
+        """Gives each table `count` more snapshots, in a container of the image."""
+        command = [*self._image_command(interactive=True), "python", "-", str(count), *tables]
+        created = subprocess.run(  # noqa: S603  # a fixed command and a script of this repository
+            command,
+            input=HISTORY_SNAPSHOTS.read_text(encoding="utf-8"),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=SNAPSHOTS_TIMEOUT_SECONDS,
+        )
+        if created.returncode != 0:
+            raise HistoryReadError(created.stderr[-3000:])
+
+    def run_upkeep(self, run_date: str) -> str:
         """The history upkeep for `run_date` (YYYY-MM-DD), in a container of the image.
 
         The memory is the upkeep pod's limit (docs/spikes/SPIKE-05-iceberg-seams.md, Decisions).
+        The answer is the run's standard output, where its log lines are.
         """
         command = [
             *self._image_command(interactive=False, memory=UPKEEP_MEMORY_LIMIT),
@@ -546,6 +570,7 @@ class Platform:
         )
         if done.returncode != 0:
             raise UpkeepError(done.stderr[-3000:])
+        return done.stdout
 
     def archived(
         self,

@@ -32,6 +32,7 @@ from refinement_processor.tests.conftest import (
     TIMEOUT_SECONDS,
     Platform,
     frames,
+    parse_logged_events,
     recreate_topic,
     remove_newest_commit,
     running_processor,
@@ -49,6 +50,8 @@ DAYS = range(11, 21)
 # The records of each day in each chunk. A chunk is archived before the next is published, so
 # every day's partition is written three times and holds three data files before the upkeep.
 CHUNKS = (4, 3, 3)
+# One past `retain_last => 100` of expire_snapshots.sql, whatever the archive committed.
+SNAPSHOTS_PAST_RETENTION = 101
 STOP_EVENT_SCHEMA = (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8")
 # Kafka refuses a CreateTime this far ahead of its clock; the days run to 2026-12-20.
 ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000
@@ -176,17 +179,35 @@ def snapshots_of(days: ArchivedDays, table: str) -> int:
     return len(days.platform.history_rows(f"{table}.snapshots"))
 
 
-def test_one_upkeep_run_leaves_the_seven_days_up_to_its_date_compacted_in_both_tables(
-    archived_days: ArchivedDays,
-) -> None:
-    files_before = {
-        table: data_files_of_day(archived_days, table, "2026-12-20")
-        for table in (POSITIONS, STOP_EVENTS)
+def fetch_manifest_count(days: ArchivedDays, table: str) -> int:
+    return len(days.platform.history_rows(f"{table}.manifests"))
+
+
+def observe_tidying(days: ArchivedDays, table: str, upkeep_output: str) -> dict[str, object]:
+    """What the upkeep's tidy steps did to the table: the steps it logged, then what it holds."""
+    logged = parse_logged_events(upkeep_output, "upkeep_step")
+    return {
+        "steps": [line["step"] for line in logged if line["table"] == table],
+        "snapshots": snapshots_of(days, table),
+        "manifests": fetch_manifest_count(days, table),
     }
 
-    archived_days.platform.run_upkeep("2026-12-20")
 
-    for table in (POSITIONS, STOP_EVENTS):
+def test_one_upkeep_run_compacts_the_seven_days_up_to_its_date_and_tidies_both_tables(
+    archived_days: ArchivedDays,
+) -> None:
+    tables = (POSITIONS, STOP_EVENTS)
+    archived_days.platform.create_snapshots(tables, SNAPSHOTS_PAST_RETENTION)
+    files_before = {
+        table: data_files_of_day(archived_days, table, "2026-12-20") for table in tables
+    }
+    for table in tables:
+        assert snapshots_of(archived_days, table) > 100
+        assert fetch_manifest_count(archived_days, table) > 1
+
+    upkeep_output = archived_days.platform.run_upkeep("2026-12-20")
+
+    for table in tables:
         assert files_before[table] > 1
         assert records_per_day(archived_days, table) == {
             "2026-12-14": 10,
@@ -198,7 +219,23 @@ def test_one_upkeep_run_leaves_the_seven_days_up_to_its_date_compacted_in_both_t
             "2026-12-20": 10,
         }
         assert data_files_of_day(archived_days, table, "2026-12-20") == 1
-        assert snapshots_of(archived_days, table) <= 100
+    # The one manifest is SPIKE-05's outcome (69 into 1): the manifests here are a few kilobytes,
+    # far under the 8 MB Iceberg rewrites to.
+    tidied = {
+        "steps": [
+            "delete_expired_days",
+            "compact_day",
+            "rewrite_manifests",
+            "expire_snapshots",
+            "remove_orphan_files",
+        ],
+        "snapshots": 100,
+        "manifests": 1,
+    }
+    assert {table: observe_tidying(archived_days, table, upkeep_output) for table in tables} == {
+        POSITIONS: tidied,
+        STOP_EVENTS: tidied,
+    }
 
 
 def records_of(days: ArchivedDays, table: str) -> set[tuple[str, int, int]]:
