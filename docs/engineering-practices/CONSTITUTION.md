@@ -315,7 +315,7 @@ No check enforces these naming and grouping agreements.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
 - A sourced file sits in the folder of its concern (`lifecycle/`, `deploy/`), is named for what it holds and has no shebang; only what the entry point shares sits beside it (`command_line.fish`).
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`.
-- The overlays of the nonprod deploy are `deploy/overlays/nonprod/<n>-<stage>`, numbered in apply order.
+- The overlays of the nonprod deploy sit in `deploy/overlays/nonprod/` and are numbered in apply order; the name is the Router's `nonprod overlay` row.
 - `deploy/overlays/services` is the services stage without test mode, which `nonprod/3-services` builds on and the gate checks as a real overlay.
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
