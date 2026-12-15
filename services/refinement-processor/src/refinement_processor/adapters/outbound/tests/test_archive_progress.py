@@ -62,16 +62,25 @@ class TestArchiveLossListener:
     def listener(self) -> ArchiveLossListener:
         return ArchiveLossListener({"archive-positions": "lake.history.positions"})
 
+    @pytest.mark.parametrize(
+        ("rows", "lost"),
+        [(50, "50"), (99, "1")],
+        ids=["half of the range was trimmed", "exactly one offset was trimmed"],
+    )
     def test_a_batch_that_skipped_offsets_is_logged_with_its_table_and_count(
-        self, listener: ArchiveLossListener, capsys: pytest.CaptureFixture[str]
+        self,
+        listener: ArchiveLossListener,
+        capsys: pytest.CaptureFixture[str],
+        rows: int,
+        lost: str,
     ) -> None:
-        listener.onQueryProgress(progress("archive-positions", start=AT_100, end=AT_200, rows=50))
+        listener.onQueryProgress(progress("archive-positions", start=AT_100, end=AT_200, rows=rows))
 
         assert json.loads(capsys.readouterr().out) == {
             "event": "offsets_lost",
             "table": "lake.history.positions",
             "partition": "0",
-            "lost": "50",
+            "lost": lost,
             "start_offset": AT_100,
             "end_offset": AT_200,
         }
