@@ -32,8 +32,12 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
-    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>tables&nbsp;positions&nbsp;and&nbsp;stop_events:&nbsp;every&nbsp;raw&nbsp;record&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
-    upkeep("history‑upkeep<br/>Kubernetes&nbsp;CronJob,&nbsp;PySpark,&nbsp;daily&nbsp;at&nbsp;02:30&nbsp;UTC<br/>compacts&nbsp;files,&nbsp;expires&nbsp;snapshots,&nbsp;deletes&nbsp;days&nbsp;past&nbsp;7<br/>JOB")
+    %% Upkeep sits right of the lake only while every outside arrow ends on the group, not on a node in it.
+    subgraph history["History&nbsp;storage"]
+      direction RL
+      lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>tables&nbsp;positions&nbsp;and&nbsp;stop_events:&nbsp;every&nbsp;raw&nbsp;record&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
+      upkeep("history‑upkeep<br/>Kubernetes&nbsp;CronJob,&nbsp;PySpark,&nbsp;daily&nbsp;at&nbsp;02:30&nbsp;UTC<br/>compacts&nbsp;files,&nbsp;expires&nbsp;snapshots,&nbsp;deletes&nbsp;days&nbsp;past&nbsp;7<br/>JOB")
+    end
   end
 
   subgraph telemetry["Telemetry and logs: readings of the node and its containers, not of the vehicles"]
@@ -58,10 +62,10 @@ flowchart TB
 
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
   log -- "positions, cleaned live and archived whole<br/>[Kafka protocol]" --> clean
-  clean -- "archive query: every raw position to table positions, every minute<br/>[S3, Iceberg append]" --> lake
-  clean -- "archive query: every stop event to table stop_events, every minute<br/>[S3, Iceberg append]" --> lake
+  clean -- "archive query: every raw position to table positions, every minute<br/>[S3, Iceberg append]" --> history
+  clean -- "archive query: every stop event to table stop_events, every minute<br/>[S3, Iceberg append]" --> history
   upkeep -- "compacts, expires snapshots, deletes days past 7<br/>[S3, Iceberg procedures]" --> lake
-  lake -- "read<br/>[S3]" --> clean
+  history -- "read<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
@@ -93,6 +97,7 @@ flowchart TB
   style testonly stroke-width:3px
   style bronze stroke-width:3px
   style silver stroke-width:3px
+  style history stroke-width:3px
   style telemetry stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
