@@ -166,7 +166,11 @@ None. No fix commit was made, because the one failure is not the phase's.
 
 ## Dispositions
 
-Open, awaiting the user (Task 2): items 1 to 5 of the table above. Nothing is recorded as fixed or accepted. Task 2 is a blocking decision and cannot be answered by the executor, so the plan is not closed and STATE.md and ROADMAP.md were not advanced.
+Task 2 answered by the user on 2026-12-15 with the single word "approved", given to a decision that put each item with its recommendation and said that no reply meant the recommended option on every item.
+
+- Items 1 to 4 (`cp-schema-registry:8.4.1`, `fluent-bit:5.2.1`, `strimzi/kafka:1.3.1-kafka-4.3.2`, `strimzi/operator:1.3.1`): **accepted** for phase 5, to be repinned when an image with the fixes exists. Nobody has checked whether fixed upstream tags exist. They carry into Phase 6 as known debt, with the evidence in `build/closing/gate-remote-images.log` (gitignored).
+- Item 5 (`CLAUDE.md` line 19, "permanently in test mode"): **fixed** by applying the sentence proposed in `05-16-SUMMARY.md`, in the commit that records these dispositions.
+- Not changed: the old `stream-cap-key` Middleware is still in `hsl-front`; the user did not ask for its deletion.
 
 ## Known Stubs
 

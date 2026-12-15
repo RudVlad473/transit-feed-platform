@@ -585,7 +585,7 @@ Plans:
   8. Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests, as todo `2026-12-10-give-nonprod-a-duck-dns-url.md` records; who may reach it is decided before it is exposed (user, 2026-12-10).
   9. A person switches nonprod between the test broker and HSL's live feed, and back, by flipping a feature flag in the UI of a self-hosted flag service, as todo `2026-12-10-switch-nonprod-to-the-live-feed.md` records. The service is chosen in planning (Flipt suggested, not decided) and the code reads flags through OpenFeature (user, 2026-12-10). The system diagrams under `docs/diagrams/system/` are expanded to show the flag service, who flips a flag and what reads it (user, 2026-12-10: "alongside adding the feature flag hosted solution we should expand our diagrams").
   10. `console-server` loses no good record while the Schema Registry refuses connections, as todo `2026-12-10-keep-good-records-while-the-schema-registry-is-down.md` records (user, 2026-12-10).
-**Plans:** 17/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 18/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, and most plans deploy to the one nonprod cluster). Plans 05-02 to 05-06 and 05-18 (criteria 8 to 10) come before the history plans because SeaweedFS 4.57 passes the 7-day age rule only from 2026-12-15; no archive code is written before SPIKE-05's record (05-09). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -640,7 +640,7 @@ Plans:
 - [x] 05-16-PLAN.md — the diagram (flag service, history path and public front, one pass), ADRs 0005, 0019 and 0020, the SPIKE-05 pointers, READMEs, REQUIREMENTS, stale statements swept
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 05-17-PLAN.md — everything once, each check once; the user's dispositions
+- [x] 05-17-PLAN.md — everything once, each check once; the user's dispositions
 
 ### Phase 05.1: Shared Kafka and Schema Registry library (INSERTED)
 
@@ -653,6 +653,7 @@ Plans:
   3. No method only forwards a call (`EP-17`); `EventLogProducer`'s pass-throughs are the case the user named.
   4. Other code is moved into a shared place only where it is shared in fact; each candidate is recorded as moved or left, with the reason (user: "without being too fanatical").
   5. The container test fixtures the two Python services repeat live in one shared Python test package that both use, and the copies are deleted (user, 2026-12-15). Each remaining duplicated test is moved to a shared place or kept, recorded with the reason, and a shared unit is named for the one concept it holds (no `utils`, `helpers` or `common`).
+  6. Both Python services keep their tests in `tests/unit/` and `tests/integration/`, and the `integration` marker is added by a `pytest_collection_modifyitems` hook in `tests/integration/conftest.py` from the folder, so no file sets it by hand (user, 2026-12-15, "1"; the architecture presets state the layout, commit `20de65c0` in `custom-ai-skills`). The container fixtures live in `integration/`. Not yet tried: whether the hook can also add `enable_socket` under `--disable-socket` and `pytest-randomly`. The folder split lands with criterion 5, not as a separate pass.
 **Open for discussion** (read on 2026-12-14):
   - `console-server` has one consumer and no producer outside its tests, so a Java producer would have no user.
   - `refinement-processor` uses Spark's Kafka connector, so it can share the registry lookup and Confluent's header, not a producer or consumer.
@@ -709,7 +710,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 2. Feed emulator and test restructure | v1.0 | 16/16 | Complete    | 2026-12-05 |
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
-| 5. History capture | v1.0 | 17/18 | In Progress | - |
+| 5. History capture | v1.0 | 18/18 | In Progress | - |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/TBD | Not started | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

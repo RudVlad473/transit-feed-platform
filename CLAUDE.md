@@ -16,7 +16,7 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 
 ## Nonprod cluster
 
-The cluster `hsl` runs on netcup-hsl (SSH alias), always on, permanently in test mode and capped at 8 GiB. The `nonprod:` mise tasks run `scripts/cluster/cluster.fish`. `mise run nonprod:deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `mise run nonprod:run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `mise run nonprod:open` holds the tunnel and the console is at http://127.0.0.1:18473 until `mise run nonprod:close`.
+The cluster `hsl` runs on netcup-hsl (SSH alias), always on and capped at 8 GiB. It starts in test mode, with the ingest reading the test broker; the flag `live-feed` in Flipt switches the ingest to HSL's broker while it runs, and `mise run nonprod:run` refuses while the flag is on or cannot be read. The `nonprod:` mise tasks run `scripts/cluster/cluster.fish`. `mise run nonprod:deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `mise run nonprod:run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `mise run nonprod:open` holds the tunnel and the console is at http://127.0.0.1:18473 until `mise run nonprod:close`.
 
 When `deploy` or `run` refuses (a local port held, the server unreachable, the clock off, unhealthy, the lock held), do what its message says, then rerun it.
 
