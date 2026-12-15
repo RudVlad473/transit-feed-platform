@@ -11,6 +11,7 @@ from collections import Counter
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from confluent_kafka.admin import AdminClient
@@ -26,11 +27,13 @@ from testcontainers.core.network import Network
 from refinement_processor.tests.conftest import (
     RAW_SCHEMA,
     REPO_ROOT,
+    STARTUP_TIMEOUT_SECONDS,
     T0,
     TIMEOUT_SECONDS,
     Platform,
     frames,
     recreate_topic,
+    remove_newest_commit,
     running_processor,
     topic_id_in,
 )
@@ -196,3 +199,70 @@ def test_one_upkeep_run_leaves_the_seven_days_up_to_its_date_compacted_in_both_t
         }
         assert data_files_of_day(archived_days, table, "2026-12-20") == 1
         assert snapshots_of(archived_days, table) <= 100
+
+
+def records_of(days: ArchivedDays, table: str) -> set[tuple[str, int, int]]:
+    """The topic id, partition and offset of every record of the case's topic the table holds."""
+    topic_id = days.topic_id_of(table)
+    return {
+        (topic_id, int(str(row["kafka_partition"])), int(str(row["kafka_offset"])))
+        for row in days.platform.history_rows(table)
+        if row["kafka_topic_id"] == topic_id
+    }
+
+
+def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_first_run_left(
+    archived_days: ArchivedDays,
+) -> None:
+    archived_days.platform.run_upkeep("2026-12-20")
+    first = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
+    # Ten records a day for the seven days kept, so an empty table cannot equal itself.
+    assert {table: len(records) for table, records in first.items()} == {
+        POSITIONS: 70,
+        STOP_EVENTS: 70,
+    }
+
+    for run_date in ("2026-12-20", "2026-12-18"):
+        archived_days.platform.run_upkeep(run_date)
+        again = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
+        assert again == first, run_date
+
+
+def test_a_batch_replayed_after_an_upkeep_run_adds_no_row(
+    container_network: Network,
+    kafka_bootstrap: str,
+    registry_url: str,
+    history_store: DockerContainer,
+    checkpoints: Path,
+) -> None:
+    # Every record is of 2026-12-20, so the upkeep compacts the partition the archive wrote to
+    # and its newer snapshots stand where the replayed batch's own commit was.
+    with running_processor(container_network, kafka_bootstrap, registry_url, checkpoints) as (
+        processor,
+        platform,
+    ):
+        accept_future_timestamps(kafka_bootstrap, [Topic.RAW])
+        topic_id = topic_id_in(kafka_bootstrap, Topic.RAW)
+        published: list[int] = []
+        for vehicle in ("08011", "08012"):
+            chunk = platform.publish_frames(
+                frames(registry_url, RAW_SCHEMA, vehicle, 100), timestamps_ms=[noon_ms(20)] * 100
+            )
+            platform.archived(POSITIONS, chunk, topic_id=topic_id)
+            published += chunk
+
+        processor.get_wrapped_container().stop(timeout=60)
+        remove_newest_commit(checkpoints)
+        platform.run_upkeep("2026-12-20")
+        processor.get_wrapped_container().start()
+        third = platform.publish_frames(
+            frames(registry_url, RAW_SCHEMA, "08013", 100), timestamps_ms=[noon_ms(20)] * 100
+        )
+        platform.archived(POSITIONS, third, topic_id=topic_id, seconds=STARTUP_TIMEOUT_SECONDS)
+
+        assert [*published, *third] == list(range(300))
+        rows = platform.history_rows(POSITIONS)
+        offsets = sorted(
+            int(str(row["kafka_offset"])) for row in rows if row["kafka_topic_id"] == topic_id
+        )
+        assert offsets == list(range(300))
