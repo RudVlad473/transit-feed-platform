@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 05
 current_phase_name: History capture
 status: executing
-stopped_at: Completed 05-12-PLAN.md
-last_updated: "2026-12-15T14:48:20.715Z"
+stopped_at: Completed 05-13-PLAN.md
+last_updated: "2026-12-15T15:40:43.041Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 05 execution started
-state_head: 83406484f866932bbe485aaf83787cead0b10b5a
+state_head: 92fe979f17587d1f066a365acb9d4aaa264cb2ac
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 173
-  completed_plans: 168
+  completed_plans: 169
   percent: 36
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05 (History capture) — EXECUTING
-Plan: 13 of 18
+Plan: 14 of 18
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 05 execution started
 
@@ -211,6 +211,7 @@ Progress: [████░░░░░░] 36%
 | Phase 05 P10 | 72min | 3 tasks | 20 files |
 | Phase 05 P11 | 90min | 2 tasks | 16 files |
 | Phase 05 P12 | 32 min | 2 tasks | 10 files |
+| Phase 05 P13 | 60 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -492,6 +493,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11: the archive checkpoint is <table>/<topic id>, + and / of the base64 id written as - and _; topic_recreated is logged at the first start on a new id
 - [Phase 05]: 05-12: ArchiveLossListener is keyed by query name to table, so offsets_lost names the table the other archive events name
 - [Phase 05]: 05-12: a source of several partitions raises in skipped_offsets instead of splitting its rows by guess; both raw topics have one
+- [Phase 05]: Upkeep compacts a day of two files or more (min-input-files 2), takes older_than from current_timestamp() in SQL, and needs the processor's whole Settings environment
 
 ### Pending Todos
 
@@ -564,6 +566,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T14:48:18.476Z
-Stopped at: Completed 05-12-PLAN.md
+Last session: 2026-12-15T15:40:40.863Z
+Stopped at: Completed 05-13-PLAN.md
 Resume file: None
