@@ -21,6 +21,9 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
+      # With concurrencyPolicy Forbid, a run that never ends keeps every later run from starting.
+      # An hour is about twice SPIKE-05's day-sized run (1,781 s, docs/spikes/SPIKE-05-iceberg-seams.md, Upkeep).
+      activeDeadlineSeconds: 3600
       template:
         metadata:
           labels:
