@@ -3,7 +3,7 @@
 
 # Entity Router: HSL transit event platform
 
-Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
+Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
 
 **Spelling rule:** a name is its words, cased the language's way. Only departures get a row.
 
@@ -35,6 +35,12 @@ Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka S
 | test group (X-06)  | `<unit> <group>`                 | `<Group>`, nested in `<Unit>Test`          | `Test<Unit><Group>`         | same       | N/A                     |
 | task that acts     | `<scope> <verb> <noun>`          | N/A                                        | N/A                         | N/A        | `<scope>:<verb>-<noun>` |
 | task that reads    | `<scope> <noun>`                 | N/A                                        | N/A                         | N/A        | `<scope>:<noun>`        |
+| unit config map    | `<unit>` + `config`              | N/A                                        | N/A                         | N/A        | `<unit>-config`         |
+| metrics Service    | `<unit>` + `metrics`             | N/A                                        | N/A                         | N/A        | `<unit>-metrics`        |
+| volume claim       | `<workload> <volume>`            | N/A                                        | N/A                         | N/A        | `<workload>-<volume>`   |
+| nonprod overlay    | `<order> <stage>`                | N/A                                        | N/A                         | N/A        | `<n>-<stage>`           |
+| Traefik middleware | `<scope> <limit>`                | N/A                                        | N/A                         | N/A        | `<scope>-<limit>`       |
+| manifest file      | `<kind>`                         | N/A                                        | N/A                         | N/A        | `<kind>.yaml`           |
 
 ## Role words
 
@@ -125,6 +131,17 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 - A TypeScript module-level function is verb first, private ones included; closures and components are not.
 - An environment variable takes no service prefix. A scenario file uses glossary field names, not wire names.
 - No module is named `utils`, `helpers`, `common`, `misc` or `Constants`.
+
+### Kubernetes names
+
+- Exempt, named by an operator, an image or Kubernetes: the vendored manifests, `app.kubernetes.io/name: <unit>` on every workload, `strimzi.io/cluster`, Traefik's `web`, `websecure` and `ping`, `kube-api-access`, `AWS_*`, `SCHEMA_REGISTRY_*`, `GOMEMLIMIT`. Application config files keep their application's name (`config.yml`, `prometheus.yml`, `rules.yml`, `fluent-bit.yaml`, `mosquitto.conf`).
+- Kept for what they hold or because they are immutable: Namespaces, claims, Kafka `hsl`, node pool `dual`, topics, k3d `hsl` and `hsl-registry`, Secret `seaweedfs-credentials`, every workload selector.
+- A port is named for its protocol, a second port of that protocol for its purpose. A volume is named for what it holds, and a claim-backed one is its claim's suffix.
+- A script global starts with its concern, `cluster_` for nonprod state and `stage_` for the deploy stages; `repo_root` is the repository's.
+- A manifest file is its kind in lowercase; a second object of one kind in a folder is `<kind>-<qualifier>.yaml`; one kind per file.
+- Workload, Service, ServiceAccount and container names are the unit's words, so they have no row. Init containers are a 1:1 tie and stay.
+- An environment variable a service reads changes with that service's code, not here.
+- Source: counted from the kustomize render of 2026-12-15.
 
 ### Not applicable yet
 
