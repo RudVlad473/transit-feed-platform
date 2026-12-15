@@ -20,7 +20,7 @@ APPENDED_TIME = datetime(2026, 12, 1, 12, tzinfo=UTC)
 TOPIC_ID = "filler-rows-of-the-upkeep-case"
 
 
-def append_snapshots(count: int, tables: Sequence[str]) -> None:
+def create_snapshots(count: int, tables: Sequence[str]) -> None:
     spark = create_session(Settings())
     for table in tables:
         existing = spark.read.table(table).limit(1)
@@ -34,4 +34,4 @@ def append_snapshots(count: int, tables: Sequence[str]) -> None:
 
 
 if __name__ == "__main__":
-    append_snapshots(int(sys.argv[1]), sys.argv[2:])
+    create_snapshots(int(sys.argv[1]), sys.argv[2:])

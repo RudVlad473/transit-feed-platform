@@ -57,15 +57,15 @@ class StreamingQueryStub(StreamingQuery):
         self.stopped = True
 
 
-def a_batch_of_progress() -> StreamingQueryProgress:
+def create_progress() -> StreamingQueryProgress:
     return QueryProgressEvent.fromJson(progress_json(name="archive-positions")).progress
 
 
-def clock_at(seconds: float) -> Callable[[], float]:
+def create_clock(seconds: float) -> Callable[[], float]:
     return lambda: seconds
 
 
-def starting(query: StreamingQuery, started: list[tuple[HistoryTableEnum, str]]) -> Start:
+def create_start(query: StreamingQuery, started: list[tuple[HistoryTableEnum, str]]) -> Start:
     def start(table: HistoryTableEnum, topic: str) -> tuple[StreamingQuery, str]:
         started.append((table, topic))
         return query, TOPIC_ID
@@ -73,12 +73,14 @@ def starting(query: StreamingQuery, started: list[tuple[HistoryTableEnum, str]])
     return start
 
 
-def failing_to_start(table: HistoryTableEnum, topic: str) -> NoReturn:
-    message = "the history store does not answer"
-    raise RuntimeError(message)
+def create_failing_start(error: Exception) -> Start:
+    def start(table: HistoryTableEnum, topic: str) -> NoReturn:
+        raise error
+
+    return start
 
 
-def reading(topic_id: str, asked: list[str]) -> Callable[[str], str]:
+def create_fetch(topic_id: str, asked: list[str]) -> Callable[[str], str]:
     def fetch_topic_id(topic: str) -> str:
         asked.append(topic)
         return topic_id
@@ -86,12 +88,14 @@ def reading(topic_id: str, asked: list[str]) -> Callable[[str], str]:
     return fetch_topic_id
 
 
-def failing_to_read(topic: str) -> NoReturn:
-    message = f"Kafka answered with no description of the topic {topic}"
-    raise LookupError(message)
+def create_failing_fetch(error: Exception) -> Callable[[str], str]:
+    def fetch_topic_id(topic: str) -> NoReturn:
+        raise error
+
+    return fetch_topic_id
 
 
-def logged(capsys: pytest.CaptureFixture[str]) -> list[dict[str, str]]:
+def get_logged(capsys: pytest.CaptureFixture[str]) -> list[dict[str, str]]:
     return [json.loads(line) for line in capsys.readouterr().out.splitlines()]
 
 
@@ -125,7 +129,9 @@ class TestWithNoQuery:
         started: list[tuple[HistoryTableEnum, str]] = []
         query = StreamingQueryStub(active=True)
 
-        handle_archive(archive, starting(query, started), reading(TOPIC_ID, []), clock_at(now))
+        handle_archive(
+            archive, create_start(query, started), create_fetch(TOPIC_ID, []), create_clock(now)
+        )
 
         assert (started, archive.topic_id, archive.next_id_check) == (
             starts,
@@ -137,9 +143,11 @@ class TestWithNoQuery:
     def test_a_start_that_raises_is_logged_and_tried_again_5_seconds_later(
         self, archive: ArchiveState, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        handle_archive(archive, failing_to_start, reading(TOPIC_ID, []), clock_at(105.0))
+        start = create_failing_start(RuntimeError("the history store does not answer"))
 
-        assert logged(capsys) == [
+        handle_archive(archive, start, create_fetch(TOPIC_ID, []), create_clock(105.0))
+
+        assert get_logged(capsys) == [
             {
                 "event": "archive_query_failed",
                 "table": "lake.history.positions",
@@ -155,7 +163,7 @@ class TestWithAnEndedQuery:
         ("progress", "next_start", "backoff"),
         [
             (None, 140.0, timedelta(seconds=80)),
-            (a_batch_of_progress(), 105.0, timedelta(seconds=10)),
+            (create_progress(), 105.0, timedelta(seconds=10)),
         ],
         ids=[
             "it made no progress, so it waits the backoff it was on",
@@ -180,12 +188,12 @@ class TestWithAnEndedQuery:
 
         handle_archive(
             archive,
-            starting(StreamingQueryStub(active=True), started),
-            reading(TOPIC_ID, []),
-            clock_at(100.0),
+            create_start(StreamingQueryStub(active=True), started),
+            create_fetch(TOPIC_ID, []),
+            create_clock(100.0),
         )
 
-        assert logged(capsys) == [
+        assert get_logged(capsys) == [
             {
                 "event": "archive_query_failed",
                 "table": "lake.history.positions",
@@ -226,25 +234,33 @@ class TestWithARunningQuery:
         read: list[str] = []
         started: list[tuple[HistoryTableEnum, str]] = []
 
-        handle_archive(archive, starting(query, started), reading(TOPIC_ID, read), clock_at(now))
+        handle_archive(
+            archive, create_start(query, started), create_fetch(TOPIC_ID, read), create_clock(now)
+        )
 
         assert (read, archive.next_id_check, started) == (asked, next_id_check, [])
-        assert (archive.query is query, query.stopped, logged(capsys)) == (True, False, [])
+        assert (archive.query is query, query.stopped, get_logged(capsys)) == (True, False, [])
 
     def test_a_topic_with_a_new_id_has_its_query_stopped_and_cleared(
         self, archive: ArchiveState, query: StreamingQueryStub, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        handle_archive(archive, starting(query, []), reading(OTHER_TOPIC_ID, []), clock_at(130.0))
+        handle_archive(
+            archive, create_start(query, []), create_fetch(OTHER_TOPIC_ID, []), create_clock(130.0)
+        )
 
         assert (archive.query, query.stopped, archive.next_id_check) == (None, True, 160.0)
-        assert logged(capsys) == []
+        assert get_logged(capsys) == []
 
     def test_an_id_that_cannot_be_read_is_logged_and_the_query_keeps_running(
         self, archive: ArchiveState, query: StreamingQueryStub, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        handle_archive(archive, starting(query, []), failing_to_read, clock_at(130.0))
+        fetch_topic_id = create_failing_fetch(
+            LookupError("Kafka answered with no description of the topic hfp.vehicle-position.v1")
+        )
 
-        assert logged(capsys) == [
+        handle_archive(archive, create_start(query, []), fetch_topic_id, create_clock(130.0))
+
+        assert get_logged(capsys) == [
             {
                 "event": "topic_id_check_failed",
                 "table": "lake.history.positions",
