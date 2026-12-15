@@ -98,3 +98,15 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Mechanical:** `review-only`
 - **Gap:** No check tells which principle fits or whether a title names it. Test files written before this rule are not retrofitted; a file is brought into the form when it is next changed for another reason
 - **Source:** user, 2026-12-13: "add that as an ngineering preference and also add an example for ts jhava and python on how to do it, also provide a heuristic for agent to understand what principle to use to actually group elements"
+
+### X-07 shared-test-setup-lives-once
+
+- **Rule:** A fixture, creation helper or container setup that a second test module or service needs lives once, in a unit named for the one concept it holds (`EP-12`), and a test requests what it needs by parameter or extension. For each one a diff adds, search the test folders of every service for the same body or the same job. A match that differs only in its data is parametrised; any other match moves to the shared unit and both users import it. A copy stays only when its domain differs, and says why in one line. The unit is a pytest fixture in a shared `conftest.py` or plugin, a JUnit 5 `Extension`, or a TypeScript module; an abstract base class only for a lifecycle every class in its folder needs, and never one that builds data a test did not ask for. Search commands and an example per language: [`references/X-07-detail.md`](references/X-07-detail.md).
+- **Why:** A setup written twice drifts: the second copy gets the fix the first never receives, and a version pin or an image digest has to be bumped in two places. A base class that builds a whole world before every test makes each case pay for data it does not read and hides what the case depends on.
+- **Accomplishes:** A change to shared setup is made once, and a test shows what it depends on in its own parameter list.
+- **Bad:** `kafka_bootstrap`, `reaper` and `container_network` written out in both `hfp-feed-ingest` and `refinement-processor`, so the pinned `apache/kafka` digest sits in two conftests; or an abstract base whose `@BeforeEach` creates three users, boards, columns and tasks that most cases never touch.
+- **Good:** One shared package holds the fixtures and each service's `conftest.py` imports them; a case that needs a second user asks for a `second_user` fixture. (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check tells a copy that must stay from one that should merge: a copy-paste detector over the test folders finds the byte-identical blocks and misses a renamed variable, and cannot read the domain. Duplicates that exist when the rule is written are listed under Phase 05.1 in the roadmap and moved there, not by the next diff that touches them.
+- **Source:** user, 2026-12-15: "i want to add that into engineering preferences, but not sure how to formulate it in a way where AI actually tracks that"
