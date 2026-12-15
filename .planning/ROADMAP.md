@@ -652,10 +652,18 @@ Plans:
   2. `hfp-feed-ingest`, `refinement-processor` and `console-server` use them, and their own copies are deleted.
   3. No method only forwards a call (`EP-17`); `EventLogProducer`'s pass-throughs are the case the user named.
   4. Other code is moved into a shared place only where it is shared in fact; each candidate is recorded as moved or left, with the reason (user: "without being too fanatical").
+  5. The container test fixtures the two Python services repeat live in one shared Python test package that both use, and the copies are deleted (user, 2026-12-15). Each remaining duplicated test is moved to a shared place or kept, recorded with the reason, and a shared unit is named for the one concept it holds (no `utils`, `helpers` or `common`).
 **Open for discussion** (read on 2026-12-14):
   - `console-server` has one consumer and no producer outside its tests, so a Java producer would have no user.
   - `refinement-processor` uses Spark's Kafka connector, so it can share the registry lookup and Confluent's header, not a producer or consumer.
   - First candidates for criterion 4: the two `health_server.py` files and `log_event`, which the two Python services repeat.
+  - Candidates for criterion 5 (test audit of 2026-12-15; the diffs of the two Python services were read, the rest of the suites were not):
+    - Byte-identical or nearly so: `register_with_ryuk`, `reaper`, `container_network` and `kafka_bootstrap` (the pinned `apache/kafka` digest is in two conftests today), `SteppedClock`, `test_package_layout.py`. `registry_url` differs by 12 diff lines and needs a look first.
+    - Same shape, different domain: `test_log.py` (event names differ) and the health endpoint tests (their `HealthState` differs: delivery here, query progress there). Extract only what is the same in fact, such as `SteppedClock` and the 200/503/404 handler checks.
+    - `test_package_layout.py` can be one repo check over `services/*` instead of a copy per service; compare with the checks under `scripts/` before choosing.
+    - Stays in its service: `Platform`, `frames` and the Iceberg and MinIO fixtures (`refinement-processor`), `FlagServiceDriver` and the MQTT fixtures (`hfp-feed-ingest`).
+    - Not assessed: the Java `testsupport/` (346 lines) and the TypeScript console client; a shared Java test module matters only once the shared Java library exists.
+    - The uv workspace in the root `pyproject.toml` already lists both services, so a shared test package joins as a third member. A fixture plugin changes where `conftest.py` imports come from, and the import-linter contracts need a look.
 **Plans:** 0 plans
 
 Plans:
