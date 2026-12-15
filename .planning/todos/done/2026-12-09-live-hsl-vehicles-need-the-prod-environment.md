@@ -39,3 +39,9 @@ The work this holds back, with where it is written:
 TBD. What must exist before SPIKE-03 runs: the prod environment, which today is deferred to "when the app is to be public".
 Nothing here proposes another environment. If Phase 5 is planned before prod exists, its discussion has to say where SPIKE-03's
 day of live data is taken, since the answer on record is that the live feed waits for prod.
+
+## Resolution (plan 05-16, 2026-12-15)
+
+Phase 5's flag `live-feed` gives nonprod the live feed (see `2026-12-10-switch-nonprod-to-the-live-feed.md`), so the work
+listed above no longer waits for a prod environment: it runs on nonprod with the flag on, outside `nonprod:run`, which refuses
+meanwhile. The text above is what was true on 2026-12-09. A prod environment itself stays deferred (C-041).

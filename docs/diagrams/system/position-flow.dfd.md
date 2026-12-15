@@ -11,8 +11,11 @@ flowchart TB
   user["Browser<br/>runs&nbsp;console‑client:<br/>React,&nbsp;MapLibre&nbsp;GL&nbsp;JS,&nbsp;deck.gl<br/>EXTERNAL"]
 
   serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
+  front("Traefik<br/>in&nbsp;its&nbsp;own&nbsp;namespace,&nbsp;Let's&nbsp;Encrypt&nbsp;certificate<br/>ends&nbsp;TLS&nbsp;and&nbsp;limits&nbsp;request&nbsp;rate&nbsp;and&nbsp;streams&nbsp;per&nbsp;visitor<br/>PUBLIC&nbsp;FRONT")
 
   reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
+  dev["Developer<br/>flips&nbsp;the&nbsp;flag&nbsp;in&nbsp;Flipt's&nbsp;page<br/>EXTERNAL"]
+  flipt[("Flipt<br/>flag&nbsp;service,&nbsp;flag&nbsp;live‑feed&nbsp;(off&nbsp;by&nbsp;default),&nbsp;flags&nbsp;on&nbsp;a&nbsp;claim<br/>chooses&nbsp;between&nbsp;HSL's&nbsp;broker&nbsp;and&nbsp;the&nbsp;test&nbsp;broker<br/>STORE")]
 
   subgraph testonly["Test only"]
     scenario("scripts/feed/publish_scenario.py<br/>Python,&nbsp;paho‑mqtt<br/>publishes&nbsp;a&nbsp;scenario<br/>TEST&nbsp;ONLY")
@@ -29,7 +32,8 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
-    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>stores&nbsp;raw&nbsp;positions&nbsp;and&nbsp;stop&nbsp;events&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
+    lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>tables&nbsp;positions&nbsp;and&nbsp;stop_events:&nbsp;every&nbsp;raw&nbsp;record&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
+    upkeep("history‑upkeep<br/>Kubernetes&nbsp;CronJob,&nbsp;PySpark,&nbsp;daily&nbsp;at&nbsp;02:30&nbsp;UTC<br/>compacts&nbsp;files,&nbsp;expires&nbsp;snapshots,&nbsp;deletes&nbsp;days&nbsp;past&nbsp;7<br/>JOB")
   end
 
   subgraph telemetry["Telemetry and logs: readings of the node and its containers, not of the vehicles"]
@@ -44,26 +48,32 @@ flowchart TB
   registry -. "schemas<br/>[HTTP / REST]" .-> clean
   registry -. "schemas<br/>[HTTP / REST]" .-> serve
 
-  feed -- "positions and stop reports<br/>[MQTT]" --> ingest
+  feed -- "positions and stop reports, while live-feed is on<br/>[MQTT]" --> ingest
+  flipt -- "flag live-feed, read every 3 s, which broker the ingest reads<br/>[OFREP / HTTP]" --> ingest
+  dev -- "turns live-feed on or off in Flipt's page<br/>[HTTP, through the SSH tunnel]" --> flipt
   ingest -- "invalid<br/>[Kafka protocol]" --> bad
-  ingest -- "valid stops: Avro<br/>[Kafka protocol]" --> stoplog
-  ingest -- "valid positions: Avro<br/>[Kafka protocol]" --> log
+  ingest -- "valid stops: Avro, with the source header live or test<br/>[Kafka protocol]" --> stoplog
+  ingest -- "valid positions: Avro, with the source header live or test<br/>[Kafka protocol]" --> log
   stoplog -- "stop events, uncleaned<br/>[Kafka protocol]" --> serve
 
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
-  log -- "positions<br/>[Kafka protocol]" --> clean
-  clean -- "write<br/>[S3]" --> lake
+  log -- "positions, cleaned live and archived whole<br/>[Kafka protocol]" --> clean
+  clean -- "archive query: every raw position to table positions, every minute<br/>[S3, Iceberg append]" --> lake
+  clean -- "archive query: every stop event to table stop_events, every minute<br/>[S3, Iceberg append]" --> lake
+  upkeep -- "compacts, expires snapshots, deletes days past 7<br/>[S3, Iceberg procedures]" --> lake
   lake -- "read<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
   clean -- "clean positions at a given moment in time (cursor)<br/>[?]" --> serve
 
-  serve -- "map<br/>[SSE / HTTP]" --> user
-  user -- "time cursor<br/>[HTTP]" --> serve
+  serve -- "map<br/>[SSE / HTTP]" --> front
+  front -- "map<br/>[SSE / HTTPS]" --> user
+  user -- "time cursor<br/>[HTTPS]" --> front
+  front -- "time cursor<br/>[HTTP]" --> serve
 
   scenario -. "scripted positions, test only<br/>[MQTT]" .-> testfeed
-  testfeed -. "positions, test only<br/>[MQTT]" .-> ingest
+  testfeed -. "positions, test only, while live-feed is off<br/>[MQTT]" .-> ingest
 
   prom -- "scrape: stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> serve
   clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
@@ -86,7 +96,7 @@ flowchart TB
   style telemetry stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 17,18 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 23,24 stroke-dasharray: 5 5,opacity: 0.6
   linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 3px,stroke-dasharray: 10 4
 ```
 
