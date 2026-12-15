@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 4
 fixed_count: 11
-total_count: 16
-last_updated: 2026-12-14T00:47:51.440Z
+total_count: 17
+last_updated: 2026-12-15T16:45:39.626Z
 ---
 
 # Broken Windows Ledger
@@ -31,6 +31,7 @@ last_updated: 2026-12-14T00:47:51.440Z
 | 14 | 04.2 | deviation | services/console-client/src/pages/live-vehicles/latency/server-time-request.ts |  | 04.2-09: the stream path and the server-time path, which console-server also declares, moved into client config objects and not into project.toml: they are routes, not values to tune | waived | Accepted by the user 2026-12-12: the stream and server-time paths are routes, not values to tune | 2026-12-11T15:50:38.558Z | 2026-12-12T16:38:11.890Z |
 | 15 | 04.2 | unmet-truth | tests/browser/specs/scenario-map/feed-latency.spec.ts | 32 | feed-latency spec fails on nonprod (Received to screen 1.6 to 2.5 s, floor 3 s), with and without plan 04.2-21; see deferred-items.md | fixed |  | 2026-12-11T19:03:59.110Z | 2026-12-12T13:15:14.941Z |
 | 16 | 05 | deviation | scripts/checks/gate.fish |  | gate:remote-images exits 1 since 2026-12-14 on Schema Registry, Strimzi Kafka, Strimzi operator and Fluent Bit images (not touched by 05-05; Flipt image clean); see phase 05 deferred-items.md | open |  | 2026-12-14T00:47:51.440Z |  |
+| 17 | 05 | unrun-verify | docs/spikes/SPIKE-05-iceberg-seams.md |  | 05-14: the upkeep was measured beside live load at 8 GiB on a partition of about 1.2M rows, not a day-sized one (70M rows in SPIKE-05); whether the stall during expire_snapshots recurs at that size is unread | open |  | 2026-12-15T16:45:39.626Z |  |
 
 ````json
 [
@@ -239,6 +240,19 @@ last_updated: 2026-12-14T00:47:51.440Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-14T00:47:51.440Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 17,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "docs/spikes/SPIKE-05-iceberg-seams.md",
+    "line": null,
+    "description": "05-14: the upkeep was measured beside live load at 8 GiB on a partition of about 1.2M rows, not a day-sized one (70M rows in SPIKE-05); whether the stall during expire_snapshots recurs at that size is unread",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-15T16:45:39.626Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
