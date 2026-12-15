@@ -57,12 +57,13 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - New code routes through these shared mechanisms rather than reimplementing them.
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The console's message types are generated from the `contracts/` schemas; `check_schema_regen.fish` fails on drift.
-- The Bucket4j `RateLimitFilter` in `console-server` covers every state-changing endpoint (`ADR-tech-0016`).
+- Request-rate and stream limits are Traefik middlewares in `deploy/overlays/nonprod/4-front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
 - Metrics go through Micrometer in Java and the Prometheus client in Python (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Logs are structured lines to standard output; console-server writes one Elastic Common Schema JSON object per line (`logging.structured.format.console: ecs`), message in `message`, level in `log.level`.
 - console-server's metrics are on management port 8081, never on the published NodePort.
 - The SLI reads `ingest_to_console_seconds`, which uses one clock, and never an age from Event time, most of which is clamped to 0 on this host.
-- Settings are read once, in a settings model per service, never through a bare environment read elsewhere. The ingest's test mode is one of them, `TEST_ENVIRONMENT`.
+- Settings are read once, in a settings model per service, never through a bare environment read elsewhere. The ingest's start-up broker is one of them, `TEST_ENVIRONMENT`; the flag `live-feed` takes over while it runs (Section 6).
+- A switch that changes while a service runs is a flag in Flipt, read through OpenFeature, never a setting that needs a restart.
 - The test broker is fed from a scenario (`contracts/scenario.schema.json`) sent by `scripts/feed/publish_scenario.py` (by hand: `mise run feed:publish <scenario>`).
 - Browser specs and manual play go through the scenario publisher rather than building HFP topics and payloads of their own.
 - Exceptions to the scenario publisher: the one warm-up report of `scripts/cluster/lifecycle/health.fish`, and the ingest's integration tests, which publish to a broker they start.
@@ -229,13 +230,13 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - Base images are bumped by tag and digest together.
 - The findings of the `mosquitto:dev` base image are fixed by version-pinned `apk` upgrades in `services/mosquitto/Dockerfile`, not accepted.
 - The `apk` upgrades of `services/mosquitto/Dockerfile` go when a base with those versions is pinned.
-- A remote image (one this repository does not build) is added only by the [remote image steps](SECURITY.md#adding-a-remote-image): pinned by digest, approved by a human before install, scanned.
+- A remote image (one this repository does not build) is added only by the [remote image steps](SECURITY.md#adding-a-remote-image): pinned by digest, approved by a human before install, scanned. Traefik, SeaweedFS and Flipt came in this way.
 
 ### Findings
 
 - Policy lives in `trivy.yaml` and `osv-scanner.toml`, read by the gate and every workflow. Do not repeat a setting in a script or a workflow.
 - An accepted finding goes in `.trivyignore.yaml` (or `osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`.
-- A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept).
+- A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept): shaded jars of the processor image (the Iceberg runtime jar among them), the Flipt image, and the registry image.
 - Kafka's custom resource is outside Trivy's Kubernetes checks.
 - `trivy image` reads no OS and no package list from `console-client:dev` (its final stage is `busybox`), so its pass says nothing about vulnerabilities in that image.
 - Some images are [not seen by the remote image scan](SECURITY.md#images-the-remote-scan-does-not-see) and are not covered.
@@ -246,11 +247,12 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - Two recorded [exceptions](SECURITY.md#images-that-keep-a-package-installer) keep `apt` in the final stage: `hfp-feed-ingest` with `refinement-processor`, and `console-server`.
 - Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
-- No workload mounts a service account token except the vendored Strimzi operator and Prometheus.
+- No workload mounts a service account token except the vendored Strimzi operator, Prometheus and Traefik. Traefik's Role is namespaced to `hsl-front`, and its accepted Trivy findings are in `.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`.
-- The nonprod server is reached only over SSH. `scripts/server/harden.sh` and `bootstrap.sh` hold its setup; a change to a pin there is a new approval.
+- The nonprod server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past the firewall's input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup; a change to a pin there is a new approval.
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
-- The k3d API server, the console's NodePort and the registry are each published on `127.0.0.1` only (`deploy/k3d/cluster.yaml`).
+- The k3d API server, the console's NodePort and the registry are each published on `127.0.0.1` only, and `deploy/k3d/cluster.yaml` names the two public ports explicitly.
+- The public URL is Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service. The k3d serverlb sends the visitor's address to it by PROXY protocol, from `deploy/k3d/serverlb-nginx.tmpl`.
 - Skaffold is a pinned tool of the deploy (`mise.toml`).
 
 ## 5. Architecture Enforcement
@@ -304,19 +306,22 @@ The cluster, its ports, volumes and subcommands: [NONPROD.md](NONPROD.md).
 - The server is set up once; a fresh one gets `mise run server:harden <ssh host>` and then `mise run server:bootstrap <ssh host>`.
 - The cluster is created by the first deploy.
 - `mise run nonprod:deploy` deploys the working tree, uncommitted work included (stages in `scripts/cluster/lifecycle/deploy.fish`).
-- Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883`.
+- Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883` and refuses while the flag `live-feed` is on or unreadable.
+- Run the history upkeep again for a past day with `mise run nonprod:run-upkeep <YYYY-MM-DD>`.
+- `mise run nonprod:open` also forwards Flipt's page to `127.0.0.1:18080`, and `close` ends it.
 
 ### Conventions
 
 No check enforces these naming and grouping agreements.
 
 - Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
-- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|open|close|status|metric|stream>`.
+- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream>`.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
 - A sourced file sits in the folder of its concern (`lifecycle/`, `deploy/`), is named for what it holds and has no shebang; only what the entry point shares sits beside it (`command_line.fish`).
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`.
 - The overlays of the nonprod deploy sit in `deploy/overlays/nonprod/` and are numbered in apply order; the name is the Router's `nonprod overlay` row.
 - `deploy/overlays/services` is the services stage without test mode, which `nonprod/3-services` builds on and the gate checks as a real overlay.
+- `nonprod/4-front` is Traefik and the public routes in namespace `hsl-front`. Its custom resource definitions are the vendored file in `deploy/base/traefik-crds/`, applied by `nonprod/1-operators`.
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.
@@ -324,15 +329,20 @@ No check enforces these naming and grouping agreements.
 
 ### Cautions
 
-- Test mode is the ingest reading a Mosquitto in the cluster instead of HSL's broker, and on nonprod it is never off.
+- Test mode is the ingest reading a Mosquitto in the cluster instead of HSL's broker. Nonprod starts in it, and the flag `live-feed` (Flipt, off by default) switches the ingest to HSL's broker while it runs.
+- A deploy keeps the flag where it was left. `run` refuses while the flag is on or cannot be read, so a test never runs against live data.
+- Every archived row carries its source (`feed_source`, live or test), so one can be shown without the other.
 - Nonprod is never paused: there is no command that stops it.
 - Retention caps in the manifests are the rule: k3d does not enforce a claim's size.
-- `deploy` and `run` share one lock, so a deploy never changes the cluster under a test run.
+- `refinement-processor` archives both raw topics to Iceberg tables in a lake on SeaweedFS, with the archive's checkpoints on a claim, so a deploy or a crash leaves no gap while the raw topics still hold the data.
+- A Kafka wipe on nonprod loses what was not yet archived, and the loss is logged (`topic_recreated`, `offsets_lost`).
+- The CronJob `history-upkeep` compacts and expires the tables daily; `[history] days` in `project.toml` is how many days it keeps.
+- `deploy`, `run` and `run-upkeep` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
 - `status`, `metric` and `stream` take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
 - A prod environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041, C-042).
-- Prod comes when the app is to be public, and the live HSL feed waits for it.
+- Nonprod already serves the public URL and reads HSL's feed when the flag is on, so neither waits for prod.
 
 ## How to Maintain
 
@@ -347,6 +357,8 @@ Run `rushmore update` when one of these happens:
 - The lock, the tunnel or the commands of `cluster.fish` change: update Section 6, and Section 4 for a pin or a published port.
 - A prod environment is added: add its overlays, its deploy and the place the live feed runs to Sections 5 and 6, and record where the measurements that need live vehicles can run.
 - A manifest, overlay or cluster step is added or changed: update Section 6.
+- The k3d pin changes: recheck `deploy/k3d/serverlb-nginx.tmpl` against the new proxy image's template, since the deploy writes it into the serverlb.
+- The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag.
 - A third-party image is added or its pin changes: follow the remote image rule in Section 4 (no gate edit is needed).
 - A tool or dependency source is added without a pin: add its lock artifact and a drift check to Section 4.
 - A workload is given a service account token, a `hostPath` or a ClusterRole: record the exception and its accepted Trivy finding in Section 4, and add its wait to the deploy (Section 6).
@@ -355,5 +367,5 @@ Run `rushmore update` when one of these happens:
 - A name appears that the Router's words and departure rows cannot spell: add the word or the departure.
 - A `docs/adr/tech/` pin changes: regenerate its stack's column in `docs/rushmore/entity-router.md`.
 - The map style, the map or deck.gl library, the trail or playhead code, or the host's GPU path changes: re-run the headed [frame-time measurement](PERFORMANCE.md#how-to-measure), compare with the numbers recorded there, and update them there.
-- A measurement that needs live vehicles cannot run on nonprod, which is in test mode: it [waits for the prod environment](PERFORMANCE.md#where-the-live-measurements-can-run).
+- A measurement that needs live vehicles runs on nonprod with `live-feed` on, outside `nonprod:run`, which refuses meanwhile: [where](PERFORMANCE.md#where-the-live-measurements-can-run).
 - A review-only rule is adopted or retired: record it in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`.

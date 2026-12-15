@@ -41,6 +41,8 @@ Stacks: **Java** (`console-server`: Java 17 baseline, Spring Boot 4.2.0, Kafka S
 | nonprod overlay    | `<order> <stage>`                | N/A                                        | N/A                         | N/A        | `<n>-<stage>`           |
 | Traefik middleware | `<scope> <limit>`                | N/A                                        | N/A                         | N/A        | `<scope>-<limit>`       |
 | manifest file      | `<kind>`                         | N/A                                        | N/A                         | N/A        | `<kind>.yaml`           |
+| history table      | `<noun>`, plural                 | N/A                                        | same                        | N/A        | `<noun>s`               |
+| feature flag       | `<mode> <noun>`                  | N/A                                        | same                        | N/A        | `<mode>-<noun>`         |
 
 ## Role words
 
@@ -131,6 +133,7 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 - A TypeScript module-level function is verb first, private ones included; closures and components are not.
 - An environment variable takes no service prefix. A scenario file uses glossary field names, not wire names.
 - No module is named `utils`, `helpers`, `common`, `misc` or `Constants`.
+- A history table and its columns are `snake_case` (`positions`, `stop_events`, `feed_source`) and a flag key is kebab-case (`live-feed`), the form its system takes.
 
 ### Kubernetes names
 
@@ -139,7 +142,7 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 - A port is named for its protocol, a second port of that protocol for its purpose. A volume is named for what it holds, and a claim-backed one is its claim's suffix.
 - A script global starts with its concern, `cluster_` for nonprod state and `stage_` for the deploy stages; `repo_root` is the repository's.
 - A manifest file is its kind in lowercase; a second object of one kind in a folder is `<kind>-<qualifier>.yaml`; one kind per file.
-- Workload, Service, ServiceAccount and container names are the unit's words, so they have no row. Init containers are a 1:1 tie and stay.
+- Workload, CronJob, Job, IngressRoute, Service, ServiceAccount and container names are the unit's words, so they have no row (`history-upkeep`, `console`). A rerun's Job is `<cronjob>-rerun-<date>-<epoch seconds>`, named by `scripts/cluster/lifecycle/upkeep.fish`. Init containers are a 1:1 tie and stay.
 - An environment variable a service reads changes with that service's code, not here.
 - Source: counted from the kustomize render of 2026-12-15.
 
