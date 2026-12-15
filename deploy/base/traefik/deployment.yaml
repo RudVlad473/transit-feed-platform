@@ -91,7 +91,7 @@ spec:
         - name: tmp
           emptyDir: {}
         # The baseline sets automountServiceAccountToken false; this explicit volume is the one
-        # token, as for Prometheus. Its Role is rbac.yaml's.
+        # token, as for Prometheus. Its Role is role.yaml's.
         - name: kube-api-access
           projected:
             defaultMode: 420

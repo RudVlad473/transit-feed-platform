@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - daemonset.yaml
   - serviceaccount.yaml
-  - pvc.yaml
+  - persistentvolumeclaim.yaml
 # Fluent Bit's own configuration, mounted at /fluent-bit/etc. A change to it renames the ConfigMap,
 # which restarts the pod.
 configMapGenerator:

@@ -5,7 +5,7 @@ resources:
   - cronjob.yaml
   - serviceaccount.yaml
   - service-metrics.yaml
-  - pvc.yaml
+  - persistentvolumeclaim.yaml
 # Configuration lives here and never in the image (Constitution Section 1). Names are the
 # upper-case Settings fields of src/refinement_processor/settings.py. None of them is a credential:
 # the in-cluster brokers take no login, and the history store's two keys come from its Secret

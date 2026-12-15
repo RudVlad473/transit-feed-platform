@@ -28,7 +28,7 @@ ASVS: V8 Authorization, L2 (carried from HIGH-LEVEL-ARCHITECTURE.md Trust).
 
 ## Amendment 2026-12-14: the limits are Traefik middlewares
 
-The platform has no state-changing endpoint: the Drills were descoped on 2026-11-27, and `console-server` serves two `GET` endpoints and the console's files. Abuse protection for the public nonprod URL, which has no password (D-09), is Traefik's `rateLimit` and `inFlightReq` middlewares (D-15), in [`middlewares.yaml`](../../../deploy/overlays/nonprod/4-front/middlewares.yaml). The Bucket4j filter is not built.
+The platform has no state-changing endpoint: the Drills were descoped on 2026-11-27, and `console-server` serves two `GET` endpoints and the console's files. Abuse protection for the public nonprod URL, which has no password (D-09), is Traefik's `rateLimit` and `inFlightReq` middlewares (D-15), in [`middleware.yaml`](../../../deploy/overlays/nonprod/4-front/middleware.yaml). The Bucket4j filter is not built.
 
 | Limit | In force | Counted per | Past it |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ The numbers were chosen as assumptions (05-RESEARCH.md, Pattern 6) and checked t
 - ASVS-compliance: partial. Rate limiting bounds abuse of an endpoint but is not authorization; not verified against the V8 requirement text.
 - Not measured: bytes per viewer, and whether the stream counts survive a reload of Traefik's routes while streams are open.
 - Unwind trigger: `console-server` gets a state-changing endpoint, or a second Traefik replica is run (each replica counts on its own).
-- Exit cost: the middlewares and their use in `routes.yaml`. Estimated hours.
+- Exit cost: the middlewares and their use in `ingressroute.yaml`. Estimated hours.
 
 Sources:
 - https://www.irurueta.com/backend/resilience/resilience4j-vs-bucket4j.html — fetched 2026-11-23 (independent; says it was AI-assisted, verified 2026-10-05).

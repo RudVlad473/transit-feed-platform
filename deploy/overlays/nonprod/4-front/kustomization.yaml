@@ -6,9 +6,9 @@ namespace: hsl-front
 resources:
   - namespace.yaml
   - ../../../base/traefik
-  - console-server-service.yaml
-  - middlewares.yaml
-  - routes.yaml
+  - service.yaml
+  - middleware.yaml
+  - ingressroute.yaml
 components:
   - ../../../components/hardened-workload
 patches:

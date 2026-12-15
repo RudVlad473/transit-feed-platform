@@ -4,7 +4,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - serviceaccount.yaml
-  - pvc.yaml
+  - persistentvolumeclaim.yaml
 # live-feed-flag.json is not a resource: the deploy seeds the flag from it through Flipt's API
 # (scripts/cluster/lifecycle/feed_flag.fish).
 configMapGenerator:

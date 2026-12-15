@@ -1,6 +1,6 @@
 # Least privilege for every workload of an overlay, in one place: add this component to an overlay
 # and each Deployment, StatefulSet and DaemonSet (and the Kafka custom resource) takes the pod and
-# container security context and the token setting of baseline/baseline.yaml. A workload keeps in
+# container security context and the token setting of baseline/workloadbaseline.yaml. A workload keeps in
 # its own manifest only what really differs (a writable emptyDir, its ServiceAccount name).
 # Kustomize applies `patches` before `replacements`, so the baseline's source resource can only be
 # deleted from the level above the one that holds the replacements; hence the nested component.

@@ -1,6 +1,6 @@
 # Sized for fluent-bit.yaml's rotation budget (21 files of 100 MB) with a margin. k3d's local-path does
 # not enforce the claim size, so the rotation cap is the real limit. With Prometheus's claim it stays
-# within the reserve in deploy/base/kafka/nodepool.yaml. Survives a cluster stop, not a cluster delete.
+# within the reserve in deploy/base/kafka/kafkanodepool.yaml. Survives a cluster stop, not a cluster delete.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

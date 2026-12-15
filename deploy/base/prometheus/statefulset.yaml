@@ -1,7 +1,7 @@
 # Prometheus only, no Grafana; readings are read through its HTTP API.
 #
 # Own PVC so readings outlive a pod or Kafka restart (local-path: not a cluster delete).
-# Retention fits the "Prometheus and logs" reserve in deploy/base/kafka/nodepool.yaml; 1700MB stays
+# Retention fits the "Prometheus and logs" reserve in deploy/base/kafka/kafkanodepool.yaml; 1700MB stays
 # under the 80-85% of the 2Gi claim the Prometheus storage docs advise.
 # GOMEMLIMIT is below the limit so exceeding the 300 MB memory gate is measured, not OOM-killed.
 apiVersion: apps/v1

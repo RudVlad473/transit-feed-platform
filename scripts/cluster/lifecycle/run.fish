@@ -25,9 +25,9 @@ set -g cluster_clock_limit 2
 
 # A handler stops fish from dying of the signal, so the kill of the port-forward is still reached.
 function _note_stop_signals
-    set -g stop_requested 0
+    set -g cluster_stop_requested 0
     function _on_stop_signal --on-signal INT --on-signal TERM
-        set -g stop_requested 1
+        set -g cluster_stop_requested 1
     end
 end
 
@@ -100,7 +100,7 @@ function cluster_run
 
     set -l listening no
     set -l deadline (math (date +%s) + $cluster_broker_listen_limit)
-    while test (date +%s) -lt $deadline; and test $stop_requested -eq 0
+    while test (date +%s) -lt $deadline; and test $cluster_stop_requested -eq 0
         if test -n "$(ss -H -ltn "sport = :$port")"
             set listening yes
             break
@@ -110,7 +110,7 @@ function cluster_run
     end
 
     set -l result 1
-    if test $listening = yes; and test $stop_requested -eq 0
+    if test $listening = yes; and test $cluster_stop_requested -eq 0
         env -- $argv[2..-1]
         set result $status
         if test $result -ne 0
