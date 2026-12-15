@@ -26,7 +26,9 @@ Anything else (a new artifact, a changed group or name, a major bump, another so
 
 One exception is for the jars of the `refinement-processor` image only (user decision 2026-12-06, phase 3 D-19): a finding with a fix that sits in a shaded or non-swappable jar is accepted, narrowed by `paths` to that jar and with an expiry. Such a library is compiled into `hadoop-client-runtime`, `parquet-jackson`, `spark-core` or `spark-network-common`, so it has no jar of its own to replace. A standalone jar with a patched release is swapped and a jar the job never loads is deleted, never accepted. The image's own jars and every other image stay under the rule.
 
-Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image and with an expiry of 2027-03-31 in `.trivyignore.yaml`.
+The Iceberg runtime jar `iceberg-spark-runtime-4.1_2.13-1.12.0.jar` is under this exception too (user decision 2026-12-12, phase 5 D-14): its guava and jackson are shaded inside it, 1.12.0 was the newest release when it was added, and its entries expire on 2027-03-31. The other Iceberg jar, `iceberg-aws-bundle`, is pinned by SHA-256 and has no accepted finding.
+
+Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image by its digest and with an expiry of 2027-03-31 in `.trivyignore.yaml`. They are in OpenSSL (`libcrypto3`, `libssl3`), BusyBox and `klauspost/compress`, which sits compiled into the `flipt` binary; v2.14.2 is still Flipt's newest release.
 
 The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
@@ -38,6 +40,8 @@ A remote image is one this repository does not build. In order:
 2. A human approves the artifact before it is installed: a blocking checkpoint in the plan that adds it, never auto-approved. A pre-release or release-candidate tag needs that same approval, named as a pre-release, as any new artifact does.
 3. Put the line in a manifest an overlay renders.
 4. Run `mise run gate:remote-images`, which scans it by that reference.
+
+Traefik, SeaweedFS and Flipt were added so. Traefik's custom resource definitions come with it as a vendored YAML file, `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml`, fetched from the same tag as the image with the SHA-256 of the upstream file in its header; a Traefik bump replaces that file with the one of the new tag, and it is approved with the image.
 
 A finding with a fix is fixed by bumping the pin, which is a new artifact and needs the approval again. A checker pinned in `mise.toml` for that image is bumped with it when a build of that version exists, otherwise the difference is recorded. A finding with no fix goes in `.trivyignore.yaml` under `vulnerabilities` with a statement, `expired_at` and a narrowing by `paths` or `purls` to that image. A bump that would move a version a locked ADR names goes to a new ADR first.
 
@@ -59,6 +63,10 @@ Not seen by the remote image scan, and not covered:
 
 Why Prometheus and Fluent Bit need their exceptions is written in their manifests (`deploy/base/prometheus/`, `deploy/base/fluent-bit/`).
 
+Traefik is the third workload that mounts a service account token, through an explicit projected volume, because it reads its routes from the Kubernetes API. Its Role is namespaced to `hsl-front`, it has no ClusterRole, and `traefik` cannot list a Secret in `hsl-platform`. Its accepted Trivy findings (`KSV-0036`, `KSV-0113`, `KSV-0108`, `KSV-0125`) are in `.trivyignore.yaml` with their reasons and an expiry.
+
 ## Published ports
 
 Docker's daemon default is set in `/etc/docker/daemon.json`, written before Docker is installed. k3d's own default is `0.0.0.0`, which put the API on every interface of the host (the API still wants a client certificate). After the reboot of 2026-12-09 only port 22 was reachable from the developer's machine.
+
+The two public ports are 80 and 443: Docker publishes ports 80 and 443 past the firewall's input chain, which accepts SSH only, because a published port bypasses it. `deploy/k3d/cluster.yaml` names them with `0.0.0.0`, and the loopback default and the explicit loopback addresses of that file keep every other port private. They lead to Traefik's node ports (`hsl-front`), and the gate's exposure check fails when the rendered overlays expose a service other than `console-server` and `traefik`.

@@ -6,11 +6,31 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 ## What it is
 
-- The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on and permanently in test mode.
-- One server node capped at 8 GiB of memory and swap, Traefik and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
-- Every published port (the console on 18473, the Kubernetes API on 6550, the registry on 5111) is on the server's loopback and is reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
+- The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on. It starts in test mode, and the flag `live-feed` switches the ingest to HSL's broker while it runs.
+- One server node capped at 8 GiB of memory and swap, the Traefik bundled with k3s and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
+- Three published ports are on the server's loopback (the console on 18473, the Kubernetes API on 6550, the registry on 5111) and are reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
+- Two published ports are public: 80 and 443, past the server's firewall (`deploy/k3d/cluster.yaml`, [SECURITY.md](SECURITY.md#published-ports)).
 - The server was set up once by `scripts/server/harden.sh` and then `scripts/server/bootstrap.sh` (Constitution Section 4). The first deploy creates the cluster.
-- The PVCs `data-prometheus-0` and `fluent-bit-logs` are local-path volumes on the server: they survive a pod deletion and a restart of the node but not `k3d cluster delete`. How to read what they hold is in [PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings".
+- The PVCs `data-prometheus-0`, `fluent-bit-logs`, `flipt-flags`, `traefik-acme`, `seaweedfs-data` and `refinement-processor-archive` are local-path volumes on the server: they survive a pod deletion and a restart of the node but not `k3d cluster delete`. How to read what the first two hold is in [PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings".
+
+## The feed flag
+
+- Flipt in `hsl-platform` holds the boolean flag `live-feed`, off by default. While it is on the ingest reads HSL's broker, while it is off the test broker. A deploy keeps the flag where it was left and checks the ingest's newest `broker_selected` line against it.
+- `mise run nonprod:run` refuses while the flag is on or cannot be read, so a test never runs against live data. A deploy runs either way and its broker stage then expects HSL's broker.
+- Flipt's page is private. `mise run nonprod:open` forwards it to `127.0.0.1:18080` (`flag_service_port` in `project.toml`) beside the console's tunnel, and `mise run nonprod:close` ends both.
+- Every archived row carries `feed_source` (live or test), taken from the broker that delivered it.
+
+## The public URL
+
+- `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches `console-server` through Traefik in namespace `hsl-front`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
+- The k3d serverlb forwards ports 80 and 443 to Traefik's node ports with PROXY protocol, from `deploy/k3d/serverlb-nginx.tmpl`, which the deploy writes into it, so the limits count each visitor.
+- Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/overlays/nonprod/4-front/middleware.yaml`). There is no password and no cookie.
+
+## The history
+
+- `refinement-processor` writes the Iceberg tables `lake.history.positions` and `lake.history.stop_events` into the SeaweedFS bucket `history` (the claim `seaweedfs-data`; its S3 and catalog ports are open inside the cluster only). Its archive checkpoints are on the claim `refinement-processor-archive`.
+- The CronJob `history-upkeep` runs at 02:30 UTC. It deletes days older than `[history] days` of `project.toml`, compacts the day, rewrites manifests, expires snapshots and removes orphan files.
+- `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day under the cluster lock and prints its log.
 
 ## Using it
 
@@ -26,8 +46,11 @@ None of these is fixed.
 - `nonprod/2-platform` keeps Kafka's data on an `emptyDir` (a development patch the base does not carry), so a Kafka pod deletion or a reboot of the server empties every topic and `_schemas` with it; a deploy registers the subjects again.
 - A Schema Registry that keeps reading the missing topic may time out the subjects stage until `deploy/schema-registry` is restarted by hand (seen on the local cluster, not on nonprod).
 - After a server reboot the cluster did not recover by itself: Kafka came back with its topics empty and one `cluster.fish deploy` plus a wait made it healthy.
+- A Kafka wipe (the cases above) loses what the archive had not yet written. The processor logs it as `topic_recreated` when the topic's id changes and as `offsets_lost` for the offsets skipped (D-12).
+- A `k3d cluster delete` drops the certificate with the claim `traefik-acme`, and Let's Encrypt allows 5 identical certificates a week.
+- A serverlb replaced by hand loses the proxy template until the next deploy writes it again, and until then every visitor shares one address and so one limit.
 - Nothing recovers nonprod without a deploy; whether that is acceptable is the user's open call (todos of 2026-12-01, 2026-12-03, 2026-12-07).
 
 ## Deferred
 
-A prod environment and GitOps are deferred. Prod comes when the app is to be public (phase 04.1 CONTEXT), and the live HSL feed waits for it. Measurements that need live vehicles wait for it too (the user's answer of 2026-12-08, `04.1-01-SUMMARY.md`).
+A prod environment and GitOps are deferred. Nonprod serves the public URL and reads HSL's feed when `live-feed` is on, so neither waits for prod any more (phase 5 D-09, D-15). Measurements that need live vehicles run with the flag on and outside `nonprod:run`.
