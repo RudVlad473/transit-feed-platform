@@ -1,9 +1,6 @@
 """Process wiring: an MQTT feed in; VehiclePosition, StopEvent and dead-letter records out.
 
-The feed is HSL's broker or the test broker, as the flag `live-feed` says while the process runs.
-tests/test_service_integration.py runs it as a process against a real broker and event log, and
-tests/test_feed_switch_integration.py switches it between two brokers.
-"""
+The feed is HSL's broker or the test broker, as the flag `live-feed` says while the process runs."""
 
 import signal
 from datetime import UTC, datetime

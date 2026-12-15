@@ -1,8 +1,9 @@
-# The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`. Two
-# published ports are public, 80 and 443, which lead to Traefik (deploy/base/traefik); every other one
-# is on the server's loopback and is reached through the SSH tunnel. A change to this file takes
-# effect only when the cluster is recreated, except the memory size and the two public ports, which
-# the deploy also applies to a running cluster.
+# The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`.
+#
+# The public ports lead to Traefik (deploy/base/traefik); every other published port is on the
+# server's loopback and is reached through the SSH tunnel. A change to this file takes effect only
+# when the cluster is recreated, except the memory size and the public ports, which the deploy also
+# applies to a running cluster.
 # The k3s image's Kubernetes minor stays inside kubectl's skew window (mise.toml) and Strimzi's
 # supported range (ADR 0013); it is k3d's default tag, pinned by digest.
 apiVersion: k3d.io/v1alpha5

@@ -1,5 +1,5 @@
 # The flag service takes no login, so it has no node port and no Ingress: the ingest reaches it here,
-# and a person reaches its page through `cluster.fish open` (D-10).
+# and a person reaches its page through `cluster.fish open`.
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,4 +1,4 @@
-# The flag service: it holds `live-feed`, which the ingest reads (criterion 9).
+# The flag service: it holds `live-feed`, which the ingest reads.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

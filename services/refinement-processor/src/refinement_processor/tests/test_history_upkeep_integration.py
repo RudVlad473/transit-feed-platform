@@ -1,10 +1,9 @@
-"""The built image's history upkeep over archived history (HIST-06, D-02).
+"""The built image's history upkeep over archived history.
 
-Each case archives ten days of records, ten a day in each table, through a processor of the image,
-and then runs `python -m refinement_processor.upkeep` in a container of it. The records are
-published with their own record times, noon UTC on each day from 2026-12-11 to 2026-12-20, so the
-archive's append time falls on those days. The fixtures and the `Platform` helper are in
-conftest.py.
+Each case archives records on several days in each table through a processor of the image, and then
+runs `python -m refinement_processor.upkeep` in a container of it. The records are published with
+their own record times, noon UTC on each day, so the archive's append time falls on those days. The
+fixtures and the `Platform` helper are in conftest.py.
 """
 
 from collections import Counter
@@ -48,7 +47,7 @@ POSITIONS = "lake.history.positions"
 STOP_EVENTS = "lake.history.stop_events"
 DAYS = range(11, 21)
 # The records of each day in each chunk. A chunk is archived before the next is published, so
-# every day's partition is written three times and holds three data files before the upkeep.
+# every day's partition is written once per chunk and holds a data file for each before the upkeep.
 CHUNKS = (4, 3, 3)
 # One past `retain_last => 100` of expire_snapshots.sql, whatever the archive committed.
 SNAPSHOTS_PAST_RETENTION = 101

@@ -737,7 +737,7 @@ vulnerabilities:
       iceberg-spark-runtime-4.1_2.13-1.12.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). Accepted under
       D-14. Narrowed by `paths` to the exact jar.
     expired_at: 2027-03-31
-  # Flipt v2.14.2 (user decision 2026-12-12, D-14 of phase 5). These have a fix upstream and none in
+  # Flipt v2.14.2 (user decision 2026-12-12). These have a fix upstream and none in
   # an image of Flipt: v2.14.2 is still its newest release on 2026-12-14.
   - id: CVE-2026-107494
     paths:

@@ -1,4 +1,4 @@
-"""How much of the history is kept: the rule behind the upkeep's deletion (D-02).
+"""How much of the history is kept: the rule behind the upkeep's deletion.
 
 Pure: no Spark and no clock. The cutoff comes from the day the upkeep is run for, never from now,
 so running it again for a past day deletes nothing the first run left.

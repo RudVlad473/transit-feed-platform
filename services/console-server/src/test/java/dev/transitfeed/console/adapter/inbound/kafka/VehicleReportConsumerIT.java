@@ -200,7 +200,7 @@ class VehicleReportConsumerIT {
                     Map.of(AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()), false);
             whole = serializer.serialize(TOPIC, report("0055", "01013").build());
         }
-        // The magic byte, the schema id and four bytes of a body that ends inside its first field.
+        // The magic byte, the schema id and the start of a body that ends inside its first field.
         byte[] cutShort = Arrays.copyOf(whole, 9);
         try (SseTestClient stream = SseTestClient.open(port);
                 Producer<String, byte[]> foreign = new KafkaProducer<>(Map.of(

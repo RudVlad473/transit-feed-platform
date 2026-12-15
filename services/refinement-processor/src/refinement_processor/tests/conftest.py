@@ -1,10 +1,9 @@
 """Real dependencies for the integration tests, and the built image running against them.
 
-Kafka and the Schema Registry are containers these fixtures start and remove, the same two images
-the ingest's tests use (fixtures are not importable across services); the processor is the image
-`refinement-processor:dev`, started on their network. The history store, SeaweedFS, is started for
-the modules that ask for it. Nothing here builds an image, and nothing runs unless a test asks for
-a fixture, so the unit run needs no Docker.
+Kafka and the Schema Registry are containers these fixtures start and remove; the processor is the
+image `refinement-processor:dev`, started on their network. The history store, SeaweedFS, is started
+for the modules that ask for it. Nothing here builds an image, and nothing runs unless a test asks
+for a fixture, so the unit run needs no Docker.
 """
 
 import contextlib

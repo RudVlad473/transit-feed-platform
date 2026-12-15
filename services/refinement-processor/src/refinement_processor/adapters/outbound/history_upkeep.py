@@ -1,4 +1,4 @@
-"""The history upkeep's five statements for one table, each safe to repeat."""
+"""The history upkeep's statements for one table, each safe to repeat."""
 
 from datetime import UTC, date, datetime, time, timedelta
 from time import monotonic

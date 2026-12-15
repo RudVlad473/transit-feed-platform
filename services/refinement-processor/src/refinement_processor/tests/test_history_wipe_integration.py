@@ -1,10 +1,10 @@
-"""The built image when the raw topic is deleted and created again, as a Kafka wipe leaves it, and
-when its oldest records are trimmed away under a stopped processor.
+"""The built image when its raw topic is wiped or trimmed.
 
-The new topic's offsets start at 0 again. Fewer records than the archive had read, and it must not
-wait for its old offset; more, and it must not skip to it. Trimmed records are logged as lost. Each
-case starts a processor of its own on topics created again, and the fixtures and the `Platform`
-helper are in conftest.py.
+The topic is deleted and created again, as a Kafka wipe leaves it, or its oldest records are trimmed
+away under a stopped processor. The new topic's offsets start at 0 again. Fewer records than the
+archive had read, and it must not wait for its old offset; more, and it must not skip to it. Trimmed
+records are logged as lost. Each case starts a processor of its own on topics created again, and the
+fixtures and the `Platform` helper are in conftest.py.
 """
 
 import pytest

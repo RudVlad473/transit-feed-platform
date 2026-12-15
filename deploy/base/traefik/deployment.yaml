@@ -1,4 +1,4 @@
-# The public front (criterion 8): the one workload the internet reaches. Its whole static
+# The public front: the one workload the internet reaches. Its whole static
 # configuration is these flags; the routes are IngressRoute objects of the overlay. The API and the
 # dashboard stay off (no --api flag). No ACME e-mail address is set. The certificate comes from
 # Let's Encrypt's production CA, which refuses a sixth failed validation of a name in an hour and a
