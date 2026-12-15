@@ -17,6 +17,7 @@ from pyspark.sql.streaming.query import StreamingQuery
 from refinement_processor.adapters.inbound.confluent_avro import decode_history, decode_positions
 from refinement_processor.adapters.inbound.health_server import serve_health
 from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
+from refinement_processor.adapters.outbound.archive_progress import ArchiveLossListener
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.iceberg_table import (
@@ -54,6 +55,10 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def archive_query_name(table: HistoryTableEnum) -> str:
+    return f"archive-{table.short_name.replace('_', '-')}"
+
+
 def _start_archive(
     spark: SparkSession, settings: Settings, table: HistoryTableEnum, topic: str
 ) -> tuple[StreamingQuery, str]:
@@ -87,7 +92,7 @@ def _start_archive(
             write_history,
             settings=settings,
             table=table,
-            query_name=f"archive-{table.short_name.replace('_', '-')}",
+            query_name=archive_query_name(table),
             checkpoint_dir=build_checkpoint_dir(table_dir, current_id),
         ),
     )
@@ -168,6 +173,9 @@ def main() -> None:
     raw, clean_schema = raw_and_clean_schemas(settings)
     spark = create_session(settings)
     spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
+    spark.streams.addListener(
+        ArchiveLossListener({archive_query_name(table): table for table in HistoryTableEnum})
+    )
 
     query = run(
         spark,

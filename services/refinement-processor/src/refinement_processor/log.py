@@ -11,6 +11,7 @@ class LogEvent(StrEnum):
     ARCHIVE_QUERY_FAILED = "archive_query_failed"
     TOPIC_RECREATED = "topic_recreated"
     TOPIC_ID_CHECK_FAILED = "topic_id_check_failed"
+    OFFSETS_LOST = "offsets_lost"
     PROCESSOR_STOPPING = "processor_stopping"
 
 

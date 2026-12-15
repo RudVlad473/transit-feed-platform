@@ -4,6 +4,22 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 
+def source_json(*, start: str | None, end: str, rows: int) -> dict[str, Any]:
+    """A source's progress. `start` and `end` are the offsets as Spark prints them, JSON text,
+    and `start` is None for a query's first batch.
+    """
+    return {
+        "description": "KafkaV2[Subscribe[hfp.vehicle-position.v1]]",
+        "startOffset": start,
+        "endOffset": end,
+        "latestOffset": end,
+        "numInputRows": rows,
+        "inputRowsPerSecond": 0.0,
+        "processedRowsPerSecond": 0.0,
+        "metrics": {},
+    }
+
+
 def progress_json(
     *,
     id: str = "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11",
