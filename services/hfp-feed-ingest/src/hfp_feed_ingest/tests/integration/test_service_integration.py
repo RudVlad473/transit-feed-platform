@@ -31,8 +31,6 @@ from hfp_feed_ingest.tests.hsl_example import (
     example_topic,
 )
 
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
-
 TIMEOUT_SECONDS = 30
 
 

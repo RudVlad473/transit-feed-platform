@@ -20,16 +20,14 @@ from testcontainers.core.network import Network
 
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.settings import FLAG_POLL_SECONDS
-from hfp_feed_ingest.tests.conftest import (
+from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
+from hfp_feed_ingest.tests.integration.conftest import (
     FlagServiceDriver,
-    free_port,
     running_broker,
     running_flag_service,
     running_ingest,
 )
-from hfp_feed_ingest.tests.hsl_example import example_payload, example_topic
-
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
+from transit_testing.containers import free_port
 
 SWITCH_SECONDS = 15
 

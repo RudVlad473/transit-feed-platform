@@ -4,9 +4,7 @@ import pytest
 
 from hfp_feed_ingest.adapters.inbound.feed_flag import FeedFlagReader
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
-from hfp_feed_ingest.tests.conftest import FlagServiceDriver, running_flag_service
-
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
+from hfp_feed_ingest.tests.integration.conftest import FlagServiceDriver, running_flag_service
 
 
 class TestFeedFlagReaderValue:
