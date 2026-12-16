@@ -41,7 +41,7 @@ broker, and a Schema Registry that already holds the subjects `<VEHICLE_POSITION
 `<STOP_EVENT_TOPIC>-value`: the service never registers a schema.
 
 ```bash
-PYTHONPATH=services/hfp-feed-ingest/src \
+PYTHONPATH=services/hfp-feed-ingest/src:shared/event-log/python/src \
 KAFKA_BOOTSTRAP_SERVERS=<host:port> \
 SCHEMA_REGISTRY_URL=<url> \
 uv run --project services/hfp-feed-ingest python -m hfp_feed_ingest
@@ -128,6 +128,11 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
 | `generated/`                      | the Avro models generated from `schemas/`                         |
 
+The `event_log` adapter picks the topic by the record's type, writes the headers and logs what is
+dropped. The Kafka client's configuration, the one retry on a full queue and the value serializers
+come from `event_log_client.producer` (`shared/event-log/python`): `__main__` builds them and hands
+the adapter a `KeyedProducer` and one `AvroTopic` per record type.
+
 The shape is hexagonal (`docs/reference/architecture-presets/hexagonal/python.md` in
 `custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
 what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`,
@@ -147,14 +152,14 @@ Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 - `independence`: no adapter module imports another.
 - `forbidden`: nothing in `adapters/inbound` imports from `adapters/outbound`.
 - `forbidden`: nothing in `adapters/outbound` imports from `adapters/inbound`.
-- `forbidden`: `application` and `domain` import none of `paho`, `confluent_kafka` and
-  `prometheus_client`.
+- `forbidden`: `application` and `domain` import none of `paho`, `confluent_kafka`,
+  `prometheus_client` and `event_log_client`.
 - `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
 
 The contracts see static imports only: `importlib`, `__import__` or an object handed in at run time
-passes. The tests under `application/` are held by them too, so a test that needs an adapter or
-`confluent_kafka` lives in the package's `tests/`. A folder with a module in it needs its
-`__init__.py`: without one `lint-imports` does not see its modules and still passes, and
+passes. The tests under `application/` are held by them too, so a test that needs an adapter,
+`confluent_kafka` or `event_log_client` lives in the package's `tests/`. A folder with a module in it
+needs its `__init__.py`: without one `lint-imports` does not see its modules and still passes, and
 ruff `INP001` fails on such a folder.
 
 `generated/events.py` is committed although it is generated: the service imports it at run time and
@@ -183,14 +188,14 @@ and `general-python.md` for everything it does not state.
   one would fork the terms.
 - **`application/parsing/` holds the pydantic boundary models:** they are validation, so they stay
   with the use case, and `Accepted` pairs two of them. The topic's `Level` positions are a private
-  wire detail, and the producer protocol and its callback aliases are the vendor client's shape and
-  stay with the adapter, as does `DropReason` (`adapters/outbound/drop_reason.py`), which only
-  that adapter logs.
+  wire detail. `DropReason` (`adapters/outbound/drop_reason.py`) stays with the `event_log`
+  adapter, which alone logs it.
 - **Tests sit in a `tests/` folder beside their module:** the preset leaves test placement to
   `general-python.md`, whose rule this follows, so the unit tests of the use case are in
   `application/tests/unit/`.
-- **Kafka producer options stay in the adapter, not in `settings.py`:** they are the client's own
-  configuration, and the event-log registry check reads the partitioner literal from there.
+- **Kafka producer options are in the shared library, not in `settings.py`:** they are the client's
+  own configuration. `event_log_client.producer` sets them, and the event-log registry check reads
+  the partitioner literal from there.
 - **No `.env.example`:** the service has no secret and reads no `.env` file, so an example nothing
   reads would go stale. `.env` is still ignored.
 - **No `scripts/` folder:** the service has no operator tool; repository tools are in `/scripts`.
