@@ -68,9 +68,10 @@ FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-# uv reads every workspace member's pyproject.toml, so the other member's is copied too.
+# uv reads every workspace member's pyproject.toml, so the other members' are copied too.
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
+COPY shared/testing-python/pyproject.toml shared/testing-python/pyproject.toml
 # uv's cache stays in the builder between builds, so a changed lock rebuilds only what changed
 # (pyspark's sdist build alone took minutes); uv.lock still decides every version and hash.
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package refinement-processor

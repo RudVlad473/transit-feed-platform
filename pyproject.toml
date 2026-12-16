@@ -26,7 +26,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/hfp-feed-ingest", "services/refinement-processor"]
+members = ["services/hfp-feed-ingest", "services/refinement-processor", "shared/testing-python"]
 
 [tool.basedpyright]
 # Editor intelligence only; the gate type-checks with mypy. The environment is named here because
@@ -35,7 +35,11 @@ venvPath = "."
 venv = ".venv"
 # The mode Zed uses without this table; with it, basedpyright's own default is far stricter.
 typeCheckingMode = "standard"
-extraPaths = ["services/hfp-feed-ingest/src", "services/refinement-processor/src"]
+extraPaths = [
+    "services/hfp-feed-ingest/src",
+    "services/refinement-processor/src",
+    "shared/testing-python/src",
+]
 
 # sqlfluff over every .sql file of the repository: gate step sql-files (scripts/checks/gate.fish).
 [tool.sqlfluff.core]
@@ -101,8 +105,8 @@ select = [
 "pyspark.sql.functions.call_function".msg = "Calls a function by name from a string: use the function in pyspark.sql.functions."
 
 [tool.ruff.lint.isort]
-# The service package sits under services/, outside ruff's default source roots.
-known-first-party = ["hfp_feed_ingest", "refinement_processor"]
+# The packages sit under services/ and shared/, outside ruff's default source roots.
+known-first-party = ["hfp_feed_ingest", "refinement_processor", "transit_testing"]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 100

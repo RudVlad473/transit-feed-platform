@@ -21,12 +21,11 @@ from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.integration.conftest import (
     RAW_SCHEMA,
     REPO_ROOT,
     STARTUP_TIMEOUT_SECONDS,
     T0,
-    TIMEOUT_SECONDS,
     Platform,
     frames,
     parse_logged_events,
@@ -36,10 +35,11 @@ from refinement_processor.tests.conftest import (
     topic_id_in,
 )
 from refinement_processor.tests.topic import Topic
+from transit_testing.containers import TIMEOUT_SECONDS
 
 # Over the default limit: a case starts a processor, archives three chunks (a JVM of the reader's
 # own at every look at a table) and runs the upkeep.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(1500)]
+pytestmark = pytest.mark.timeout(1500)
 
 POSITIONS = "lake.history.positions"
 STOP_EVENTS = "lake.history.stop_events"

@@ -17,7 +17,7 @@ from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.integration.conftest import (
     REPO_ROOT,
     T0,
     Platform,
@@ -33,7 +33,7 @@ from refinement_processor.tests.topic import Topic
 # Over the default limit: the longest case took 102 s (2026-12-14, a JVM of its own at every look
 # at a table), and the one that starts the containers may also wait STARTUP_TIMEOUT_SECONDS for the
 # processor on a loaded host.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
+pytestmark = pytest.mark.timeout(600)
 
 POSITIONS = "lake.history.positions"
 STOP_EVENTS = "lake.history.stop_events"

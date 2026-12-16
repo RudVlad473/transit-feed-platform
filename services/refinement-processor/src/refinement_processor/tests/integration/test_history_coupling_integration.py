@@ -13,7 +13,7 @@ import pytest
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.integration.conftest import (
     T0,
     fetch_logged_events,
     get_from_processor,
@@ -25,7 +25,7 @@ from refinement_processor.tests.topic import Topic
 
 # Over the default limit: the longer case took 146 s (2026-12-14), and each may wait
 # CATCH_UP_TIMEOUT_SECONDS for the archive.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
+pytestmark = pytest.mark.timeout(900)
 
 POSITIONS = "lake.history.positions"
 # Past the longest wait between two starts of an archive query, and a trigger after it.

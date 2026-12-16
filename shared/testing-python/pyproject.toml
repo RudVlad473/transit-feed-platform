@@ -1,0 +1,25 @@
+# transit-testing: the test code both Python services share. A member of the uv workspace in the
+# root pyproject.toml, never installed: a service puts src/ on its own import path.
+
+[project]
+name = "transit-testing"
+version = "0.0.0"
+description = "The containers and pytest marks the Python services' tests share."
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
+requires-python = ">=3.13"
+dependencies = [
+    "confluent-kafka[avro]==2.16.2",
+    "pytest==9.2.0",
+    "testcontainers==4.15.0",
+]
+
+[dependency-groups]
+dev = ["mypy==2.4.1"]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+mypy_path = "src"
+strict = true
+python_version = "3.13"

@@ -1,0 +1,182 @@
+"""The containers the Python services' integration tests share.
+
+Ryuk, a network, Kafka, its topics and a Schema Registry. A service's `integration/conftest.py`
+imports the fixtures by name and defines the two they request: `local_images`, the images built
+from this repository that its tests start, and `topics`, which creates the topics the registry is
+started after.
+"""
+
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from confluent_kafka.admin import AdminClient
+from confluent_kafka.cimpl import NewTopic
+from testcontainers.core.config import testcontainers_config
+from testcontainers.core.container import DockerContainer, Reaper
+from testcontainers.core.docker_client import DockerClient
+from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
+from testcontainers.core.network import Network
+from testcontainers.core.wait_strategies import HttpWaitStrategy, LogMessageWaitStrategy
+
+# Overrides the library's default, ryuk 0.8.1, with the approved one, which the Java tests also run.
+RYUK_IMAGE = (
+    "testcontainers/ryuk:0.14.0"
+    "@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+)
+KAFKA_ALIAS_ADDRESS = "kafka:19092"
+TIMEOUT_SECONDS = 60
+REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("", 0))
+        return int(probe.getsockname()[1])
+
+
+def require_local_image(name: str) -> None:
+    # Without this check Docker would try to pull the image from Docker Hub.
+    found = subprocess.run(  # noqa: S603  # a fixed command and an image name from a conftest
+        ["docker", "image", "inspect", name],  # noqa: S607  # docker is found on PATH
+        capture_output=True,
+        check=False,
+    )
+    if found.returncode != 0:
+        service = name.partition(":")[0]
+        pytest.fail(
+            f"no image {name}; build it from the repository root with "
+            f"`fish scripts/cluster/deploy/build_images.fish {service}`",
+            pytrace=False,
+        )
+
+
+def register_with_ryuk() -> socket.socket:
+    """Start Ryuk and make sure it holds this session's label; closing the socket lets it reap.
+
+    testcontainers 4.15.0 connects to Ryuk as soon as its container runs. Docker's port proxy
+    accepts that connection before Ryuk listens and then resets it, so the filter is lost without
+    an error and a killed run leaves its containers behind (observed with Ryuk 0.14.0). Hence a
+    connection of our own, which counts only once Ryuk answers ACK.
+    """
+    testcontainers_config.ryuk_image = RYUK_IMAGE
+    Reaper.get_instance()
+    docker = DockerClient()
+    ryuk = docker.client.containers.get(f"testcontainers-ryuk-{SESSION_ID}")
+    address = (docker.host(), int(docker.port(ryuk.id, 8080)))
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        connection = None
+        try:
+            connection = socket.create_connection(address, timeout=2)
+            connection.sendall(f"label={LABEL_SESSION_ID}={SESSION_ID}\n".encode())
+            if connection.makefile("rb").readline() == b"ACK\n":
+                return connection
+        except OSError:
+            pass
+        if connection is not None:
+            connection.close()
+        time.sleep(0.2)
+    pytest.fail("Ryuk did not acknowledge the session's label", pytrace=False)
+
+
+def create_topic(kafka_bootstrap: str, name: str) -> str:
+    """A topic of one partition, as in the event-log record; answers its name."""
+    admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
+    created = admin.create_topics([NewTopic(name, num_partitions=1, replication_factor=1)])
+    created[name].result(timeout=TIMEOUT_SECONDS)
+    return name
+
+
+@pytest.fixture(scope="session")
+def reaper() -> Iterator[None]:
+    with register_with_ryuk():
+        yield
+
+
+@pytest.fixture(scope="module")
+def container_network(reaper: None, local_images: tuple[str, ...]) -> Iterator[Network]:
+    for name in local_images:
+        require_local_image(name)
+    with Network() as network:
+        yield network
+
+
+@pytest.fixture(scope="module")
+def kafka_bootstrap(container_network: Network) -> Iterator[str]:
+    """The address the host reaches Kafka at; containers use KAFKA_ALIAS_ADDRESS."""
+    # Fixed before the start, because Kafka advertises the port its host clients must use.
+    host_port = free_port()
+    kafka = (
+        DockerContainer(
+            "apache/kafka:4.3.2"
+            "@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7"
+        )
+        .with_network(container_network)
+        .with_network_aliases("kafka")
+        .with_bind_ports(9092, host_port)
+        .with_envs(
+            KAFKA_NODE_ID="1",
+            KAFKA_PROCESS_ROLES="broker,controller",
+            KAFKA_LISTENERS="INTERNAL://:19092,HOST://:9092,CONTROLLER://:9093",
+            KAFKA_ADVERTISED_LISTENERS=(
+                f"INTERNAL://{KAFKA_ALIAS_ADDRESS},HOST://localhost:{host_port}"
+            ),
+            KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=(
+                "INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT"
+            ),
+            KAFKA_INTER_BROKER_LISTENER_NAME="INTERNAL",
+            KAFKA_CONTROLLER_LISTENER_NAMES="CONTROLLER",
+            KAFKA_CONTROLLER_QUORUM_VOTERS="1@localhost:9093",
+            KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR="1",
+            KAFKA_HEAP_OPTS="-Xms256m -Xmx512m",
+        )
+        .waiting_for(LogMessageWaitStrategy("Kafka Server started"))
+    )
+    with kafka:
+        yield f"localhost:{host_port}"
+
+
+@pytest.fixture(scope="module")
+def registry_url(container_network: Network, kafka_bootstrap: str, topics: object) -> Iterator[str]:
+    """A Schema Registry holding the subjects, registered by the command the cluster start runs."""
+    registry = (
+        DockerContainer(
+            "confluentinc/cp-schema-registry:8.4.1"
+            "@sha256:fbc6b579ae0df2a978871653f868f6a6c398ebb305e53745a7b36dd13b8adc87"
+        )
+        .with_network(container_network)
+        .with_network_aliases("schema-registry")
+        .with_exposed_ports(8081)
+        .with_envs(
+            SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS=KAFKA_ALIAS_ADDRESS,
+            SCHEMA_REGISTRY_HOST_NAME="schema-registry",
+            SCHEMA_REGISTRY_LISTENERS="http://0.0.0.0:8081",
+            # The _schemas topic defaults to replication factor 3, impossible on one broker.
+            SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR="1",
+            SCHEMA_REGISTRY_HEAP_OPTS="-Xms128m -Xmx256m",
+        )
+        .waiting_for(HttpWaitStrategy(8081, "/subjects").for_status_code(200))
+    )
+    with registry:
+        url = f"http://{registry.get_container_host_ip()}:{registry.get_exposed_port(8081)}"
+        subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
+            [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "cluster" / "deploy" / "schema_registry.py"),
+                "register-all",
+                "--registry-url",
+                url,
+                "--event-log",
+                str(REPO_ROOT / "contracts" / "event-log.json"),
+                "--repo-root",
+                str(REPO_ROOT),
+            ],
+            check=True,
+            timeout=TIMEOUT_SECONDS,
+        )
+        yield url

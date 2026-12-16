@@ -92,7 +92,7 @@ end
 # cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal package then named
 # `port/out`, now `port/outbound`).
 function check_no_ignored_source
-    set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(exclude,glob)**/__pycache__/**')
+    set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(glob)shared/*/src/**' ':(exclude,glob)**/__pycache__/**')
     if test (count $hidden) -gt 0
         printf 'ignored source file, never committed: %s\n' $hidden >&2
         return 1
@@ -579,6 +579,7 @@ if test $mode = fast -o $mode = full
     step sql-files check_sql_files
     step mypy check_types
     step mypy-refinement-processor check_processor_types
+    step mypy-transit-testing uv --directory shared/testing-python run mypy src/transit_testing
     step import-linter check_imports
     step import-linter-refinement-processor check_processor_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit

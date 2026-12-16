@@ -9,12 +9,12 @@ import json
 import pytest
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 
-from refinement_processor.tests.conftest import REPO_ROOT, T0, Platform, raw_report
+from refinement_processor.tests.integration.conftest import REPO_ROOT, T0, Platform, raw_report
 from refinement_processor.tests.topic import Topic
 
 # Over the default limit: the case took 52 s alone (2026-12-12), but it pays for three container
 # starts and may wait STARTUP_TIMEOUT_SECONDS for the processor on a loaded host.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
+pytestmark = pytest.mark.timeout(600)
 
 # Optional, because a field left out of the written record then passes as null without an error.
 ADDED_FIELD = {"name": "added_later", "type": ["null", "string"], "default": None}

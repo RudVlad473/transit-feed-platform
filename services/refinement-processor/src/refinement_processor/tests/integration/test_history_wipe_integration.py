@@ -14,10 +14,9 @@ from confluent_kafka.schema_registry import SchemaRegistryClient
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.integration.conftest import (
     RAW_SCHEMA,
     T0,
-    TIMEOUT_SECONDS,
     fetch_logged_events,
     frames,
     get_from_processor,
@@ -29,11 +28,12 @@ from refinement_processor.tests.conftest import (
     with_added_field,
 )
 from refinement_processor.tests.topic import Topic
+from transit_testing.containers import TIMEOUT_SECONDS
 
 # Over the default limit: the longer case took 136 s (2026-12-14), waiting for the archive twice
 # through a JVM of the reader's own, and a loaded host takes longer. The trim case took 89 s
 # (2026-12-15).
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
+pytestmark = pytest.mark.timeout(900)
 
 POSITIONS = "lake.history.positions"
 

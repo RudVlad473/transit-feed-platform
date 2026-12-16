@@ -13,7 +13,8 @@ import pytest
 from prometheus_client.parser import text_string_to_metric_families
 from testcontainers.core.container import DockerContainer
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
+from refinement_processor.tests.integration.conftest import (
     T0,
     HttpAnswer,
     Platform,
@@ -22,11 +23,10 @@ from refinement_processor.tests.conftest import (
     raw_report,
     wait_until_ready,
 )
-from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
 
 # Over the default limit: starting the containers and the processor took 60 s of setup (2026-12-07),
 # and a slow host has taken far longer.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
+pytestmark = pytest.mark.timeout(600)
 
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=1.0.0; charset=utf-8"
 COUNTS_TIMEOUT_SECONDS = 30

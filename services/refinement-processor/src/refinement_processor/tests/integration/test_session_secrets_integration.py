@@ -7,10 +7,6 @@ nobody listens on, since the catalog is not reached until it is used.
 
 import subprocess
 
-import pytest
-
-pytestmark = pytest.mark.integration
-
 # Run inside the image: prints the command line of the session's JVM.
 PRINT_JVM_COMMAND_LINE = r"""
 from pathlib import Path

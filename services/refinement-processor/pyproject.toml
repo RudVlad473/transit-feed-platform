@@ -29,7 +29,11 @@ dev = [
     "pytest-socket==0.8.1",
     "pytest-timeout==2.4.0",
     "testcontainers==4.15.0",
+    "transit-testing",
 ]
+
+[tool.uv.sources]
+transit-testing = { workspace = true }
 
 [tool.uv]
 # The service is not installed: it runs with src/ on the import path (PYTHONPATH=/app in the image).
@@ -44,8 +48,9 @@ timeout = 180
 # Without the plugin pytest 9.2.0 only warns about `timeout` and runs with no limit.
 required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
-# --import-mode=importlib leaves the package off sys.path; the tests import it by name.
-pythonpath = ["src"]
+# --import-mode=importlib leaves the package off sys.path; the tests import it by name, and the
+# shared test package the same way.
+pythonpath = ["src", "../../shared/testing-python/src"]
 
 [tool.importlinter]
 # Run by the gate step `import-linter-refinement-processor`. It sees static imports only:
@@ -113,7 +118,7 @@ source_modules = ["refinement_processor.domain"]
 forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka"]
 
 [tool.mypy]
-mypy_path = "src"
+mypy_path = "src:../../shared/testing-python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

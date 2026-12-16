@@ -11,11 +11,11 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from refinement_processor.tests.conftest import T0, Platform, key_of, raw_report
+from refinement_processor.tests.integration.conftest import T0, Platform, key_of, raw_report
 
 # Over the default limit: the restart case took 151 s on a loaded host (2026-12-07), and a case also
 # pays for any container start before it.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(600)]
+pytestmark = pytest.mark.timeout(600)
 
 
 def test_a_copy_of_a_report_is_removed_and_the_newer_report_follows(platform: Platform) -> None:

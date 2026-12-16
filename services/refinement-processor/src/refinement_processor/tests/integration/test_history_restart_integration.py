@@ -11,7 +11,7 @@ import pytest
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
-from refinement_processor.tests.conftest import (
+from refinement_processor.tests.integration.conftest import (
     RAW_SCHEMA,
     STARTUP_TIMEOUT_SECONDS,
     Platform,
@@ -24,7 +24,7 @@ from refinement_processor.tests.topic import Topic
 
 # Over the default limit: a case waits for the JVM of a restarted processor and for the reader's
 # own. The longer case took 111 s (2026-12-15); a loaded host takes longer.
-pytestmark = [pytest.mark.integration, pytest.mark.enable_socket, pytest.mark.timeout(900)]
+pytestmark = pytest.mark.timeout(900)
 
 POSITIONS = "lake.history.positions"
 
