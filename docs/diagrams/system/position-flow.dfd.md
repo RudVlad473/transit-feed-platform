@@ -62,10 +62,9 @@ flowchart TB
 
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
   log -- "positions, cleaned live and archived whole<br/>[Kafka protocol]" --> clean
-  clean -- "archive query: every raw position to table positions, every minute<br/>[S3, Iceberg append]" --> history
-  clean -- "archive query: every stop event to table stop_events, every minute<br/>[S3, Iceberg append]" --> history
+  %% One two-headed arrow: a separate arrow up from the group makes mermaid.js set Silver beside Bronze.
+  clean <-- "archive queries: every raw position to table positions and every stop event to table stop_events, every minute; the processor reads them back<br/>[S3, Iceberg]" --> history
   upkeep -- "compacts, expires snapshots, deletes days past 7<br/>[S3, Iceberg procedures]" --> lake
-  history -- "read<br/>[S3]" --> clean
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
@@ -101,7 +100,7 @@ flowchart TB
   style telemetry stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 23,24 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 21,22 stroke-dasharray: 5 5,opacity: 0.6
   linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 3px,stroke-dasharray: 10 4
 ```
 
