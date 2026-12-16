@@ -122,8 +122,9 @@ The preset is `hexagonal/README.md` and `hexagonal/python.md` under
 `docs/reference/architecture-presets/` in `custom-ai-skills`.
 
 - `health.py` and `log.py` sit outside the layers, beside `settings.py`: the health state and the
-  log are process-wide, used by adapters and by `__main__`. The layers contract in `pyproject.toml`
-  names them in `exhaustive_ignores`.
+  log event names are process-wide, used by adapters and by `__main__`. The layers contract in
+  `pyproject.toml` names them in `exhaustive_ignores`. `log.py` holds only the `LogEvent` names;
+  `service_observability.log_line.log_event` (`shared/observability/python`) writes each line.
 - There is no `parsing` package: the input is decoded by Spark's `from_avro` in
   `adapters/inbound/decode_positions.sql`, which `adapters/inbound/confluent_avro.py` runs and
   which hands the use case plain columns.

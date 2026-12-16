@@ -125,8 +125,11 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `adapters/outbound/`              | `event_log` (its `drop_reason` beside it) and `ingest_metrics`    |
 | `health.py`                       | the health state and what each health path answers                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
-| `log.py`                          | one JSON line per event, and the `LogEvent` names                 |
+| `log.py`                          | the `LogEvent` names, and nothing else                            |
 | `generated/`                      | the Avro models generated from `schemas/`                         |
+
+Each log line is written by `service_observability.log_line.log_event`
+(`shared/observability/python`); `log.py` holds the event names the ingest passes to it.
 
 The `event_log` adapter picks the topic by the record's type, writes the headers and logs what is
 dropped. The Kafka client's configuration, the one retry on a full queue and the value serializers
@@ -172,10 +175,10 @@ regenerates it and fails on a difference. Do not edit it.
 The reference is `docs/reference/architecture-presets/hexagonal/python.md` in `custom-ai-skills`,
 and `general-python.md` for everything it does not state.
 
-- **`log.py`, `health.py` and `settings.py` stay at the package root, outside the layers:** standard
-  output and the health state are none of the outside systems the `adapters/` rule names, and the
+- **`log.py`, `health.py` and `settings.py` stay at the package root, outside the layers:** event
+  names and the health state are none of the outside systems the `adapters/` rule names, and the
   settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
-  `log.py` holds the `LogEvent` names it takes, so it imports nothing from the project.
+  `log.py` holds only the `LogEvent` names, so it imports nothing from the project.
 - **`application/` imports `log` and `settings`, which are outside the layers:** the use case writes
   a log line for a message it does not record, and the parsing, normalizing and dead-letter steps
   read their fixed values. Both modules are in the `exhaustive_ignores` of the `layers` contract, where
