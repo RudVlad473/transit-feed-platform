@@ -82,7 +82,7 @@ change would gain, which keep their bytes either way.
 - A new field reaches the table in three steps. Add it to
   `src/refinement_processor/adapters/outbound/create_history_tables.sql`, in the schema's order and
   before the archive columns; the field test
-  (`src/refinement_processor/tests/test_history_table_fields.py`) fails until that is done. A table
+  (`src/refinement_processor/tests/unit/test_history_table_fields.py`) fails until that is done. A table
   that exists is left as it is, so run one `ALTER TABLE lake.history.<table> ADD COLUMN <field>
   <type>` on the existing table, which puts the column last. Then restart the processor: it reads
   the table's columns and the latest schema again at its start, and the new field is stored from

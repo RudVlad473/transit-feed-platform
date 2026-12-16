@@ -152,7 +152,7 @@ The contracts see static imports only: `importlib`, `__import__` or an object ha
 passes. The tests under `application/` are held by them too, so a test that needs an adapter or
 `confluent_kafka` lives in the package's `tests/`. A folder with a module in it needs its
 `__init__.py`: without one `lint-imports` does not see its modules and still passes, and
-`tests/test_package_layout.py` fails on such a folder.
+ruff `INP001` fails on such a folder.
 
 `generated/events.py` is committed although it is generated: the service imports it at run time and
 the image build runs no generator. Regenerate it with

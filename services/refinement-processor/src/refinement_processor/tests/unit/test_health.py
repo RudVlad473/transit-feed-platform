@@ -10,25 +10,15 @@ from http import HTTPStatus
 import pytest
 
 from refinement_processor.health import HealthState, health_response
+from transit_testing.stepped_clock import SteppedClock
 
 START = datetime(2026, 12, 6, 12, 0, 0, tzinfo=UTC)
 TIMEOUT = timedelta(seconds=120)
 
 
-class SteppedClock:
-    def __init__(self) -> None:
-        self.now = START
-
-    def __call__(self) -> datetime:
-        return self.now
-
-    def advance(self, by: timedelta) -> None:
-        self.now += by
-
-
 @pytest.fixture
 def clock() -> SteppedClock:
-    return SteppedClock()
+    return SteppedClock(START)
 
 
 @pytest.fixture

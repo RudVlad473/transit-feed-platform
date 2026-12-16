@@ -8,7 +8,7 @@ released with it. The versions are read from the Dockerfile's ADD URLs and from 
 import re
 from pathlib import Path
 
-SERVICE = Path(__file__).parents[3]
+SERVICE = Path(__file__).parents[4]
 
 # The artifact directory and the version directory of each jar's Maven Central URL.
 RUNTIME_URL = r"/iceberg-spark-runtime-(\d+\.\d+)_(\d+\.\d+)/(\d+\.\d+\.\d+)/"

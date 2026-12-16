@@ -98,6 +98,9 @@ select = [
     "W505",
     # Bans the SQL-string entry points that scripts/checks/ast-grep cannot see once imported by name.
     "TID251",
+    # A module folder without __init__.py is invisible to import-linter and to the package names of
+    # `--import-mode=importlib`.
+    "INP001",
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
@@ -114,6 +117,10 @@ max-doc-length = 100
 [tool.ruff.lint.per-file-ignores]
 # Asserts are the test mechanism.
 "**/tests/**" = ["S101"]
+# Run by path, never imported as a package.
+"scripts/**" = ["INP001"]
+# The service's root conftest sits outside its package.
+"services/hfp-feed-ingest/conftest.py" = ["INP001"]
 
 [tool.pytest.ini_options]
 # --disable-socket makes any test that touches the network fail (VER-06, no live network).

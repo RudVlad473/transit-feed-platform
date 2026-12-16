@@ -182,7 +182,6 @@ pnpm --dir shared/typescript-config exec tsc6 --noEmit
 ### Choices
 
 - The Java formatter is not chosen: Spotless with google-java-format is the proposal.
-- A `tests/` folder in a package that an import-linter contract covers has an `__init__.py`: without one `lint-imports` does not see its modules and still passes.
 - A Python core takes no adapter or transport library through `importlib` or `__import__`, which the contracts do not see.
 - A new library console-server's core must not see is added to `ArchitectureTest`.
 - PySpark code writes set-based reshaping in `.sql` files beside the adapter that runs them, run through `adapters/sql_query.py`.

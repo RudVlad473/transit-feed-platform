@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-STATEMENTS = Path(__file__).parents[1] / "adapters" / "outbound" / "create_history_tables.sql"
-SCHEMA_DIR = Path(__file__).resolve().parents[5] / "schemas"
+STATEMENTS = Path(__file__).parents[2] / "adapters" / "outbound" / "create_history_tables.sql"
+SCHEMA_DIR = Path(__file__).resolve().parents[6] / "schemas"
 ARCHIVE_COLUMNS = [
     "feed_source",
     "kafka_topic_id",
