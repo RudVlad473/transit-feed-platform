@@ -1,6 +1,5 @@
-"""Structured logging: one JSON object per line on standard output (DEFAULTS C-033)."""
+"""The ingest's log event names."""
 
-import json
 from enum import StrEnum
 
 
@@ -13,8 +12,3 @@ class LogEvent(StrEnum):
     IGNORED = "ignored"
     RECORD_DROPPED = "record_dropped"
     DELIVERY_FAILED = "delivery_failed"
-
-
-def log_event(event: LogEvent, **fields: str) -> None:
-    # json.dumps escapes quotes and newlines, so an untrusted topic cannot forge a second line.
-    print(json.dumps({"event": event, **fields}), flush=True)

@@ -1,0 +1,37 @@
+# service-observability: what a Python service shows the outside about itself. A member of the uv
+# workspace in the root pyproject.toml, never installed: a service puts src/ on its own import path.
+
+[project]
+name = "service-observability"
+version = "0.0.0"
+description = "The one log line format the Python services write."
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-randomly==5.1.0",
+    "pytest-socket==0.8.1",
+    "pytest-timeout==2.4.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+# --disable-socket makes any test that touches the network fail (VER-06, no live network).
+addopts = "--import-mode=importlib --disable-socket"
+timeout = 180
+# Without the plugin pytest 9.2.0 only warns about `timeout` and runs with no limit.
+required_plugins = ["pytest-timeout"]
+testpaths = ["src"]
+# --import-mode=importlib leaves the package off sys.path; the tests import it by name.
+pythonpath = ["src"]
+
+[tool.mypy]
+mypy_path = "src"
+strict = true
+python_version = "3.13"

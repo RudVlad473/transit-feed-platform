@@ -19,6 +19,7 @@ dependencies = [
     "prometheus-client==0.26.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
+    "service-observability",
 ]
 
 [dependency-groups]
@@ -36,6 +37,7 @@ dev = [
 
 [tool.uv.sources]
 event-log-client = { workspace = true }
+service-observability = { workspace = true }
 transit-testing = { workspace = true }
 
 [tool.uv]
@@ -56,11 +58,12 @@ testpaths = ["src"]
 pythonpath = [
     "src",
     "../../shared/event-log/python/src",
+    "../../shared/observability/python/src",
     "../../shared/container-fixtures/python/src",
 ]
 
 [tool.mypy]
-mypy_path = "src:../../shared/event-log/python/src:../../shared/container-fixtures/python/src"
+mypy_path = "src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

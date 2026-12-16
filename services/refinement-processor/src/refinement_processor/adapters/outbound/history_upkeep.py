@@ -6,7 +6,8 @@ from time import monotonic
 from pyspark.sql import SparkSession
 
 from refinement_processor.adapters.sql_query import run_sql_file
-from refinement_processor.log import LogEvent, log_event
+from refinement_processor.log import LogEvent
+from service_observability.log_line import log_event
 
 
 def run_upkeep(spark: SparkSession, table: str, run_date: date, cutoff: datetime) -> None:

@@ -345,12 +345,14 @@ end
 # The service is not installed, so src/ goes on the import path. The contracts are in its
 # pyproject.toml.
 function check_imports
-    set -l paths src ../../shared/event-log/python/src ../../shared/container-fixtures/python/src
+    set -l paths src ../../shared/event-log/python/src ../../shared/observability/python/src \
+        ../../shared/container-fixtures/python/src
     uv --directory services/hfp-feed-ingest run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
 function check_processor_imports
-    set -l paths src ../../shared/event-log/python/src ../../shared/container-fixtures/python/src
+    set -l paths src ../../shared/event-log/python/src ../../shared/observability/python/src \
+        ../../shared/container-fixtures/python/src
     uv --directory services/refinement-processor run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
@@ -584,6 +586,7 @@ if test $mode = fast -o $mode = full
     step mypy-refinement-processor check_processor_types
     step mypy-transit-testing uv --directory shared/container-fixtures/python run mypy src/transit_testing
     step mypy-event-log-client uv --directory shared/event-log/python run mypy src/event_log_client
+    step mypy-service-observability uv --directory shared/observability/python run mypy src/service_observability
     step import-linter check_imports
     step import-linter-refinement-processor check_processor_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
@@ -620,6 +623,7 @@ if test $mode = full
     step gradle-check ./gradlew :console-server:check
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
+    step pytest-service-observability uv --directory shared/observability/python run pytest
     # The ingest's integration tests run the patched broker.
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration

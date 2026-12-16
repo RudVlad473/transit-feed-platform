@@ -38,7 +38,7 @@ from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.archive_raw_records import archive_raw_records
 from refinement_processor.application.clean_live_positions import clean_live_positions
 from refinement_processor.health import HealthState, health_response
-from refinement_processor.log import LogEvent, log_event
+from refinement_processor.log import LogEvent
 from refinement_processor.settings import (
     ARCHIVE_RESTART_BACKOFF,
     STOP_POLL_SECONDS,
@@ -46,6 +46,7 @@ from refinement_processor.settings import (
     Settings,
     load_cleaning_thresholds,
 )
+from service_observability.log_line import log_event
 
 
 def utc_now() -> datetime:

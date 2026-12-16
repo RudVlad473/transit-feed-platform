@@ -18,8 +18,9 @@ from pyspark.sql.streaming.listener import (
 )
 
 from refinement_processor.health import HealthState
-from refinement_processor.log import LogEvent, log_event
+from refinement_processor.log import LogEvent
 from refinement_processor.settings import LIVE_QUERY_NAME
+from service_observability.log_line import log_event
 
 
 class QueryHealthListener(StreamingQueryListener):

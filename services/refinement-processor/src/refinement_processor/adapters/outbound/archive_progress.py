@@ -16,7 +16,8 @@ from pyspark.sql.streaming.listener import (
     StreamingQueryListener,
 )
 
-from refinement_processor.log import LogEvent, log_event
+from refinement_processor.log import LogEvent
+from service_observability.log_line import log_event
 
 # What Spark prints for a Kafka source's offsets: topic, then partition, then offset.
 _OFFSETS = TypeAdapter(dict[str, dict[str, int]])

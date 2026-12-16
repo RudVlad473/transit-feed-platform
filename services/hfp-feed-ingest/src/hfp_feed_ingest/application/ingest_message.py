@@ -22,7 +22,8 @@ from hfp_feed_ingest.application.ports.outbound import (
 from hfp_feed_ingest.application.record import record, record_stop
 from hfp_feed_ingest.domain.mode import IgnoredMode
 from hfp_feed_ingest.domain.parse_failure import FailureReason
-from hfp_feed_ingest.log import LogEvent, log_event
+from hfp_feed_ingest.log import LogEvent
+from service_observability.log_line import log_event
 
 
 def ingest_message(

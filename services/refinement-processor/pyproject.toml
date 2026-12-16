@@ -19,6 +19,7 @@ dependencies = [
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
     "pyspark==4.1.3",
+    "service-observability",
 ]
 
 [dependency-groups]
@@ -35,6 +36,7 @@ dev = [
 
 [tool.uv.sources]
 event-log-client = { workspace = true }
+service-observability = { workspace = true }
 transit-testing = { workspace = true }
 
 [tool.uv]
@@ -55,6 +57,7 @@ testpaths = ["src"]
 pythonpath = [
     "src",
     "../../shared/event-log/python/src",
+    "../../shared/observability/python/src",
     "../../shared/container-fixtures/python/src",
 ]
 
@@ -115,7 +118,12 @@ source_modules = ["refinement_processor.application", "refinement_processor.doma
 # ast-grep rule `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
 # A shared package that reaches a transport library is named here too: the contract does not
 # follow an external package's own imports.
-forbidden_modules = ["confluent_kafka", "prometheus_client", "event_log_client"]
+forbidden_modules = [
+    "confluent_kafka",
+    "prometheus_client",
+    "event_log_client",
+    "service_observability",
+]
 
 [[tool.importlinter.contracts]]
 name = "the domain imports no Spark and no schema registry"
@@ -125,7 +133,7 @@ source_modules = ["refinement_processor.domain"]
 forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka", "event_log_client"]
 
 [tool.mypy]
-mypy_path = "src:../../shared/event-log/python/src:../../shared/container-fixtures/python/src"
+mypy_path = "src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

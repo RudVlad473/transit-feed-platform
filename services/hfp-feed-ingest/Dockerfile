@@ -15,6 +15,7 @@ COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
 COPY shared/container-fixtures/python/pyproject.toml shared/container-fixtures/python/pyproject.toml
 COPY shared/event-log/python/pyproject.toml shared/event-log/python/pyproject.toml
+COPY shared/observability/python/pyproject.toml shared/observability/python/pyproject.toml
 RUN uv sync --frozen --no-dev --package hfp-feed-ingest
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
@@ -45,6 +46,7 @@ WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY services/hfp-feed-ingest/src/hfp_feed_ingest /app/hfp_feed_ingest
 COPY shared/event-log/python/src/event_log_client /app/event_log_client
+COPY shared/observability/python/src/service_observability /app/service_observability
 COPY schemas /app/schemas
 USER 10001:10001
 EXPOSE 8080

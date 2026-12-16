@@ -41,7 +41,7 @@ broker, and a Schema Registry that already holds the subjects `<VEHICLE_POSITION
 `<STOP_EVENT_TOPIC>-value`: the service never registers a schema.
 
 ```bash
-PYTHONPATH=services/hfp-feed-ingest/src:shared/event-log/python/src \
+PYTHONPATH=services/hfp-feed-ingest/src:shared/event-log/python/src:shared/observability/python/src \
 KAFKA_BOOTSTRAP_SERVERS=<host:port> \
 SCHEMA_REGISTRY_URL=<url> \
 uv run --project services/hfp-feed-ingest python -m hfp_feed_ingest

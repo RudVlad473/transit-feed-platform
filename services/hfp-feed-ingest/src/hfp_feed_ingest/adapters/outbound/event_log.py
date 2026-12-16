@@ -13,7 +13,8 @@ from hfp_feed_ingest.adapters.outbound.drop_reason import DropReason
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
-from hfp_feed_ingest.log import LogEvent, log_event
+from hfp_feed_ingest.log import LogEvent
+from service_observability.log_line import log_event
 
 
 class Header(StrEnum):

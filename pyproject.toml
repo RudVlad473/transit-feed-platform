@@ -31,6 +31,7 @@ members = [
     "services/refinement-processor",
     "shared/container-fixtures/python",
     "shared/event-log/python",
+    "shared/observability/python",
 ]
 
 [tool.basedpyright]
@@ -45,6 +46,7 @@ extraPaths = [
     "services/refinement-processor/src",
     "shared/container-fixtures/python/src",
     "shared/event-log/python/src",
+    "shared/observability/python/src",
 ]
 
 # sqlfluff over every .sql file of the repository: gate step sql-files (scripts/checks/gate.fish).
@@ -119,6 +121,7 @@ known-first-party = [
     "event_log_client",
     "hfp_feed_ingest",
     "refinement_processor",
+    "service_observability",
     "transit_testing",
 ]
 
