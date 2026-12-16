@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 8
 waived_count: 4
 fixed_count: 11
-total_count: 19
-last_updated: 2026-12-16T00:26:39.323Z
+total_count: 23
+last_updated: 2026-12-16T00:29:14.323Z
 ---
 
 # Broken Windows Ledger
@@ -34,6 +34,10 @@ last_updated: 2026-12-16T00:26:39.323Z
 | 17 | 05 | unrun-verify | docs/spikes/SPIKE-05-iceberg-seams.md |  | 05-14: the upkeep was measured beside live load at 8 GiB on a partition of about 1.2M rows, not a day-sized one (70M rows in SPIKE-05); whether the stall during expire_snapshots recurs at that size is unread | open |  | 2026-12-15T16:45:39.626Z |  |
 | 18 | 05 | unrun-verify | services/refinement-processor/src/refinement_processor/adapters/outbound/history_upkeep.py |  | 05: orphan file removal runs without error but no run has been seen removing a file; accepted as open by the user 2026-12-15 | open |  | 2026-12-16T00:26:39.143Z |  |
 | 19 | 05 | unrun-verify | .planning/phases/05-history-capture/05-VERIFICATION.md |  | 05: flipping live-feed in Flipt's page and the public page resuming after a console-server restart not done in the user's own browser; accepted as open by the user 2026-12-15 | open |  | 2026-12-16T00:26:39.323Z |  |
+| 20 | 05 | unrun-verify | services/console-server/src/main/java/dev/transitfeed/console/adapter/inbound/kafka/VehicleReportConsumer.java |  | 05: registry retry backoff (doubling, reset) has no test; accepted by the user 2026-12-16, test is Phase 05.1 criterion 7 | open |  | 2026-12-16T00:29:13.824Z |  |
+| 21 | 05 | unrun-verify | scripts/cluster |  | 05: nonprod:run refusal while live-feed is on or unreadable is seen only in the executor's record; accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.027Z |  |
+| 22 | 05 | unrun-verify | scripts/checks/gate.fish |  | 05: no check holds: no scenario publish while live-feed is on (05-05), no public URL before the HSL credit (05-06), SeaweedFS's other ports closed (05-07); accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.172Z |  |
+| 23 | 05 | unrun-verify | services/refinement-processor |  | 05: mutation left open: survivor _load_written_time__mutmut_6, _lake_catalog and archive_query_name without unit cases, ingest, Java and TypeScript mutation not decided or not run; accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.323Z |  |
 
 ````json
 [
@@ -281,6 +285,58 @@ last_updated: 2026-12-16T00:26:39.323Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-16T00:26:39.323Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 20,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "services/console-server/src/main/java/dev/transitfeed/console/adapter/inbound/kafka/VehicleReportConsumer.java",
+    "line": null,
+    "description": "05: registry retry backoff (doubling, reset) has no test; accepted by the user 2026-12-16, test is Phase 05.1 criterion 7",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-16T00:29:13.824Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 21,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "scripts/cluster",
+    "line": null,
+    "description": "05: nonprod:run refusal while live-feed is on or unreadable is seen only in the executor's record; accepted by the user 2026-12-16",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-16T00:29:14.027Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 22,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "scripts/checks/gate.fish",
+    "line": null,
+    "description": "05: no check holds: no scenario publish while live-feed is on (05-05), no public URL before the HSL credit (05-06), SeaweedFS's other ports closed (05-07); accepted by the user 2026-12-16",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-16T00:29:14.172Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 23,
+    "kind": "unrun-verify",
+    "phase": "05",
+    "file": "services/refinement-processor",
+    "line": null,
+    "description": "05: mutation left open: survivor _load_written_time__mutmut_6, _lake_catalog and archive_query_name without unit cases, ingest, Java and TypeScript mutation not decided or not run; accepted by the user 2026-12-16",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-16T00:29:14.323Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
