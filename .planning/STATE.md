@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-12-PLAN.md
-last_updated: "2026-12-16T20:02:33.607Z"
+stopped_at: Completed 05.1-13-PLAN.md
+last_updated: "2026-12-16T20:42:26.239Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 1b1f98059d3fb60308e9924bc9c0bcd9b95aecec
+state_head: 3d8dbfc5da162529ae9dc042573235e80d0eb438
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 185
+  completed_plans: 186
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 13 of 18
+Plan: 14 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -228,6 +228,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P10 | 4 min | 1 tasks | 2 files |
 | Phase 05.1 P11 | 10 min | 1 tasks | 13 files |
 | Phase 05.1 P12 | 52min | 2 tasks | 7 files |
+| Phase 05.1 P13 | 40min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -534,6 +535,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-11: the ingest's import-linter takes hfp_feed_ingest, event_log_client and service_observability as root packages, and its core contract forbids service_observability.health_server
 - [Phase 05.1]: 05.1-12: serve_health starts the health server's daemon thread; both __main__ modules make one call
 - [Phase 05.1]: 05.1-12: the raw topic names and the SIGTERM handling stay in each service; both are open items for the user in deferred-items.md
+- [Phase 05.1]: 05.1-13: the Java convention plugin is a class in dev.transitfeed.conventions (buildSrc); its test-seed action is an anonymous class, since Gradle cannot track a task action written as a Java lambda
+- [Phase 05.1]: 05.1-13: BackoffTest keeps four cases in two @Nested groups; X-06 could be read to parametrise each pair instead
 
 ### Pending Todos
 
@@ -609,6 +612,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T20:02:31.022Z
-Stopped at: Completed 05.1-12-PLAN.md
+Last session: 2026-12-16T20:42:22.530Z
+Stopped at: Completed 05.1-13-PLAN.md
 Resume file: None
