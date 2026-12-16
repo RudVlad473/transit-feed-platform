@@ -275,22 +275,22 @@ SPIKE-05 ran on 2026-12-14 and its record is `docs/spikes/SPIKE-05-iceberg-seams
 
 ### Spike (SPIKE)
 
-- [ ] **SPIKE-05**: (Amended 2026-12-03: `console-server` never reads the lake, so the DuckDB seam is no longer needed for the cursor.) Before the archive query of `refinement-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and, reworded 2026-11-27, nothing further (the dbt-to-PostgreSQL leg went with the marts); it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried". Result (2026-12-14, `docs/spikes/SPIKE-05-iceberg-seams.md`): the built-in catalog commits and DuckDB reads what Spark wrote, so the built-in catalog stays; the memory limits of SeaweedFS and the node were raised.
+- [x] **SPIKE-05**: (Amended 2026-12-03: `console-server` never reads the lake, so the DuckDB seam is no longer needed for the cursor.) Before the archive query of `refinement-processor` is written, spike C-021 checks the three Iceberg seams with the pinned versions: a write from PySpark Structured Streaming to SeaweedFS and its catalog, a read of that table with DuckDB's `iceberg` extension, and, reworded 2026-11-27, nothing further (the dbt-to-PostgreSQL leg went with the marts); it also records each process's memory on the 8 GB host. Its result decides the built-in catalog versus Lakekeeper (ADR-tech-0005) and whether DuckDB reads the Parquet timetable from the object store or the dimensions load into PostgreSQL (ADR-tech-0015). The prototype marks both seams "not tried". Result (2026-12-14, `docs/spikes/SPIKE-05-iceberg-seams.md`): the built-in catalog commits and DuckDB reads what Spark wrote, so the built-in catalog stays; the memory limits of SeaweedFS and the node were raised.
   *Src: ADR-tech-0004; ADR-tech-0005; ADR-tech-0015; CTX-4 (Prerequisites); CTX-8 (Deferred); CTX-9 (Open Questions); docs/stack/SPIKES.md.*
 
 ### History capture (HIST)
 
-- [ ] **HIST-01**: SeaweedFS serves S3 on one port and its built-in Iceberg REST catalog on another from one `weed` process, with tables in a table bucket. Fallback if the Spark commit through its catalog fails in SPIKE-05 or its memory exceeds the budget: SeaweedFS storage plus Lakekeeper, changing only the catalog. SPIKE-05 did not fail the commit, so the built-in catalog was kept (its memory rule was missed and SeaweedFS's limit raised to 768 MiB, by the user).
+- [x] **HIST-01**: SeaweedFS serves S3 on one port and its built-in Iceberg REST catalog on another from one `weed` process, with tables in a table bucket. Fallback if the Spark commit through its catalog fails in SPIKE-05 or its memory exceeds the budget: SeaweedFS storage plus Lakekeeper, changing only the catalog. SPIKE-05 did not fail the commit, so the built-in catalog was kept (its memory rule was missed and SeaweedFS's limit raised to 768 MiB, by the user).
   *Src: ADR-tech-0005.*
-- [ ] **HIST-02**: write-history: `refinement-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every position and stop event with its Kafka offset for 7 days (user, 2026-12-12). No cleaned history is stored; a range is cleaned on request. Reworded 2026-12-03.
+- [x] **HIST-02**: write-history: `refinement-processor` (PySpark Structured Streaming 4.1.3 with the Iceberg 1.12.0 runtime) writes a raw history that keeps every position and stop event with its Kafka offset for 7 days (user, 2026-12-12). No cleaned history is stored; a range is cleaned on request. Reworded 2026-12-03.
   *Src: HLA-Hist (stage 10); ADR-tech-0004; docs/diagrams/system/position-flow.dfd.md.*
 - [ ] **HIST-03**: Descoped 2026-12-12 (user): the history appends every report and reads no watermark. Was: the watermark is configuration, set from the SPIKE-03 measurement.
   *Src: HLA-Fail (Concurrency); user decision 2026-11-27.*
-- [ ] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `refinement-processor`.
+- [x] **HIST-04**: `pyspark==4.1.3` and `iceberg-spark-runtime-4.1_2.13:1.12.0` are pinned and move together, and a test fails when the two version strings disagree; the Python rules of VER-02 bind `refinement-processor`.
   *Src: CTX-2 (Versions and pins); ADR-tech-0004; CTX-4 (Totality: Python).*
-- [ ] **HIST-05**: A restart test shows that stopping and restarting `refinement-processor` adds no duplicate rows.
+- [x] **HIST-05**: A restart test shows that stopping and restarting `refinement-processor` adds no duplicate rows.
   *Src: HLA-Dev (Verification); HLA-Fail.*
-- [ ] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past date. Decided (phase 5, D-03): Airflow (SCHED-01) is descoped, so the trigger is a Kubernetes CronJob (`history-upkeep`, 02:30 UTC), rerun for a past date by `mise run nonprod:run-upkeep <YYYY-MM-DD>`; the architecture doc rejected a CronJob only because Airflow existed.
+- [x] **HIST-06**: maintain-history compacts and expires the kept history (small-file upkeep) and is rerunnable for a past date. Decided (phase 5, D-03): Airflow (SCHED-01) is descoped, so the trigger is a Kubernetes CronJob (`history-upkeep`, 02:30 UTC), rerun for a past date by `mise run nonprod:run-upkeep <YYYY-MM-DD>`; the architecture doc rejected a CronJob only because Airflow existed.
   *Src: HLA-Hist (stage 13 and scheduled jobs).*
 
 ### Summaries, marts and the schedule (MART, SCHED)
@@ -431,13 +431,13 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | TUNE-01 | Phase 7 | Pending |
 | ACC-01 | Phase 1 | Complete |
 | ACC-02 | Phase 7 | Pending |
-| SPIKE-05 | Phase 5 | Pending |
-| HIST-01 | Phase 5 | Pending |
-| HIST-02 | Phase 5 | Pending |
+| SPIKE-05 | Phase 5 | Complete |
+| HIST-01 | Phase 5 | Complete |
+| HIST-02 | Phase 5 | Complete |
 | HIST-03 | Descoped | Descoped |
-| HIST-04 | Phase 5 | Pending |
-| HIST-05 | Phase 5 | Pending |
-| HIST-06 | Phase 5 | Pending |
+| HIST-04 | Phase 5 | Complete |
+| HIST-05 | Phase 5 | Complete |
+| HIST-06 | Phase 5 | Complete |
 | MART-01 | Descoped | Descoped |
 | MART-02 | Descoped | Descoped |
 | MART-03 | Descoped | Descoped |

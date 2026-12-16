@@ -25,7 +25,7 @@ A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-h
 
 ### Validated
 
-(None yet. Nothing is built.)
+- History capture (phase 5, 2026-12-16): `SPIKE-05`, `HIST-01`, `HIST-02`, `HIST-04`, `HIST-05`, `HIST-06`. Earlier phases are not listed here; `.planning/REQUIREMENTS.md` holds every requirement's status.
 
 ### Active
 
@@ -170,4 +170,4 @@ This document evolves at phase transitions and milestone boundaries.
 A change to a locked decision goes through a new ADR first; this file follows the ADR.
 
 ---
-*Last updated: 2026-12-12 after Phase 4.2 (a refactoring: no requirement was validated, dropped or added)*
+*Last updated: 2026-12-16 after Phase 5 (history capture validated)*
