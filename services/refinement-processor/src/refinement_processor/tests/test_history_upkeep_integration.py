@@ -1,9 +1,7 @@
 """The built image's history upkeep over archived history.
 
-Each case archives records on several days in each table through a processor of the image, and then
-runs `python -m refinement_processor.upkeep` in a container of it. The records are published with
-their own record times, noon UTC on each day, so the archive's append time falls on those days. The
-fixtures and the `Platform` helper are in conftest.py.
+The records are published with their own record times, noon UTC, so the archive's append time falls
+on the days they name. The fixtures and the `Platform` helper are in conftest.py.
 """
 
 from collections import Counter
@@ -49,7 +47,7 @@ DAYS = range(11, 21)
 # The records of each day in each chunk. A chunk is archived before the next is published, so
 # every day's partition is written once per chunk and holds a data file for each before the upkeep.
 CHUNKS = (4, 3, 3)
-# One past `retain_last => 100` of expire_snapshots.sql, whatever the archive committed.
+# One past `retain_last` of expire_snapshots.sql, whatever the archive committed.
 SNAPSHOTS_PAST_RETENTION = 101
 STOP_EVENT_SCHEMA = (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8")
 # Kafka refuses a CreateTime this far ahead of its clock; the days run to 2026-12-20.

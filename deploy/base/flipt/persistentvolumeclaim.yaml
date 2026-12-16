@@ -1,5 +1,5 @@
-# Flipt keeps the flags and their history in a git repository here; the platform has one boolean flag,
-# so the claim is a wide margin and not a measurement. k3d's local-path does not enforce the claim size.
+# Flipt keeps the flags and their history in a git repository here; the claim is a wide margin over
+# boolean flags and not a measurement. k3d's local-path does not enforce the claim size.
 # Survives a cluster stop, not a cluster delete, after which the next deploy seeds the flag off.
 apiVersion: v1
 kind: PersistentVolumeClaim

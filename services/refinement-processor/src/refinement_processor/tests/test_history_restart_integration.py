@@ -1,6 +1,6 @@
 """The built image killed and started again while it archives: no duplicate, no gap.
 
-Both cases keep the archive queries' checkpoints in a directory of the test's own, so a case can
+Each case keeps the archive queries' checkpoints in a directory of the test's own, so a case can
 change them while the processor is stopped. Each starts a processor of its own on topics created
 again, and the fixtures and the `Platform` helper are in conftest.py.
 """

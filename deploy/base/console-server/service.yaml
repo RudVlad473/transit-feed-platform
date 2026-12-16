@@ -1,6 +1,5 @@
-# Reachable from outside the cluster, with Traefik's (ADR 0009); the gate
-# fails on any other NodePort or LoadBalancer. deploy/k3d/cluster.yaml maps node port 30080 to
-# 127.0.0.1:18473, for the tunnel. The public URL reaches it through Traefik (ADR-tech-0020).
+# Reachable from outside the cluster, with Traefik's (ADR 0009); the gate fails on any other NodePort
+# or LoadBalancer.
 apiVersion: v1
 kind: Service
 metadata:

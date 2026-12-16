@@ -2,7 +2,7 @@
 
 `Platform.create_snapshots` of conftest.py hands this script to the Python of the processor's
 image, so the commits go through the image's own Spark and catalog. It is run as
-`python - <count> <table>...`. Each row is a copy of one row the table holds, stamped a day before
+`python - <count> <table>...`. Each row is a copy of one row the table holds, stamped earlier than
 the cutoff of the upkeep the case runs, so that run deletes every row this script wrote.
 """
 

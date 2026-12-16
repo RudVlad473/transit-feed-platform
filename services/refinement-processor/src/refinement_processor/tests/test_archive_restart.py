@@ -1,8 +1,7 @@
 """One turn of an archive query's supervision, and how long a failed query waits to start again.
 
 The turns are held here and not by the integration cases, which run a real query but take minutes
-per case and reach only some branches, and whose waits are too long to see. The cases are grouped
-by the state the query is in at the turn: none, ended or running.
+per case and reach only some branches, and whose waits are too long to see.
 """
 
 import json

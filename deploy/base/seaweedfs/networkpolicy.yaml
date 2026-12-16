@@ -3,9 +3,8 @@
 # -s3.ip.bind also opens the S3 gateway's gRPC there, and SeaweedFS 4.57 has no flag that binds it
 # apart. Its admin calls refuse a remote caller only while no signing key is set.
 #
-# 8333 and 8181 are open to the processor's and the upkeep's pods only: they alone hold the store's
-# keys, and the namespace also holds the internet-facing console-server. The kubelet's probes of this
-# pod come from its node, which a policy cannot block.
+# Only those pods hold the store's keys, and the namespace also holds the internet-facing
+# console-server. The kubelet's probes of this pod come from its node, which a policy cannot block.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

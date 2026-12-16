@@ -82,7 +82,7 @@ ARCHIVE_CHECKPOINT_DIR = "/var/lib/refinement-processor/archive"
 # The script that prints a table's rows. .dockerignore keeps tests/ out of the image, so it is
 # handed to the image's Python on standard input.
 HISTORY_READER = Path(__file__).with_name("history_rows.py")
-# The script that gives tables more snapshots, handed over the same way.
+# Handed to the image's Python on standard input, to give tables more snapshots.
 HISTORY_SNAPSHOTS = Path(__file__).with_name("history_snapshots.py")
 
 
