@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-04-PLAN.md
-last_updated: "2026-12-16T16:45:31.906Z"
+stopped_at: Completed 05.1-05-PLAN.md
+last_updated: "2026-12-16T16:56:08.291Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: cdb1528ab0defa95c7ef10d92d23de200f38646d
+state_head: df94880e1c09de8ef6ef12ce8f104ff587453252
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 177
+  completed_plans: 178
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 5 of 18
+Plan: 6 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -220,6 +220,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P02 | 45min | 1 tasks | 24 files |
 | Phase 05.1 P03 | 5 min | 1 tasks | 30 files |
 | Phase 05.1 P04 | 9min | 1 tasks | 19 files |
+| Phase 05.1 P05 | 9 min | 2 tasks | 31 files |
 
 ## Accumulated Context
 
@@ -512,6 +513,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-03: the two EP-01 overrides naming moved processor tests are repointed to unit/ and await the user's confirmation
 - [Phase 05.1]: 05.1-04: EVENT_LOG was not carried into the ingest's integration conftest, since its one reader was the deleted registry_url copy
 - [Phase 05.1]: 05.1-04: what both halves of the event log tests use is in event_log_samples.py and log_lines.py at the outbound adapter's tests/ root
+- [Phase 05.1]: 05.1-05: log_lines and parse_logged_events stay separate, since one fails on a line that is not JSON and the other skips it
+- [Phase 05.1]: 05.1-05: the four EP-01 overrides naming moved ingest tests are repointed and await the user's confirmation
 
 ### Pending Todos
 
@@ -587,6 +590,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T16:45:29.307Z
-Stopped at: Completed 05.1-04-PLAN.md
+Last session: 2026-12-16T16:56:05.741Z
+Stopped at: Completed 05.1-05-PLAN.md
 Resume file: None
