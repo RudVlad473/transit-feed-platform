@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Phase 05.1 context gathered
-last_updated: "2026-12-16T15:11:34.810Z"
+stopped_at: Completed 05.1-01-PLAN.md
+last_updated: "2026-12-16T15:39:55.966Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 73fadfb46023bb083c671c083b64f8c976c30960
+state_head: 90ad37ee58c7aac8152eb582cba76c5367c48799
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 173
+  completed_plans: 174
   percent: 45
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 1 of 18
-Status: Executing Phase 05.1
+Plan: 2 of 18
+Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
 Progress: [█████░░░░░] 45%
@@ -216,6 +216,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05 P14 | 70 min | 3 tasks | 7 files |
 | Phase 05 P15 | not timed | 2 tasks | 4 files |
 | Phase 05 P16 | not timed | 3 tasks | 21 files |
+| Phase 05.1 P01 | 26 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -501,6 +502,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-14: the upkeep CronJob keeps SPIKE-05's pod values (250m/1 CPU, 1Gi/1.5Gi); measured beside live load at 8 GiB only on a small partition, the day-sized stall is unread
 - [Phase 05]: 05-15: the router gets rows only for the kinds that depart from the default (history table, feature flag); CronJob, Job and IngressRoute are named by the unit's words
 - [Phase 05]: 05-16: the archive is drawn as two arrows from refinement-processor to the lake; C-042 is classed Decide and kept in DEFERRED with prod hosting as what stays open
+- [Phase 05.1]: 05.1-01: the criterion 7 case stops and starts the consumer to get empty polls between two registry failures (user's choice); a plain outage gives none, because Kafka 4.3.2 decodes the kept record again after the seek, so RESEARCH A1 did not hold
+- [Phase 05.1]: 05.1-01: waits logged for one refused registry record are about 3.4 to 4.3 s apart (the registry client's own retries), so a test that waits for several of them needs more than 15 s
 
 ### Pending Todos
 
@@ -576,6 +579,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T13:40:55.433Z
-Stopped at: Phase 05.1 context gathered
-Resume file: .planning/phases/05.1-shared-kafka-and-schema-registry-library/05.1-CONTEXT.md
+Last session: 2026-12-16T15:39:53.499Z
+Stopped at: Completed 05.1-01-PLAN.md
+Resume file: None
