@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event
 from types import FrameType
 
 from prometheus_client import CollectorRegistry
@@ -167,7 +167,6 @@ def main() -> None:
 
     # Before Spark: the JVM takes a while to start, and the probes have to reach a server meanwhile.
     health_server = serve_health(partial(health_response, health), registry, settings.health_port)
-    Thread(target=health_server.serve_forever, daemon=True).start()
 
     raw = fetch_latest_schema(settings.schema_registry_url, settings.vehicle_position_topic)
     clean_schema = fetch_latest_schema(settings.schema_registry_url, settings.clean_topic)

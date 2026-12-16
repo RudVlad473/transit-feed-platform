@@ -81,7 +81,6 @@ def main() -> None:
     registry = CollectorRegistry()
     metrics = IngestMetrics(registry)
     health_server = serve_health(partial(health_response, health), registry, settings.health_port)
-    Thread(target=health_server.serve_forever, daemon=True).start()
 
     def on_connected(reason: str) -> None:
         health.connected()

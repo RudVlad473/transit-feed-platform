@@ -6,6 +6,7 @@
 from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -64,5 +65,9 @@ def serve_health(
     registry: CollectorRegistry,
     port: int,
 ) -> ThreadingHTTPServer:
+    """Answer on a thread of its own, which does not hold the process, until the server's
+    `shutdown`."""
     # The empty host binds every interface, as a container needs.
-    return ThreadingHTTPServer(("", port), health_handler(respond_health, registry))
+    server = ThreadingHTTPServer(("", port), health_handler(respond_health, registry))
+    Thread(target=server.serve_forever, daemon=True).start()
+    return server
