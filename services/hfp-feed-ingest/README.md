@@ -121,15 +121,17 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/ports/inbound.py`    | `IngestMessage`: what the use case offers its callers             |
 | `application/ports/outbound.py`   | the outbound ports, as function types                             |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
-| `adapters/inbound/`               | `mqtt_feed` and `health_server`                                   |
+| `adapters/inbound/`               | `mqtt_feed`                                                       |
 | `adapters/outbound/`              | `event_log` (its `drop_reason` beside it) and `ingest_metrics`    |
-| `health.py`                       | the health state and what each health path answers                |
+| `health.py`                       | the health state the probes report                                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | the `LogEvent` names, and nothing else                            |
 | `generated/`                      | the Avro models generated from `schemas/`                         |
 
 Each log line is written by `service_observability.log_line.log_event`
-(`shared/observability/python`); `log.py` holds the event names the ingest passes to it.
+(`shared/observability/python`); `log.py` holds the event names the ingest passes to it. The health
+paths and `/metrics` are served by `service_observability.health_server`, which `__main__` hands
+this service's `HealthState` (`health.py`).
 
 The `event_log` adapter picks the topic by the record's type, writes the headers and logs what is
 dropped. The Kafka client's configuration, the one retry on a full queue and the value serializers
@@ -145,7 +147,7 @@ word; its module is named for the system it talks to, as are the other adapters.
 Inbound is what the service consumes as its work and what it is asked, outbound what it produces and
 what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`; the core folder
-stays `application`. `health_server` is inbound because it answers a request.
+stays `application`.
 
 Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 
@@ -156,7 +158,8 @@ Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
 - `forbidden`: nothing in `adapters/inbound` imports from `adapters/outbound`.
 - `forbidden`: nothing in `adapters/outbound` imports from `adapters/inbound`.
 - `forbidden`: `application` and `domain` import none of `paho`, `confluent_kafka`,
-  `prometheus_client` and `event_log_client`.
+  `prometheus_client`, `event_log_client` and `service_observability.health_server`. The two shared
+  packages are root packages of the contracts, so their own imports are followed too.
 - `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
 
 The contracts see static imports only: `importlib`, `__import__` or an object handed in at run time

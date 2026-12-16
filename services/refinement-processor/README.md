@@ -100,8 +100,7 @@ and what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
 - `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, calls the use case
-  and the writer it is given and starts the query), `confluent_avro` (decodes) and `health_server`
-  (answers the probes and the scrape).
+  and the writer it is given and starts the query) and `confluent_avro` (decodes).
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
   `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
   counters), `query_health` (the one query listener: it feeds the health state and passes each
@@ -112,6 +111,8 @@ and what it asks, after the "Which side" table of
   `spark.sql` is called).
 - From the shared `event_log_client` (`shared/event-log/python`): the registered schema and the
   header of Confluent's wire format, and the lookup of a topic's latest registered schema.
+- From the shared `service_observability` (`shared/observability/python`): `health_server` answers
+  the probes and the scrape; `__main__` hands it this service's `HealthState` (`health.py`).
 - `application/ports/inbound.py` holds `CleanPositions` and `ArchiveRecords` (the use cases'
   signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
   `WritePositions` and `WriteHistory`.
