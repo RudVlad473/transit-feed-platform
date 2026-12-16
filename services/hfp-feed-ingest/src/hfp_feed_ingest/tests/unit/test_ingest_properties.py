@@ -18,11 +18,11 @@ from typing import cast
 import pytest
 from confluent_kafka import Producer
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
-from confluent_kafka.schema_registry.avro import AvroSerializer
 from hypothesis import event, given, settings
 from hypothesis import strategies as st
 
-from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, ValueSerializer
+from event_log_client.producer import AvroTopic, ValueSerializer, create_value_serializer
+from hfp_feed_ingest.adapters.outbound.tests.event_log_samples import create_event_log
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.tests.hsl_example import (
@@ -138,10 +138,7 @@ def serialize_value() -> ValueSerializer:
     schema = VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8")
     registry = SchemaRegistryClient.new_client({"url": "mock://ingest-properties"})
     registry.register_schema(f"{EVENT_LOG_TOPIC}-value", Schema(schema, "AVRO"))
-    serializer: ValueSerializer = AvroSerializer(
-        registry, schema, conf={"auto.register.schemas": False, "use.latest.version": True}
-    )
-    return serializer
+    return create_value_serializer(registry, schema)
 
 
 def sent_keys(messages: list[tuple[str, bytes]]) -> list[str]:
@@ -269,8 +266,8 @@ def test_the_event_log_takes_or_refuses_every_position_report_without_raising(
     serialize_value: ValueSerializer, fields: dict[str, object]
 ) -> None:
     producer = StubProducer()
-    event_log = EventLogProducer(
-        cast("Producer", producer), EVENT_LOG_TOPIC, "hfp.dlq.v1", serialize_value
+    event_log = create_event_log(
+        cast("Producer", producer), positions=AvroTopic(EVENT_LOG_TOPIC, serialize_value)
     )
     payload = json.dumps({"VP": fields}).encode("utf-8")
     set_aside: list[object] = []
@@ -282,7 +279,7 @@ def test_the_event_log_takes_or_refuses_every_position_report_without_raising(
             payload,
             clock=fixed_clock,
             send=partial(event_log.send, feed_source=FeedSourceEnum.TEST),
-            send_stop_event=partial(event_log.send_stop_event, feed_source=FeedSourceEnum.TEST),
+            send_stop_event=partial(event_log.send, feed_source=FeedSourceEnum.TEST),
             reject=lambda letter: set_aside.append(letter),
             count_rejected=lambda reason: set_aside.append(reason),
             ignore=lambda event_type: set_aside.append(event_type),

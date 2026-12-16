@@ -345,7 +345,8 @@ end
 # The service is not installed, so src/ goes on the import path. The contracts are in its
 # pyproject.toml.
 function check_imports
-    uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no-cache
+    set -l paths src ../../shared/event-log/python/src ../../shared/container-fixtures/python/src
+    uv --directory services/hfp-feed-ingest run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
 function check_processor_imports

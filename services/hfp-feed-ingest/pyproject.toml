@@ -11,6 +11,7 @@ requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",
     "dataclasses-avroschema==0.71.3",
+    "event-log-client",
     "fastavro==1.13.1",
     "openfeature-provider-ofrep==0.3.0",
     "openfeature-sdk==0.11.0",
@@ -34,6 +35,7 @@ dev = [
 ]
 
 [tool.uv.sources]
+event-log-client = { workspace = true }
 transit-testing = { workspace = true }
 
 [tool.uv]
@@ -50,11 +52,15 @@ timeout = 180
 required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name, and the
-# shared test package the same way.
-pythonpath = ["src", "../../shared/container-fixtures/python/src"]
+# shared packages the same way.
+pythonpath = [
+    "src",
+    "../../shared/event-log/python/src",
+    "../../shared/container-fixtures/python/src",
+]
 
 [tool.mypy]
-mypy_path = "src:../../shared/container-fixtures/python/src"
+mypy_path = "src:../../shared/event-log/python/src:../../shared/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"
@@ -104,7 +110,7 @@ forbidden_modules = ["hfp_feed_ingest.adapters.inbound"]
 name = "the core imports no transport library"
 type = "forbidden"
 source_modules = ["hfp_feed_ingest.application", "hfp_feed_ingest.domain"]
-forbidden_modules = ["paho", "confluent_kafka", "prometheus_client"]
+forbidden_modules = ["paho", "confluent_kafka", "prometheus_client", "event_log_client"]
 
 [[tool.importlinter.contracts]]
 name = "the leaf modules import no adapter"

@@ -5,21 +5,33 @@ The feed is HSL's broker or the test broker, as the flag `live-feed` says while 
 import signal
 from datetime import UTC, datetime
 from functools import partial
+from pathlib import Path
 from threading import Event, Thread
 from types import FrameType
 
+from confluent_kafka.schema_registry import SchemaRegistryClient
 from prometheus_client import CollectorRegistry
 
+from event_log_client.producer import (
+    AvroTopic,
+    KeyedProducer,
+    create_producer,
+    create_value_serializer,
+)
 from hfp_feed_ingest.adapters.inbound.feed_flag import FeedFlagReader
 from hfp_feed_ingest.adapters.inbound.health_server import serve_health
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
-from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
+from hfp_feed_ingest.adapters.outbound.event_log import (
+    EventLogProducer,
+    log_failed_delivery,
+    log_full_queue,
+)
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.health import HealthState, health_response
 from hfp_feed_ingest.log import LogEvent, log_event
-from hfp_feed_ingest.settings import FLAG_POLL_SECONDS, Settings
+from hfp_feed_ingest.settings import FLAG_POLL_SECONDS, PRODUCER_FLUSH_SECONDS, Settings
 
 
 def utc_now() -> datetime:
@@ -37,9 +49,33 @@ def stop_feed(feed: MqttFeedConsumer, running: Thread) -> None:
 def main() -> None:
     settings = Settings()
     health = HealthState(utc_now)
-    producer = EventLogProducer.from_settings(
-        settings, on_produced=health.produced, on_delivered=health.delivered
+
+    # The subject `<topic>-value` of each Avro topic must already be registered
+    # (scripts/cluster/deploy/schema_registry.py): a producer cannot register an unreviewed
+    # schema. Fetching them here stops the process at start if a subject is missing or the
+    # registry unreachable; the cached version then survives a later registry restart.
+    schema_registry = SchemaRegistryClient({"url": settings.schema_registry_url})
+    schema_registry.get_latest_version(f"{settings.vehicle_position_topic}-value")
+    stop_event_subject = schema_registry.get_latest_version(f"{settings.stop_event_topic}-value")
+    positions = AvroTopic(
+        settings.vehicle_position_topic,
+        create_value_serializer(
+            schema_registry, Path(settings.schema_path).read_text(encoding="utf-8")
+        ),
     )
+    stop_events = AvroTopic(
+        settings.stop_event_topic,
+        create_value_serializer(schema_registry, stop_event_subject.schema),
+    )
+    client = create_producer(settings.kafka_bootstrap_servers)
+    producer = KeyedProducer(
+        client,
+        on_produced=health.produced,
+        on_delivered=health.delivered,
+        on_delivery_failed=log_failed_delivery,
+        on_queue_full=log_full_queue,
+    )
+    event_log = EventLogProducer(producer, positions, stop_events, settings.dlq_topic)
 
     registry = CollectorRegistry()
     metrics = IngestMetrics(registry)
@@ -56,8 +92,7 @@ def main() -> None:
 
     def start_feed(source: FeedSourceEnum) -> tuple[MqttFeedConsumer, Thread]:
         # Bound here, so that a record carries the source of the client that got its message.
-        send = partial(producer.send, feed_source=source)
-        send_stop_event = partial(producer.send_stop_event, feed_source=source)
+        send = partial(event_log.send, feed_source=source)
 
         def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
             health.message_seen()
@@ -67,8 +102,8 @@ def main() -> None:
                 topic_is_utf8=topic_is_utf8,
                 clock=utc_now,
                 send=send,
-                send_stop_event=send_stop_event,
-                reject=producer.send_rejected,
+                send_stop_event=send,
+                reject=event_log.send_rejected,
                 count_rejected=metrics.count_rejected,
                 ignore=metrics.count_ignored,
             )
@@ -125,7 +160,7 @@ def main() -> None:
         was_read = wanted is not None
 
     stop_feed(feed, running)
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     health_server.shutdown()
 
 

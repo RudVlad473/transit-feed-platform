@@ -8,6 +8,7 @@ the mark.
 """
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -38,7 +39,10 @@ from transit_testing.integration_marker import mark_integration
 # The shared fixtures pytest is to find in this folder.
 __all__ = ["container_network", "kafka_bootstrap", "reaper", "registry_url"]
 
-SERVICE_SOURCE = REPO_ROOT / "services" / "hfp-feed-ingest" / "src"
+SOURCE_ROOTS = (
+    REPO_ROOT / "services" / "hfp-feed-ingest" / "src",
+    REPO_ROOT / "shared" / "event-log" / "python" / "src",
+)
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -204,7 +208,7 @@ def running_ingest(
     """The service as a process, ready, writing its output to `output`."""
     # Only these variables: a setting exported in the developer's shell must not reach the service.
     environment = {
-        "PYTHONPATH": str(SERVICE_SOURCE),
+        "PYTHONPATH": os.pathsep.join(str(root) for root in SOURCE_ROOTS),
         "PYTHONUNBUFFERED": "1",
         "HEALTH_PORT": str(health_port),
         **variables,

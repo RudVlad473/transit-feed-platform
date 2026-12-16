@@ -8,28 +8,31 @@ from datetime import UTC, date, datetime
 import pytest
 from confluent_kafka import Consumer, Message, Producer, TopicPartition
 from confluent_kafka.schema_registry import SchemaRegistryClient
-from confluent_kafka.schema_registry.avro import AvroDeserializer, AvroSerializer
+from confluent_kafka.schema_registry.avro import AvroDeserializer
 from confluent_kafka.serialization import MessageField, SerializationContext
 
-from hfp_feed_ingest.adapters.outbound.event_log import (
+from event_log_client.producer import (
     AvroTopic,
-    EventLogProducer,
     ValueSerializer,
+    create_producer,
+    create_value_serializer,
 )
+from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer
 from hfp_feed_ingest.adapters.outbound.tests.event_log_samples import (
     DEAD_LETTER,
     DLQ_TOPIC,
-    INTEGER_SERIALIZER,
     KEY,
+    STOP_EVENT_TOPIC,
     TOPIC,
     VEHICLE_POSITION,
+    create_event_log,
 )
 from hfp_feed_ingest.adapters.outbound.tests.log_lines import log_lines
 from hfp_feed_ingest.application.accept import AcceptedStopEvent, accept
 from hfp_feed_ingest.application.normalize import normalize_stop
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.generated.events import StopEvent
-from hfp_feed_ingest.settings import Settings
+from hfp_feed_ingest.settings import PRODUCER_FLUSH_SECONDS
 from hfp_feed_ingest.tests.hsl_example import (
     VEHICLE_POSITION_SCHEMA,
     example_stop_payload,
@@ -44,7 +47,6 @@ def departure() -> StopEvent:
     return normalize_stop(accepted, fixed_clock)
 
 
-STOP_EVENT_TOPIC = "hfp.stop-event.v1"
 STOP_EVENT = departure()
 TIMEOUT_SECONDS = 30
 
@@ -57,20 +59,31 @@ DEAD_LETTER_HEADERS = [
 
 
 @pytest.fixture
-def event_log_settings(
-    kafka_bootstrap: str,
+def client(kafka_bootstrap: str) -> Producer:
+    """The Kafka client as the service builds it."""
+    return create_producer(kafka_bootstrap)
+
+
+@pytest.fixture
+def event_log(
+    client: Producer,
     registry_url: str,
     vehicle_position_topic: str,
     stop_event_topic: str,
     dlq_topic: str,
-) -> Settings:
-    return Settings(
-        kafka_bootstrap_servers=kafka_bootstrap,
-        schema_registry_url=registry_url,
-        vehicle_position_topic=vehicle_position_topic,
-        stop_event_topic=stop_event_topic,
+) -> EventLogProducer:
+    """The event log over that client, with the serializers the service builds."""
+    registry = SchemaRegistryClient({"url": registry_url})
+    return create_event_log(
+        client,
+        positions=AvroTopic(
+            vehicle_position_topic,
+            create_value_serializer(registry, VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8")),
+        ),
+        stop_events=AvroTopic(
+            stop_event_topic, registered_serializer(registry_url, stop_event_topic)
+        ),
         dlq_topic=dlq_topic,
-        schema_path=str(VEHICLE_POSITION_SCHEMA),
     )
 
 
@@ -116,23 +129,17 @@ def decoded(registry_url: str, topic: str, message: Message) -> object:
 
 def registered_serializer(registry_url: str, topic: str) -> ValueSerializer:
     registry = SchemaRegistryClient({"url": registry_url})
-    serializer: ValueSerializer = AvroSerializer(
-        registry,
-        registry.get_latest_version(f"{topic}-value").schema,
-        conf={"auto.register.schemas": False, "use.latest.version": True},
-    )
-    return serializer
+    return create_value_serializer(registry, registry.get_latest_version(f"{topic}-value").schema)
 
 
 def test_a_position_report_is_recorded_under_the_vehicle_key_as_the_avro_record_of_its_topic(
-    event_log_settings: Settings, reader: Consumer, registry_url: str
+    client: Producer, event_log: EventLogProducer, reader: Consumer, registry_url: str
 ) -> None:
-    producer = EventLogProducer.from_settings(event_log_settings)
     start = end_offset(reader, TOPIC)
 
-    producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
+    event_log.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, TOPIC, start)
     assert message.key() == b"0055/01216"
     assert message.headers() == [("feed_source", b"test")]
@@ -159,15 +166,14 @@ def test_a_position_report_is_recorded_under_the_vehicle_key_as_the_avro_record_
 
 
 def test_a_stop_event_is_recorded_on_its_own_topic_as_the_avro_record_of_that_topic(
-    event_log_settings: Settings, reader: Consumer, registry_url: str
+    client: Producer, event_log: EventLogProducer, reader: Consumer, registry_url: str
 ) -> None:
-    producer = EventLogProducer.from_settings(event_log_settings)
     start = end_offset(reader, STOP_EVENT_TOPIC)
     position_start = end_offset(reader, TOPIC)
 
-    producer.send_stop_event(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
+    event_log.send(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, STOP_EVENT_TOPIC, start)
     assert message.key() == b"0055/01216"
     assert message.headers() == [("feed_source", b"live")]
@@ -196,14 +202,17 @@ def test_a_stop_event_is_recorded_on_its_own_topic_as_the_avro_record_of_that_to
 
 @pytest.mark.parametrize(("key", "key_bytes"), [(KEY, b"0055/01216"), (None, None)])
 def test_a_rejected_message_is_produced_to_the_dead_letter_topic_unserialized(
-    event_log_settings: Settings, reader: Consumer, key: str | None, key_bytes: bytes | None
+    client: Producer,
+    event_log: EventLogProducer,
+    reader: Consumer,
+    key: str | None,
+    key_bytes: bytes | None,
 ) -> None:
-    producer = EventLogProducer.from_settings(event_log_settings)
     start = end_offset(reader, DLQ_TOPIC)
 
-    producer.send_rejected(replace(DEAD_LETTER, key=key))
+    event_log.send_rejected(replace(DEAD_LETTER, key=key))
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, DLQ_TOPIC, start)
     assert (message.key(), message.value()) == (key_bytes, b"not json")
     assert message.headers() == DEAD_LETTER_HEADERS
@@ -213,16 +222,13 @@ def test_a_record_whose_subject_is_not_registered_is_dropped_logged_and_not_fata
     kafka_bootstrap: str, registry_url: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     events: list[str] = []
-    serializer: ValueSerializer = AvroSerializer(
+    serializer = create_value_serializer(
         SchemaRegistryClient({"url": registry_url}),
         VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8"),
-        conf={"auto.register.schemas": False, "use.latest.version": True},
     )
-    producer = EventLogProducer(
+    producer = create_event_log(
         Producer({"bootstrap.servers": kafka_bootstrap}),
-        "hfp.unregistered.v1",
-        DLQ_TOPIC,
-        serializer,
+        positions=AvroTopic("hfp.unregistered.v1", serializer),
         on_produced=lambda: events.append("produced"),
     )
 
@@ -262,13 +268,13 @@ def test_a_full_queue_is_polled_and_retried_once_and_the_message_is_produced(
 ) -> None:
     client = client_that_delivers_late(kafka_bootstrap, queue_limit=1)
     serializer = registered_serializer(registry_url, vehicle_position_topic)
-    producer = EventLogProducer(client, vehicle_position_topic, DLQ_TOPIC, serializer)
+    producer = create_event_log(client, positions=AvroTopic(vehicle_position_topic, serializer))
     start = end_offset(reader, vehicle_position_topic)
     fill(client)
 
     producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, vehicle_position_topic, start)
     assert message.key() == b"0055/01216"
 
@@ -278,15 +284,13 @@ def test_a_stop_event_meeting_a_full_queue_is_polled_and_retried(
 ) -> None:
     client = client_that_delivers_late(kafka_bootstrap, queue_limit=1)
     stop_events = AvroTopic(stop_event_topic, registered_serializer(registry_url, stop_event_topic))
-    producer = EventLogProducer(
-        client, TOPIC, DLQ_TOPIC, INTEGER_SERIALIZER, stop_events=stop_events
-    )
+    producer = create_event_log(client, stop_events=stop_events)
     start = end_offset(reader, stop_event_topic)
     fill(client)
 
-    producer.send_stop_event(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
+    producer.send(KEY, STOP_EVENT, feed_source=FeedSourceEnum.LIVE)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, stop_event_topic, start)
     assert message.key() == b"0055/01216"
 
@@ -295,13 +299,13 @@ def test_a_dead_letter_meeting_a_full_queue_is_polled_and_retried_with_its_heade
     kafka_bootstrap: str, reader: Consumer, dlq_topic: str
 ) -> None:
     client = client_that_delivers_late(kafka_bootstrap, queue_limit=1)
-    producer = EventLogProducer(client, TOPIC, dlq_topic, INTEGER_SERIALIZER)
+    producer = create_event_log(client, dlq_topic=dlq_topic)
     start = end_offset(reader, dlq_topic)
     fill(client)
 
     producer.send_rejected(DEAD_LETTER)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
     [message] = messages_since(reader, dlq_topic, start)
     assert message.headers() == DEAD_LETTER_HEADERS
 
@@ -310,11 +314,10 @@ def test_a_message_is_reported_as_produced_without_waiting_for_its_delivery(
     kafka_bootstrap: str, dlq_topic: str
 ) -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        client_that_delivers_late(kafka_bootstrap),
-        TOPIC,
-        dlq_topic,
-        INTEGER_SERIALIZER,
+    client = client_that_delivers_late(kafka_bootstrap)
+    producer = create_event_log(
+        client,
+        dlq_topic=dlq_topic,
         on_produced=lambda: events.append("produced"),
         on_delivered=lambda: events.append("delivered"),
     )
@@ -323,24 +326,23 @@ def test_a_message_is_reported_as_produced_without_waiting_for_its_delivery(
 
     assert events == ["produced"]
     # Delivered before the case ends, or it lands in the topic while a later case is counting.
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
 
 
 def test_flush_waits_for_the_delivery_which_is_reported_apart_from_the_produce(
     kafka_bootstrap: str, dlq_topic: str
 ) -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        client_that_delivers_late(kafka_bootstrap),
-        TOPIC,
-        dlq_topic,
-        INTEGER_SERIALIZER,
+    client = client_that_delivers_late(kafka_bootstrap)
+    producer = create_event_log(
+        client,
+        dlq_topic=dlq_topic,
         on_produced=lambda: events.append("produced"),
         on_delivered=lambda: events.append("delivered"),
     )
     producer.send_rejected(DEAD_LETTER)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
 
     assert events == ["produced", "delivered"]
 
@@ -349,16 +351,13 @@ def test_a_successful_delivery_is_not_logged(
     kafka_bootstrap: str, dlq_topic: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        Producer({"bootstrap.servers": kafka_bootstrap}),
-        TOPIC,
-        dlq_topic,
-        INTEGER_SERIALIZER,
-        on_delivered=lambda: events.append("delivered"),
+    client = Producer({"bootstrap.servers": kafka_bootstrap})
+    producer = create_event_log(
+        client, dlq_topic=dlq_topic, on_delivered=lambda: events.append("delivered")
     )
     producer.send_rejected(DEAD_LETTER)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
 
     assert events == ["delivered"]
     assert capsys.readouterr().out == ""

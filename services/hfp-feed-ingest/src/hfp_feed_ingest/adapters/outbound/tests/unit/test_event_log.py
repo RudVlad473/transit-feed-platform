@@ -1,4 +1,4 @@
-"""EventLogProducer over the real Kafka client, with no broker: the Avro dict it makes of a record,
+"""EventLogProducer over the real Kafka client, with no broker: the Avro dict of a position record,
 and its drop and failure branches.
 
 The failure cases aim the client at a port nothing listens on and need no Docker.
@@ -12,18 +12,17 @@ import fastavro
 import pytest
 from confluent_kafka import Producer
 
-from hfp_feed_ingest.adapters.outbound.event_log import EventLogProducer, to_avro
 from hfp_feed_ingest.adapters.outbound.tests.event_log_samples import (
     DEAD_LETTER,
     DLQ_TOPIC,
-    INTEGER_SERIALIZER,
     KEY,
-    TOPIC,
     VEHICLE_POSITION,
+    create_event_log,
     position,
 )
 from hfp_feed_ingest.adapters.outbound.tests.log_lines import log_lines
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
+from hfp_feed_ingest.settings import PRODUCER_FLUSH_SECONDS
 from hfp_feed_ingest.tests.hsl_example import VEHICLE_POSITION_SCHEMA, example_payload
 
 # What librdkafka prints for a delivery that timed out, and for one purged from its queue: the
@@ -48,14 +47,14 @@ def full_client_without_a_broker() -> Producer:
     return client
 
 
-def test_to_avro_has_exactly_the_fields_of_the_schema() -> None:
+def test_a_position_avro_record_has_exactly_the_fields_of_the_schema() -> None:
     schema = json.loads(VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8"))
 
-    assert set(to_avro(position())) == {field["name"] for field in schema["fields"]}
+    assert set(position().asdict()) == {field["name"] for field in schema["fields"]}
 
 
-def test_to_avro_keeps_absent_fields_as_none_and_an_on_time_delay_as_zero() -> None:
-    record = to_avro(position(example_payload(dl=0, lat=None, long=None)))
+def test_a_position_avro_record_keeps_absent_fields_as_none_and_an_on_time_delay_as_zero() -> None:
+    record = position(example_payload(dl=0, lat=None, long=None)).asdict()
 
     assert record["delay_seconds"] == 0
     assert record["latitude"] is None
@@ -66,7 +65,7 @@ def test_to_avro_keeps_absent_fields_as_none_and_an_on_time_delay_as_zero() -> N
 def avro_round_trip(payload: bytes) -> dict[str, object]:
     schema = fastavro.parse_schema(json.loads(VEHICLE_POSITION_SCHEMA.read_text(encoding="utf-8")))
     buffer = io.BytesIO()
-    fastavro.schemaless_writer(buffer, schema, to_avro(position(payload)))
+    fastavro.schemaless_writer(buffer, schema, position(payload).asdict())
     buffer.seek(0)
     decoded = fastavro.schemaless_reader(buffer, schema)
     assert isinstance(decoded, dict)
@@ -107,7 +106,7 @@ def test_the_producer_serves_a_waiting_delivery_report_when_it_produces_the_next
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = client_without_a_broker()
-    producer = EventLogProducer(client, TOPIC, DLQ_TOPIC, INTEGER_SERIALIZER)
+    producer = create_event_log(client)
     producer.send_rejected(DEAD_LETTER)
     # Gives the first message a delivery report, which waits until somebody polls.
     client.purge()
@@ -122,9 +121,7 @@ def test_the_producer_serves_a_waiting_delivery_report_when_it_produces_the_next
 def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    producer = EventLogProducer(
-        full_client_without_a_broker(), TOPIC, DLQ_TOPIC, INTEGER_SERIALIZER
-    )
+    producer = create_event_log(full_client_without_a_broker())
 
     producer.send_rejected(DEAD_LETTER)
 
@@ -135,12 +132,8 @@ def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
 
 def test_a_message_dropped_for_a_full_queue_is_not_reported_as_produced() -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        full_client_without_a_broker(),
-        TOPIC,
-        DLQ_TOPIC,
-        INTEGER_SERIALIZER,
-        on_produced=lambda: events.append("produced"),
+    producer = create_event_log(
+        full_client_without_a_broker(), on_produced=lambda: events.append("produced")
     )
 
     producer.send_rejected(DEAD_LETTER)
@@ -152,12 +145,8 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        client_without_a_broker(),
-        TOPIC,
-        DLQ_TOPIC,
-        INTEGER_SERIALIZER,
-        on_produced=lambda: events.append("produced"),
+    producer = create_event_log(
+        client_without_a_broker(), on_produced=lambda: events.append("produced")
     )
 
     producer.send(KEY, VEHICLE_POSITION, feed_source=FeedSourceEnum.TEST)
@@ -174,10 +163,10 @@ def test_a_serialization_failure_drops_the_message_logs_it_and_keeps_running(
 
 def test_a_failed_delivery_is_logged_with_its_reason(capsys: pytest.CaptureFixture[str]) -> None:
     client = client_without_a_broker({"message.timeout.ms": 100})
-    producer = EventLogProducer(client, TOPIC, DLQ_TOPIC, INTEGER_SERIALIZER)
+    producer = create_event_log(client)
     producer.send_rejected(DEAD_LETTER)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
 
     [line] = log_lines(capsys.readouterr().out)
     assert line["event"] == "delivery_failed"
@@ -188,16 +177,11 @@ def test_a_failed_delivery_is_not_reported_as_delivered(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     events: list[str] = []
-    producer = EventLogProducer(
-        client_without_a_broker({"message.timeout.ms": 100}),
-        TOPIC,
-        DLQ_TOPIC,
-        INTEGER_SERIALIZER,
-        on_delivered=lambda: events.append("delivered"),
-    )
+    client = client_without_a_broker({"message.timeout.ms": 100})
+    producer = create_event_log(client, on_delivered=lambda: events.append("delivered"))
     producer.send_rejected(DEAD_LETTER)
 
-    producer.flush()
+    client.flush(PRODUCER_FLUSH_SECONDS)
 
     assert [line["event"] for line in log_lines(capsys.readouterr().out)] == ["delivery_failed"]
     assert events == []

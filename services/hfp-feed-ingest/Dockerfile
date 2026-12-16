@@ -44,6 +44,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY services/hfp-feed-ingest/src/hfp_feed_ingest /app/hfp_feed_ingest
+COPY shared/event-log/python/src/event_log_client /app/event_log_client
 COPY schemas /app/schemas
 USER 10001:10001
 EXPOSE 8080

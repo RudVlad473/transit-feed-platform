@@ -25,13 +25,7 @@ MAX_PAYLOAD_BYTES = 8192
 MAX_ABS_DELAY_SECONDS = 7200
 
 
-@dataclass(frozen=True)
-class ProducerWaitSettings:
-    full_queue_poll_seconds: float
-    flush_seconds: float
-
-
-PRODUCER_WAIT = ProducerWaitSettings(full_queue_poll_seconds=1.0, flush_seconds=10.0)
+PRODUCER_FLUSH_SECONDS = 10.0
 
 # Seconds between two reads of the flag `live-feed`, so a flip takes effect within a few seconds.
 FLAG_POLL_SECONDS = 3

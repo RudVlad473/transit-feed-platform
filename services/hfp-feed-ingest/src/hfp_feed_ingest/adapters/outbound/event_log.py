@@ -1,30 +1,19 @@
-"""The event log: keyed Avro records to Kafka, serialized against the Schema Registry, and the
-dead-letter records, which are raw bytes with headers."""
+"""The event log: VehiclePosition and StopEvent records as Avro, and the dead-letter records as raw
+bytes with headers, each handed to the shared keyed producer."""
 
-from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC
 from enum import StrEnum
-from pathlib import Path
-from typing import Self
+from typing import assert_never
 
-from confluent_kafka import KafkaError, Message, Producer
-from confluent_kafka.schema_registry import SchemaRegistryClient
-from confluent_kafka.schema_registry.avro import AvroSerializer
 from confluent_kafka.schema_registry.error import SchemaRegistryError
-from confluent_kafka.serialization import (
-    MessageField,
-    SerializationContext,
-    SerializationError,
-    StringSerializer,
-)
+from confluent_kafka.serialization import MessageField, SerializationContext, SerializationError
 
+from event_log_client.producer import AvroTopic, Headers, KeyedProducer
 from hfp_feed_ingest.adapters.outbound.drop_reason import DropReason
 from hfp_feed_ingest.application.dead_letter import DeadLetter
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.log import LogEvent, log_event
-from hfp_feed_ingest.settings import PRODUCER_WAIT, Settings
 
 
 class Header(StrEnum):
@@ -37,113 +26,40 @@ class Header(StrEnum):
     FEED_SOURCE = "feed_source"
 
 
-ValueSerializer = Callable[[object, SerializationContext | None], bytes | None]
-# As wide as the client's own parameter: a narrower list type would not match it.
-Headers = list[tuple[str, str | bytes | None]]
+def log_failed_delivery(reason: str) -> None:
+    log_event(LogEvent.DELIVERY_FAILED, reason=reason)
 
 
-@dataclass(frozen=True)
-class AvroTopic:
-    """A topic and the serializer for its value subject."""
-
-    name: str
-    serialize_value: ValueSerializer
-
-
-def _nothing() -> None:
-    """The default for a callback nobody needs."""
-
-
-def to_avro(normalized: VehiclePosition | StopEvent) -> dict[str, object]:
-    return dict(normalized.asdict())
+def log_full_queue(key: str | None) -> None:
+    log_event(LogEvent.RECORD_DROPPED, reason=DropReason.QUEUE_FULL, key=key or "")
 
 
 class EventLogProducer:
     def __init__(
         self,
-        producer: Producer,
-        topic: str,
+        producer: KeyedProducer,
+        positions: AvroTopic,
+        stop_events: AvroTopic,
         dlq_topic: str,
-        serialize_value: ValueSerializer,
-        on_produced: Callable[[], None] = _nothing,
-        on_delivered: Callable[[], None] = _nothing,
-        *,
-        stop_events: AvroTopic | None = None,
     ) -> None:
-        """`on_produced` runs when a message is handed to the producer, `on_delivered` when a
-        delivery report says the broker has it; the health state reads both."""
         self._producer = producer
-        self._positions = AvroTopic(topic, serialize_value)
+        self._positions = positions
         self._stop_events = stop_events
         self._dlq_topic = dlq_topic
-        self._serialize_key = StringSerializer()
-        self._on_produced = on_produced
-        self._on_delivered = on_delivered
-
-    @classmethod
-    def from_settings(
-        cls,
-        settings: Settings,
-        on_produced: Callable[[], None] = _nothing,
-        on_delivered: Callable[[], None] = _nothing,
-    ) -> Self:
-        """Build the real producer and the registry-backed Avro serializers.
-
-        The subject `<topic>-value` of each Avro topic must already be registered
-        (scripts/cluster/deploy/schema_registry.py): a producer cannot register an unreviewed
-        schema. Fetching them here stops the process at start if a subject is missing or the
-        registry unreachable; the cached version then survives a later registry restart.
-        """
-        registry = SchemaRegistryClient({"url": settings.schema_registry_url})
-        registry.get_latest_version(f"{settings.vehicle_position_topic}-value")
-        stop_event_subject = registry.get_latest_version(f"{settings.stop_event_topic}-value")
-        conf = {"auto.register.schemas": False, "use.latest.version": True}
-        serializer = AvroSerializer(
-            registry, Path(settings.schema_path).read_text(encoding="utf-8"), conf=conf
-        )
-        stop_event_serializer = AvroSerializer(registry, stop_event_subject.schema, conf=conf)
-        producer = Producer(
-            {
-                "bootstrap.servers": settings.kafka_bootstrap_servers,
-                # Must equal `producer_partitioner` in contracts/event-log.json.
-                "partitioner": "murmur2_random",
-                "acks": "all",
-                "linger.ms": 5,
-                "compression.type": "lz4",
-            }
-        )
-        return cls(
-            producer,
-            settings.vehicle_position_topic,
-            settings.dlq_topic,
-            serializer,
-            on_produced,
-            on_delivered,
-            stop_events=AvroTopic(settings.stop_event_topic, stop_event_serializer),
-        )
-
-    def send_stop_event(
-        self, key: str, stop_event: StopEvent, *, feed_source: FeedSourceEnum
-    ) -> None:
-        if self._stop_events is None:
-            raise RuntimeError("this producer was built without a stop-event topic")
-        self._send_avro(self._stop_events, key, to_avro(stop_event), feed_source)
 
     def send(
-        self, key: str, vehicle_position: VehiclePosition, *, feed_source: FeedSourceEnum
+        self, key: str, record: VehiclePosition | StopEvent, *, feed_source: FeedSourceEnum
     ) -> None:
-        self._send_avro(self._positions, key, to_avro(vehicle_position), feed_source)
-
-    def _send_avro(
-        self,
-        topic: AvroTopic,
-        key: str,
-        avro_record: dict[str, object],
-        feed_source: FeedSourceEnum,
-    ) -> None:
+        match record:
+            case VehiclePosition():
+                topic = self._positions
+            case StopEvent():
+                topic = self._stop_events
+            case _:
+                assert_never(record)
         try:
             value = topic.serialize_value(
-                avro_record, SerializationContext(topic.name, MessageField.VALUE)
+                record.asdict(), SerializationContext(topic.name, MessageField.VALUE)
             )
         except (SerializationError, SchemaRegistryError) as error:
             log_event(
@@ -154,7 +70,7 @@ class EventLogProducer:
             )
             return
         headers: Headers = [(Header.FEED_SOURCE.value, feed_source.value.encode())]
-        self._produce(topic.name, key, value, headers)
+        self._producer.produce(topic.name, key, value, headers)
 
     def send_rejected(self, dead_letter: DeadLetter) -> None:
         utc_time = dead_letter.ingest_time.astimezone(UTC).isoformat(timespec="milliseconds")
@@ -165,44 +81,4 @@ class EventLogProducer:
             Header.PAYLOAD_BYTES: str(dead_letter.payload_bytes),
         }
         headers: Headers = [(name.value, text.encode()) for name, text in texts.items()]
-        self._produce(self._dlq_topic, dead_letter.key, dead_letter.payload, headers)
-
-    def flush(self) -> None:
-        self._producer.flush(PRODUCER_WAIT.flush_seconds)
-
-    def _produce(
-        self,
-        topic: str,
-        key: str | None,
-        value: bytes | None,
-        headers: Headers | None = None,
-    ) -> None:
-        key_bytes = self._serialize_key(key)
-
-        def produce_once() -> None:
-            self._producer.produce(
-                topic,
-                key=key_bytes,
-                value=value,
-                headers=headers,
-                on_delivery=self._report_delivery,
-            )
-
-        try:
-            produce_once()
-        except BufferError:
-            # The local queue is full: serve delivery reports to free room, then try once more.
-            self._producer.poll(PRODUCER_WAIT.full_queue_poll_seconds)
-            try:
-                produce_once()
-            except BufferError:
-                log_event(LogEvent.RECORD_DROPPED, reason=DropReason.QUEUE_FULL, key=key or "")
-                return
-        self._on_produced()
-        self._producer.poll(0)
-
-    def _report_delivery(self, error: KafkaError | None, message: Message) -> None:
-        if error is None:
-            self._on_delivered()
-        else:
-            log_event(LogEvent.DELIVERY_FAILED, reason=str(error))
+        self._producer.produce(self._dlq_topic, dead_letter.key, dead_letter.payload, headers)

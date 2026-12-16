@@ -705,6 +705,7 @@ source = { virtual = "services/hfp-feed-ingest" }
 dependencies = [
     { name = "confluent-kafka", extra = ["avro"] },
     { name = "dataclasses-avroschema" },
+    { name = "event-log-client" },
     { name = "fastavro" },
     { name = "openfeature-provider-ofrep" },
     { name = "openfeature-sdk" },
@@ -731,6 +732,7 @@ dev = [
 requires-dist = [
     { name = "confluent-kafka", extras = ["avro"], specifier = "==2.16.2" },
     { name = "dataclasses-avroschema", specifier = "==0.71.3" },
+    { name = "event-log-client", virtual = "shared/event-log/python" },
     { name = "fastavro", specifier = "==1.13.1" },
     { name = "openfeature-provider-ofrep", specifier = "==0.3.0" },
     { name = "openfeature-sdk", specifier = "==0.11.0" },
