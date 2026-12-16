@@ -22,8 +22,9 @@ spec:
     spec:
       backoffLimit: 1
       # With concurrencyPolicy Forbid, a run that never ends keeps every later run from starting.
-      # An hour is about twice SPIKE-05's day-sized run (1,781 s, docs/spikes/SPIKE-05-iceberg-seams.md, Upkeep).
-      activeDeadlineSeconds: 3600
+      # A full day's run has not been timed with snapshots to expire, so the limit is far above the one
+      # measured run (1,781 s, docs/spikes/SPIKE-05-iceberg-seams.md, Upkeep) and ends before the next night.
+      activeDeadlineSeconds: 10800
       template:
         metadata:
           labels:

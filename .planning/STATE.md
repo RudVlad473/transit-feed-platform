@@ -517,6 +517,7 @@ Recent decisions affecting current work:
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
 - [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
 - [2026-12-09] [tests] Shorten the slowest browser tests once plan 04-37's timed runs exist — [todo file](.planning/todos/pending/2026-12-09-shorten-the-slowest-browser-tests-after-the-timed-runs.md)
+- [2026-12-16] [security] Run the Phase 05 security audit on 2026-12-17 — [todo file](.planning/todos/pending/2026-12-17-run-the-phase-05-security-audit.md)
 - [2026-12-10] [tests] Decide what the debug readout shows, and test a halt ring's distance from its vehicle's trail head — [todo file](.planning/todos/pending/2026-12-10-decide-the-debug-readout-and-test-the-halt-ring-distance.md)
 
 ### Blockers/Concerns
