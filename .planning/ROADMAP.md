@@ -666,7 +666,7 @@ Plans:
     - Stays in its service: `Platform`, `frames` and the Iceberg and MinIO fixtures (`refinement-processor`), `FlagServiceDriver` and the MQTT fixtures (`hfp-feed-ingest`).
     - Not assessed: the Java `testsupport/` (346 lines) and the TypeScript console client; a shared Java test module matters only once the shared Java library exists.
     - The uv workspace in the root `pyproject.toml` already lists both services, so a shared test package joins as a third member. A fixture plugin changes where `conftest.py` imports come from, and the import-linter contracts need a look.
-**Plans:** 3/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 13, 16 and 18 deploy to the one nonprod cluster). Revised 2026-12-16 after the plan check: seven plans over the 100k budget were split where each part commits green; the consumer's move and its test placement stay one plan (05.1-16) because the tests stop compiling until they move with it. The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 4/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 13, 16 and 18 deploy to the one nonprod cluster). Revised 2026-12-16 after the plan check: seven plans over the 100k budget were split where each part commits green; the consumer's move and its test placement stay one plan (05.1-16) because the tests stop compiling until they move with it. The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -679,7 +679,7 @@ Plans:
 - [x] 05.1-03-PLAN.md — criteria 5 and 6: the processor's unit/ folders, the shared stepped clock, ruff INP001 for both layout tests
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05.1-04-PLAN.md — criteria 5 and 6: the ingest's three integration/ folders on the shared fixtures, the mixed files split
+- [x] 05.1-04-PLAN.md — criteria 5 and 6: the ingest's three integration/ folders on the shared fixtures, the mixed files split
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 05.1-05-PLAN.md — criteria 5 and 6: the ingest's unit/ folders, an ast-grep rule against a hand-set integration mark, the ingest's test record
@@ -768,6 +768,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
-| 05.1. Shared Kafka and Schema Registry library | v1.0 | 3/18 | In Progress | - |
+| 05.1. Shared Kafka and Schema Registry library | v1.0 | 4/18 | In Progress | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
