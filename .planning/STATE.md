@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-13-PLAN.md
-last_updated: "2026-12-16T20:42:26.239Z"
+stopped_at: Completed 05.1-14-PLAN.md
+last_updated: "2026-12-16T20:56:16.456Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 3d8dbfc5da162529ae9dc042573235e80d0eb438
+state_head: 67305ee06fb9883827fe04ce91f7e38b6bb5fb26
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 186
+  completed_plans: 187
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 14 of 18
+Plan: 15 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -229,6 +229,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P11 | 10 min | 1 tasks | 13 files |
 | Phase 05.1 P12 | 52min | 2 tasks | 7 files |
 | Phase 05.1 P13 | 40min | 2 tasks | 14 files |
+| Phase 05.1 P14 | 12min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -537,6 +538,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-12: the raw topic names and the SIGTERM handling stay in each service; both are open items for the user in deferred-items.md
 - [Phase 05.1]: 05.1-13: the Java convention plugin is a class in dev.transitfeed.conventions (buildSrc); its test-seed action is an anonymous class, since Gradle cannot track a task action written as a Java lambda
 - [Phase 05.1]: 05.1-13: BackoffTest keeps four cases in two @Nested groups; X-06 could be read to parametrise each pair instead
+- [Phase 05.1]: 05.1-14: the onion rule stays on console-server's root; the shared library is held by the core rule and by a rule that leaves it to adapter.inbound.kafka and config
 
 ### Pending Todos
 
@@ -612,6 +614,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T20:42:22.530Z
-Stopped at: Completed 05.1-13-PLAN.md
+Last session: 2026-12-16T20:56:13.329Z
+Stopped at: Completed 05.1-14-PLAN.md
 Resume file: None
