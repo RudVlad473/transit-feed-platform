@@ -498,11 +498,12 @@ function check_style
 end
 
 # The ast-grep rules (sgconfig.yml) over every Python file: no SQL in a string, no stream input or
-# output in the refinement-processor core. A run that found no Python file is a failure, not a pass.
-function check_sql_strings
+# output in the refinement-processor core, no query started by its use case and no integration mark
+# set in a test file. A run that found no Python file is a failure, not a pass.
+function check_ast_grep_rules
     set -l files (git ls-files --cached --others --exclude-standard -- '*.py')
     if test (count $files) -eq 0
-        echo "check_sql_strings: no Python file found, so nothing was checked" >&2
+        echo "check_ast_grep_rules: no Python file found, so nothing was checked" >&2
         return 2
     end
     ast-grep scan
@@ -575,7 +576,7 @@ end
 if test $mode = fast -o $mode = full
     step no-ignored-source check_no_ignored_source
     step ruff check_style
-    step sql-strings check_sql_strings
+    step ast-grep check_ast_grep_rules
     step sql-files check_sql_files
     step mypy check_types
     step mypy-refinement-processor check_processor_types

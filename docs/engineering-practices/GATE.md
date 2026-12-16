@@ -8,7 +8,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 5. The gate is `scri
 
 - `--fast` (the pre-commit hook): static checks, including
   - the import contracts of the ingest (`import-linter`) and of the processor (`import-linter-refinement-processor`);
-  - the `sql-strings` step (the `ast-grep` rules of `sgconfig.yml`) and the `sql-files` step (`sqlfluff` over every `.sql` file, configured under `[tool.sqlfluff]` in `pyproject.toml`);
+  - the `ast-grep` step (the rules of `sgconfig.yml`: no SQL text in a Python string, no stream input or output in the processor's core, no streaming query started by its use case, no integration or `enable_socket` mark set in a test file) and the `sql-files` step (`sqlfluff` over every `.sql` file, configured under `[tool.sqlfluff]` in `pyproject.toml`);
   - the check that no real overlay carries test mode (`no-test-mode-in-real-overlays`, which reads `nonprod/1-operators`, `nonprod/2-platform` and `services`);
   - the render checks of `nonprod/3-services`, which carries test mode on purpose, beside the real ones;
   - `trivy config` over the rendered overlays and the Dockerfiles;

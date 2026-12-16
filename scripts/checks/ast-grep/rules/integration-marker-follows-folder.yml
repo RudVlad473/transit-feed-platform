@@ -1,0 +1,11 @@
+id: integration-marker-follows-folder
+language: python
+severity: error
+message: >-
+  No test file sets the integration or enable_socket mark. Put the case in a `tests/integration/`
+  folder, whose `conftest.py` adds both marks with `transit_testing`'s `mark_integration`.
+files:
+  - "**/tests/**/*.py"
+rule:
+  kind: attribute
+  regex: ^pytest\.mark\.(integration|enable_socket)$

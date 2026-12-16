@@ -20,7 +20,7 @@ ruff = "0.16.8"
 gitleaks = "8.30.1"
 trivy = "0.76.2"
 osv-scanner = "2.7.1"
-# The structural search of the gate step sql-strings (sgconfig.yml). Approved by the user,
+# The structural search of the gate step ast-grep (sgconfig.yml). Approved by the user,
 # aqua backend (aqua:ast-grep/ast-grep).
 ast-grep = "0.45.3"
 # The Prometheus project's own config and rule checks, run by the gate step promtool;

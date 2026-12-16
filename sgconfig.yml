@@ -1,10 +1,13 @@
-# The ast-grep rules of gate step `sql-strings` (scripts/checks/gate.fish): where SQL text, stream
-# input and output, and the start of the streaming query may live.
+# The ast-grep rules of gate step `ast-grep` (scripts/checks/gate.fish): where SQL text, stream
+# input and output, and the start of the streaming query may live, and that no file under a tests/
+# folder sets the integration marks itself.
 #
 # What the rules do not see, so a review still has to:
 #   - a condition held in a variable and passed to filter() or where() later
 #   - DDL type strings such as "a int, b string"
 #   - getattr(df, "sql") and every other attribute reached by name at run time
 #   - SQL assembled by concatenation or join() from pieces that are none a query on their own
+#   - an integration mark written another way: `mark.integration` after `from pytest import mark`,
+#     add_marker("integration"), or pytest-socket's `socket_enabled` fixture
 ruleDirs:
   - scripts/checks/ast-grep/rules
