@@ -81,11 +81,26 @@ class ArchitectureTest {
                                 "io.confluent..",
                                 "org.apache.avro..",
                                 "dev.transitfeed.events..",
+                                "dev.transitfeed.eventlog..",
                                 "io.micrometer..",
                                 "jakarta.servlet..",
                                 "com.fasterxml.jackson..",
                                 "tools.jackson..")
                         .because("the core is given its outside effects as ports");
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void eventLogClient_usedOutsideTheKafkaAdapterOrTheWiring_failsTheBuild() {
+        ArchRule rule =
+                noClasses()
+                        .that()
+                        .resideOutsideOfPackages(KAFKA_ADAPTER, ROOT + ".config..")
+                        .should()
+                        .dependOnClassesThat()
+                        .resideInAPackage("dev.transitfeed.eventlog..")
+                        .because("only the Kafka adapter and the wiring use the event-log client");
 
         rule.check(PRODUCTION_CLASSES);
     }
