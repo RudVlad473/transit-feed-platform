@@ -71,6 +71,9 @@ The defaults are the fields of `Settings` in `src/hfp_feed_ingest/settings.py`.
 
 All commands run from the repository root.
 
+Each `tests/` folder keeps its cases in a `unit/` or an `integration/` folder. The `conftest.py` of
+an `integration/` folder marks its cases as integration tests and allows them sockets.
+
 Unit tests. They need no broker and no Docker, any test that opens a socket fails (the health
 server's tests may reach `127.0.0.1`), and the integration tests are left out:
 
@@ -184,8 +187,8 @@ and `general-python.md` for everything it does not state.
   stay with the adapter, as does `DropReason` (`adapters/outbound/drop_reason.py`), which only
   that adapter logs.
 - **Tests sit in a `tests/` folder beside their module:** the preset leaves test placement to
-  `general-python.md`, whose rule this follows, so the tests of the use case are in
-  `application/tests/`.
+  `general-python.md`, whose rule this follows, so the unit tests of the use case are in
+  `application/tests/unit/`.
 - **Kafka producer options stay in the adapter, not in `settings.py`:** they are the client's own
   configuration, and the event-log registry check reads the partitioner literal from there.
 - **No `.env.example`:** the service has no secret and reads no `.env` file, so an example nothing

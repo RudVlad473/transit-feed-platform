@@ -34,7 +34,7 @@ from hfp_feed_ingest.tests.hsl_example import (
 
 EVENT_LOG_TOPIC = "hfp.vehicle-position.v1"
 JOURNEY_PREFIX = "/hfp/v2/journey/ongoing/"
-SERVICE_ROOT = Path(__file__).parents[3]
+SERVICE_ROOT = Path(__file__).parents[4]
 SEED_PROBE = """
 from hypothesis import given, settings
 from hypothesis import strategies as st

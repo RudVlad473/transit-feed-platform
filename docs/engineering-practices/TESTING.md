@@ -26,7 +26,7 @@ console-server's class and method order seed is not printed. A replayed stack ru
 
 | Scope                    | Command                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Python, one case         | `uv run --project services/hfp-feed-ingest pytest services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/test_record.py::<case>`          |
+| Python, one case         | `uv run --project services/hfp-feed-ingest pytest services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/unit/test_record.py::<case>`     |
 | Python, one file         | the same command with the file path alone                                                                                                         |
 | Python, the suite        | `uv --directory services/hfp-feed-ingest run pytest`                                                                                              |
 | Java, one case or class  | `./gradlew :console-server:test --tests '<class>.<method>'`, or `--tests '<class>'`                                                               |

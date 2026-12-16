@@ -8,25 +8,15 @@ import pytest
 
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
 from hfp_feed_ingest.health import HealthState, health_response
+from transit_testing.stepped_clock import SteppedClock
 
 START = datetime(2026, 11, 25, 12, 0, 0, tzinfo=UTC)
 TIMEOUT = timedelta(seconds=120)
 
 
-class SteppedClock:
-    def __init__(self) -> None:
-        self.now = START
-
-    def __call__(self) -> datetime:
-        return self.now
-
-    def advance(self, by: timedelta) -> None:
-        self.now += by
-
-
 @pytest.fixture
 def clock() -> SteppedClock:
-    return SteppedClock()
+    return SteppedClock(START)
 
 
 @pytest.fixture
