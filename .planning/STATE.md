@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-01-PLAN.md
-last_updated: "2026-12-16T15:39:55.966Z"
+stopped_at: Completed 05.1-02-PLAN.md
+last_updated: "2026-12-16T16:26:37.817Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 90ad37ee58c7aac8152eb582cba76c5367c48799
+state_head: 8f49642a03ce4c6b06b8cec6218d4ecfd5afdbcf
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 174
+  completed_plans: 175
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 2 of 18
+Plan: 3 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -217,6 +217,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05 P15 | not timed | 2 tasks | 4 files |
 | Phase 05 P16 | not timed | 3 tasks | 21 files |
 | Phase 05.1 P01 | 26 min | 2 tasks | 2 files |
+| Phase 05.1 P02 | 45min | 1 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -504,6 +505,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-16: the archive is drawn as two arrows from refinement-processor to the lake; C-042 is classed Decide and kept in DEFERRED with prod hosting as what stays open
 - [Phase 05.1]: 05.1-01: the criterion 7 case stops and starts the consumer to get empty polls between two registry failures (user's choice); a plain outage gives none, because Kafka 4.3.2 decodes the kept record again after the seek, so RESEARCH A1 did not hold
 - [Phase 05.1]: 05.1-01: waits logged for one refused registry record are about 3.4 to 4.3 s apart (the registry client's own retries), so a test that waits for several of them needs more than 15 s
+- [Phase 05.1]: 05.1-02: transit_testing has no testcontainers mypy override: 4.15.0 ships py.typed, and mypy strict passes without one
 
 ### Pending Todos
 
@@ -579,6 +581,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T15:39:53.499Z
-Stopped at: Completed 05.1-01-PLAN.md
+Last session: 2026-12-16T16:26:35.259Z
+Stopped at: Completed 05.1-02-PLAN.md
 Resume file: None
