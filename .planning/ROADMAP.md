@@ -666,10 +666,38 @@ Plans:
     - Stays in its service: `Platform`, `frames` and the Iceberg and MinIO fixtures (`refinement-processor`), `FlagServiceDriver` and the MQTT fixtures (`hfp-feed-ingest`).
     - Not assessed: the Java `testsupport/` (346 lines) and the TypeScript console client; a shared Java test module matters only once the shared Java library exists.
     - The uv workspace in the root `pyproject.toml` already lists both services, so a shared test package joins as a third member. A fixture plugin changes where `conftest.py` imports come from, and the import-linter contracts need a look.
-**Plans:** 0 plans
+**Plans:** 10 plans in 10 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 08, 09 and 10 deploy to the one nonprod cluster). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 05.1 to break down)
+**Wave 1**
+- [ ] 05.1-01-PLAN.md — criterion 7 (D-04): the registry wait held by an IT case seen failing first, then the reset guarded in place
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05.1-02-PLAN.md — criteria 5 and 6 (D-07): the shared test package `transit_testing`, the processor's tests split into unit/ and integration/, ruff INP001 for both layout tests
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05.1-03-PLAN.md — criteria 5 and 6: the ingest's tests split on the shared fixtures, and an ast-grep rule against a hand-set integration mark
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 05.1-04-PLAN.md — criteria 1 to 3: `event_log_client` with the Confluent header and the latest-schema lookup; the processor's copies deleted
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 05.1-05-PLAN.md — criteria 1 to 3 (D-01, D-03, D-08): the producer moves; EventLogProducer's pass-throughs go; the partitioner check repointed
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 05.1-06-PLAN.md — D-05, D-06: `service_observability` with the one log line; each service keeps its LogEvent
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 05.1-07-PLAN.md — D-05: the health server and health answer shared; the ingest's import contracts on root packages, proven both ways
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 05.1-08-PLAN.md — criteria 1 and 7: buildSrc convention plugin, the `:event-log-client` module with `Backoff` used by all three waits, `./gradlew check` in the gate, ArchUnit rules
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 05.1-09-PLAN.md — criteria 1 to 3 (D-01, D-03): the consume loop moves into the library; console-server keeps `VehicleReportHandler`
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 05.1-10-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
 
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
@@ -713,6 +741,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
-| 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/TBD | Not started | - |
+| 05.1. Shared Kafka and Schema Registry library | v1.0 | 0/10 | Planned | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
