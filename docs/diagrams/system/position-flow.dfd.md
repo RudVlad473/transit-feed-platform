@@ -35,8 +35,8 @@ flowchart TB
     %% Upkeep sits right of the lake only while every outside arrow ends on the group, not on a node in it.
     subgraph history["History&nbsp;storage"]
       direction RL
-      lake[("History&nbsp;lake<br/>Apache&nbsp;Iceberg&nbsp;on&nbsp;SeaweedFS<br/>tables&nbsp;positions&nbsp;and&nbsp;stop_events:&nbsp;every&nbsp;raw&nbsp;record&nbsp;for&nbsp;7&nbsp;days<br/>STORE")]
-      upkeep("history‑upkeep<br/>Kubernetes&nbsp;CronJob,&nbsp;PySpark,&nbsp;daily&nbsp;at&nbsp;02:30&nbsp;UTC<br/>compacts&nbsp;files,&nbsp;expires&nbsp;snapshots,&nbsp;deletes&nbsp;days&nbsp;past&nbsp;7<br/>JOB")
+      lake[("History&nbsp;lake<br/>Iceberg&nbsp;on&nbsp;SeaweedFS<br/>every&nbsp;raw&nbsp;record,&nbsp;7&nbsp;days<br/>STORE")]
+      upkeep("history‑upkeep<br/>CronJob,&nbsp;PySpark<br/>daily&nbsp;at&nbsp;02:30&nbsp;UTC<br/>JOB")
     end
   end
 
@@ -64,7 +64,7 @@ flowchart TB
   log -- "positions, cleaned live and archived whole<br/>[Kafka protocol]" --> clean
   %% One two-headed arrow: a separate arrow up from the group makes mermaid.js set Silver beside Bronze.
   clean <-- "archive queries: every raw position to table positions and every stop event to table stop_events, every minute; the processor reads them back<br/>[S3, Iceberg]" --> history
-  upkeep -- "compacts, expires snapshots, deletes days past 7<br/>[S3, Iceberg procedures]" --> lake
+  upkeep -- "compacts and expires<br/>[S3, Iceberg]" --> lake
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
