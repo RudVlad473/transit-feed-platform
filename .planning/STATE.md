@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-08-PLAN.md
-last_updated: "2026-12-16T18:04:59.528Z"
+stopped_at: Completed 05.1-09-PLAN.md
+last_updated: "2026-12-16T18:53:23.506Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 484a6d61c1908ee2f4bf8fdeadb1a1e1796dbb14
+state_head: 896981ef5ebd8d833c108a46ee12bdbcfb613eab
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 181
+  completed_plans: 182
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 9 of 18
+Plan: 10 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -224,6 +224,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P06 | 46min | 2 tasks | 14 files |
 | Phase 05.1 P07 | 10min | 1 tasks | 15 files |
 | Phase 05.1 P08 | 7min | 1 tasks | 3 files |
+| Phase 05.1 P09 | 46min | 1 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -524,6 +525,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-07: the event log cases build their subject with create_event_log (event_log_samples.py), which passes the service's two log callbacks
 - [Phase 05.1]: 05.1-08: the EP-01 adapter-callback override names KeyedProducer for the same files and cases; the repoint awaits the user's confirmation
 - [Phase 05.1]: 05.1-08: the override was not widened to event_log_samples.py; recorded in deferred-items.md
+- [Phase 05.1]: 05.1-09: log_event lives in service_observability.log_line; each service's log.py holds only LogEvent and nothing re-exports log_event
+- [Phase 05.1]: 05.1-09: the processor's core contract forbids all of service_observability; the ingest's contracts are unchanged, since its core calls log_event (plan 05.1-11 adds the health server rule)
 
 ### Pending Todos
 
@@ -599,6 +602,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T18:04:56.987Z
-Stopped at: Completed 05.1-08-PLAN.md
+Last session: 2026-12-16T18:53:20.976Z
+Stopped at: Completed 05.1-09-PLAN.md
 Resume file: None
