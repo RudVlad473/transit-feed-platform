@@ -4,10 +4,10 @@
 [project]
 name = "service-observability"
 version = "0.0.0"
-description = "The one log line format the Python services write."
+description = "The log line and the health server of the Python services."
 # Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["prometheus-client==0.26.0"]
 
 [dependency-groups]
 dev = [

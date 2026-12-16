@@ -19,7 +19,6 @@ from event_log_client.producer import (
     create_value_serializer,
 )
 from hfp_feed_ingest.adapters.inbound.feed_flag import FeedFlagReader
-from hfp_feed_ingest.adapters.inbound.health_server import serve_health
 from hfp_feed_ingest.adapters.inbound.mqtt_feed import MqttFeedConsumer
 from hfp_feed_ingest.adapters.outbound.event_log import (
     EventLogProducer,
@@ -29,9 +28,10 @@ from hfp_feed_ingest.adapters.outbound.event_log import (
 from hfp_feed_ingest.adapters.outbound.ingest_metrics import IngestMetrics
 from hfp_feed_ingest.application.ingest_message import ingest_message
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
-from hfp_feed_ingest.health import HealthState, health_response
+from hfp_feed_ingest.health import HealthState
 from hfp_feed_ingest.log import LogEvent
 from hfp_feed_ingest.settings import FLAG_POLL_SECONDS, PRODUCER_FLUSH_SECONDS, Settings
+from service_observability.health_server import health_response, serve_health
 from service_observability.log_line import log_event
 
 

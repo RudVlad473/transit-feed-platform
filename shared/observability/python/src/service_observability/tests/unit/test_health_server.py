@@ -14,7 +14,7 @@ from typing import cast
 import pytest
 from prometheus_client import CollectorRegistry, Counter
 
-from hfp_feed_ingest.adapters.inbound.health_server import health_handler
+from service_observability.health_server import health_handler
 
 # Loopback only: every other host stays blocked, as --disable-socket blocks it elsewhere.
 pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])

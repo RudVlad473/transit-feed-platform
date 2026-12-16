@@ -82,7 +82,6 @@ name = "adapters are independent"
 type = "independence"
 modules = [
     "refinement_processor.adapters.inbound.confluent_avro",
-    "refinement_processor.adapters.inbound.health_server",
     "refinement_processor.adapters.inbound.kafka_stream",
     "refinement_processor.adapters.outbound.archive_progress",
     "refinement_processor.adapters.outbound.confluent_avro",

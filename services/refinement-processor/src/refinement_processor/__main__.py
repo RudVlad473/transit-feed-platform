@@ -16,7 +16,6 @@ from pyspark.sql.streaming.query import StreamingQuery
 
 from event_log_client.schema_registry import fetch_latest_schema
 from refinement_processor.adapters.inbound.confluent_avro import decode_history, decode_positions
-from refinement_processor.adapters.inbound.health_server import serve_health
 from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
 from refinement_processor.adapters.outbound.archive_progress import ArchiveLossListener
 from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
@@ -37,7 +36,7 @@ from refinement_processor.adapters.outbound.topic_identity import (
 from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.archive_raw_records import archive_raw_records
 from refinement_processor.application.clean_live_positions import clean_live_positions
-from refinement_processor.health import HealthState, health_response
+from refinement_processor.health import HealthState
 from refinement_processor.log import LogEvent
 from refinement_processor.settings import (
     ARCHIVE_RESTART_BACKOFF,
@@ -46,6 +45,7 @@ from refinement_processor.settings import (
     Settings,
     load_cleaning_thresholds,
 )
+from service_observability.health_server import health_response, serve_health
 from service_observability.log_line import log_event
 
 

@@ -6,6 +6,7 @@
 from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Protocol
 from urllib.parse import urlsplit
 
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, generate_latest
@@ -14,11 +15,27 @@ METRICS_PATH = "/metrics"
 PLAIN_TEXT = "text/plain; charset=utf-8"
 
 
-def serve_health(
-    respond_health: Callable[[str], tuple[HTTPStatus, bytes]],
-    registry: CollectorRegistry,
-    port: int,
-) -> ThreadingHTTPServer:
+class ProbeState(Protocol):
+    def is_live(self) -> bool: ...
+
+    def is_ready(self) -> bool: ...
+
+
+def health_response(state: ProbeState, path: str) -> tuple[HTTPStatus, bytes]:
+    """One word and a status; no detail leaves the process."""
+    match urlsplit(path).path:
+        case "/healthz/live":
+            healthy = state.is_live()
+        case "/healthz/ready":
+            healthy = state.is_ready()
+        case _:
+            return HTTPStatus.NOT_FOUND, b"unknown"
+    return (HTTPStatus.OK, b"ok") if healthy else (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
+
+
+def health_handler(
+    respond_health: Callable[[str], tuple[HTTPStatus, bytes]], registry: CollectorRegistry
+) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             if urlsplit(self.path).path == METRICS_PATH:
@@ -39,5 +56,13 @@ def serve_health(
         def log_message(self, format: str, *args: object) -> None:
             """Probes every few seconds would fill the log; the answers carry no information."""
 
+    return Handler
+
+
+def serve_health(
+    respond_health: Callable[[str], tuple[HTTPStatus, bytes]],
+    registry: CollectorRegistry,
+    port: int,
+) -> ThreadingHTTPServer:
     # The empty host binds every interface, as a container needs.
-    return ThreadingHTTPServer(("", port), Handler)
+    return ThreadingHTTPServer(("", port), health_handler(respond_health, registry))
