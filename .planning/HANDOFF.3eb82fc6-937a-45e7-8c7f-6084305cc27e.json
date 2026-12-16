@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-16T20:56:38.267Z",
+  "session_id": "3eb82fc6-937a-45e7-8c7f-6084305cc27e",
+  "role": null,
+  "role_id": null,
+  "phase": "05.1",
+  "phase_name": "Shared Kafka and Schema Registry library",
+  "phase_dir": ".planning/phases/05.1-shared-kafka-and-schema-registry-library",
+  "plan": 15,
+  "task": 0,
+  "total_tasks": 18,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "05.1-01..14", "name": "plans 01 to 14 of 18, each with a SUMMARY.md", "status": "done", "commit": "4ea8c08"}
+  ],
+  "remaining_tasks": [
+    {"id": "05.1-15", "name": "shared Java library build made ready for the consumer", "status": "not_started"},
+    {"id": "05.1-16", "name": "consume loop moves into ReplayingConsumer; sits at the plan budget", "status": "not_started"},
+    {"id": "05.1-17", "name": "naming rules and documents for the moved consumer", "status": "not_started"},
+    {"id": "05.1-18", "name": "everything once with per-test durations, the criteria 4 and 5 record, rushmore update, sweep", "status": "not_started"},
+    {"id": "phase-gates", "name": "review-tests full depth, rushmore review, review-comments, code review, verifier", "status": "not_started"}
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Run /gsd-secure-phase 05", "context": "the user set it for 2026-12-17; phase 05 opened ports 80 and 443 and has no audit (todo 2026-12-17)", "blocking": false},
+    {"action": "Confirm or reject the EP-01 overrides repointed in this phase", "context": "docs/engineering-practices/ENGINEERING_PREFERENCES.md, the lines saying they await confirmation (13, 19, 20, 22, 23, 26); test_health_server.py now sits in a shared library", "blocking": true},
+    {"action": "Decide the items 05.1-12 left in both services (raw topic names, SIGTERM handling) and whether event_log_samples.py belongs in the adapter-callback override", "context": "phase deferred-items.md", "blocking": false},
+    {"action": "Pushing needs the user's approval", "context": "main is 215 commits ahead of origin/main", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Proceed autonomously until the phase is done, stopping only for what only the user can decide", "rationale": "user, 2026-12-16; paused by the user after plan 14", "phase": "05.1"},
+    {"decision": "D-09: a folder under shared/ is named for the one thing it knows about, the language a level below", "rationale": "user, 2026-12-16; commit 86505bc", "phase": "05.1"},
+    {"decision": "The registry wait is held by the stop-and-start case, not the planned one", "rationale": "user chose it after the planned case passed on the unfixed code", "phase": "05.1"},
+    {"decision": "D-07 (unit/ and integration/ inside each tests/ folder) and D-08 (no Python consumer) are Claude's, not the user's", "rationale": "taken under the autonomy instruction", "phase": "05.1"},
+    {"decision": "Plan 11 checks the health endpoints only; plan 18 records per-test durations, from which a speed-up todo is to be written", "rationale": "user chose to trim and measure; the processor's integration suite takes about 37 minutes", "phase": "05.1"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Run /gsd-execute-phase 05.1; it starts at plan 05.1-15.",
+  "context_notes": "Executors: gsd-executor on sonnet, one at a time on main. Root pin script at .git/gsd-root-pin.sh (untracked). Each brief named the previous summary's open points."
+}
