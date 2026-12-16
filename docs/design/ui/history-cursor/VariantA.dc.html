@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Variant A, zoomable scrubber</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#E8EAF0}a:hover{color:#FFFFFF}
+button,select,input{font:inherit;color:inherit;margin:0}
+.tn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.btn{-webkit-appearance:none;appearance:none;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#E8EAF0;border-radius:8px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,0.12)}
+.warm{background:#EFE8D8;border-color:#EFE8D8;color:#1C1A16}
+.warm:hover{background:#FFFFFF}
+:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+.rng{-webkit-appearance:none;appearance:none;background:transparent;margin:0;cursor:pointer;position:absolute;left:0;top:0;width:100%;height:100%}
+.rng:focus-visible{outline:none}
+.rng::-webkit-slider-runnable-track{height:100%;background:transparent}
+.rng::-moz-range-track{height:100%;background:transparent}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:6px;border-radius:50%;background:#EFE8D8;border:3px solid #111318;box-shadow:0 0 0 1px rgba(255,255,255,0.35)}
+.rng::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#EFE8D8;border:3px solid #111318}
+.rng.sm::-webkit-slider-thumb{width:14px;height:14px;margin-top:3px;border-width:2px;background:#E8EAF0}
+.rng:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #111318,0 0 0 4px #FFFFFF}
+</style>
+</helmet>
+<main style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #0E1014; color: #E8EAF0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 1.4">
+<img src="./assets/2e2bbfe87801cfffc18542a79a4df5d4.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block">
+
+<div aria-hidden="true" style="position: absolute; inset: 0; border: 3px solid #EFE8D8; pointer-events: none"></div>
+<div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; border-radius: 0 0 8px 8px; background: #EFE8D8; color: #1C1A16; font-size: 12px; font-weight: 600; white-space: nowrap">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<span style="letter-spacing: 0.06em; text-transform: uppercase">Past view</span><span style="font-weight: 400">·</span><span class="tn" style="font-weight: 500">Fri 11 Dec 2026, 08:15:00</span><span style="font-weight: 400; color: #4E4A40">Helsinki time</span>
+</div>
+
+<section aria-label="Status and map key" style="position: absolute; top: 16px; left: 16px; width: 300px; padding: 16px; border-radius: 12px; background: rgba(17,19,24,0.88); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-size: 15px; font-weight: 600; line-height: 20px">HSL live vehicles</h1>
+<div style="display: flex; align-items: center; gap: 8px; min-height: 22px">
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: #EFE8D8; color: #1C1A16; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Past</span>
+<span class="tn" style="margin-left: auto">Fri 11 Dec, 08:15:00</span>
+</div>
+<div style="height: 1px; background: rgba(255,255,255,0.08)"></div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="color: #AEB4BF">Live feed</span><span style="margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: #4ADE80"></span><span class="tn">Last data 1 s ago</span></div>
+<p style="margin: 4px 0 0; font-size: 12px; color: #8C93A0">Latency is measured for the live view only. Back to live resumes it.</p>
+</div>
+<div style="height: 1px; background: rgba(255,255,255,0.08)"></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8C93A0">Modes</span>
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px">
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #17B8BE"></span>Bus</li>
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #FD805D"></span>Tram</li>
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #B28DFF"></span>Train</li>
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #FF57AA"></span>Metro</li>
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #BED646"></span>Ferry</li>
+<li style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 3px; border-radius: 2px; background: #C8C8D2"></span>Other</li>
+</ul>
+<div style="display: flex; align-items: center; gap: 8px; color: #AEB4BF; font-size: 12px"><span style="width: 16px; display: flex; justify-content: center"><span style="width: 9px; height: 9px; border-radius: 50%; border: 2px solid #C8C8D2"></span></span>Ring: halted at a stop</div>
+</div>
+<div style="height: 1px; background: rgba(255,255,255,0.08)"></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<label for="trail-a" style="color: #AEB4BF">Trail</label>
+<div style="position: relative; flex: 1; height: 20px">
+<div style="position: absolute; left: 0; right: 0; top: 8px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.7)"></div>
+<input id="trail-a" class="rng sm" type="range" min="10" max="180" step="10" value="180" aria-valuetext="180 s">
+</div>
+<span class="tn" style="width: 44px; text-align: right">180 s</span>
+</div>
+</section>
+
+<button class="btn" type="button" aria-pressed="false" style="position: absolute; top: 16px; right: 16px; height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 10px; background: rgba(17,19,24,0.88); border-color: rgba(255,255,255,0.10)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"></path><path d="M9 4v14"></path><path d="M15 6v14"></path></svg>
+<span style="font-weight: 500">Tactical map</span>
+<span aria-hidden="true" style="position: relative; width: 30px; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.18); display: block"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #E8EAF0; display: block"></span></span>
+<span style="width: 18px; font-size: 12px; color: #AEB4BF">3D</span>
+</button>
+
+<section aria-label="Time" style="position: absolute; left: 16px; right: 16px; bottom: 30px; padding: 12px 16px 10px; border-radius: 12px; background: rgba(17,19,24,0.9); border: 1px solid rgba(239,232,216,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 24px; height: 36px">
+<div style="width: 300px; display: flex; align-items: center; gap: 10px">
+<span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #EFE8D8; color: #1C1A16; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">Past</span>
+<span class="tn" style="font-size: 20px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap">Fri 11 Dec, 08:15:00</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<span id="zoom-a" style="color: #AEB4BF">Scale</span>
+<div role="radiogroup" aria-labelledby="zoom-a" style="display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.10)">
+<button class="btn" type="button" role="radio" aria-checked="false" style="height: 30px; padding: 0 12px; border-color: transparent; background: transparent">7 days</button>
+<button class="btn" type="button" role="radio" aria-checked="false" style="height: 30px; padding: 0 12px; border-color: transparent; background: transparent">24 h</button>
+<button class="btn" type="button" role="radio" aria-checked="true" style="height: 30px; padding: 0 12px; border-color: #E8EAF0; background: #E8EAF0; color: #111318; font-weight: 600">1 h</button>
+<button class="btn" type="button" role="radio" aria-checked="false" style="height: 30px; padding: 0 12px; border-color: transparent; background: transparent">10 min</button>
+</div>
+</div>
+<button class="btn warm" type="button" style="margin-left: auto; height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-weight: 600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5z"></path><path d="M19 5v14"></path></svg>Back to live</button>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; height: 16px">
+<span style="font-size: 11px; color: #8C93A0; width: 88px">Last 7 days</span>
+<div aria-hidden="true" style="position: relative; flex: 1; height: 16px">
+<div style="position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.16)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 5.634%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 19.920%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 34.205%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 48.491%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 62.777%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 77.063%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 4px; height: 8px; width: 1px; left: 91.348%; background: rgba(232,234,240,0.35)"></div>
+<div style="position: absolute; top: 5px; height: 6px; width: 6px; left: 49.781%; background: repeating-linear-gradient(135deg, rgba(232,234,240,0.75) 0 2px, rgba(232,234,240,0) 2px 4px)"></div>
+<div style="position: absolute; top: 2px; height: 12px; width: 8px; left: calc(81.974% - 4px); border-radius: 2px; border: 2px solid #EFE8D8"></div>
+</div>
+<span class="tn" style="font-size: 11px; color: #AEB4BF; white-space: nowrap">Window Fri 11 Dec, 07:45 to 08:45</span>
+</div>
+
+<div style="position: relative; height: 28px">
+<div style="position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.16)"></div>
+<div style="position: absolute; left: 0; top: 12px; height: 4px; border-radius: 2px; width: 50%; background: #EFE8D8"></div>
+<sc-for list="{{ minor }}" as="m" hint-placeholder-count="13"><div style="position: absolute; top: {{ m.top }}; width: 1px; height: {{ m.h }}; left: {{ m.left }}; background: rgba(232,234,240,0.28)"></div></sc-for>
+<input class="rng" type="range" min="0" max="3600" step="10" value="1800" aria-label="Time cursor, 1 hour window" aria-valuetext="Fri 11 Dec, 08:15:00">
+</div>
+<div class="tn" style="position: relative; height: 14px; font-size: 11px; line-height: 14px; color: #8C93A0">
+<span style="position: absolute; left: 0">07:45</span>
+<span style="position: absolute; left: 25%; transform: translateX(-50%)">08:00</span>
+<span style="position: absolute; left: 50%; transform: translateX(-50%); color: #EFE8D8">08:15</span>
+<span style="position: absolute; left: 75%; transform: translateX(-50%)">08:30</span>
+<span style="position: absolute; right: 0">08:45</span>
+</div>
+</section>
+
+<div style="position: absolute; right: 0; bottom: 0; padding: 4px 10px; border-radius: 6px 0 0 0; background: rgba(17,19,24,0.88); font-size: 11px; line-height: 14px; color: #AEB4BF"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var minor = [];
+    for (var i = 0; i <= 12; i++) { var major = i % 3 === 0; minor.push({ left: (i / 12 * 100).toFixed(3) + '%', top: major ? '5px' : '9px', h: major ? '18px' : '10px' }); }
+    return { minor: minor };
+  }
+}
+</script>
+</body>
+</html>

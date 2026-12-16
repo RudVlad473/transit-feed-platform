@@ -1,0 +1,105 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 1620,
+      "w": 1440,
+      "h": 956,
+      "title": "Desktop prototype, 1440 × 900 (variant B, all states)",
+      "is_interactive": true
+    },
+    {
+      "file": "Phone.dc.html",
+      "x": 1520,
+      "y": 1620,
+      "w": 390,
+      "h": 900,
+      "title": "Phone prototype, 390 × 844 (variant B, all states)",
+      "is_interactive": true
+    },
+    {
+      "file": "VariantA.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Variant A: zoomable scrubber (viewing yesterday 08:15)"
+    },
+    {
+      "file": "VariantB.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Variant B: scrubber, steps and jump (viewing yesterday 08:15)"
+    },
+    {
+      "file": "VariantC.dc.html",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Variant C: timeline with playback (viewing yesterday 08:15)"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "t_variants",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Time control: three variants",
+      "kind": "title1"
+    },
+    {
+      "id": "n_a",
+      "x": 0,
+      "y": 980,
+      "w": 640,
+      "text": "Variant A: zoomable scrubber\n\nYesterday 08:15: pick 7 days, drag to Friday morning, switch to 1 h (the window centres on the cursor), drag to 08:15.\nBack to now: Back to live, or End.\nCost: two moves and a mode to keep in mind; a zoomed window hides where you are in the week, so it needs the overview bar above the track.",
+      "size": 24,
+      "fill": "gray"
+    },
+    {
+      "id": "n_b",
+      "x": 1520,
+      "y": 980,
+      "w": 640,
+      "text": "Variant B: scrubber, steps and jump (chosen)\n\nYesterday 08:15: pick Yesterday, type 08:15, press Enter. Or drag to Friday and nudge with the step buttons.\nBack to now: Back to live, or End.\nCost: the widest control, with ten targets; on a phone the jump folds into the time readout.",
+      "size": 24,
+      "fill": "green"
+    },
+    {
+      "id": "n_c",
+      "x": 3040,
+      "y": 980,
+      "w": 640,
+      "text": "Variant C: timeline with playback\n\nYesterday 08:15: zoom out, drag the strip to Friday, zoom in, drag to 08:15; or play forward from nearby.\nBack to now: Back to live, or End.\nCost: drag-and-zoom is the least discoverable and the hardest by keyboard; playback adds speeds and a moving past to explain.",
+      "size": 24,
+      "fill": "gray"
+    },
+    {
+      "id": "t_proto",
+      "x": 0,
+      "y": 1320,
+      "w": 240,
+      "maxW": 2400,
+      "text": "Prototype: live, past and every state",
+      "kind": "title1"
+    },
+    {
+      "id": "n_why",
+      "x": 1990,
+      "y": 1620,
+      "w": 520,
+      "text": "Why B\n\nIt is the only variant that hits an exact time without dragging: typing is precise, keyboard native and works the same on a phone. The 7-day track still gives the overview and shows gaps, and the step buttons cover the last few minutes. Playback (C) can be added to B later without changing the layout.\n\nThe light band above each prototype is the mock state switcher, not part of the design. The map is a static screenshot; for no data, gaps and before history it is the same screenshot with the trails removed.",
+      "size": 24,
+      "fill": "blue"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

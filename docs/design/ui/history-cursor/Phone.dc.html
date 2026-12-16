@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HSL live vehicles, phone prototype</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#E8EAF0}a:hover{color:#FFFFFF}
+button,select,input{font:inherit;color:inherit;margin:0}
+.tn{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.sh{text-shadow:0 1px 2px rgba(0,0,0,0.95),0 0 10px rgba(0,0,0,0.7)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{-webkit-appearance:none;appearance:none;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#E8EAF0;border-radius:3px;font-weight:500;cursor:pointer;transition:background .15s ease}
+.btn:hover:not(:disabled){background:rgba(255,255,255,0.14)}
+.btn:disabled{cursor:default;opacity:0.4}
+.gh{border-color:transparent;background:rgba(255,255,255,0.08)}
+.glass{background:rgba(14,16,20,0.55);border-color:rgba(255,255,255,0.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.warm{background:#E9DFC8;border-color:#E9DFC8;color:#1C1A16}
+.warm:hover:not(:disabled){background:#F6F0E2}
+.fld{background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.16);border-radius:3px;color:#E8EAF0;color-scheme:dark}
+:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+.msel:focus-visible{outline-color:#1F2329}
+.rng{-webkit-appearance:none;appearance:none;background:transparent;margin:0;cursor:pointer;position:absolute;left:0;top:0;width:100%;height:100%}
+.rng:focus-visible{outline:none}
+.rng::-webkit-slider-runnable-track{height:100%;background:transparent}
+.rng::-moz-range-track{height:100%;background:transparent}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:8px;height:24px;margin-top:10px;border-radius:1px;background:#F4F5F8;border:0;box-shadow:0 0 0 3px rgba(8,9,12,0.7)}
+.rng::-moz-range-thumb{width:8px;height:24px;border-radius:1px;background:#F4F5F8;border:0;box-shadow:0 0 0 3px rgba(8,9,12,0.7)}
+.rng.pst::-webkit-slider-thumb{background:#E9DFC8}
+.rng.pst::-moz-range-thumb{background:#E9DFC8}
+.rng.sm::-webkit-slider-thumb{width:12px;height:12px;margin-top:16px}
+.rng:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #0A0B0E,0 0 0 4px #FFFFFF}
+.rng:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px #0A0B0E,0 0 0 4px #FFFFFF}
+.grid{display:flex;align-items:stretch;gap:1px;padding:0;background:rgba(232,234,240,0.14);border:1px solid rgba(232,234,240,0.14);border-radius:3px;overflow:hidden}
+.cell{border:0 !important;border-radius:0 !important;background:rgba(10,11,14,0.82) !important}
+.cell:hover:not(:disabled){background:rgba(40,43,50,0.95) !important}
+.cell:disabled{opacity:1;color:rgba(232,234,240,0.35)}
+.fx{transition:opacity .55s cubic-bezier(.4,0,.2,1),transform .55s cubic-bezier(.4,0,.2,1),visibility .55s;will-change:opacity,transform}
+.fade{transition:opacity .5s ease}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,0.55)}100%{box-shadow:0 0 0 7px rgba(74,222,128,0)}}
+.pulse{animation:pulse 1.6s ease-out infinite}
+@keyframes breathe{from{opacity:0.45}to{opacity:0.85}}
+.breathe{animation:breathe 1.3s ease-in-out infinite alternate}
+@keyframes sheen{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.sheen{animation:sheen 2.4s ease-in-out infinite}
+@keyframes skel{0%,100%{opacity:1}50%{opacity:0.4}}
+.skel{animation:skel 1.3s ease-in-out infinite}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rise{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion: reduce){.pulse,.breathe,.sheen,.skel,.rise{animation:none}.fx{transition:opacity .2s linear,visibility .2s}}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; position: relative; overflow: hidden; background: #F1F2F4; font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif; font-size: 13px; line-height: 1.4">
+
+<div style="height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px dashed #9EA3AD; color: #2B2F36; font-size: 12px">
+<label for="mock-state" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">Mock state</label>
+<select id="mock-state" class="msel" value="{{ cur }}" onChange="{{ onMock }}" style="height: 32px; flex: 1; padding: 0 8px; border: 1px solid #C9CDD5; border-radius: 2px; background: #FFFFFF; color: #2B2F36; font-size: 12px">
+<option value="live">Live</option>
+<option value="nodata">No data yet</option>
+<option value="stale">Stale</option>
+<option value="nowebgl">Map unavailable</option>
+<option value="past">Past moment</option>
+<option value="loading">Loading a past moment</option>
+<option value="gap">Gap in history</option>
+<option value="before">Before history</option>
+</select>
+<span style="color: #4A4F58">Not in design</span>
+</div>
+
+<main style="position: absolute; left: 0; top: 56px; width: 390px; height: 844px; overflow: hidden; background: #0E1014; color: #E8EAF0">
+
+<img class="fade" src="./assets/2e2bbfe87801cfffc18542a79a4df5d4.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; display: block; opacity: {{ mapFullOp }}">
+<img class="fade" src="./assets/ec2d8ef3230e330d378f41164846422c.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 48% 50%; display: block; opacity: {{ mapEmptyOp }}">
+
+<div aria-hidden="true" class="fx" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: {{ loadOp }}">
+<div class="breathe" style="position: absolute; inset: 0; background: rgba(10,11,14,0.55)"></div>
+<div class="sheen" style="position: absolute; top: 0; bottom: 0; left: -40%; width: 180%; background: linear-gradient(100deg, rgba(233,223,200,0) 38%, rgba(233,223,200,0.07) 50%, rgba(233,223,200,0) 62%)"></div>
+</div>
+<span class="sr" role="status">{{ srLoad }}</span>
+
+<div class="fx" style="position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(10,11,14,0.84) 0 12px, rgba(10,11,14,0.64) 12px 24px); opacity: {{ holeOp }}; visibility: {{ holeVis }}">
+<div style="position: absolute; left: 16px; right: 16px; top: 200px; bottom: 322px; display: flex; align-items: center">
+<div role="status" class="fx" style="width: 100%; padding: 20px; border-radius: 4px; background: rgba(17,19,24,0.95); border: 1px solid rgba(233,223,200,0.28); box-shadow: 0 20px 50px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 10px; transform: translateY({{ holeY }}) scale({{ holeS }})">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #E9DFC8">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M5.5 5.5l13 13"></path></svg>
+<span>No data recorded</span>
+</div>
+<sc-if value="{{ holeGap }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35">This moment falls in a gap in the recording</h2>
+<p class="tn" style="margin: 0; color: #AEB4BF">Nothing was stored from Wed 9 Dec, 02:10 to 04:40. The map is empty because of the gap, not because no vehicles were running.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px">
+<button class="btn tn" type="button" onClick="{{ toGapStart }}" style="height: 44px; padding: 0 8px">Last data, 02:09:59</button>
+<button class="btn tn" type="button" onClick="{{ toGapEnd }}" style="height: 44px; padding: 0 8px">Resumes, 04:40:00</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ holeBefore }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35">This is before history begins</h2>
+<p class="tn" style="margin: 0; color: #AEB4BF">History starts at {{ startFull }}. Nothing earlier is kept.</p>
+<button class="btn" type="button" onClick="{{ toStart }}" style="width: 100%; height: 44px; padding: 0 12px; margin-top: 4px">Go to start of history</button>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<sc-if value="{{ noMap }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 16px; right: 16px; top: 150px; bottom: 60px; display: flex; align-items: center">
+<div role="alert" class="rise" style="width: 100%; padding: 20px; border-radius: 4px; background: #15171D; border: 1px solid rgba(255,255,255,0.10); display: flex; flex-direction: column; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#AEB4BF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M9.5 8.5l5 5"></path><path d="M14.5 8.5l-5 5"></path></svg>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35">Map unavailable</h2>
+<p style="margin: 0; color: #AEB4BF">The map needs WebGL 2, which this browser does not offer or has turned off. The status line above still reports the data.</p>
+</div>
+</div>
+</sc-if>
+
+<div aria-hidden="true" class="fx" style="position: absolute; inset: 0; pointer-events: none; opacity: {{ pastOp }}; background: radial-gradient(ellipse 95% 65% at 50% 45%, rgba(233,208,160,0) 45%, rgba(233,208,160,0.06) 70%, rgba(233,208,160,0.16) 100%)"></div>
+
+<div aria-hidden="true" class="fx" style="position: absolute; left: 0; right: 0; top: 0; height: 220px; pointer-events: none; background: linear-gradient(to bottom, rgba(8,9,12,0.9) 0%, rgba(8,9,12,0.6) 50%, rgba(8,9,12,0) 100%); opacity: {{ topScrimOp }}; transition-delay: {{ uiDelay }}"></div>
+
+<div class="fx sh" style="position: absolute; left: 16px; right: 16px; top: 136px; text-align: center; opacity: {{ markOp }}; transition-delay: {{ uiDelay }}; visibility: {{ markVis }}; transform: translateY({{ markY }})">
+<div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #E9DFC8">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path><path d="M12 8v4l3 2"></path></svg>
+<span>Viewing the past · Helsinki time</span>
+</div>
+<div class="tn {{ skel }}" style="margin-top: 4px; font-size: 15px; font-weight: 500; line-height: 20px; color: #F4EEE1">{{ pastRel }}</div>
+</div>
+
+<section aria-label="Status" class="fx sh" style="position: absolute; left: 16px; right: 16px; top: 12px; opacity: {{ uiOp }}; transition-delay: {{ uiDelay }}; visibility: {{ uiVis }}; transform: translateY({{ uiTopY }})">
+<div style="display: flex; align-items: center; gap: 8px; height: 44px">
+<h1 style="margin: 0; font-size: 15px; font-weight: 600; line-height: 20px">HSL live vehicles</h1>
+<sc-if value="{{ hasMap }}" hint-placeholder-val="{{ true }}">
+<div style="margin-left: auto; display: flex; gap: 8px; text-shadow: none">
+<button class="btn glass" type="button" aria-pressed="{{ tacPressed }}" aria-label="Tactical map" onClick="{{ toggleTac }}" style="height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: 4px; background: {{ tacBg }}; color: {{ tacFg }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"></path><path d="M9 4v14"></path><path d="M15 6v14"></path></svg>
+<span class="tn">{{ tacView }}</span>
+</button>
+<button class="btn glass" type="button" aria-label="Hide interface" onClick="{{ hideUi }}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 4px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7-0.4 1-1.2 2.3-2.4 3.5"></path><path d="M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.9 0 3.6-0.6 5-1.5"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>
+</button>
+</div>
+</sc-if>
+</div>
+<div role="status" aria-live="polite" class="tn" style="display: flex; align-items: center; gap: 6px; height: 20px; margin-top: 2px; font-size: 13px">
+<sc-if value="{{ stLive }}" hint-placeholder-val="{{ true }}">
+<span class="pulse" style="width: 7px; height: 7px; border-radius: 1px; background: #4ADE80"></span><span style="font-weight: 500">Live</span>
+</sc-if>
+<sc-if value="{{ stNoData }}" hint-placeholder-val="{{ false }}">
+<span style="width: 7px; height: 7px; border-radius: 1px; border: 1.5px solid #9AA1AD"></span><span style="font-weight: 500; color: #C3C8D1">No data yet</span>
+</sc-if>
+<sc-if value="{{ stStale }}" hint-placeholder-val="{{ false }}">
+<span style="width: 7px; height: 7px; border-radius: 1px; background: #F5B83D"></span><span style="font-weight: 500; color: #F5B83D">Stale</span>
+</sc-if>
+<sc-if value="{{ stPast }}" hint-placeholder-val="{{ false }}">
+<span style="width: 7px; height: 7px; border-radius: 1px; background: {{ feedDot }}"></span><span style="font-weight: 500; color: {{ feedColor }}">{{ feedText }}</span>
+</sc-if>
+</div>
+<sc-if value="{{ isLiveT }}" hint-placeholder-val="{{ true }}">
+<div class="tn" style="font-size: 12px; color: #C3C8D1">Event to screen {{ latE }} · Received to screen {{ latR }}</div>
+<div style="font-size: 12px; color: #9AA1AD">Averages over 60 s. Both include the 3 s playback delay.</div>
+</sc-if>
+<sc-if value="{{ isPastAny }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 12px; color: #C3C8D1">Latency applies to the live view only.</div>
+<div style="font-size: 12px; color: #9AA1AD">Back to live resumes it.</div>
+</sc-if>
+</section>
+
+<sc-if value="{{ showStale }}" hint-placeholder-val="{{ false }}">
+<div role="alert" class="rise" style="position: absolute; left: 16px; right: 16px; top: 136px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 4px; background: #F5B83D; color: #1F1500; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.35)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+<span>Data is stale: the map shows the last positions</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasMap }}" hint-placeholder-val="{{ true }}">
+<button class="btn glass fx" type="button" aria-label="Show interface" onClick="{{ showUi }}" style="position: absolute; top: 12px; right: 16px; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; opacity: {{ showOp }}; transition-delay: {{ showDelay }}; visibility: {{ showVis }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+
+<section aria-label="Time" class="fx" style="position: absolute; left: 0; right: 0; bottom: 0; padding: 56px 16px 60px; background: linear-gradient(to top, rgba(8,9,12,0.95) 0%, rgba(8,9,12,0.86) 55%, rgba(8,9,12,0) 100%); display: flex; flex-direction: column; opacity: {{ uiOp }}; transition-delay: {{ uiDelay }}; visibility: {{ uiVis }}; transform: translateY({{ uiBotY }})">
+<ul aria-label="Modes" class="sh" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px">
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #17B8BE"></span>Bus</li>
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #FD805D"></span>Tram</li>
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #B28DFF"></span>Train</li>
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #FF57AA"></span>Metro</li>
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #BED646"></span>Ferry</li>
+<li style="display: flex; align-items: center; gap: 5px"><span style="width: 12px; height: 3px; border-radius: 0; background: #C8C8D2"></span>Other</li>
+</ul>
+<div class="sh" style="display: flex; align-items: center; gap: 10px; height: 44px; font-size: 12px">
+<span style="display: flex; align-items: center; gap: 5px; color: #AEB4BF"><span style="width: 9px; height: 9px; border-radius: 50%; border: 2px solid #C8C8D2"></span>Halted at a stop</span>
+<label for="trail-p" style="margin-left: auto; color: #AEB4BF">Trail</label>
+<div style="position: relative; width: 104px; height: 44px">
+<div style="position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.18)"></div>
+<div style="position: absolute; left: 0; top: 20px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.7); width: {{ trailFill }}"></div>
+<input id="trail-p" class="rng sm" type="range" min="10" max="180" step="10" value="{{ trail }}" onChange="{{ onTrail }}" aria-valuetext="{{ trailText }}">
+</div>
+<span class="tn" style="width: 38px; text-align: right">{{ trailText }}</span>
+</div>
+
+<div style="position: relative; height: 44px; margin-top: 2px">
+<div style="position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: rgba(232,234,240,0.2)"></div>
+<div style="position: absolute; left: 0; top: 20px; height: 4px; border-radius: 2px; width: {{ fillW }}; background: {{ fillColor }}; transition: background .38s ease"></div>
+<sc-for list="{{ ticks }}" as="tk" hint-placeholder-count="7"><div style="position: absolute; top: 16px; width: 1px; height: 12px; left: {{ tk.left }}; background: rgba(232,234,240,0.35)"></div></sc-for>
+<div aria-hidden="true" style="position: absolute; top: 17px; height: 10px; border-radius: 2px; left: {{ gapL }}; width: 5px; background: repeating-linear-gradient(135deg, rgba(232,234,240,0.8) 0 2px, rgba(232,234,240,0) 2px 4px)"></div>
+<div aria-hidden="true" style="position: absolute; right: -4px; top: 18px; width: 8px; height: 8px; border-radius: 1px; background: {{ edgeDot }}; transition: background .38s ease"></div>
+<input class="rng {{ thumbCls }}" type="range" min="0" max="604800" step="10" value="{{ pos }}" onChange="{{ onScrub }}" aria-label="Time cursor, last 7 days" aria-valuetext="{{ valueText }}">
+</div>
+<div class="tn" style="position: relative; height: 14px; font-size: 11px; line-height: 14px; color: #8C93A0">
+<sc-for list="{{ ticks }}" as="tk" hint-placeholder-count="7"><span style="position: absolute; left: {{ tk.left }}; padding-left: 3px">{{ tk.short }}</span></sc-for>
+</div>
+
+<div style="display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 8px">
+<button class="btn tn" type="button" aria-expanded="{{ jumpOpen }}" aria-label="{{ readoutAria }}" onClick="{{ toggleJump }}" style="flex: 1; min-width: 0; height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; text-align: left; white-space: nowrap">
+<span class="{{ skel }}" style="display: inline-block; width: 152px; font-weight: 500; color: {{ readColor }}; transition: color .38s ease">{{ readoutShort }}</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEB4BF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-left: auto"><path d="{{ chev }}"></path></svg>
+</button>
+<sc-if value="{{ isLiveT }}" hint-placeholder-val="{{ true }}">
+<button class="btn" type="button" disabled="{{ true }}" style="flex: none; width: 128px; height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px; opacity: 1; color: #8C93A0; background: transparent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5z"></path><path d="M19 5v14"></path></svg>Live</button>
+</sc-if>
+<sc-if value="{{ isPastAny }}" hint-placeholder-val="{{ false }}">
+<button class="btn warm rise" type="button" onClick="{{ goLive }}" style="flex: none; width: 128px; height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7V5z"></path><path d="M19 5v14"></path></svg>Back to live</button>
+</sc-if>
+</div>
+
+<sc-if value="{{ showSteps }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Step time" class="rise grid" style="margin-top: 8px">
+<sc-for list="{{ stepsBack }}" as="st" hint-placeholder-count="3"><button class="btn cell tn" type="button" aria-label="{{ st.aria }}" disabled="{{ st.disabled }}" onClick="{{ st.go }}" style="flex: 1; min-width: 0; height: 42px; padding: 0">{{ st.label }}</button></sc-for>
+<span aria-hidden="true" style="width: 2px; background: rgba(232,234,240,0.32)"></span>
+<sc-for list="{{ stepsFwd }}" as="st" hint-placeholder-count="3"><button class="btn cell tn" type="button" aria-label="{{ st.aria }}" disabled="{{ st.disabled }}" onClick="{{ st.go }}" style="flex: 1; min-width: 0; height: 42px; padding: 0">{{ st.label }}</button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ showJump }}" hint-placeholder-val="{{ false }}">
+<div class="rise grid" style="margin-top: 8px">
+<select class="fld cell" aria-label="Day" value="{{ day }}" onChange="{{ onDay }}" style="flex: 1; min-width: 0; height: 42px; padding: 0 12px">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="8"><option value="{{ d.value }}">{{ d.label }}</option></sc-for>
+</select>
+<input class="fld cell tn" type="time" step="1" value="{{ time }}" onChange="{{ onTime }}" onKeyDown="{{ onTimeKey }}" aria-label="Time, Helsinki" style="width: 124px; height: 42px; padding: 0 12px">
+<button class="btn cell" type="button" onClick="{{ go }}" style="width: 56px; height: 42px; padding: 0">Go</button>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<div style="position: absolute; right: 0; bottom: 0; padding: 4px 8px; border-radius: 2px 0 0 0; background: rgba(14,16,20,0.82); font-size: 11px; line-height: 14px; color: #AEB4BF; text-align: right"><div>Vehicle data <a href="https://www.hsl.fi/en/opendata" target="_blank" rel="noopener">© HSL 2026</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div><div><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+var NOW = Date.UTC(2026, 11, 12, 12, 32, 7);
+var SPAN = 604800;
+var START = NOW - SPAN * 1000;
+var GAP_A = Date.UTC(2026, 11, 9, 0, 10, 0);
+var GAP_B = Date.UTC(2026, 11, 9, 2, 40, 0);
+var Y0815 = Date.UTC(2026, 11, 11, 6, 15, 0);
+var GAP_T = Date.UTC(2026, 11, 9, 1, 12, 0);
+var BEFORE_T = Date.UTC(2026, 11, 5, 6, 15, 0);
+var MID0 = Date.UTC(2026, 11, 11, 22, 0, 0);
+var LOAD_MS = 800;
+var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function hel(ms) { return new Date(ms + 7200000); }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function dayOf(ms) { var d = hel(ms); return WD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MO[d.getUTCMonth()]; }
+function hms(ms) { var d = hel(ms); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds()); }
+function dayF(ms) { var d = hel(ms), n = d.getUTCDate(); return WD[d.getUTCDay()] + ' ' + (n < 10 ? '\u2007' : '') + n + ' ' + MO[d.getUTCMonth()]; }
+function full(ms) { return dayF(ms) + ', ' + hms(ms); }
+function pct(ms) { return (Math.max(0, Math.min(SPAN, (ms - START) / 1000)) / SPAN * 100).toFixed(3) + '%'; }
+function rel(ms) {
+  var s = Math.max(0, Math.round((NOW - ms) / 1000));
+  if (s < 60) return s + ' s before now';
+  var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), out = [];
+  if (d) out.push(d + (d === 1 ? ' day' : ' days'));
+  if (h) out.push(h + ' h');
+  if (m) out.push(m + ' min');
+  return out.join(' ') + ' before now';
+}
+var MOCK = {
+  live: { feed: 'live', t: null }, nodata: { feed: 'nodata', t: null }, stale: { feed: 'stale', t: null, staleAge: 14 }, nowebgl: { feed: 'nowebgl', t: null },
+  past: { feed: 'live', t: Y0815 }, loading: { feed: 'live', t: Y0815, loading: true }, gap: { feed: 'live', t: GAP_T }, before: { feed: 'live', t: BEFORE_T }
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { feed: 'live', t: null, loading: false, tactical: false, trail: 180, day: '1', time: '08:15:00', staleAge: 14, jump: false, ui: true };
+    this.lastT = Y0815;
+    this.lastHole = 'gap';
+  }
+  componentDidMount() {
+    var self = this;
+    this.iv = setInterval(function () { if (self.state.feed === 'stale' && self.state.t === null) self.setState({ staleAge: self.state.staleAge + 1 }); }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.lt); }
+  patch(p) { clearTimeout(this.lt); this.setState(Object.assign({ loading: false }, p)); }
+  load(t, extra) {
+    var self = this;
+    clearTimeout(this.lt);
+    this.setState(Object.assign({ t: t, loading: true }, extra || {}));
+    this.lt = setTimeout(function () { self.setState({ loading: false }); }, LOAD_MS);
+  }
+  goLiveNow() { this.patch({ t: null }); }
+  seek(ms) { if (ms >= NOW) { this.goLiveNow(); return; } this.load(Math.max(ms, START)); }
+  base() { var t = this.state.t; return t === null ? NOW : Math.max(t, START); }
+  doGo() {
+    var parts = (this.state.time || '00:00:00').split(':');
+    var secs = (+parts[0] || 0) * 3600 + (+parts[1] || 0) * 60 + (+parts[2] || 0);
+    var target = MID0 - (+this.state.day) * 86400000 + secs * 1000;
+    if (target >= NOW) { this.patch({ t: null, jump: false }); return; }
+    this.load(target, { jump: false });
+  }
+  renderVals() {
+    var self = this, s = this.state, t = s.t, liveT = t === null;
+    var mode = liveT ? 'live' : s.loading ? 'loading' : t < START ? 'before' : (t >= GAP_A && t < GAP_B) ? 'gap' : 'past';
+    var hasMap = s.feed !== 'nowebgl';
+    var cur = !hasMap ? 'nowebgl' : liveT ? s.feed : mode;
+    var isHole = mode === 'gap' || mode === 'before';
+    if (!liveT) this.lastT = t;
+    if (isHole) this.lastHole = mode;
+    var shownPast = liveT ? this.lastT : t;
+    var feedDot = s.feed === 'stale' ? '#F5B83D' : s.feed === 'nodata' ? '#9AA1AD' : '#4ADE80';
+    var ticks = [];
+    for (var i = 0; i < 7; i++) { var m = MID0 - i * 86400000; if (m > START) ticks.unshift({ left: pct(m), short: WD[hel(m).getUTCDay()] }); }
+    function step(d) { return { label: d[1], aria: d[2], disabled: liveT && d[0] > 0, go: function () { self.seek(self.base() + d[0] * 1000); } }; }
+    var days = [];
+    for (var k = 0; k < 8; k++) { var dm = MID0 - k * 86400000; days.push({ value: String(k), label: k === 0 ? 'Today' : k === 1 ? 'Yesterday' : dayOf(dm) }); }
+    var ui = s.ui;
+    var showFull = hasMap && s.feed !== 'nodata' && !isHole;
+    var shown = liveT ? NOW : t;
+    var chip = liveT ? 'Now' : mode === 'loading' ? 'Loading' : isHole ? 'No data' : 'Past';
+    return {
+      cur: cur, onMock: function (e) { var p = MOCK[e.target.value]; if (p) self.patch(Object.assign({ jump: false }, p)); },
+      hasMap: hasMap, noMap: !hasMap,
+      mapFullOp: showFull ? '1' : '0', mapEmptyOp: hasMap && !showFull ? '1' : '0',
+      loadOp: mode === 'loading' ? '1' : '0', srLoad: mode === 'loading' ? 'Loading ' + full(t) : '',
+      skel: mode === 'loading' ? 'skel' : '',
+      holeOp: isHole ? '1' : '0', holeVis: isHole ? 'visible' : 'hidden', holeY: isHole ? '0px' : '12px', holeS: isHole ? '1' : '0.98',
+      holeGap: this.lastHole === 'gap', holeBefore: this.lastHole === 'before',
+      pastOp: liveT ? '0' : '1', markOp: !liveT && ui ? '1' : '0', markVis: !liveT && ui ? 'visible' : 'hidden', markY: !liveT && ui ? '0px' : '-6px',
+      pastBig: dayF(shownPast) + ' 2026 · ' + hms(shownPast), pastRel: rel(shownPast),
+      topScrimOp: ui ? '1' : '0',
+      uiOp: ui ? '1' : '0', uiVis: ui ? 'visible' : 'hidden', uiTopY: ui ? '0px' : '-6px', uiBotY: ui ? '0px' : '12px', uiDelay: ui ? '0.12s' : '0s', showDelay: ui ? '0s' : '0.25s',
+      showOp: ui ? '0' : '1', showVis: ui ? 'hidden' : 'visible',
+      hideUi: function () { self.setState({ ui: false }); }, showUi: function () { self.setState({ ui: true }); },
+      isLiveT: liveT, isPastAny: !liveT,
+      showStale: hasMap && liveT && s.feed === 'stale',
+      stLive: liveT && (s.feed === 'live' || s.feed === 'nowebgl'), stNoData: liveT && s.feed === 'nodata', stStale: liveT && s.feed === 'stale', stPast: !liveT,
+      staleAge: s.staleAge,
+      latE: s.feed === 'nodata' ? '—' : '4.2 s', latR: s.feed === 'nodata' ? '—' : '3.8 s',
+      feedDot: feedDot, feedColor: s.feed === 'stale' ? '#F5B83D' : '#E8EAF0',
+      feedText: s.feed === 'stale' ? 'Live feed stale' : s.feed === 'nodata' ? 'No data yet' : 'Live feed OK',
+      trail: s.trail, trailText: s.trail + ' s', trailFill: ((s.trail - 10) / 170 * 100).toFixed(1) + '%',
+      onTrail: function (e) { self.setState({ trail: +e.target.value }); },
+      tacPressed: s.tactical ? 'true' : 'false', tacView: s.tactical ? '2D' : '3D', tacBg: s.tactical ? '#E8EAF0' : 'rgba(14,16,20,0.55)', tacFg: s.tactical ? '#111318' : '#E8EAF0',
+      toggleTac: function () { self.setState({ tactical: !s.tactical }); },
+      chipText: chip, chipBg: liveT ? 'rgba(232,234,240,0.12)' : '#E9DFC8', chipFg: liveT ? '#E8EAF0' : '#1C1A16',
+      readoutShort: dayF(shown) + ', ' + hms(shown), readColor: liveT ? '#E8EAF0' : '#F4EEE1',
+      readoutAria: (liveT ? 'Live, ' : 'Showing ') + full(shown) + '. Go to a time',
+      chev: s.jump ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      jumpOpen: s.jump ? 'true' : 'false', showJump: s.jump, showSteps: !s.jump,
+      toggleJump: function () { self.setState({ jump: !s.jump }); },
+      stepsBack: [[-3600, '−1 h', 'Back 1 hour'], [-60, '−1 min', 'Back 1 minute'], [-10, '−10 s', 'Back 10 seconds']].map(step),
+      stepsFwd: [[10, '+10 s', 'Forward 10 seconds'], [60, '+1 min', 'Forward 1 minute'], [3600, '+1 h', 'Forward 1 hour']].map(step),
+      days: days, day: s.day, time: s.time,
+      onDay: function (e) { self.setState({ day: e.target.value }); },
+      onTime: function (e) { self.setState({ time: e.target.value }); },
+      onTimeKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); self.doGo(); } },
+      go: function () { self.doGo(); },
+      goLive: function () { self.goLiveNow(); },
+      fillW: pct(shown), fillColor: liveT ? 'rgba(232,234,240,0.75)' : '#E9DFC8',
+      edgeDot: liveT ? '#E8EAF0' : '#5C6270', edgePulse: liveT && s.feed === 'live' ? 'pulse' : '',
+      thumbCls: liveT ? '' : 'pst',
+      ticks: ticks, gapL: pct(GAP_A),
+      pos: liveT ? SPAN : Math.max(0, Math.round((t - START) / 1000)),
+      valueText: liveT ? 'Live, ' + full(NOW) : full(t),
+      onScrub: function (e) { var v = +e.target.value; if (v >= SPAN) self.goLiveNow(); else self.load(START + v * 1000); },
+      startFull: full(START),
+      toGapStart: function () { self.seek(GAP_A - 1000); },
+      toGapEnd: function () { self.seek(GAP_B); },
+      toStart: function () { self.seek(START); }
+    };
+  }
+}
+</script>
+</body>
+</html>
