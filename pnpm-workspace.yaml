@@ -2,7 +2,7 @@
 packages:
     - services/console-client
     - tests/browser
-    - shared/base
+    - shared/typescript-config
 
 # One version for each registry package that several workspace packages install; each takes it as
 # "catalog:".

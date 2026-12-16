@@ -26,7 +26,7 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/hfp-feed-ingest", "services/refinement-processor", "shared/testing-python"]
+members = ["services/hfp-feed-ingest", "services/refinement-processor", "shared/container-fixtures/python"]
 
 [tool.basedpyright]
 # Editor intelligence only; the gate type-checks with mypy. The environment is named here because
@@ -38,7 +38,7 @@ typeCheckingMode = "standard"
 extraPaths = [
     "services/hfp-feed-ingest/src",
     "services/refinement-processor/src",
-    "shared/testing-python/src",
+    "shared/container-fixtures/python/src",
 ]
 
 # sqlfluff over every .sql file of the repository: gate step sql-files (scripts/checks/gate.fish).

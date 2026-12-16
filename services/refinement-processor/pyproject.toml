@@ -50,7 +50,7 @@ required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name, and the
 # shared test package the same way.
-pythonpath = ["src", "../../shared/testing-python/src"]
+pythonpath = ["src", "../../shared/container-fixtures/python/src"]
 
 [tool.importlinter]
 # Run by the gate step `import-linter-refinement-processor`. It sees static imports only:
@@ -118,7 +118,7 @@ source_modules = ["refinement_processor.domain"]
 forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka"]
 
 [tool.mypy]
-mypy_path = "src:../../shared/testing-python/src"
+mypy_path = "src:../../shared/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

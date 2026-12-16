@@ -71,7 +71,7 @@ COPY pyproject.toml uv.lock ./
 # uv reads every workspace member's pyproject.toml, so the other members' are copied too.
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
-COPY shared/testing-python/pyproject.toml shared/testing-python/pyproject.toml
+COPY shared/container-fixtures/python/pyproject.toml shared/container-fixtures/python/pyproject.toml
 # uv's cache stays in the builder between builds, so a changed lock rebuilds only what changed
 # (pyspark's sdist build alone took minutes); uv.lock still decides every version and hash.
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package refinement-processor

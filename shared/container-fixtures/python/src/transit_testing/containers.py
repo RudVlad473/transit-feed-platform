@@ -30,7 +30,7 @@ RYUK_IMAGE = (
 )
 KAFKA_ALIAS_ADDRESS = "kafka:19092"
 TIMEOUT_SECONDS = 60
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[5]
 
 
 def free_port() -> int:

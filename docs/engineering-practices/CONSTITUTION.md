@@ -50,7 +50,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.
-- `shared/base/` at the repository root holds the options the client and `tests/browser` share.
+- `shared/typescript-config/` at the repository root holds the options the client and `tests/browser` share.
 
 ### Seams
 
@@ -176,7 +176,7 @@ pnpm --dir services/console-client run format:check
 pnpm --dir tests/browser run lint
 pnpm --dir tests/browser run format:check
 pnpm --dir tests/browser exec tsc6 --noEmit
-pnpm --dir shared/base exec tsc6 --noEmit
+pnpm --dir shared/typescript-config exec tsc6 --noEmit
 ```
 
 ### Choices
@@ -187,7 +187,7 @@ pnpm --dir shared/base exec tsc6 --noEmit
 - A new library console-server's core must not see is added to `ArchitectureTest`.
 - PySpark code writes set-based reshaping in `.sql` files beside the adapter that runs them, run through `adapters/sql_query.py`.
 - The `ast-grep` rules in `sgconfig.yml` refuse SQL text in a Python string; what they do not see is listed in that file's header, and a review reads for it.
-- `shared/base/` is the private workspace package `@transit-feed/config`, which the two TypeScript packages import by name (`workspace:*`, `tsconfig.base.json` by `extends`), adding only what is their own.
+- `shared/typescript-config/` is the private workspace package `@transit-feed/config`, which the two TypeScript packages import by name (`workspace:*`, `tsconfig.base.json` by `extends`), adding only what is their own.
 - The frontend uses no `innerHTML` and no `dangerouslySetInnerHTML`.
 - The console reads its store through the bound hook (`useVehicleStore`).
 - The frame loop reads the store outside React with `getState` and `subscribe`, which the zustand rules do not see, so a review reads those calls.

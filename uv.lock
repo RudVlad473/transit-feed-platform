@@ -1753,7 +1753,7 @@ dev = [
     { name = "pytest-socket", specifier = "==0.8.1" },
     { name = "pytest-timeout", specifier = "==2.4.0" },
     { name = "testcontainers", specifier = "==4.15.0" },
-    { name = "transit-testing", virtual = "shared/testing-python" },
+    { name = "transit-testing", virtual = "shared/container-fixtures/python" },
 ]
 
 [[package]]
@@ -1974,7 +1974,7 @@ dev = [
 [[package]]
 name = "transit-testing"
 version = "0.0.0"
-source = { virtual = "shared/testing-python" }
+source = { virtual = "shared/container-fixtures/python" }
 dependencies = [
     { name = "confluent-kafka", extra = ["avro"] },
     { name = "pytest" },
