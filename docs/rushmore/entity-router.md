@@ -80,6 +80,8 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Factory`     | Java       | builds sample values for tests                 | production construction      |
 | `Client`      | Java       | reads a server's response, in a test           | a production caller          |
 | `Forwarder`   | Java       | relays TCP connections, in a test              | a producer                   |
+| `Backoff`     | Java       | a wait that doubles up to a cap                | a retry count                |
+| `Plugin`      | Java       | a Gradle plugin of the build, applied by id    | a library                    |
 | `Payload`     | Python     | outside data as received                       | a domain type                |
 | `Listener`    | Python     | is told of a framework's events                | a consumer                   |
 | `Reader`      | Python     | asks a service outside for one value           | a consumer                   |

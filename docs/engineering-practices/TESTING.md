@@ -31,6 +31,8 @@ console-server's class and method order seed is not printed. A replayed stack ru
 | Python, the suite        | `uv --directory services/hfp-feed-ingest run pytest`                                                                                              |
 | Java, one case or class  | `./gradlew :console-server:test --tests '<class>.<method>'`, or `--tests '<class>'`                                                               |
 | Java, the suite          | `./gradlew :console-server:test`                                                                                                                  |
+| Java library, one class  | `./gradlew :event-log-client:test --tests '<class>'`                                                                                              |
+| Java library, the suite  | `./gradlew :event-log-client:test`                                                                                                                |
 | Console, one file        | `pnpm --dir services/console-client exec vitest run <file>`                                                                                       |
 | Console, the suite       | `pnpm --dir services/console-client run test`                                                                                                     |
 | Browser specs, one file  | `mise run nonprod:run -- pnpm --dir tests/browser exec playwright test <file>`                                                                    |
@@ -38,6 +40,7 @@ console-server's class and method order seed is not printed. A replayed stack ru
 
 - For Python, `-k <expression>` and `-m <marker>` select more (`-m integration` for the integration tests).
 - For Java, add `--rerun` to run the tests again when nothing changed, since Gradle otherwise reports them up to date.
+- The gate's `--full` mode runs `./gradlew check` over every Java project: its tests, Checkstyle and compile checks.
 - Browser specs need `mise run nonprod:deploy` first when the tree changed. The cluster start is in [NONPROD.md](NONPROD.md).
 - The full log of a failing run is `build/reports/tests/test/index.html` for Gradle, and the `--junitxml` file for pytest.
 - pytest and JUnit both show expected against actual.
