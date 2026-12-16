@@ -666,38 +666,62 @@ Plans:
     - Stays in its service: `Platform`, `frames` and the Iceberg and MinIO fixtures (`refinement-processor`), `FlagServiceDriver` and the MQTT fixtures (`hfp-feed-ingest`).
     - Not assessed: the Java `testsupport/` (346 lines) and the TypeScript console client; a shared Java test module matters only once the shared Java library exists.
     - The uv workspace in the root `pyproject.toml` already lists both services, so a shared test package joins as a third member. A fixture plugin changes where `conftest.py` imports come from, and the import-linter contracts need a look.
-**Plans:** 10 plans in 10 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 08, 09 and 10 deploy to the one nonprod cluster). The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 18 plans in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 13, 16 and 18 deploy to the one nonprod cluster). Revised 2026-12-16 after the plan check: seven plans over the 100k budget were split where each part commits green; the consumer's move and its test placement stay one plan (05.1-16) because the tests stop compiling until they move with it. The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
 - [ ] 05.1-01-PLAN.md — criterion 7 (D-04): the registry wait held by an IT case seen failing first, then the reset guarded in place
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 05.1-02-PLAN.md — criteria 5 and 6 (D-07): the shared test package `transit_testing`, the processor's tests split into unit/ and integration/, ruff INP001 for both layout tests
+- [ ] 05.1-02-PLAN.md — criteria 5 and 6 (D-07): the shared test package `transit_testing` and the processor's integration/ folder on it
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 05.1-03-PLAN.md — criteria 5 and 6: the ingest's tests split on the shared fixtures, and an ast-grep rule against a hand-set integration mark
+- [ ] 05.1-03-PLAN.md — criteria 5 and 6: the processor's unit/ folders, the shared stepped clock, ruff INP001 for both layout tests
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05.1-04-PLAN.md — criteria 1 to 3: `event_log_client` with the Confluent header and the latest-schema lookup; the processor's copies deleted
+- [ ] 05.1-04-PLAN.md — criteria 5 and 6: the ingest's three integration/ folders on the shared fixtures, the mixed files split
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 05.1-05-PLAN.md — criteria 1 to 3 (D-01, D-03, D-08): the producer moves; EventLogProducer's pass-throughs go; the partitioner check repointed
+- [ ] 05.1-05-PLAN.md — criteria 5 and 6: the ingest's unit/ folders, an ast-grep rule against a hand-set integration mark, the ingest's test record
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 05.1-06-PLAN.md — D-05, D-06: `service_observability` with the one log line; each service keeps its LogEvent
+- [ ] 05.1-06-PLAN.md — criteria 1 to 3: `event_log_client` with the Confluent header and the latest-schema lookup; the processor's copies deleted
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 05.1-07-PLAN.md — D-05: the health server and health answer shared; the ingest's import contracts on root packages, proven both ways
+- [ ] 05.1-07-PLAN.md — criteria 1 to 3 (D-01, D-03): the producer moves; EventLogProducer's pass-throughs and `to_avro` go; the partitioner check repointed
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 05.1-08-PLAN.md — criteria 1 and 7: buildSrc convention plugin, the `:event-log-client` module with `Backoff` used by all three waits, `./gradlew check` in the gate, ArchUnit rules
+- [ ] 05.1-08-PLAN.md — the partitioner check and the ingest's core contract proven both ways; the override, README and record (D-08)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 05.1-09-PLAN.md — criteria 1 to 3 (D-01, D-03): the consume loop moves into the library; console-server keeps `VehicleReportHandler`
+- [ ] 05.1-09-PLAN.md — D-05, D-06: `service_observability` with the one log line; each service keeps its LogEvent
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 05.1-10-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
+- [ ] 05.1-10-PLAN.md — the processor's contract on the observability package proven both ways; the log line's record
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 05.1-11-PLAN.md — D-05: the health server and health answer shared; the ingest's import contracts on root packages
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 05.1-12-PLAN.md — the root-package contracts proven both ways; the override that moved into a library; the `__main__` and `settings.py` comparison (criterion 4)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 05.1-13-PLAN.md — criteria 1 and 7: buildSrc convention plugin, the `:event-log-client` module with `Backoff` used by all three waits, `./gradlew check` in the gate, nonprod
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 05.1-14-PLAN.md — the library's checks seen biting; ArchUnit keeps it out of console-server's core; the build's documents
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 05.1-15-PLAN.md — the library's build ready for the consumer: Boot BOM, kafka-clients and Guava checked in every Java project
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 05.1-16-PLAN.md — criteria 1 to 3 (D-01, D-03): the consume loop moves into the library; console-server keeps `VehicleReportHandler`; tests placed and renamed; nonprod
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 05.1-17-PLAN.md — ArchUnit names both roots; the overrides, router and documents follow the rename
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 05.1-18-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
 
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
