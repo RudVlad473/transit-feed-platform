@@ -30,7 +30,7 @@ flowchart TB
   end
 
   subgraph silver["Silver: cleaned once"]
-    clean("refinement‑processor<br/>PySpark&nbsp;Structured&nbsp;Streaming,&nbsp;local&nbsp;mode<br/>cleaning&nbsp;rules:&nbsp;removes&nbsp;duplicates&nbsp;and&nbsp;impossible&nbsp;jumps<br/>PROCESSOR")
+    clean("refinement‑processor<br/>PySpark&nbsp;Streaming<br/>drops&nbsp;duplicates,&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
     %% Upkeep sits right of the lake only while every outside arrow ends on the group, not on a node in it.
     subgraph history["History&nbsp;storage"]
@@ -43,8 +43,8 @@ flowchart TB
   subgraph telemetry["Telemetry and logs: readings of the node and its containers, not of the vehicles"]
     kubelet["kubelet<br/>cAdvisor&nbsp;endpoint&nbsp;of&nbsp;the&nbsp;node<br/>EXTERNAL"]
     nodelogs["Container&nbsp;log&nbsp;files<br/>written&nbsp;by&nbsp;the&nbsp;container&nbsp;runtime&nbsp;on&nbsp;the&nbsp;node<br/>EXTERNAL"]
-    prom[("Prometheus<br/>scrapes&nbsp;every&nbsp;5&nbsp;or&nbsp;15&nbsp;s,&nbsp;records&nbsp;one&nbsp;rule<br/>keeps&nbsp;7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB,&nbsp;PVC&nbsp;data‑prometheus‑0<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
-    fb[("Fluent&nbsp;Bit<br/>tails&nbsp;the&nbsp;log&nbsp;files&nbsp;into&nbsp;JSON&nbsp;lines,&nbsp;PVC&nbsp;fluent‑bit‑logs<br/>100&nbsp;MB&nbsp;a&nbsp;file,&nbsp;about&nbsp;2.1&nbsp;GB&nbsp;in&nbsp;all<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
+    prom[("Prometheus<br/>keeps&nbsp;7&nbsp;days&nbsp;or&nbsp;1700&nbsp;MB<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
+    fb[("Fluent&nbsp;Bit<br/>JSON&nbsp;lines,&nbsp;about&nbsp;2.1&nbsp;GB<br/>COLLECTOR&nbsp;AND&nbsp;STORE")]
   end
 
   %% These three come first so that the registry is laid out at the left; linkStyle counts arrows by position.
