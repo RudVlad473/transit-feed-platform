@@ -723,6 +723,9 @@ Plans:
 **Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 05.1-18-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
 
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- Each EP-01 override whose path this plan repoints keeps its scope and states that it was repointed during Phase 05.1 and awaits the user's confirmation
+
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
 **Depends on**: Phase 5

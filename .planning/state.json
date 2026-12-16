@@ -31,7 +31,7 @@
     {
       "number": "05.1",
       "name": "Shared Kafka and Schema Registry library",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "6",
@@ -46,8 +46,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 05.1)",
-    "reason": "Phase 9 of 11 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 9 of 11 · 45% · executing"
   },
-  "updated_at": "2026-12-16T01:00:28.382Z"
+  "updated_at": "2026-12-16T15:11:00.266Z"
 }
