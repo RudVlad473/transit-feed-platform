@@ -8,6 +8,7 @@ import dev.transitfeed.console.config.records.ConsumerTimingSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
+import dev.transitfeed.eventlog.Backoff;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import io.confluent.kafka.schemaregistry.client.rest.exceptions.RestClientException;
@@ -69,7 +70,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
     private volatile @Nullable Thread thread;
     private volatile @Nullable KafkaConsumer<String, SpecificRecord> consumer;
     /** The wait before the next read of a record the registry did not answer for; consumer thread only. */
-    private Duration registryBackoff;
+    private final Backoff registryBackoff;
 
     public VehicleReportConsumer(
             PlatformSettingsRecord settings,
@@ -78,7 +79,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
             ObserveStageAgePort observeStageAge) {
         this.settings = settings.kafka();
         this.timing = settings.consumerTiming();
-        this.registryBackoff = timing.firstBackoff();
+        this.registryBackoff = new Backoff(timing.firstBackoff(), timing.longestBackoff());
         this.backlogWindow = settings.backlog().window();
         this.handleStopEvent = handleStopEvent;
         this.handlePositionReport = handlePositionReport;
@@ -154,7 +155,7 @@ public class VehicleReportConsumer implements SmartLifecycle {
      * ready and serving an empty stream. The new consumer replays the backlog window again.
      */
     private void run() {
-        Duration backoff = timing.firstBackoff();
+        Backoff restartBackoff = new Backoff(timing.firstBackoff(), timing.longestBackoff());
         try {
             while (running) {
                 try {
@@ -163,11 +164,11 @@ public class VehicleReportConsumer implements SmartLifecycle {
                     LOG.info("the vehicle report consumer was woken to stop");
                     return;
                 } catch (KafkaException failure) {
-                    LOG.error("the vehicle report consumer failed; trying again in {}", backoff, failure);
-                    if (waitForStop(backoff)) {
+                    Duration delay = restartBackoff.next();
+                    LOG.error("the vehicle report consumer failed; trying again in {}", delay, failure);
+                    if (waitForStop(delay)) {
                         return;
                     }
-                    backoff = longer(backoff);
                 }
             }
         } finally {
@@ -191,11 +192,6 @@ public class VehicleReportConsumer implements SmartLifecycle {
         } finally {
             consumer = null;
         }
-    }
-
-    private Duration longer(Duration backoff) {
-        Duration doubled = backoff.multipliedBy(2);
-        return doubled.compareTo(timing.longestBackoff()) > 0 ? timing.longestBackoff() : doubled;
     }
 
     /**
@@ -235,8 +231,9 @@ public class VehicleReportConsumer implements SmartLifecycle {
 
     /** Waits, with a growing delay, until both topics exist; empty when stopped meanwhile. */
     private List<TopicPartition> awaitPartitions(KafkaConsumer<String, SpecificRecord> kafka) {
-        Duration backoff = timing.firstBackoff();
+        Backoff partitionBackoff = new Backoff(timing.firstBackoff(), timing.longestBackoff());
         while (running) {
+            Duration delay = partitionBackoff.next();
             List<TopicPartition> found = new ArrayList<>();
             boolean allExist = true;
             for (String topic : topics()) {
@@ -244,21 +241,20 @@ public class VehicleReportConsumer implements SmartLifecycle {
                     List<PartitionInfo> partitions = kafka.partitionsFor(topic, timing.metadataTimeout());
                     if (partitions.isEmpty()) {
                         allExist = false;
-                        LOG.info("topic {} does not exist yet; retrying in {}", topic, backoff);
+                        LOG.info("topic {} does not exist yet; retrying in {}", topic, delay);
                     }
                     partitions.forEach(partition -> found.add(new TopicPartition(partition.topic(), partition.partition())));
                 } catch (TimeoutException unreachable) {
                     allExist = false;
-                    LOG.warn("no metadata for {} within {}; retrying in {}", topic, timing.metadataTimeout(), backoff);
+                    LOG.warn("no metadata for {} within {}; retrying in {}", topic, timing.metadataTimeout(), delay);
                 }
             }
             if (allExist) {
                 return found;
             }
-            if (waitForStop(backoff)) {
+            if (waitForStop(delay)) {
                 break;
             }
-            backoff = longer(backoff);
         }
         return List.of();
     }
@@ -283,21 +279,19 @@ public class VehicleReportConsumer implements SmartLifecycle {
         } catch (RecordDeserializationException undecodable) {
             TopicPartition where = undecodable.topicPartition();
             if (isRegistryUnreachable(undecodable)) {
+                Duration delay = registryBackoff.next();
                 LOG.warn("the schema registry did not answer; reading topic {} partition {} offset {} again in {}: {}",
-                        where.topic(), where.partition(), undecodable.offset(), registryBackoff, String.valueOf(undecodable.getCause()));
+                        where.topic(), where.partition(), undecodable.offset(), delay, String.valueOf(undecodable.getCause()));
                 kafka.seek(where, undecodable.offset());
                 // A stop ends the wait at once, and the loop around this call sees it.
-                waitForStop(registryBackoff);
-                registryBackoff = longer(registryBackoff);
+                waitForStop(delay);
             } else {
                 LOG.warn("skipping an undecodable record: topic {} partition {} offset {}", where.topic(), where.partition(), undecodable.offset(), undecodable);
                 kafka.seek(where, undecodable.offset() + 1);
             }
             return;
         }
-        if (!records.isEmpty()) {
-            registryBackoff = timing.firstBackoff();
-        }
+        registryBackoff.afterPoll(records.count());
         dispatch(records, replay);
         replay.reportWhenCaughtUp(kafka);
     }

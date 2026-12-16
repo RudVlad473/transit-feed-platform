@@ -20,6 +20,7 @@ Thumbs.db
 .factorypath
 .settings/
 services/console-server/bin/
+shared/event-log/java/bin/
 
 # JVM and Gradle
 .gradle/

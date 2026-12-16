@@ -6,7 +6,9 @@ FROM eclipse-temurin:21-jdk-jammy@sha256:b2711c65970c1227197c29c46e669bfdbb13752
 WORKDIR /workspace
 COPY gradlew settings.gradle.kts ./
 COPY gradle/ gradle/
+COPY buildSrc/ buildSrc/
 COPY schemas/ schemas/
+COPY shared/event-log/java/ shared/event-log/java/
 COPY services/console-server/ services/console-server/
 RUN ./gradlew :console-server:bootJar -x test --no-daemon
 

@@ -90,9 +90,10 @@ end
 
 # A source file an ignore rule hides is never committed, and the build passes here while a clone
 # cannot compile (2026-12-06: the build-output rule `out/` hid the hexagonal package then named
-# `port/out`, now `port/outbound`).
+# `port/out`, now `port/outbound`). The build logic's sources are covered for the same reason: a package
+# segment named like a build-output folder, such as `build`, would hide them.
 function check_no_ignored_source
-    set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(glob)shared/**/src/**' ':(exclude,glob)**/__pycache__/**')
+    set -l hidden (git ls-files --others --ignored --exclude-standard -- ':(glob)services/*/src/**' ':(glob)shared/**/src/**' ':(glob)buildSrc/src/**' ':(exclude,glob)**/__pycache__/**')
     if test (count $hidden) -gt 0
         printf 'ignored source file, never committed: %s\n' $hidden >&2
         return 1
@@ -620,7 +621,7 @@ if test $mode = fast -o $mode = full
 end
 
 if test $mode = full
-    step gradle-check ./gradlew :console-server:check
+    step gradle-check ./gradlew check
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
     step pytest-service-observability uv --directory shared/observability/python run pytest

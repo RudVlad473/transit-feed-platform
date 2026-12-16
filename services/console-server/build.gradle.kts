@@ -1,43 +1,17 @@
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
-import net.ltgt.gradle.errorprone.errorprone
-import java.util.concurrent.ThreadLocalRandom
 
 plugins {
-    java
-    checkstyle
+    // Toolchain, locking, repositories, Error Prone, Checkstyle and test settings (buildSrc).
+    id("transitfeed.java-conventions")
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("net.ltgt.errorprone") version "5.2.0"
     id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
 
 group = "dev.transitfeed"
 version = "0.0.1-SNAPSHOT"
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
-
-// Exact versions sit in this file; the lockfile holds the transitive set, so a drifted
-// resolution fails the build. Refresh with `./gradlew :console-server:dependencies --write-locks`.
-dependencyLocking {
-    lockAllConfigurations()
-}
-
-repositories {
-    mavenCentral()
-    maven {
-        url = uri("https://packages.confluent.io/maven/")
-        content {
-            includeGroup("io.confluent")
-            includeGroup("org.apache.avro")
-        }
-    }
-}
 
 // One-way pin: Spring Boot 4.2's dependency management resolves kafka-clients to 4.4.0, but the
 // broker is 4.3.2 (ADR 0001, ADR 0009). The dependency-management plugin is applied, so Boot's
@@ -45,6 +19,7 @@ repositories {
 extra["kafka.version"] = "4.3.2"
 
 dependencies {
+    implementation(project(":event-log-client"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     // The Prometheus exposition of the Micrometer meters; the version is Spring Boot's managed
@@ -74,19 +49,6 @@ dependencies {
     testImplementation("org.jetbrains:jetCheck:0.3.0")
     testImplementation("org.testcontainers:testcontainers-kafka")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-
-    errorprone("com.google.errorprone:error_prone_core:2.53.0")
-    errorprone("com.uber.nullaway:nullaway:0.14.4")
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.errorprone {
-        error("NullAway", "FutureReturnValueIgnored", "ReturnValueIgnored", "MissingCasesInEnumSwitch")
-        option("NullAway:AnnotatedPackages", "dev.transitfeed")
-        option("NullAway:JSpecifyMode", "true")
-        option("NullAway:UnannotatedSubPackages", "dev.transitfeed.events") // generated Avro records carry no nullness annotations, and their optional fields are null
-        excludedPaths = ".*/src/generated/.*" // generated Avro classes under src/generated are not edited by a human
-    }
 }
 
 // The Avro records come from the one schema source in the repository's schemas/ directory
@@ -106,24 +68,6 @@ sourceSets.main {
 
 tasks.named<Checkstyle>("checkstyleMain") {
     exclude { it.file.path.contains("/src/generated/") } // generated classes hold `default` labels, which the closed-set rule bans; matched on the file path because an exclude pattern is relative to its source root
-}
-
-checkstyle {
-    toolVersion = "14.4.0"
-    configFile = file("config/checkstyle/checkstyle.xml")
-}
-
-tasks.withType<Test> {
-    useJUnitPlatform()
-    // A property test prints nothing when it passes, so the seed of its generator is chosen here and
-    // printed: a failure is repeated with -PpropertySeed=<seed>.
-    val propertySeed = providers.gradleProperty("propertySeed")
-        .getOrElse(ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE).toString())
-    systemProperty("property.seed", propertySeed)
-    doFirst { logger.lifecycle("property seed $propertySeed; replay with -PpropertySeed=$propertySeed") }
-    testLogging {
-        events("passed", "failed", "skipped")
-    }
 }
 
 // The literal is the broker version from ADR 0001 and is deliberately not derived from the
