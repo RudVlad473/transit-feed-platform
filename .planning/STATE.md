@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-10-PLAN.md
-last_updated: "2026-12-16T18:59:09.530Z"
+stopped_at: Completed 05.1-11-PLAN.md
+last_updated: "2026-12-16T19:09:43.655Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: 943f7e0bbcd7bd1fe961408c0944b9779579535e
+state_head: 6c9f87a5d32c8f1f83a832ab865a56bf9667d15d
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 183
+  completed_plans: 184
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 11 of 18
+Plan: 12 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -226,6 +226,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P08 | 7min | 1 tasks | 3 files |
 | Phase 05.1 P09 | 46min | 1 tasks | 26 files |
 | Phase 05.1 P10 | 4 min | 1 tasks | 2 files |
+| Phase 05.1 P11 | 10 min | 1 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -528,6 +529,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-08: the override was not widened to event_log_samples.py; recorded in deferred-items.md
 - [Phase 05.1]: 05.1-09: log_event lives in service_observability.log_line; each service's log.py holds only LogEvent and nothing re-exports log_event
 - [Phase 05.1]: 05.1-09: the processor's core contract forbids all of service_observability; the ingest's contracts are unchanged, since its core calls log_event (plan 05.1-11 adds the health server rule)
+- [Phase 05.1]: 05.1-11: health_server and health_response live in service_observability.health_server, typed against ProbeState; each service keeps its own HealthState
+- [Phase 05.1]: 05.1-11: the ingest's import-linter takes hfp_feed_ingest, event_log_client and service_observability as root packages, and its core contract forbids service_observability.health_server
 
 ### Pending Todos
 
@@ -603,6 +606,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T18:59:06.944Z
-Stopped at: Completed 05.1-10-PLAN.md
+Last session: 2026-12-16T19:09:40.981Z
+Stopped at: Completed 05.1-11-PLAN.md
 Resume file: None
