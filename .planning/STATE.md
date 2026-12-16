@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-07-PLAN.md
-last_updated: "2026-12-16T17:56:24.422Z"
+stopped_at: Completed 05.1-08-PLAN.md
+last_updated: "2026-12-16T18:04:59.528Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: dd80ba58c5ec693865a4f0c82cbcdfb5600c4875
+state_head: 484a6d61c1908ee2f4bf8fdeadb1a1e1796dbb14
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 180
+  completed_plans: 181
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 8 of 18
+Plan: 9 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -223,6 +223,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P05 | 9 min | 2 tasks | 31 files |
 | Phase 05.1 P06 | 46min | 2 tasks | 14 files |
 | Phase 05.1 P07 | 10min | 1 tasks | 15 files |
+| Phase 05.1 P08 | 7min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -521,6 +522,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-06: the processor's two confluent_avro.py adapters stay in the service, since each runs the processor's own Spark SQL
 - [Phase 05.1]: 05.1-07: __main__ builds the registry client, the serializers and the Kafka client itself and flushes that client; EventLogProducer has no factory and no flush
 - [Phase 05.1]: 05.1-07: the event log cases build their subject with create_event_log (event_log_samples.py), which passes the service's two log callbacks
+- [Phase 05.1]: 05.1-08: the EP-01 adapter-callback override names KeyedProducer for the same files and cases; the repoint awaits the user's confirmation
+- [Phase 05.1]: 05.1-08: the override was not widened to event_log_samples.py; recorded in deferred-items.md
 
 ### Pending Todos
 
@@ -596,6 +599,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T17:56:21.805Z
-Stopped at: Completed 05.1-07-PLAN.md
+Last session: 2026-12-16T18:04:56.987Z
+Stopped at: Completed 05.1-08-PLAN.md
 Resume file: None
