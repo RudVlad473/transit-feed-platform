@@ -1,8 +1,8 @@
 ---
 phase: 05-history-capture
-verified: 2026-12-15T19:20:00Z
+verified: 2026-12-16T00:25:02Z
 status: human_needed
-score: 6/7 must-haves verified
+score: 7/10 must-haves verified
 covered_files:
   - ".planning/phases/05-history-capture/05-01-PLAN.md"
   - ".planning/phases/05-history-capture/05-01-SUMMARY.md"
@@ -40,22 +40,40 @@ covered_files:
   - ".planning/phases/05-history-capture/05-17-SUMMARY.md"
   - ".planning/phases/05-history-capture/05-18-PLAN.md"
   - ".planning/phases/05-history-capture/05-18-SUMMARY.md"
+  - ".trivyignore.yaml"
+  - "deploy/base/console-server/service-metrics.yaml"
+  - "deploy/base/console-server/service.yaml"
   - "deploy/base/flipt/deployment.yaml"
+  - "deploy/base/flipt/persistentvolumeclaim.yaml"
+  - "deploy/base/flipt/service.yaml"
+  - "deploy/base/hfp-feed-ingest/service-metrics.yaml"
   - "deploy/base/refinement-processor/cronjob.yaml"
+  - "deploy/base/refinement-processor/service-metrics.yaml"
   - "deploy/base/seaweedfs/deployment.yaml"
+  - "deploy/base/seaweedfs/networkpolicy.yaml"
   - "deploy/base/traefik/deployment.yaml"
+  - "deploy/base/traefik/service.yaml"
   - "deploy/k3d/cluster.yaml"
   - "deploy/overlays/nonprod/4-front/ingressroute.yaml"
   - "deploy/overlays/nonprod/4-front/middleware.yaml"
   - "docs/diagrams/system/position-flow.dfd.md"
+  - "docs/engineering-practices/ENGINEERING_PREFERENCES.md"
+  - "docs/engineering-practices/NONPROD.md"
   - "docs/spikes/SPIKE-05-iceberg-seams.md"
+  - "scripts/checks/gate.fish"
   - "scripts/cluster/lifecycle/feed_flag.fish"
+  - "scripts/cluster/lifecycle/run.fish"
   - "scripts/cluster/lifecycle/upkeep.fish"
+  - "scripts/server/harden.sh"
+  - "services/console-client/src/entities/vehicle/api/use-vehicle-stream.test.ts"
   - "services/console-client/src/entities/vehicle/api/use-vehicle-stream.ts"
   - "services/console-client/src/pages/live-vehicles/ui/attribution.tsx"
   - "services/console-server/src/main/java/dev/transitfeed/console/adapter/inbound/kafka/VehicleReportConsumer.java"
+  - "services/console-server/src/test/java/dev/transitfeed/console/adapter/inbound/kafka/VehicleReportConsumerIT.java"
   - "services/hfp-feed-ingest/src/hfp_feed_ingest/__main__.py"
   - "services/hfp-feed-ingest/src/hfp_feed_ingest/adapters/inbound/feed_flag.py"
+  - "services/hfp-feed-ingest/src/hfp_feed_ingest/tests/conftest.py"
+  - "services/hfp-feed-ingest/src/hfp_feed_ingest/tests/test_feed_switch_integration.py"
   - "services/refinement-processor/Dockerfile"
   - "services/refinement-processor/src/refinement_processor/__main__.py"
   - "services/refinement-processor/src/refinement_processor/adapters/inbound/decode_history.sql"
@@ -68,170 +86,234 @@ covered_files:
   - "services/refinement-processor/src/refinement_processor/adapters/outbound/iceberg_table.py"
   - "services/refinement-processor/src/refinement_processor/adapters/outbound/remove_orphan_files.sql"
   - "services/refinement-processor/src/refinement_processor/adapters/outbound/rewrite_manifests.sql"
+  - "services/refinement-processor/src/refinement_processor/adapters/outbound/tests/test_archive_progress.py"
+  - "services/refinement-processor/src/refinement_processor/adapters/outbound/tests/test_topic_identity.py"
   - "services/refinement-processor/src/refinement_processor/adapters/spark_session.py"
   - "services/refinement-processor/src/refinement_processor/application/archive_raw_records.py"
   - "services/refinement-processor/src/refinement_processor/domain/history_retention.py"
+  - "services/refinement-processor/src/refinement_processor/tests/conftest.py"
+  - "services/refinement-processor/src/refinement_processor/tests/history_snapshots.py"
+  - "services/refinement-processor/src/refinement_processor/tests/test_archive_restart.py"
+  - "services/refinement-processor/src/refinement_processor/tests/test_history_coupling_integration.py"
   - "services/refinement-processor/src/refinement_processor/tests/test_history_integration.py"
   - "services/refinement-processor/src/refinement_processor/tests/test_history_restart_integration.py"
   - "services/refinement-processor/src/refinement_processor/tests/test_history_upkeep_integration.py"
+  - "services/refinement-processor/src/refinement_processor/tests/test_history_wipe_integration.py"
   - "services/refinement-processor/src/refinement_processor/tests/test_iceberg_pins.py"
   - "services/refinement-processor/src/refinement_processor/upkeep.py"
-covered_digest: "v4:sha256:f5687151049c7a997feb1a50bbfbf4d6112830bdcb226dd57d4f5a8e27a53868"
-behavior_unverified: 1
+covered_digest: "v4:sha256:54a7769449420c862d48a84d45cd2a7a4d092dd1754db720d937168326b723ce"
+behavior_unverified: 3
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 6/7
+  gaps_closed:
+    - "Criterion 5, snapshot expiry: seen removing snapshots (the upkeep case with more than 100 snapshots, run by this verifier)"
+    - "The three CLAUDE.md reviews: run (05-REVIEW.md), the FAILs addressed by quick task 261215-sb3, the 22 comment verdicts applied"
+  gaps_remaining: []
+  regressions: []
 behavior_unverified_items:
-  - truth: "Criterion 5, the snapshot-expiry and orphan-removal half: the upkeep expires the kept history's old snapshots (retain_last 100) and removes orphan files"
-    test: "After the live archive has run past 100 one-minute commits (about 100 minutes), run `mise run nonprod:run-upkeep <date>` and read `<table>.snapshots` and the bucket's file count before and after"
-    expected: "Snapshots older than the newest 100 are gone, a batch replayed after a restart still adds no row, and orphan files are removed"
-    why_human: "Every run so far had fewer than 100 snapshots (SPIKE-05: 'nothing to delete'; 05-14: 'fewer than 100 snapshots existed'), so both procedures ran and returned without error but never removed anything. The integration test asserts only `snapshots <= 100`, which a table with 6 snapshots satisfies. Presence of the SQL and a clean exit cannot show that expiry removes what it should and spares what a restart needs."
+  - truth: "05-13: the upkeep removes orphan files"
+    test: "Put a file no snapshot names under a table's data folder, older than the procedure's 3-day default, run the upkeep, and list the folder"
+    expected: "The orphan file is gone and every file a kept snapshot names is still there"
+    why_human: "The integration case asserts only the remove_orphan_files log line; the procedure keeps files younger than 3 days, so no run has been seen removing a file. Accepted by the user on 2026-12-15 as an open row."
+  - truth: "05-02: console-server's retry wait doubles up to the longest backoff and starts again from the first after a successful poll"
+    test: "Keep the Schema Registry refusing connections for several retries, read the waits in console-server's log, restore it, stop it again and read the first wait"
+    expected: "Waits double up to the longest backoff; after a good poll the next wait is the first backoff"
+    why_human: "No test asserts either. The reset is on any poll that returns, an empty one included (05-REVIEW WR-07), so the doubling may not hold during an outage."
+  - truth: "05-05: nonprod:run refuses while live-feed is on or unreadable, and a deploy leaves a flag that is on as it is"
+    test: "With live-feed turned on in Flipt's page run `mise run nonprod:run -- true`, then turn it off"
+    expected: "Exit 1 with the refusal naming live-feed; with the flag off the command runs"
+    why_human: "Cluster scripts with no test. The code is present and wired (run.fish check_feed_flag, feed_flag.fish seeds only an absent flag); the only sighting is the executor's record in 05-05-SUMMARY."
 human_verification:
-  - test: "Snapshot expiry and orphan removal on a table with more than 100 snapshots (see behavior_unverified_items)"
-    expected: "Old snapshots and orphan files go; no duplicate row after a processor restart that replays its last epoch"
-    why_human: "No run has had more than 100 snapshots; the effect of the two procedures has not been seen."
-  - test: "The first scheduled run of `history-upkeep` (02:30 UTC) at a day's size, beside the live path at the 8 GiB cap. Read the live p95 of `ingest_to_console_seconds`, the node working set and the Job's five log lines per table."
-    expected: "The Job completes, the live p95 stays near its steady 3 to 5 s, no OOM kill in the node"
-    why_human: "SPIKE-05 saw the live path stall (p95 141 s during expire_snapshots) at a 3.2 GB day under a 6 GiB cap and left the cause unproven. 05-14 measured at about 1.2 million rows, not 94 million, and recorded the gap as `.planning/WINDOWS.md` row 17 (open). Not measurable without a day of data."
-  - test: "In your own browser, through `mise run nonprod:open`: flip `live-feed` in Flipt's page on and off, and with the public URL open restart console-server"
-    expected: "The ingest names mqtt.hsl.fi, then mosquitto; the open public page resumes its stream after the restart"
-    why_human: "05-05 and 05-18 did both in a visible Chromium driven by Playwright inside WSL, which the summaries themselves say is not the user's browser (CLAUDE.md: judging the page)."
-  - test: "The three reviews CLAUDE.md assigns to the phase verification step: `/review-tests --depth full` over the phase's added test files, `/rushmore review` with the preset path, `/review-comments` against `01f7656d5c6dbc7eb8e73e9e7b70a2aae789e92c`"
-    expected: "FAIL, BLOCKER, ERROR findings and every non-`keep` comment verdict fixed or accepted by the user before the phase closes"
-    why_human: "This verifier did not run them (05-17-SUMMARY says none was run either). Another agent is writing 05-REVIEW.md in this directory; its scope was not read, so whether it covers these three is not verified."
+  - test: "Orphan file removal (behavior_unverified item 1)"
+    expected: "Recorded as an open row in .planning/WINDOWS.md (no row exists yet)"
+    why_human: "Never observed. The user accepted it on 2026-12-15 as open rather than blocking; acceptance does not make it observed."
+  - test: "The first scheduled history-upkeep at a day's size, beside the live path at the 8 GiB cap: live p95 of ingest_to_console_seconds, node working set, the Job's log lines"
+    expected: "The Job completes, the live p95 stays near 3 to 5 s, no OOM kill"
+    why_human: "Not happened: the CronJob's LAST SCHEDULE was <none> at 2026-12-16T00:19Z and the first run is due 02:30 UTC. Open as WINDOWS.md row 17. Accepted by the user on 2026-12-15."
+  - test: "In your own browser through `mise run nonprod:open`: flip live-feed on and off in Flipt's page, and with the public URL open restart console-server. While the flag is on, also run `mise run nonprod:run -- true`"
+    expected: "The ingest names mqtt.hsl.fi then mosquitto; the open page resumes its stream; nonprod:run refuses while the flag is on"
+    why_human: "Only Playwright in WSL has done the browser checks. Accepted by the user on 2026-12-15 as open; no WINDOWS.md row exists yet. The nonprod:run line is behavior_unverified item 3."
+  - test: "Registry retry backoff (behavior_unverified item 2): fix or accept"
+    expected: "A test of the doubling and reset, or the user's recorded acceptance"
+    why_human: "No test exercises it, and this item has no acceptance on record."
+  - test: "Judgment-tier prohibitions, one answer each: (05-01) nothing installed or pinned before approval by name; (05-09) no archive code in that plan; (05-15, 05-16) no project document carries a portfolio, CV or showcase motive; (05-18) no production certificate requested before the staging one survived a redeploy"
+    expected: "The user confirms each. This verifier's non-authoritative reading is that each held (see the Prohibitions table)"
+    why_human: "Judgment tier: unverified-prohibition, human review recommended."
+  - test: "Test-tier prohibitions with no wired enforcement: (05-05) no scenario publish while live-feed is on or unreadable; (05-06) no public URL before the HSL credit; (05-07) SeaweedFS's filer, master, volume and admin ports unreachable from outside its pod, no `mini` mode or maintenance worker"
+    expected: "The user accepts each as unenforced, or asks for a check"
+    why_human: "No test or gate step holds them, so they are unverified by rule, whatever the manifests show."
+  - test: "05-06 human check: the SUMMARY's readings: the two ClientHost values beside this machine's address, the 301, the ports published on netcup-hsl, the unchanged claim UIDs."
+    expected: "The readings match the plan's acceptance criteria"
+    why_human: "Deferred to end of phase by the plan; no record of the user reading them."
+  - test: "05-14 human check: the SUMMARY's DuckDB readings: the scenario's report count with feed_source test, live rows during the flip, no gap or duplicate around the restart."
+    expected: "The readings match the plan's acceptance criteria"
+    why_human: "Deferred to end of phase by the plan; no record of the user reading them."
+  - test: "05-18 human check: the SUMMARY's readings: 429 for one address while the other gets 200, 50 of 52 streams, a 5 minute stream, the two blocked services, the memory figures."
+    expected: "The readings match the plan's acceptance criteria"
+    why_human: "Deferred to end of phase by the plan. Only the one-address 429s were re-observed here."
+  - test: "Confirm the rest of review finding CR-01 is accepted: survivor _load_written_time__mutmut_6, _lake_catalog and archive_query_name not held by unit cases, ingest mutation not decided (its mutmut run failed), Java and TypeScript mutation not run"
+    expected: "The user's acceptance recorded, or the cases added"
+    why_human: "CLAUDE.md requires FAIL findings fixed or accepted by the user before the phase closes; 05-REVIEW proposed accepting the rest, and no record says the user did."
 ---
 
 # Phase 5: History capture Verification Report
 
 **Phase Goal:** Every position and stop event is kept raw, with its Kafka offset, in an Iceberg lake on SeaweedFS for 7 days, restart-safe. No cleaned history is stored.
-**Verified:** 2026-12-15T19:20:00Z
+**Verified:** 2026-12-16T00:25:02Z
 **Status:** human_needed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes. The previous report was stale (covered files changed). It had no `gaps:`, so every must-have was checked again.
 
-No truth FAILED. Six of the seven live criteria are verified against code and artifacts. One (criterion 5) is split: compaction, retention deletion and the rerun are shown by a test, but the effect of snapshot expiry and orphan removal has never been seen, so it is routed to human verification with three other items.
+No truth, artifact or key link FAILED. All seven live roadmap criteria are verified. Three plan-level must-haves are present and wired but have no test of their behavior, and several human items are open.
+
+**Score note:** the 10 is the 7 roadmap criteria plus 3 plan-level truths that no criterion covers and that are not proven. The other plan truths are folded into their criteria. The previous 6/7 did not list those three separately, so the two scores do not compare directly.
 
 ## Goal Achievement
 
-Criteria 1, 6 and 7 of the roadmap were moved to other phases (Phase 7, 4.2, 4.2) and are not part of this verification. The seven remaining criteria are the roadmap contract; the PLAN `must_haves` add detail and are folded into the evidence.
+Criteria 1, 6 and 7 were moved to other phases and are not part of this one.
 
 ### Observable Truths
 
-| # | Truth (roadmap criterion) | Status | Evidence |
+| # | Truth | Status | Evidence |
 | --- | --- | --- | --- |
-| 2 | The Iceberg-seams spike result is recorded before the archive query is written, and settles built-in catalog versus Lakekeeper | VERIFIED | `docs/spikes/SPIKE-05-iceberg-seams.md` read in full to line 230: question, seven decision rules (committed 16:01 on 2026-12-14, commit `994b596`), measured result (`2559f92`, 19:14), decisions (`821018e`, 19:50). `archive_raw_records.py` and `iceberg_table.py` first appear in `d6763ba` at 20:23 the same day, so the record precedes the archive code (`git log --diff-filter=A`). Decision: built-in catalog kept although rule 2 (SeaweedFS memory) was missed by 1,052,672 bytes; the user accepted it ("i approve recommended approach") and the limit went to 768 MiB. The rendered Deployment carries `memory: 768Mi`, the node cap 8g in `deploy/k3d/cluster.yaml`. |
-| 3 | The raw history holds every position and stop event, Duplicates and Late events included, with its Kafka offset | VERIFIED | Code: `decode_history.sql` keeps `kafka_topic_id, kafka_partition, kafka_offset, appended_time, feed_source`, a record that does not decode becomes a row with `undecoded_value`; `archive_raw_records` is `decoded.select(*columns)` with no filter or watermark; tables in `create_history_tables.sql` partitioned by `days(appended_time)`; topics use `LogAppendTime`. Tests read (`test_history_integration.py`): a Duplicate is two rows with their own offsets, a report ingested 10 minutes late is a row, a null or short value is a row with its bytes, a trigger with nothing new adds no snapshot, no two rows share (topic id, partition, offset). Expected values are literals. `build/closing/gate-full.log` (read, not re-run) shows `test_history_integration.py ............. [100%]` and "34 passed" for the processor's integration run. Nonprod reading in 05-14 (claim): 10 rows for the 10 scenario reports, 4,257,434 rows = 4,257,434 distinct offsets. |
-| 4 | Stopping and restarting `refinement-processor` adds no duplicate rows, and a test fails when `pyspark` and the Iceberg runtime version strings disagree | VERIFIED | Version test: **I ran it in both directions.** On the tree, `test_iceberg_pins.py`, `test_history_retention.py`, `test_upkeep_arguments.py`, `test_history_table_fields.py`: 18 passed. On a scratch copy under gitignored `build/` (since trashed) with the Dockerfile's runtime changed from `4.1_2.13` to `4.0_2.13`: 1 failed (`assert '4.0' == '4.1'`), 2 passed, so the test goes red when the runtime and the `pyspark==4.1.3` pin disagree. It also holds the Scala suffix (to the Kafka connector's) and the AWS bundle version (to the runtime's); the Dockerfile has both jars by `ADD --checksum`. Restart: `test_history_restart_integration.py` read: SIGKILL while archiving, and a batch run again after its newest commit file was removed, both assert `offsets == list(range(300))`. `gate-full.log` shows both passing. Direction for the restart test is the executor's claim (05-12-SUMMARY: with the checkpoint deleted it failed with 400 rows for 300 offsets); I did not re-run it. Also on nonprod (05-14, claim): a rollout restart under live load left offsets 0 to 981,620 gap-free. |
-| 5 | The history upkeep job compacts and expires the kept history, and rerunning it for a past date gives the same result | PRESENT_BEHAVIOR_UNVERIFIED for the snapshot half; VERIFIED for the rest | Verified: `history_retention.expired_before` (read; D = 2026-12-20, 7 days gives 2026-12-14 00:00 UTC), `history_upkeep.py` runs delete, compact one day, rewrite manifests, expire, orphans, all idempotent. `test_history_upkeep_integration.py` (read; in `gate-full.log` as 3 passed) archives ten days, runs the upkeep for 2026-12-20, and asserts per-day counts equal exactly seven days of 10 literal rows, one data file on the run day (from more than one before), and that a rerun for 2026-12-20 and an earlier date 2026-12-18 leaves the same 70 keys per table. A batch replayed after an upkeep adds no row. `cronjob.yaml` rendered by me (`kustomize build deploy/overlays/nonprod/3-services`): schedule `30 2 * * *`, `timeZone: Etc/UTC`, `concurrencyPolicy: Forbid`, `restartPolicy: Never`, runAsUser 10001, read-only root, no token, 1Gi/1.5Gi. Not seen: `expire_snapshots` (retain_last 100) and `remove_orphan_files` removing anything; no run has had 100 snapshots. See `behavior_unverified_items`. |
-| 8 | Nonprod's console is reachable at a Duck DNS URL, usable for UAT without the tunnel and by tests; who may reach it is decided before it is exposed | VERIFIED | **Run by me now** (GET from this machine, no `-k`): `https://nonprod.hsl-rudvlad473.duckdns.org/` answers `HTTP/2 200`; `http://` answers 301 to `https://nonprod.hsl-rudvlad473.duckdns.org/` with no port; `openssl s_client` reads issuer `C=US, O=Let's Encrypt, CN=YR1`, serial `05F0FB4A5AFF69093002D9DE4FEA369925E6`, valid to 2027-03-14, the serial 05-18 recorded before and after a restart and a deploy. Who may reach it: D-09 in `05-CONTEXT.md` (public, rate-limited, no password, user's words). Rendered `4-front`: one IngressRoute to `console-server` only, an ExternalName Service, middlewares `visitor-rate` (10/s, burst 40), `visitor-streams` (4), `total-streams-key` and `total-streams` (50); `deploy/k3d/cluster.yaml` publishes `0.0.0.0:80:30180` and `0.0.0.0:443:30443` and the others stay on `127.0.0.1`. The limits' rejections, the 5-minute stream and the isolation reads are 05-18's own readings (claims; I did not re-run them). `tests/browser/playwright.config.ts` reads `CONSOLE_BASE_URL`. The HSL credit (D-13) is in `attribution.tsx` and the literal in `tests/browser/dsl/console/attribution.ts`. |
-| 9 | A person switches nonprod between the test broker and HSL's feed by a flag in a self-hosted flag service's UI; read through OpenFeature; diagrams expanded | VERIFIED | Flipt `v2.14.2@sha256:1218...` in `deploy/base/flipt/deployment.yaml`; seed `live-feed-flag.json` is `enabled: false`; the ingest reads the flag through `openfeature` and `OFREPProvider` in `feed_flag.py`, keeps its source and logs `flag_unread` when the flag is unreadable, and `__main__.py` restarts the feed on a change and binds `feed_source` per client with `functools.partial`. `FLAG_SERVICE_URL: http://flipt:8080` is in the rendered ingest ConfigMap. `run.fish` calls `read_live_feed_flag` (refuses while on or unreadable, per 05-05). `docs/diagrams/system/position-flow.dfd.md` draws Flipt, the developer flipping it through the tunnel, Traefik, the two archive queries, the lake and the upkeep. `test_feed_switch_integration.py` shows 7 passed in `gate-full.log` (ingest: 40 passed). The click in Flipt's page was done by automation in WSL (05-05), not by the user. |
-| 10 | `console-server` loses no good record while the Schema Registry refuses connections | VERIFIED | `VehicleReportConsumer.java` classifies SocketException, SocketTimeoutException, UnknownHostException and a RestClientException with status 500 or above as retryable, with a doubling backoff reset after success; a 404 is skipped. `TcpForwarder.java` exists in test support. `gate-full.log` lists `VehicleReportConsumerIT > record_whileTheRegistryRefusesConnections_isPushedOnceItAnswers PASSED` beside `record_afterForeignBytes_isStillPushed PASSED` and `truncatedRecord_followedByAValidOne_isSkippedAndTheValidOneIsPushed PASSED`. Failing-first on the pre-plan code is 05-02's claim; I did not re-run it. |
+| 2 | The Iceberg-seams spike result is recorded before the archive query is written, and settles the catalog | VERIFIED | `docs/spikes/SPIKE-05-iceberg-seams.md`. The 05-09 commits touch docs, deploy, scripts and planning files, no service source. The previous report's commit-time order (record 19:50, archive code 20:23) stands. |
+| 3 | The raw history holds every position and stop event, Duplicates and Late events included, with its Kafka offset | VERIFIED | `gate-full.log` (commit `855a123`): `test_history_integration.py` 13 passed. Production code on that path has changed only in comments since. Wipe cases (3) passed in my run. |
+| 4 | Restarting `refinement-processor` adds no duplicate rows, and a test fails when the pyspark and Iceberg runtime versions disagree | VERIFIED | Restart cases 2 passed in `gate-full.log` (not re-run; the file changed only in its docstring). Version test passed in my unit run (141); the previous verifier saw it red with a `4.0` runtime, and neither file has changed. |
+| 5 | The upkeep compacts and expires the kept history, and a rerun for a past date gives the same result | VERIFIED | **Run by me.** The upkeep case with more than 100 snapshots: 1 passed in 658 s; it asserts 7 days of rows kept, one data file for the run date, 100 snapshots and 1 manifest afterwards. Rerun and replay-after-upkeep cases passed (below). Orphan-file removal is separate, row P1. |
+| 8 | Nonprod's console is reachable at a Duck DNS URL, without the tunnel and by tests; who may reach it is decided first | VERIFIED | **Read by me:** https 200; GET http 301; Let's Encrypt `YR1`, serial `05F0FB4A...925E6`, the same as before the 2026-12-16 deploy. The served bundle holds `Vehicles © HSL 2026`. 80 parallel requests: 64 x 200, 16 x 429. 6 concurrent streams from one address: 4 x 200, 2 x 429. D-09 records who may reach it. |
+| 9 | A person switches nonprod between the feeds by a flag in a self-hosted service's UI, read through OpenFeature; diagrams expanded | VERIFIED | Code read (`__main__.py`, per-client `functools.partial` binding). `gate-full.log`: feed-switch 7 passed; ingest source changed only in its docstring since. Ingest unit suite 317 passed. The click in Flipt's page was automation, see human items. |
+| 10 | `console-server` loses no good record while the Schema Registry refuses connections | VERIFIED | `gate-full.log`: `record_whileTheRegistryRefusesConnections_isPushedOnceItAnswers` PASSED. Java production code unchanged since. The backoff's growth and reset are row P2. |
+| P1 | 05-13: the upkeep removes orphan files | PRESENT_BEHAVIOR_UNVERIFIED | `remove_orphan_files.sql` is run and logged; no run has removed a file. |
+| P2 | 05-02: the retry wait doubles to the longest backoff and restarts from the first after a good poll | PRESENT_BEHAVIOR_UNVERIFIED | `VehicleReportConsumer.java:285-298`; no test names a backoff value. |
+| P3 | 05-05: `nonprod:run` refuses while the flag is on or unreadable, and a deploy leaves an on flag alone | PRESENT_BEHAVIOR_UNVERIFIED | `run.fish:54-86`, `feed_flag.fish:28-41`; executor's sighting only. |
 
-**Score:** 6/7 truths verified (1 present, behavior-unverified for the snapshot half of criterion 5)
+**Score:** 7/10 (3 present, behavior-unverified)
 
-### Plan-level must-haves not on the roadmap
+**One plan truth narrowed on purpose:** 05-07 said another pod reaches SeaweedFS on 8333 and 8181. Quick task `261215-sb3` limited those ports to the processor's and the upkeep's pods. This is stricter and matches the applied NetworkPolicy, so it is not counted as a failure.
 
-- **SPIKE-05 / HIST-01 storage** (05-07): rendered `seaweedfs` Deployment reads `server -dir=/data -filer -s3 -s3.port.iceberg=8181 ... -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0`, pinned `chrislusf/seaweedfs:4.57@sha256:ac75...`, with a NetworkPolicy and the Secret `seaweedfs-credentials` taken by `secretKeyRef` (keys never in the manifest). The port check and DuckDB attach are 05-07 readings (claims; SPIKE-05 record has the figures).
-- **Archive cannot take the live map down** (05-11): `handle_archive` catches every archive exception, restarts with backoff 5 s doubling to 300 s (`test_archive_restart.py`: waits `[5,10,20,40,80,160,300,300,300]`), `QueryHealthListener` acts on `LIVE_QUERY_NAME == "live-cleaning"` only. `test_history_coupling_integration.py` (2 cases) passed in `gate-full.log`.
-- **Offsets lost logged** (05-12): `ArchiveLossListener` is registered beside the health listener in `__main__.py`; `test_archive_progress.py` is in the passing unit run.
-- **Config of the processor on nonprod**: rendered Deployment `Recreate`, 2304Mi request and limit, CPU limit 4, archive claim at `/var/lib/refinement-processor/archive`, live checkpoint an `emptyDir`, `CATALOG_URI: http://seaweedfs:8181`, `STOP_EVENT_TOPIC` set. These are SPIKE-05's decisions applied.
+### Prohibitions
 
-### Required Artifacts
+| Plan | Must not | Tier | Result |
+| --- | --- | --- | --- |
+| 05-02 | skip a good record because the registry was unreachable | test | Held: unit cases and IT (passed in `gate-full.log`) |
+| 05-03 | show HSL data publicly without the credit | test | Held: browser specs `cluster-smoke` and `accessibility` (not run by me); the served bundle holds the credit |
+| 05-04 | label a record with another broker's source | test | Held: feed-switch cases. The "during a switch" clause rests on the per-client binding read in code; no case sends a message mid-switch |
+| 05-05 | publish scenarios while the flag is on or unreadable | test | UNVERIFIED, flagged: no enforcement wired |
+| 05-05 | expose Flipt outside the server | test | Held: `gate:fast` run by me, `PASS exposed-services` |
+| 05-06 | expose anything but console-server through Traefik | test | Held: same gate step (its `;` path check is a substring test, WR-05, open) |
+| 05-06 | publish the URL before the credit | test | UNVERIFIED, flagged: no test. Git order: credit `3cecdce` (12-13), publish `f3312e1` (12-14) |
+| 05-07 | expose SeaweedFS's other ports, or run `mini` mode | test | UNVERIFIED, flagged: no check. Applied args read `-ip.bind=127.0.0.1`, no `mini` |
+| 05-10 | drop or alter a record by cleaning rules | test | Held: `test_history_integration.py` |
+| 05-10 | infer a row's `feed_source` | test | Held: the no-header case |
+| 05-11 | let the archive or SeaweedFS take the live map down | test | Held: coupling cases, 2 passed in my run; `test_archive_restart.py` |
+| 05-13 | delete rows of the seven kept days or later | test | Held: retention unit cases and the upkeep cases |
+| 05-01 | install before approval | judgment | Non-authoritative: held. Approvals recorded 2026-12-12 (`8b45fb7`), the jars pinned 12-14 (`5930a91`). **unverified-prohibition, human review recommended** |
+| 05-09 | put archive code in that plan | judgment | Non-authoritative: held (commit file lists). Flagged |
+| 05-15, 05-16 | carry a portfolio motive in a document | judgment | Non-authoritative: held; no match for portfolio, showcase or show-off in `docs`, `deploy`, the READMEs, `CLAUDE.md`. Flagged |
+| 05-18 | request a production certificate before staging survived a redeploy | judgment | Not independently checked; 05-18's record only. Flagged |
 
-`verify.artifacts` over all 18 plans: 15 plans all-pass; 3 report a miss, each explained and none a missing implementation.
+### Required Artifacts and Key Links
 
-| Plan | Reported | Reading |
+`verify.artifacts` and `verify.key-links` over all 18 plans give the same misses as the previous report, none a missing implementation: files renamed by quick task `261215-opm` (`routes.yaml`, `pvc.yaml`, `console-server-service.yaml`), a constant moved to `settings.py` (`live-cleaning`), and unusable or plan-text patterns (05-06, 05-09, 05-15). I re-checked by hand: `cluster.yaml` publishes `443:30443`, the Traefik Service has `nodePort: 30443`, and the rendered IngressRoute leads to `console-server` only.
+
+| Artifact added or changed since the last report | Status | Details |
 | --- | --- | --- |
-| 05-06 | `deploy/overlays/nonprod/4-front/routes.yaml` not found | Renamed by quick task 261215-opm (`5b5f8ac`, "name manifest files for their kind") to `ingressroute.yaml` and `middleware.yaml`; both exist and render |
-| 05-08 | `deploy/base/refinement-processor/pvc.yaml` not found | Renamed to `persistentvolumeclaim.yaml`; the claim `refinement-processor-archive` renders (2Gi, ReadWriteOnce) |
-| 05-11 | `query_health.py` lacks pattern `live-cleaning` | The name moved to `settings.LIVE_QUERY_NAME = "live-cleaning"`, imported by `query_health.py` and `kafka_stream.py` |
-
-Key links: `verify.key-links` reported three failures (05-06, 05-09, 05-15). Reading: 05-06's `console-server-service.yaml` is now `service.yaml` (same rename), and its `30443` pattern was neutralised by the tool (I read the link by hand: `cluster.yaml` publishes `443:30443`, the Traefik Service has `nodePort: 30443`); 05-09's pattern `max_offsets` is in `settings.py` (`ARCHIVE_MICRO_BATCH = 500_000`, `1 minute`, equal to the spike's decision) not in the plan or record text; 05-15's pattern was empty. All three are plan-text drift, not broken wiring.
+| `test_history_upkeep_integration.py`, `history_snapshots.py` | VERIFIED | Run, passed |
+| `test_archive_restart.py`, `test_archive_progress.py`, `test_topic_identity.py` | VERIFIED | In the 141 unit passes; cover one lost offset, two checkpoints, an empty offsets file and `handle_archive` |
+| `cronjob.yaml` `activeDeadlineSeconds: 3600` | VERIFIED | Rendered, and read on the nonprod CronJob |
+| SeaweedFS `networkpolicy.yaml` from-list | VERIFIED | Read on nonprod. The refusal from other pods is the executor's `nc` record, not reproduced |
 
 ### Data-Flow Trace (Level 4)
 
-| Artifact | Data | Source | Real data | Status |
-| --- | --- | --- | --- | --- |
-| `positions` / `stop_events` tables | rows | Kafka raw topics through `run_archive`, `from_avro` of the registry's latest schema, Iceberg sink | Yes: ITs read rows back through DuckDB-equivalent reader; 05-14 read 4.26 million live rows with 0 gaps | FLOWING |
-| `feed_source` column | header `feed_source` | the ingest's `functools.partial` binding, read by `decode_history.sql` from `headers` | Yes, `test` and `live` rows seen on nonprod (05-14, claim) | FLOWING |
-| `history-upkeep` cutoff | `[history] days` | `project.toml` through `load_history_days` | Yes (`test_upkeep_arguments.py`, retention tests) | FLOWING |
+Unchanged in production code since the previous report: Kafka raw topics through `run_archive` to the two tables (FLOWING), the `feed_source` header from the ingest's binding (FLOWING), the upkeep cutoff from `project.toml` (FLOWING).
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | --- | --- | --- | --- |
-| Iceberg pins agree, retention rule, upkeep arguments, table fields match schemas | `uv run --frozen pytest` on 4 files, `-p no:randomly` | 18 passed | PASS |
-| Pins test fails when the runtime disagrees | same file on a scratch Dockerfile with `4.0_2.13` | 1 failed, 2 passed | PASS (fails as it should) |
-| Public URL serves, redirects, holds a production certificate | `curl` and `openssl s_client` against the nonprod host | 200; 301 without port; issuer Let's Encrypt `YR1` | PASS |
-| Manifests render | `kustomize build deploy/overlays/nonprod/{2-platform,3-services,4-front}` | all three built (1007, 582, 365 lines) | PASS |
+| Snapshot expiry, compaction, retention | the one upkeep case, `pytest -m integration` | 1 passed, 658 s | PASS |
+| Cases touched by the fixture changes: coupling, wipe, upkeep rerun, replay after upkeep | `pytest -m integration` on those 7 | 7 passed, 1130 s | PASS |
+| Processor and ingest unit suites | `uv run pytest` | 141 and 317 passed | PASS |
+| Stream reconnect after a 502, and no reopen after unmount | `vitest run ... -t 502` | 3 passed | PASS |
+| Fast gate on the current tree | `mise run gate:fast` | exit 0; tree unchanged | PASS |
 
-Not re-run, by instruction: `gate:full`, the deploys, the browser projects, and every Testcontainers integration test. For those I read `build/closing/gate-full.log` (gitignored, written 2026-12-15 on commit `855a123`; the commits after it touch `.planning/ROADMAP.md`, `CLAUDE.md` and the 05-17 SUMMARY only, by `git diff --stat 855a123 HEAD`). That log ends "gate: full passed" and lists 317 and 129 unit passes, 40 ingest and 34 processor integration passes and 281 console-client tests.
+The integration runs used the local image `refinement-processor:dev`, which differs from the tree in two docstrings only (`diff -r`).
+
+Nonprod, read-only: the post-deploy upkeep Job's log shows all five steps on both tables; SeaweedFS is ready with 0 restarts; the processor's log has no `archive_query_failed`; Traefik's ServiceAccount cannot list secrets.
+
+Not run: the restart, history, feed-switch, cleaning and other integration cases not named above, the Java and TypeScript suites as a whole, browser specs, `gate:full`, PIT, Stryker, mutmut, the `nc` port check.
 
 ### Probe Execution
 
-SKIPPED. The plans declare no `probe-*.sh` and `find scripts -path '*/tests/probe-*.sh'` was not needed for a phase whose evidence is tests, gates and nonprod readings.
+SKIPPED: the plans declare no probes.
+
+### Test Quality Audit
+
+No skipped or disabled test found in `services/*/src` or `tests/browser/specs`. The new upkeep assertions are literals, and its preconditions (more than 100 snapshots, more than one manifest) are asserted first, so the snapshot assertion can fail. No circular expectation found in the changed tests.
+
+### Decision Coverage
+
+`check.decision-coverage-verify`: all 18 trackable CONTEXT.md decisions are honored.
 
 ### Requirements Coverage
 
-`.planning/REQUIREMENTS.md` carries SPIKE-05, HIST-01, HIST-02, HIST-04, HIST-05, HIST-06 as `- [ ]` and `Pending` in the traceability table (lines 278 to 293, 434 to 440). **SC-8, SC-9 and SC-10 do not appear in REQUIREMENTS.md at all** (`rg` finds no `SC-` there); they are phase-local labels for roadmap criteria 8, 9 and 10 (the roadmap's Phase 5 `Requirements:` line lists only the six). Phase 4.2 uses the same `SC-n` convention in its plan list. So there is nothing to check for those three; they are covered by truths 8, 9 and 10 above.
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| SPIKE-05, HIST-01 | SATISFIED | Truth 2; the applied SeaweedFS args |
+| HIST-02 | SATISFIED | Truth 3 |
+| HIST-04, HIST-05 | SATISFIED | Truth 4 |
+| HIST-06 | SATISFIED | Truth 5 (orphan removal unobserved, P1) |
 
-| Requirement | Source plans | Status | Evidence |
-| --- | --- | --- | --- |
-| SPIKE-05 | 05-01, 05-07, 05-08, 05-09, 05-16 | SATISFIED | Truth 2. Record `docs/spikes/SPIKE-05-iceberg-seams.md`; pointers in `docs/stack/SPIKES.md` (C-021), `ADR-tech-0004` and `docs/stack/CONVENTIONS.md` (rg found each). Not checked here: the box is `[ ]`, executors skipped `mark-complete`. |
-| HIST-01 | 05-01, 05-07, 05-09, 05-16 | SATISFIED | SeaweedFS rendered with S3 on 8333 and the Iceberg REST catalog on 8181, one `weed server`; ADR-tech-0005 holds the decision. |
-| HIST-02 | 05-10, 05-11, 05-12, 05-13, 05-14, 05-16 | SATISFIED | Truth 3. |
-| HIST-04 | 05-01, 05-08 | SATISFIED | Truth 4, version test run both ways. |
-| HIST-05 | 05-11, 05-12, 05-14 | SATISFIED | Truth 4. Direction for the restart test is a claim. |
-| HIST-06 | 05-13, 05-14, 05-15, 05-16 | SATISFIED for compaction, retention and rerun; snapshot expiry effect unobserved | Truth 5. |
-| SC-8 | 05-03, 05-06, 05-15, 05-16, 05-18 | SATISFIED | Truth 8. |
-| SC-9 | 05-01, 05-04, 05-05, 05-15, 05-16 | SATISFIED | Truth 9. |
-| SC-10 | 05-02 | SATISFIED | Truth 10. |
-
-Orphaned requirements: none. Every ID REQUIREMENTS.md maps to Phase 5 (SPIKE-05, HIST-01, 02, 04, 05, 06) appears in a plan's `requirements`. HIST-03 is `Descoped` and is not Phase 5's.
-
-**Why six boxes are still unchecked.** The executors skipped `mark-complete` because `requirements.ready-ids` reported the IDs blocked on sibling plans (each ID spans several plans, for example HIST-02 across 05-10 to 05-14 and 05-16). I did not reproduce that report: `gsd-tools query requirements.ready-ids --phase 05` returned `{"ready":["05"],"blocked":[],"total":1}`, which does not list IDs and so says nothing about them. What I can say is that all 18 plans now have a SUMMARY, so the blocking reason (an unfinished sibling) is gone, and the REQUIREMENTS boxes, the traceability rows and ROADMAP line 36 (`- [ ] **Phase 5**`) still need to be ticked by the orchestrator once the human items below are settled. `05-17-SUMMARY.md` frontmatter still reads `status: blocked-on-user-decision` although its Dispositions section records the user's answer; also stale.
+No orphaned requirement. The six boxes and traceability rows in `REQUIREMENTS.md` and ROADMAP line 36 are still unticked; that is for the orchestrator. `05-17-SUMMARY.md` now reads `status: complete`.
 
 ### Anti-Patterns Found
 
-| Scope | Pattern | Severity | Result |
+| File | Pattern | Severity | Impact |
 | --- | --- | --- | --- |
-| Added lines `01f7656..HEAD` in `services deploy scripts tests docs mise.toml project.toml` (Traefik CRDs and Strimzi manifest excluded) | `TBD`, `FIXME`, `XXX` | none | no match, so the debt-marker gate does not fire |
-| same | `TODO`, `HACK`, `PLACEHOLDER` | none | no match |
-| `deploy`, `docs`, `scripts`, `mise.toml`, service READMEs, `CLAUDE.md` | stale statements ("permanently in test mode", "only over SSH", "waits for prod") | none | the hits left are correct statements (NONPROD.md line 56, CONSTITUTION line 345, TRIAGE C-042, ADR 0020's own history); `CLAUDE.md` line 19 now says "starts in test mode ... `live-feed` switches", applied in `f1fc35d` |
+| added lines `01f7656..HEAD` in code, deploy, scripts, docs | TBD, FIXME, XXX, TODO, HACK | none | no match |
+| `deploy/base/seaweedfs/networkpolicy.yaml` | the header states the 8333/8181 restriction twice | Info | comment only |
+| quick task `261215-sb3` and `55a7572` diffs | no record of `rushmore review`, `review-tests` or `review-comments` over them | Warning | CLAUDE.md applies these to every diff; the phase review ran before those commits |
+| 05-REVIEW warnings | 22 non-comment WARNINGs, listed in the causing plans' SUMMARYs; some fixed | Warning | recorded, not goal blockers |
 
-Known, accepted or open items that are not gaps for the goal:
+### Advisory (New Scope, Unevidenced)
 
-- **`gate:remote-images` exits 1** on four third-party images (cp-schema-registry 8.4.1, fluent-bit 5.2.1, strimzi/kafka, strimzi/operator; HIGH OS-package advisories with a fix, 0 CRITICAL). The pins date from phases 01-08 and 01.1-09; the executor's check was `git log -S` plus the fluent-bit digest at base and HEAD (the other three by introducing commit only; the advisories' dates were not checked, and nobody checked whether fixed upstream tags exist). The user accepted this on 2026-12-15 ("approved", recorded in 05-17-SUMMARY Dispositions). It stays red for the scheduled scan (`deferred-items.md`, `WINDOWS.md` row 16, open). Consequence: the repository's remote-image gate cannot go green until a repin or an accepted-findings entry.
-- `deferred-items.md` open entries I did not investigate beyond reading: an archive start or topic-id check that hangs holds the supervisor loop (05-11); a live query that stops at start when the raw subject's latest version has a field the Clean subject lacks (05-10, existing code); archive checkpoints of earlier topic ids accumulate on the claim; the ingest's liveness probe once killed it after a burst (05-09); an unused `acme-staging.json` and the old `stream-cap-key` Middleware remain in the cluster.
-- 05-17's edge accounting (13 = 10 + 3) was copied from the plan; the three unclassified edges (HIST-01, HIST-04, HIST-05) are flagged assumptions. I did not re-derive it.
-- The system diagram keeps an old `lake -- read --> clean` arrow that predates the phase; the archive does not read the lake.
+None.
+
+### Accepted by the user
+
+| Date | What | Technical status |
+| --- | --- | --- |
+| 2026-12-15 | Keep the previous report's three open items as recorded rows rather than block the phase | (a) Snapshot expiry: now observed, closed. Orphan-file removal: still unobserved. (b) First nightly upkeep at a day's size: not happened. (c) Checks in the user's own browser: not done. |
+| 2026-12-15 | `gate:remote-images` exit 1 on four third-party images | Still recorded as red (`WINDOWS.md` row 16, open); not re-run |
+| 2026-12-16 | The EP-01 override for `handle_archive` | Recorded in `ENGINEERING_PREFERENCES.md` |
+
+These acceptances do not cover P2, P3, the prohibitions or the CR-01 remainder.
+
+### WINDOWS.md rows
+
+| Item | Row |
+| --- | --- |
+| Snapshot expiry and orphan removal | **Needed**, narrowed to orphan-file removal; expiry no longer needs one |
+| First nightly upkeep at a day's size | Exists: row 17 (open). Tonight's 02:30 UTC run closes it only if the day it works on is day-sized |
+| The two checks in the user's own browser | **Needed** |
 
 ### Human Verification Required
 
-#### 1. Snapshot expiry and orphan removal
-**Test:** after the archive has committed more than 100 snapshots, run `mise run nonprod:run-upkeep <date>` and read `<table>.snapshots` and the bucket's object count before and after.
-**Expected:** snapshots beyond the newest 100 go, orphan files go, and a processor restart afterwards adds no duplicate.
-**Why human:** no run has had 100 snapshots; the two procedures have only been seen doing nothing.
-
-#### 2. The first scheduled upkeep at a day's size
-**Test:** after 02:30 UTC read the Job `history-upkeep-<epoch>`, the live p95 over the same minutes and the node's working set.
-**Expected:** the Job completes; the live path does not stall (SPIKE-05 saw 141 s p95 at a 3.2 GB day under 6 GiB; 05-14 saw none at 1.2 million rows under 8 GiB).
-**Why human:** needs a real day of data; open as `WINDOWS.md` row 17.
-
-#### 3. The flag and the public page in your own browser
-**Test:** `mise run nonprod:open`, flip `live-feed` in Flipt's page, then restart console-server with the public URL open.
-**Expected:** the ingest names `mqtt.hsl.fi` then `mosquitto`; the page resumes its stream.
-**Why human:** the earlier runs were Playwright in WSL, which the summaries call not the user's browser.
-
-#### 4. The three reviews of CLAUDE.md
-**Test:** `/review-tests --depth full`, `/rushmore review` (with the preset path from CLAUDE.md), `/review-comments`, over `01f7656d5c6dbc7eb8e73e9e7b70a2aae789e92c..HEAD`.
-**Expected:** FAIL, BLOCKER and ERROR findings fixed or accepted; non-`keep` comment verdicts applied or accepted; WARNINGs listed in the causing plan's SUMMARY.
-**Why human:** not run by me; not run in 05-17; whether 05-REVIEW.md covers them is not verified.
+1. **Orphan file removal.** Add the open row.
+2. **First nightly upkeep at a day's size.** After 02:30 UTC read the Job, the live p95 and the node's memory.
+3. **Own browser.** Flip `live-feed` in Flipt's page, restart console-server with the public URL open, and run `mise run nonprod:run -- true` while the flag is on. Add the open row if not done now.
+4. **Registry backoff.** Fix with a test, or accept.
+5. **Judgment-tier prohibitions.** Confirm 05-01, 05-09, 05-15/05-16, 05-18.
+6. **Unenforced prohibitions.** Accept 05-05 (scenario publish), 05-06 (ordering), 05-07 (ports), or ask for checks.
+7. **Plan human checks** of 05-06, 05-14 and 05-18: read the SUMMARY's readings.
+8. **CR-01 remainder.** Accept, or add the cases.
 
 ### Gaps Summary
 
-No gap blocks the phase goal. The raw history is written for both topics with offsets, restart and rerun safety are shown by tests that passed in the closing run and, for the version test, by a red/green pair I ran myself, and the three public-facing criteria hold against the live URL and the rendered manifests. The status is `human_needed` rather than `passed` because snapshot expiry has never removed anything, the upkeep has not run at a day's size, the in-browser checks were not the user's browser, and the three reviews CLAUDE.md requires at this step are not run.
-
-Bookkeeping for the orchestrator after the human items: tick the six boxes and the traceability rows in REQUIREMENTS.md, tick Phase 5 at ROADMAP line 36, and correct `05-17-SUMMARY.md`'s `status`.
+No gap blocks the goal. The raw history keeps both topics with offsets, restart and rerun safety are held by tests, snapshot expiry has now been seen to work, and the public URL behaves as decided. The status is `human_needed` because three plan-level behaviors have no test and the items above need the user.
 
 ---
 
-_Verified: 2026-12-15T19:20:00Z_
+_Verified: 2026-12-16T00:25:02Z_
 _Verifier: Claude (gsd-verifier)_
