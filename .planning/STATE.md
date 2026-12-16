@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-05-PLAN.md
-last_updated: "2026-12-16T16:56:08.291Z"
+stopped_at: Completed 05.1-06-PLAN.md
+last_updated: "2026-12-16T17:44:03.737Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 05.1 execution started
-state_head: df94880e1c09de8ef6ef12ce8f104ff587453252
+state_head: bd8e90ff74d2909b313af76f4c38022b79ca08cd
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 178
+  completed_plans: 179
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 6 of 18
+Plan: 7 of 18
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 05.1 execution started
 
@@ -221,6 +221,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P03 | 5 min | 1 tasks | 30 files |
 | Phase 05.1 P04 | 9min | 1 tasks | 19 files |
 | Phase 05.1 P05 | 9 min | 2 tasks | 31 files |
+| Phase 05.1 P06 | 46min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -515,6 +516,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-04: what both halves of the event log tests use is in event_log_samples.py and log_lines.py at the outbound adapter's tests/ root
 - [Phase 05.1]: 05.1-05: log_lines and parse_logged_events stay separate, since one fails on a line that is not JSON and the other skips it
 - [Phase 05.1]: 05.1-05: the four EP-01 overrides naming moved ingest tests are repointed and await the user's confirmation
+- [Phase 05.1]: 05.1-06: raw_and_clean_schemas is deleted; __main__ calls fetch_latest_schema once per topic, one client per lookup
+- [Phase 05.1]: 05.1-06: the processor's two confluent_avro.py adapters stay in the service, since each runs the processor's own Spark SQL
 
 ### Pending Todos
 
@@ -590,6 +593,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T16:56:05.741Z
-Stopped at: Completed 05.1-05-PLAN.md
+Last session: 2026-12-16T17:44:01.162Z
+Stopped at: Completed 05.1-06-PLAN.md
 Resume file: None
