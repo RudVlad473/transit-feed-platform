@@ -14,6 +14,7 @@ COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.
 # uv reads every workspace member's pyproject.toml, so the other members' are copied too.
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
 COPY shared/container-fixtures/python/pyproject.toml shared/container-fixtures/python/pyproject.toml
+COPY shared/event-log/python/pyproject.toml shared/event-log/python/pyproject.toml
 RUN uv sync --frozen --no-dev --package hfp-feed-ingest
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3

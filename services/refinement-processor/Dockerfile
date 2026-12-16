@@ -1,6 +1,7 @@
 # Image of the refinement-processor.
 #
-# The build context is the repository root (the image needs project.toml and the service directory):
+# The build context is the repository root (the image needs project.toml, the service directory and
+# the shared library):
 #   docker build -f services/refinement-processor/Dockerfile -t refinement-processor:dev .
 # Every base carries tag and digest (scripts/checks/check_image_digests.py), the same ones as the
 # other two Dockerfiles, so no image beyond theirs is pulled. The uv image's Python and the runtime
@@ -72,6 +73,7 @@ COPY pyproject.toml uv.lock ./
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
 COPY shared/container-fixtures/python/pyproject.toml shared/container-fixtures/python/pyproject.toml
+COPY shared/event-log/python/pyproject.toml shared/event-log/python/pyproject.toml
 # uv's cache stays in the builder between builds, so a changed lock rebuilds only what changed
 # (pyspark's sdist build alone took minutes); uv.lock still decides every version and hash.
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package refinement-processor
@@ -123,6 +125,7 @@ COPY --from=jars /jars/ ./
 WORKDIR /app
 COPY project.toml /app/project.toml
 COPY services/refinement-processor/src/refinement_processor /app/refinement_processor
+COPY shared/event-log/python/src/event_log_client /app/event_log_client
 # The checkpoint directory. The pod mounts a volume over it; a container started without one (the
 # integration tests) writes into the image, so the directory has to belong to the pod's uid.
 RUN mkdir -p /var/lib/refinement-processor \

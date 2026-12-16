@@ -14,6 +14,7 @@ from prometheus_client import CollectorRegistry
 from pyspark.sql import SparkSession
 from pyspark.sql.streaming.query import StreamingQuery
 
+from event_log_client.schema_registry import fetch_latest_schema
 from refinement_processor.adapters.inbound.confluent_avro import decode_history, decode_positions
 from refinement_processor.adapters.inbound.health_server import serve_health
 from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
@@ -28,10 +29,6 @@ from refinement_processor.adapters.outbound.iceberg_table import (
 )
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
-from refinement_processor.adapters.outbound.schema_registry import (
-    latest_schema,
-    raw_and_clean_schemas,
-)
 from refinement_processor.adapters.outbound.topic_identity import (
     build_checkpoint_dir,
     load_earlier_checkpoint,
@@ -82,11 +79,12 @@ def _start_archive(
             new_topic_id=current_id,
             last_offset=last_offset,
         )
+    raw = fetch_latest_schema(settings.schema_registry_url, topic)
     query = run_archive(
         spark,
         settings,
         topic,
-        partial(decode_history, raw=latest_schema(settings, topic), topic_id=current_id),
+        partial(decode_history, raw=raw, topic_id=current_id),
         partial(archive_raw_records, columns=fetch_columns(spark, table)),
         partial(
             write_history,
@@ -170,7 +168,8 @@ def main() -> None:
     health_server = serve_health(partial(health_response, health), registry, settings.health_port)
     Thread(target=health_server.serve_forever, daemon=True).start()
 
-    raw, clean_schema = raw_and_clean_schemas(settings)
+    raw = fetch_latest_schema(settings.schema_registry_url, settings.vehicle_position_topic)
+    clean_schema = fetch_latest_schema(settings.schema_registry_url, settings.clean_topic)
     spark = create_session(settings)
     spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
     spark.streams.addListener(

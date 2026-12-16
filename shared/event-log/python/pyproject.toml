@@ -1,0 +1,21 @@
+# event-log-client: the event log's client code the Python services share. A member of the uv
+# workspace in the root pyproject.toml, never installed: a service puts src/ on its own import path.
+
+[project]
+name = "event-log-client"
+version = "0.0.0"
+description = "Confluent's wire header and the latest-schema lookup of the Schema Registry."
+# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
+requires-python = ">=3.13"
+dependencies = ["confluent-kafka[avro]==2.16.2"]
+
+[dependency-groups]
+dev = ["mypy==2.4.1"]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+mypy_path = "src"
+strict = true
+python_version = "3.13"

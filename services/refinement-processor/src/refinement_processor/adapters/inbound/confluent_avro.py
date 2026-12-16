@@ -1,12 +1,12 @@
 """Decoding Confluent's wire format over Spark's Avro functions.
 
 Spark's `from_avro` takes the plain Avro payload, so the 5 bytes of Confluent's header
-(`adapters/confluent_wire.py`) are checked and cut off on the way in.
+(`event_log_client/confluent_wire.py`) are checked and cut off on the way in.
 """
 
 from pyspark.sql import DataFrame
 
-from refinement_processor.adapters.confluent_wire import RegisteredSchema, header_bytes
+from event_log_client.confluent_wire import RegisteredSchema, header_bytes
 from refinement_processor.adapters.sql_query import run_sql_file
 
 

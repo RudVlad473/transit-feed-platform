@@ -1,12 +1,12 @@
 """Encoding Confluent's wire format over Spark's Avro functions.
 
 Spark's `to_avro` gives the plain Avro payload, so Confluent's header
-(`adapters/confluent_wire.py`) is put in front of it on the way out.
+(`event_log_client/confluent_wire.py`) is put in front of it on the way out.
 """
 
 from pyspark.sql import DataFrame
 
-from refinement_processor.adapters.confluent_wire import RegisteredSchema, header_bytes
+from event_log_client.confluent_wire import RegisteredSchema, header_bytes
 from refinement_processor.adapters.sql_query import run_sql_file
 from refinement_processor.domain.cleaning_rules import RULE_VERSION
 

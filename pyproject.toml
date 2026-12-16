@@ -26,7 +26,12 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/hfp-feed-ingest", "services/refinement-processor", "shared/container-fixtures/python"]
+members = [
+    "services/hfp-feed-ingest",
+    "services/refinement-processor",
+    "shared/container-fixtures/python",
+    "shared/event-log/python",
+]
 
 [tool.basedpyright]
 # Editor intelligence only; the gate type-checks with mypy. The environment is named here because
@@ -39,6 +44,7 @@ extraPaths = [
     "services/hfp-feed-ingest/src",
     "services/refinement-processor/src",
     "shared/container-fixtures/python/src",
+    "shared/event-log/python/src",
 ]
 
 # sqlfluff over every .sql file of the repository: gate step sql-files (scripts/checks/gate.fish).
@@ -109,7 +115,12 @@ select = [
 
 [tool.ruff.lint.isort]
 # The packages sit under services/ and shared/, outside ruff's default source roots.
-known-first-party = ["hfp_feed_ingest", "refinement_processor", "transit_testing"]
+known-first-party = [
+    "event_log_client",
+    "hfp_feed_ingest",
+    "refinement_processor",
+    "transit_testing",
+]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 100

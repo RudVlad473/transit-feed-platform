@@ -11,6 +11,7 @@ description = "Reads the raw event log, removes duplicates and impossible jumps,
 requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",
+    "event-log-client",
     "pandas==2.3.3",
     "prometheus-client==0.26.0",
     "protobuf==6.33.5",
@@ -33,6 +34,7 @@ dev = [
 ]
 
 [tool.uv.sources]
+event-log-client = { workspace = true }
 transit-testing = { workspace = true }
 
 [tool.uv]
@@ -49,8 +51,12 @@ timeout = 180
 required_plugins = ["pytest-timeout"]
 testpaths = ["src"]
 # --import-mode=importlib leaves the package off sys.path; the tests import it by name, and the
-# shared test package the same way.
-pythonpath = ["src", "../../shared/container-fixtures/python/src"]
+# shared packages the same way.
+pythonpath = [
+    "src",
+    "../../shared/event-log/python/src",
+    "../../shared/container-fixtures/python/src",
+]
 
 [tool.importlinter]
 # Run by the gate step `import-linter-refinement-processor`. It sees static imports only:
@@ -82,7 +88,6 @@ modules = [
     "refinement_processor.adapters.outbound.iceberg_table",
     "refinement_processor.adapters.outbound.kafka_stream",
     "refinement_processor.adapters.outbound.query_health",
-    "refinement_processor.adapters.outbound.schema_registry",
     "refinement_processor.adapters.outbound.topic_identity",
     "refinement_processor.adapters.spark_session",
 ]
@@ -108,17 +113,19 @@ source_modules = ["refinement_processor.application", "refinement_processor.doma
 # pyspark is not listed: `application/` imports it deliberately, since its use case builds the
 # DataFrame query. Stream input and output stay out of the core through the
 # ast-grep rule `no-stream-io-in-core`, since import-linter takes no submodule of an external package.
-forbidden_modules = ["confluent_kafka", "prometheus_client"]
+# A shared package that reaches a transport library is named here too: the contract does not
+# follow an external package's own imports.
+forbidden_modules = ["confluent_kafka", "prometheus_client", "event_log_client"]
 
 [[tool.importlinter.contracts]]
 name = "the domain imports no Spark and no schema registry"
 type = "forbidden"
 source_modules = ["refinement_processor.domain"]
 # The rules stay plain Python: this contract names the domain alone.
-forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka"]
+forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka", "event_log_client"]
 
 [tool.mypy]
-mypy_path = "src:../../shared/container-fixtures/python/src"
+mypy_path = "src:../../shared/event-log/python/src:../../shared/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

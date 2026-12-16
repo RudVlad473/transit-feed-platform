@@ -349,7 +349,8 @@ function check_imports
 end
 
 function check_processor_imports
-    uv --directory services/refinement-processor run env PYTHONPATH=src lint-imports --no-cache
+    set -l paths src ../../shared/event-log/python/src ../../shared/container-fixtures/python/src
+    uv --directory services/refinement-processor run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
 function check_secrets
@@ -581,6 +582,7 @@ if test $mode = fast -o $mode = full
     step mypy check_types
     step mypy-refinement-processor check_processor_types
     step mypy-transit-testing uv --directory shared/container-fixtures/python run mypy src/transit_testing
+    step mypy-event-log-client uv --directory shared/event-log/python run mypy src/event_log_client
     step import-linter check_imports
     step import-linter-refinement-processor check_processor_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
