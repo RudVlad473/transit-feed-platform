@@ -44,3 +44,29 @@ adapters/inbound/      kafka_stream.py + decode_positions.sql, health_server.py
 adapters/outbound/     kafka_stream.py + encode_clean_records.sql, schema_registry.py,
                        drop_metrics.py, query_health.py
 ```
+
+## Grouping `outbound/` (added 2026-12-16, user: "fold it as a todo for after 5.1")
+
+`outbound/` grew after the layout above was written, mostly by the history files. Group it by what forces a file to
+change, and leave `inbound/` flat. This replaces the `outbound/` line above; the verdicts stand.
+
+```text
+adapters/outbound/
+  iceberg/           table.py (was iceberg_table.py), create_history_tables.sql,
+                     upkeep.py (was history_upkeep.py), delete_expired_days.sql, compact_day.sql,
+                     rewrite_manifests.sql, expire_snapshots.sql, remove_orphan_files.sql
+  kafka/             stream.py (was kafka_stream.py), encode_clean_records.sql, topic_identity.py
+  query_progress/    archive_progress.py, drop_metrics.py, query_health.py
+```
+
+- `query_progress/` holds what reads Spark's progress report on a streaming query. `drop_metrics.py` gets its numbers
+  from that report through `query_health.py`.
+- By verdicts 5 and 8 the two `confluent_avro.py` files fold into the Kafka stream modules.
+- Phase 05.1 moves `schema_registry.py`, `confluent_wire.py` and `health_server.py` into shared libraries, so they
+  drop out of the layout above. Read the tree as it is then.
+- A `.sql` file moves with the module that runs it: `run_sql_file` looks beside it.
+- The independence contract in the processor's `pyproject.toml` lists each adapter module. Naming only the new
+  folders there would stop holding modules in one folder apart.
+- Tests follow their module, each folder with its own `tests/unit/` or `tests/integration/`.
+- Open: `topic_identity.py` both asks Kafka for a topic's id and lays out checkpoint directories; split if the two
+  change apart.
