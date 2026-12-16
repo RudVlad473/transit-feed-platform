@@ -106,13 +106,12 @@ and what it asks, after the "Which side" table of
   `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
   counters), `query_health` (the one query listener: it feeds the health state and passes each
   batch's observed counts to the function `__main__` gives it, that of `drop_metrics`, both for the
-  live query only),
-  `schema_registry` (looks up the registered schemas) and `topic_identity` (a topic's id, and the
-  checkpoint directory kept under it).
-- Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory),
-  `confluent_wire.py` (the registered schema and the header of Confluent's wire format) and
+  live query only) and `topic_identity` (a topic's id, and the checkpoint directory kept under it).
+- Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory) and
   `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place
   `spark.sql` is called).
+- From the shared `event_log_client` (`shared/event-log/python`): the registered schema and the
+  header of Confluent's wire format, and the lookup of a topic's latest registered schema.
 - `application/ports/inbound.py` holds `CleanPositions` and `ArchiveRecords` (the use cases'
   signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
   `WritePositions` and `WriteHistory`.
