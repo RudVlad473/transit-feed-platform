@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
+import dev.transitfeed.console.config.records.ConsumerTimingSettingsRecord;
 import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
@@ -87,6 +88,8 @@ class VehicleReportConsumerIT {
     private static final Duration PROBE_INTERVAL = Duration.ofMillis(500);
     private static final String OUTAGE_TOPIC = "outage.vehicle-position.clean.v1";
     private static final String OUTAGE_STOP_TOPIC = "outage.stop-event.v1";
+    private static final String WAIT_TOPIC = "registry-wait.vehicle-position.clean.v1";
+    private static final String WAIT_STOP_TOPIC = "registry-wait.stop-event.v1";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // Closed by JUnit after Spring's own after-all callback has closed the context.
@@ -299,7 +302,11 @@ class VehicleReportConsumerIT {
         URI registry = URI.create(EVENT_LOG.schemaRegistryUrl());
         try (TcpForwarder forwarder = new TcpForwarder(registry.getHost(), registry.getPort())) {
             VehicleReportConsumer cutOff = new VehicleReportConsumer(
-                    settingsForTheOutageTopics("http://127.0.0.1:" + forwarder.port()),
+                    settingsReading(
+                            "http://127.0.0.1:" + forwarder.port(),
+                            OUTAGE_TOPIC,
+                            OUTAGE_STOP_TOPIC,
+                            settings.consumerTiming()),
                     (report, origin) -> handedOn.add(report),
                     (event, origin) -> {},
                     new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
@@ -319,6 +326,49 @@ class VehicleReportConsumerIT {
             } finally {
                 cutOff.stop();
             }
+        }
+    }
+
+    // The stop and start builds a new Kafka consumer, which polls empty until its first fetch arrives. A plain
+    // outage gives no empty poll: Kafka 4.3.2 keeps the record that failed and decodes it again after the seek.
+    // Not run here: the new consumer built after a Kafka failure.
+    @ExtendWith(OutputCaptureExtension.class)
+    @Test
+    void pollOnce_registryRefusingConnections_doublesTheWaitAndKeepsItAcrossEmptyPolls(CapturedOutput output)
+            throws Exception {
+        URI registry = URI.create(EVENT_LOG.schemaRegistryUrl());
+        try (TcpForwarder forwarder = new TcpForwarder(registry.getHost(), registry.getPort())) {
+            ConsumerTimingSettingsRecord shortWaits = new ConsumerTimingSettingsRecord(
+                    Duration.ofMillis(1),
+                    settings.consumerTiming().metadataTimeout(),
+                    Duration.ofMillis(10),
+                    Duration.ofMillis(80),
+                    settings.consumerTiming().stopWait());
+            VehicleReportConsumer cutOff = new VehicleReportConsumer(
+                    settingsReading(
+                            "http://127.0.0.1:" + forwarder.port(), WAIT_TOPIC, WAIT_STOP_TOPIC, shortWaits),
+                    (report, origin) -> {},
+                    (event, origin) -> {},
+                    new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+            produce(WAIT_TOPIC, report("0055", "01015").build());
+            cutOff.start();
+            try {
+                awaitRegistryWaits(output, 2);
+            } finally {
+                cutOff.stop();
+            }
+            // With all five waits logged before the restart, the case would not reach a new consumer.
+            assertThat(awaitRegistryWaits(output, 2)).hasSizeBetween(2, 4);
+
+            List<String> waits;
+            cutOff.start();
+            try {
+                waits = awaitRegistryWaits(output, 5);
+            } finally {
+                cutOff.stop();
+            }
+
+            assertThat(waits).startsWith("PT0.01S", "PT0.02S", "PT0.04S", "PT0.08S", "PT0.08S");
         }
     }
 
@@ -385,19 +435,40 @@ class VehicleReportConsumerIT {
         assertThat(output.toString()).contains(part);
     }
 
-    private PlatformSettingsRecord settingsForTheOutageTopics(String schemaRegistryUrl) {
+    /** The waits the consumer has logged so far for the record on {@code WAIT_TOPIC}, once there are {@code count}. */
+    private static List<String> awaitRegistryWaits(CapturedOutput output, int count) throws InterruptedException {
+        String beforeTheWait = "reading topic " + WAIT_TOPIC + " partition 0 offset 0 again in ";
+        // The registry client retries a refused lookup itself for a few seconds before the consumer sees it fail.
+        long deadline = System.nanoTime() + PATIENCE.toNanos();
+        while (true) {
+            List<String> waits = output.toString().lines()
+                    .filter(line -> line.contains(beforeTheWait))
+                    .map(line -> line.substring(line.indexOf(beforeTheWait) + beforeTheWait.length()).split(":", 2)[0])
+                    .toList();
+            if (waits.size() >= count || System.nanoTime() >= deadline) {
+                return waits;
+            }
+            Thread.sleep(50);
+        }
+    }
+
+    private PlatformSettingsRecord settingsReading(
+            String schemaRegistryUrl,
+            String positionTopic,
+            String stopEventTopic,
+            ConsumerTimingSettingsRecord timing) {
         KafkaSettingsRecord kafka = settings.kafka();
         return new PlatformSettingsRecord(
                 new KafkaSettingsRecord(
                         kafka.bootstrapServers(),
                         schemaRegistryUrl,
-                        OUTAGE_TOPIC,
-                        OUTAGE_STOP_TOPIC,
+                        positionTopic,
+                        stopEventTopic,
                         kafka.consumerAutoStart()),
                 settings.stream(),
                 settings.backlog(),
                 settings.stopEvent(),
-                settings.consumerTiming(),
+                timing,
                 settings.clientAssetsDir(),
                 settings.csp());
     }
@@ -479,7 +550,8 @@ class VehicleReportConsumerIT {
             // The consumer waits for partitions and never creates a topic.
             try (Admin admin = Admin.create(Map.<String, Object>of(
                     AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
-                admin.createTopics(Stream.of(TOPIC, STOP_TOPIC, OUTAGE_TOPIC, OUTAGE_STOP_TOPIC)
+                admin.createTopics(Stream.of(
+                                        TOPIC, STOP_TOPIC, OUTAGE_TOPIC, OUTAGE_STOP_TOPIC, WAIT_TOPIC, WAIT_STOP_TOPIC)
                                 .map(topic -> new NewTopic(topic, 1, (short) 1))
                                 .toList())
                         .all()

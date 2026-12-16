@@ -295,7 +295,9 @@ public class VehicleReportConsumer implements SmartLifecycle {
             }
             return;
         }
-        registryBackoff = timing.firstBackoff();
+        if (!records.isEmpty()) {
+            registryBackoff = timing.firstBackoff();
+        }
         dispatch(records, replay);
         replay.reportWhenCaughtUp(kafka);
     }
