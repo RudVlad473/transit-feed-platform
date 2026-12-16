@@ -16,3 +16,11 @@
 - 05.1-08: `create_event_log` in `adapters/outbound/tests/event_log_samples.py` passes `do_nothing` for `on_produced`
   and `on_delivered` where a case does not ask about them. The `EP-01` adapter-callback override's Scope does not name
   that file. It was not widened; the user can settle it when confirming the repoint.
+- 05.1-12, for the user: both `__main__` modules turn SIGTERM into a `threading.Event` with the same handler. No shared
+  unit is named for process shutdown, so sharing it needs a new workspace member. Left in both.
+- 05.1-12, for the user: both `settings.py` files default `vehicle_position_topic` and `stop_event_topic` to the same
+  names. A constant in `event_log_client` breaks the ingest's "the core imports no transport library" (tried with a
+  scratch import), since its core imports `settings.py`. A Python constant would not be the only copy either:
+  `console-server` (the stop-event name), the `KafkaTopic` resources and the deploy kustomizations hold the names too.
+  The processor's deployment sets both by environment variable; the ingest's sets only `VEHICLE_POSITION_TOPIC`, so
+  its stop-event topic name is the `settings.py` default. Left in both.
