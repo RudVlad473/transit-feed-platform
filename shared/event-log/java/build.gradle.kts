@@ -33,5 +33,8 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core")
+    testImplementation("org.testcontainers:testcontainers-kafka")
+    // The tests read what the consumer logs.
+    testImplementation("ch.qos.logback:logback-classic")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
