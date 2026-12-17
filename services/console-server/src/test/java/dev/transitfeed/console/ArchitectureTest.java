@@ -34,6 +34,11 @@ class ArchitectureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages(ROOT);
 
+    /** For the conventions the event-log library keeps too; the layer rules are this service's alone. */
+    private static final JavaClasses SERVICE_AND_LIBRARY_CLASSES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages(ROOT, "dev.transitfeed.eventlog");
+
     @Test
     void genericRecord_usedOutsideVehiclePositionMapper_failsTheBuild() {
         ArchRule rule =
@@ -130,7 +135,7 @@ class ArchitectureTest {
                         .andShould()
                         .haveSimpleNameEndingWith("Enum");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
@@ -144,7 +149,7 @@ class ArchitectureTest {
                         .andShould()
                         .haveSimpleNameEndingWith("Record");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
@@ -158,7 +163,7 @@ class ArchitectureTest {
                         .andShould()
                         .haveSimpleNameEndingWith("Exception");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
@@ -170,7 +175,7 @@ class ArchitectureTest {
                         .should()
                         .haveSimpleNameEndingWith("Config");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
@@ -183,7 +188,7 @@ class ArchitectureTest {
                         .beNestedClasses()
                         .because("main code declares every type at the top level; tests and anonymous classes are exempt");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
@@ -194,7 +199,7 @@ class ArchitectureTest {
                         .beAnnotatedWith("org.springframework.beans.factory.annotation.Autowired")
                         .because("dependencies come in through the constructor, so they can be final");
 
-        rule.check(PRODUCTION_CLASSES);
+        rule.check(SERVICE_AND_LIBRARY_CLASSES);
     }
 
     @Test
