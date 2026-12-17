@@ -1,10 +1,8 @@
 """Real dependencies for the integration tests, and the built image running against them.
 
-Kafka and the Schema Registry are the containers of `transit_testing.containers`; the processor is
-the image `refinement-processor:dev`, started on their network. The history store, SeaweedFS, is
-started for the modules that ask for it. Nothing here builds an image, and nothing runs unless a
-test asks for a fixture, so the unit run needs no Docker. Every test in this folder is marked as an
-integration test here, so no module sets the mark.
+Nothing here builds an image, and nothing runs unless a test asks for a fixture, so the unit run
+needs no Docker. Every test in this folder is marked as an integration test here, so no module
+sets the mark.
 """
 
 import contextlib

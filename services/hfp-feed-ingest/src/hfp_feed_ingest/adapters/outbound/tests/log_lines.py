@@ -1,5 +1,3 @@
-"""The log lines of a captured standard output, parsed."""
-
 import json
 
 

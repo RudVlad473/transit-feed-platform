@@ -1,6 +1,4 @@
 plugins {
-    // Toolchain, locking, repositories, Error Prone, Checkstyle, test settings, the kafka-clients pin check
-    // and the Guava constraint (buildSrc).
     id("transitfeed.java-conventions")
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"

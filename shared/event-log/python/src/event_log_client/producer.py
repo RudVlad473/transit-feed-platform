@@ -18,8 +18,6 @@ FULL_QUEUE_POLL_SECONDS = 1.0
 
 @dataclass(frozen=True)
 class AvroTopic:
-    """A topic and the serializer for its value subject."""
-
     name: str
     serialize_value: ValueSerializer
 

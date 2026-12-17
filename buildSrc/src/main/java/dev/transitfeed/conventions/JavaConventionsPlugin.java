@@ -105,8 +105,6 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         });
     }
 
-    // Guava arrives transitively through io.confluent:kafka-avro-serializer at 32.0.1-jre, which has
-    // CVE-2026-102554 (denial of service on deserialization); 33.7.2 is the fixed release.
     private static void constrainGuava(Project project) {
         project.getDependencies().getConstraints().add(
                 "implementation",

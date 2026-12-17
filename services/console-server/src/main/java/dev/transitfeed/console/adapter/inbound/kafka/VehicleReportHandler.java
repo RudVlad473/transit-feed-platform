@@ -36,10 +36,11 @@ public class VehicleReportHandler implements RecordHandler {
     }
 
     /**
-     * Maps the record by its value's type. A live Position report is observed first, so one with no
-     * coordinates still counts as an ingested report; a stop event is never observed. A record with
-     * no value or a value of another type is skipped: the deserializer returns whatever the writer's
-     * schema names.
+     * Maps the record by its value's type.
+     *
+     * <p>A live Position report is observed first, so one with no coordinates still counts as an
+     * ingested report; a stop event is never observed. A record with no value or a value of another
+     * type is skipped: the deserializer returns whatever the writer's schema names.
      */
     @Override
     public boolean handle(ConsumerRecord<String, ?> record, boolean isHistory) {

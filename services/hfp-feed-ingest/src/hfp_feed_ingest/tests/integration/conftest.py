@@ -1,10 +1,8 @@
 """Real dependencies for the integration tests, and the service running against them.
 
-Kafka and the Schema Registry are the containers of `transit_testing.containers`; Flipt and the
-patched Mosquitto are started here, and the service is `python -m hfp_feed_ingest` as a subprocess.
 Nothing here builds an image, and nothing runs unless a test asks for a fixture, so the unit run
-needs no Docker. Every test in this folder is marked as an integration test here, so no module sets
-the mark.
+needs no Docker. Every test in this folder is marked as an integration test here, so no module
+sets the mark.
 """
 
 import json

@@ -1,5 +1,3 @@
-"""The ingest's log event names."""
-
 from enum import StrEnum
 
 

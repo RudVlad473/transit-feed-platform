@@ -7,8 +7,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 public interface RecordHandler {
 
     /**
-     * Takes one record; {@code isHistory} says it was on its topic when the consumer started. False
-     * when the record was skipped: a skipped record is not counted as replayed history.
+     * Takes one record; isHistory says it was on its topic when the consumer started. False when the
+     * record was skipped: a skipped record is not counted as replayed history.
      */
     boolean handle(ConsumerRecord<String, ?> record, boolean isHistory);
 }

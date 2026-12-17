@@ -1,6 +1,4 @@
 plugins {
-    // Toolchain, locking, repositories, Error Prone, Checkstyle, test settings, the kafka-clients pin check
-    // and the Guava constraint (buildSrc).
     id("transitfeed.java-conventions")
     `java-library`
     id("io.spring.dependency-management") version "1.1.7"
@@ -15,9 +13,9 @@ dependencyManagement {
     }
 }
 
-// One-way pin: Spring Boot 4.2's dependency management resolves kafka-clients to 4.4.0, but the
-// broker is 4.3.2 (ADR 0001, ADR 0009). The dependency-management plugin is applied, so Boot's
-// managed `kafka.version` property is overridden; a strictly constraint is not needed.
+// One-way pin: Spring Boot 4.2's dependency management resolves kafka-clients to 4.4.0, newer than
+// the broker (ADR 0001, ADR 0009). The dependency-management plugin is applied, so Boot's managed
+// `kafka.version` property is overridden; a strictly constraint is not needed.
 extra["kafka.version"] = "4.3.2"
 
 dependencies {

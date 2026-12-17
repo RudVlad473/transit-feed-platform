@@ -135,9 +135,11 @@ public class ReplayingConsumer implements SmartLifecycle {
     }
 
     /**
-     * Consumes until stopped. A Kafka failure, such as a broker name that does not resolve yet when
-     * the pod starts, builds a new consumer after a growing delay: a dead thread would leave the pod
-     * ready and reading nothing. The new consumer replays the backlog window again.
+     * Consumes until stopped.
+     *
+     * <p>A Kafka failure, such as a broker name that does not resolve yet when the pod starts, builds a
+     * new consumer after a growing delay: a dead thread would leave the pod ready and reading nothing.
+     * The new consumer replays the backlog window again.
      */
     private void run() {
         Backoff restartBackoff = new Backoff(timing.firstBackoff(), timing.longestBackoff());

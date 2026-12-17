@@ -1,5 +1,5 @@
-"""The broker and flag-service fixtures of the service's integration conftest, which pytest shows
-only to its own folder, handed to the integration cases here."""
+"""The fixtures of the service's integration conftest, which pytest shows only to its own folder,
+handed to the integration cases here."""
 
 from pathlib import Path
 

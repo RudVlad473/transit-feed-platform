@@ -1,8 +1,6 @@
-"""HealthState: ready after a first report, live while heard from. The clock is injected, so no test
-waits.
+"""HealthState: ready after a first report, live while heard from.
 
-The processor is live while its query is heard from, with progress or idle events, and never
-needs data: a quiet topic is not a reason to restart it.
+The clock is injected, so no test waits.
 """
 
 from datetime import UTC, datetime, timedelta

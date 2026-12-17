@@ -1,12 +1,8 @@
-"""EventLogProducer over the real Kafka client, with no broker: the Avro dict of a position record,
-and its drop and failure branches.
-
-The failure cases aim the client at a port nothing listens on and need no Docker.
-from dataclasses import replace
-"""
+"""EventLogProducer over the real Kafka client, with no broker and no Docker."""
 
 import io
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime
 
 import fastavro
@@ -115,15 +111,15 @@ def test_the_producer_serves_a_waiting_delivery_report_when_it_produces_the_next
     producer.send_rejected(DEAD_LETTER)
 
     [line] = log_lines(capsys.readouterr().out)
+    assert line["event"] == "delivery_failed"
+    assert line["reason"] == PURGED_REASON
+
+
 @pytest.mark.parametrize(
     ("key", "logged_key"),
     [("0055/01216", "0055/01216"), (None, "")],
     ids=["keyed", "keyless"],
 )
-    assert line["event"] == "delivery_failed"
-    assert line["reason"] == PURGED_REASON
-
-
 def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
     capsys: pytest.CaptureFixture[str], key: str | None, logged_key: str
 ) -> None:

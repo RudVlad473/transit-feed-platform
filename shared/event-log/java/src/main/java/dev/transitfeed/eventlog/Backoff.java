@@ -3,9 +3,10 @@ package dev.transitfeed.eventlog;
 import java.time.Duration;
 
 /**
- * The growing wait between tries: each one taken is double the one before, up to the longest. It goes
- * back to the first only after a poll that returned records; an empty poll does not show that the fault
- * has passed, so it leaves the wait where it is. Not thread-safe.
+ * The growing wait between tries: each one taken is double the one before, up to the longest.
+ *
+ * <p>It goes back to the first only after a poll that returned records; an empty poll does not show
+ * that the fault has passed, so it leaves the wait where it is. Not thread-safe.
  */
 final class Backoff {
 
@@ -19,7 +20,6 @@ final class Backoff {
         this.upcoming = first;
     }
 
-    /** The wait to use now; the one after it is doubled. */
     Duration next() {
         Duration current = upcoming;
         Duration doubled = current.multipliedBy(2);

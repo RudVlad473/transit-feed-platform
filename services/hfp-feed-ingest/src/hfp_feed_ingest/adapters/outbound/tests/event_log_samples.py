@@ -1,5 +1,5 @@
-"""The topics, key, records and serializer the event log cases hand to EventLogProducer, and the
-event log they build over a Kafka client."""
+"""What the event log cases hand to EventLogProducer, and the event log they build over a Kafka
+client."""
 
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone

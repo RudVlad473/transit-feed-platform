@@ -352,7 +352,8 @@ class ReportIntakeIT {
             } finally {
                 cutOff.stop();
             }
-            // With all five waits logged before the restart, the case would not reach a new consumer.
+            // With every wait the case reads already logged before the restart, it would not reach a new
+            // consumer.
             assertThat(awaitRegistryWaits(output, 2)).hasSizeBetween(2, 4);
 
             List<String> waits;
@@ -410,7 +411,7 @@ class ReportIntakeIT {
         assertThat(output.toString()).contains(part);
     }
 
-    /** The waits the consumer has logged so far for the record on {@code WAIT_TOPIC}, once there are {@code count}. */
+    /** The waits the consumer has logged so far for the record on WAIT_TOPIC, once there are count. */
     private static List<String> awaitRegistryWaits(CapturedOutput output, int count) throws InterruptedException {
         String beforeTheWait = "reading topic " + WAIT_TOPIC + " partition 0 offset 0 again in ";
         // The registry client retries a refused lookup itself for a few seconds before the consumer sees it fail.

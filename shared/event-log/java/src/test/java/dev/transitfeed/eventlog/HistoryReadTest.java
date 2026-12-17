@@ -12,7 +12,7 @@ class HistoryReadTest {
 
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
 
-    /** Partition 0 ended at offset 10 when the consumer started. */
+    /** Built from the offset each partition ended at when the consumer started. */
     private final HistoryRead history = new HistoryRead(Map.of(new TopicPartition(TOPIC, 0), 10L));
 
     @ParameterizedTest(name = "partition {0} offset {1}: history {2}")

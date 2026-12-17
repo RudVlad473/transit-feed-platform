@@ -1,6 +1,4 @@
-# The ast-grep rules of gate step `ast-grep` (scripts/checks/gate.fish): where SQL text, stream
-# input and output, and the start of the streaming query may live, and that no file under a tests/
-# folder sets the integration marks itself.
+# The ast-grep rules of gate step `ast-grep` (scripts/checks/gate.fish).
 #
 # What the rules do not see, so a review still has to:
 #   - a condition held in a variable and passed to filter() or where() later

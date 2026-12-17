@@ -1,9 +1,8 @@
 """The containers the Python services' integration tests share.
 
-Ryuk, a network, Kafka, its topics and a Schema Registry. A service's `integration/conftest.py`
-imports the fixtures by name and defines the two they request: `local_images`, the images built
-from this repository that its tests start, and `topics`, which creates the topics the registry is
-started after.
+A service's `integration/conftest.py` imports the fixtures by name and defines the ones they
+request: `local_images`, the images built from this repository that its tests start, and `topics`,
+which creates the topics the registry is started after.
 """
 
 import socket

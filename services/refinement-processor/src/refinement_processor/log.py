@@ -1,5 +1,3 @@
-"""The processor's log event names."""
-
 from enum import StrEnum
 
 
