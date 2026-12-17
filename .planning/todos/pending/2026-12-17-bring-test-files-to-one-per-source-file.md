@@ -21,8 +21,10 @@ Seen in one folder only, `console-server`'s `adapter/inbound/kafka`: 3 source fi
 
 ## Request
 
-File this for Phase 7. Count every test folder of every service and library against `X-08`
+File this for Phase 7. The rule is not Java-specific: count every test folder of every service and library, in Java,
+Python and TypeScript, against `X-08`
 (`docs/engineering-practices/ENGINEERING_PREFERENCES.md`), then merge or move what breaks it. No case is lost: the
 number of cases run before and after is the same, or each dropped one is named with the case that covers it.
 
-`@Nested` groups carry the split, so Phase 6's ban on nested types in Java tests must keep allowing them.
+Groups carry the split (`describe`, `@Nested`, a `Test…` class), so Phase 6's ban on nested types in Java tests must
+keep allowing `@Nested`.

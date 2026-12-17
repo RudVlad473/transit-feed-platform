@@ -114,11 +114,11 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 
 ### X-08 one-test-file-per-source-file
 
-- **Rule:** The tests of one source file sit in one test file per tier (unit, integration), named for it, and are split inside it by groups (`X-06`), not into more files. A test of several units wired together matches no source file: it is named for the flow it covers.
+- **Rule:** In every language of the project, the tests of one source file sit in one test file per tier (unit, integration), named for it, and are split inside it by groups (`X-06`: `describe` in TypeScript, `@Nested` in Java, a `Test…` class in Python), not into more files. A test of several units wired together matches no source file: it is named for the flow it covers.
 - **Why:** A second test file for one source file hides what is already covered, so cases repeat and their setup drifts, and a reader cannot tell from the source file's name where its tests are.
 - **Accomplishes:** From a source file a reader finds its tests in one place, and from a test file the code it holds.
-- **Bad:** `VehicleReportHandlerTest.java` beside `VehicleReportHandlerDispatchTest.java` for the one class `VehicleReportHandler`.
-- **Good:** One `VehicleReportHandlerTest.java` with a `@Nested` group for the dispatch cases, and `ReportIntakeIT.java`, named for the intake flow it runs.
+- **Bad:** A second test file for one source file, split off by topic: `VehicleReportHandlerDispatchTest.java` beside `VehicleReportHandlerTest.java`, and the same in Python (`test_event_log_retries.py` beside `test_event_log.py`) or TypeScript (`vehicle-store-eviction.test.ts` beside `vehicle-store.test.ts`). (the last two illustrative)
+- **Good:** One `vehicle-store.test.ts`, `test_event_log.py` or `VehicleReportHandlerTest.java` with a group for each topic, and a flow test such as `ReportIntakeIT.java` named for the flow it runs.
 - **Severity:** WARNING
 - **Mechanical:** `review-only`
 - **Gap:** No check knows which unit a test file is about. The files that break the rule when it is written are moved by the Phase 7 todo, not by the next diff that touches them.
