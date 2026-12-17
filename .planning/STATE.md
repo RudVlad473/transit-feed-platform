@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: "05.1"
-current_phase_name: Shared Kafka and Schema Registry library
-status: executing
-stopped_at: "Halted 05.1-18-PLAN.md: gate:images fails, awaiting the user"
-last_updated: "2026-12-17T15:09:10.830Z"
+current_phase: 6
+current_phase_name: History in the UI
+status: planning
+stopped_at: Phase 05.1 complete, ready to plan Phase 6
+last_updated: "2026-12-17T17:45:36.544Z"
 last_activity: 2026-12-17
-last_activity_desc: Phase 05.1 execution started
-state_head: ef2065b2ae9ed3ad98b546fb91d789d7a80a5d1e
+last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
+state_head: cf2b8591e884e14c68812a9d08684e2e7f7626b2
 progress:
   total_phases: 11
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 191
   completed_plans: 191
-  percent: 45
+  percent: 55
 ---
 
 # Project State
@@ -29,17 +29,17 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 18 of 18
-Status: Halted at 05.1-18: gate:images fails, awaiting the user (see Blockers)
-Last activity: 2026-12-17 — Phase 05.1 execution started
+Phase: 6 — History in the UI
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-17 — Phase 05.1 complete, transitioned to Phase 6
 
-Progress: [█████░░░░░] 45%
+Progress: [██████░░░░] 55%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 174
+- Total plans completed: 192
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -55,6 +55,7 @@ Progress: [█████░░░░░] 45%
 | 04.1 | 13 | - | - |
 | 04.2 | 34 | - | - |
 | 05 | 18 | - | - |
+| 05.1 | 18 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -626,5 +627,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-17T15:09:07.810Z
-Stopped at: Halted 05.1-18-PLAN.md: gate:images fails, awaiting the user
+Stopped at: Phase 05.1 complete, ready to plan Phase 6
 Resume file: .planning/phases/05.1-shared-kafka-and-schema-registry-library/05.1-18-SUMMARY.md
