@@ -666,7 +666,7 @@ Plans:
     - Stays in its service: `Platform`, `frames` and the Iceberg and MinIO fixtures (`refinement-processor`), `FlagServiceDriver` and the MQTT fixtures (`hfp-feed-ingest`).
     - Not assessed: the Java `testsupport/` (346 lines) and the TypeScript console client; a shared Java test module matters only once the shared Java library exists.
     - The uv workspace in the root `pyproject.toml` already lists both services, so a shared test package joins as a third member. A fixture plugin changes where `conftest.py` imports come from, and the import-linter contracts need a look.
-**Plans:** 16/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 13, 16 and 18 deploy to the one nonprod cluster). Revised 2026-12-16 after the plan check: seven plans over the 100k budget were split where each part commits green; the consumer's move and its test placement stay one plan (05.1-16) because the tests stop compiling until they move with it. The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
+**Plans:** 17/18 plans executed in 18 waves (sequential: worktrees are off, the pre-commit hook checks the whole tree, most plans share `gate.fish`, the root `pyproject.toml`, `uv.lock` or a Dockerfile, and plans 01, 13, 16 and 18 deploy to the one nonprod cluster). Revised 2026-12-16 after the plan check: seven plans over the 100k budget were split where each part commits green; the consumer's move and its test placement stay one plan (05.1-16) because the tests stop compiling until they move with it. The three reviews of CLAUDE.md run at the phase verification step, not in a plan.
 
 Plans:
 **Wave 1**
@@ -718,7 +718,7 @@ Plans:
 - [x] 05.1-16-PLAN.md — criteria 1 to 3 (D-01, D-03): the consume loop moves into the library; console-server keeps `VehicleReportHandler`; tests placed and renamed; nonprod
 
 **Wave 17** *(blocked on Wave 16 completion)*
-- [ ] 05.1-17-PLAN.md — ArchUnit names both roots; the overrides, router and documents follow the rename
+- [x] 05.1-17-PLAN.md — ArchUnit names both roots; the overrides, router and documents follow the rename
 
 **Wave 18** *(blocked on Wave 17 completion)*
 - [ ] 05.1-18-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
@@ -768,6 +768,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 3. Refinement processor, live path | v1.0 | 14/14 | Complete    | 2026-12-07 |
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
-| 05.1. Shared Kafka and Schema Registry library | v1.0 | 16/18 | In Progress | - |
+| 05.1. Shared Kafka and Schema Registry library | v1.0 | 17/18 | In Progress | - |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

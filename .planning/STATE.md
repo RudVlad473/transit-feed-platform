@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-16-PLAN.md
-last_updated: "2026-12-17T13:38:05.606Z"
+stopped_at: Completed 05.1-17-PLAN.md
+last_updated: "2026-12-17T13:46:23.167Z"
 last_activity: 2026-12-17
 last_activity_desc: Phase 05.1 execution started
-state_head: 5a726a50ad5757edfeb2691967d5d5ebcc6a3f9d
+state_head: 85192bb48f351a53d56140b948a54441e0f10847
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 189
+  completed_plans: 190
   percent: 45
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 17 of 18
+Plan: 18 of 18
 Status: Ready to execute
 Last activity: 2026-12-17 — Phase 05.1 execution started
 
@@ -232,6 +232,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P14 | 12min | 2 tasks | 4 files |
 | Phase 05.1 P15 | 6min | 1 tasks | 4 files |
 | Phase 05.1 P16 | 26min | 3 tasks | 19 files |
+| Phase 05.1 P17 | 7min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -544,6 +545,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-15: the library applies java-library for its api dependencies; verifyKafkaClients and the Guava constraint live in the convention plugin
 - [Phase 05.1]: 05.1-16: RecordHandler.handle is true for every position report and stop event, including one its mapper rejects, and false only for no value or another type, so the replay line counts what it counted before the move
 - [Phase 05.1]: 05.1-16: the library needs no -parameters flag: javac already records the parameter names of the record's constructor, and Spring binds it
+- [Phase 05.1]: 05.1-17: console-server's enum, record, exception, config, nested-type and @Autowired rules check one class set of the service and the event-log library; the onion, core, port and other package rules stay on the service's own classes
+- [Phase 05.1]: 05.1-17: the two EP-01 overrides on the consumer and service tests name the renamed classes; the repoint awaits the user's confirmation
 
 ### Pending Todos
 
@@ -619,6 +622,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-17T13:38:02.797Z
-Stopped at: Completed 05.1-16-PLAN.md
+Last session: 2026-12-17T13:46:20.569Z
+Stopped at: Completed 05.1-17-PLAN.md
 Resume file: None
