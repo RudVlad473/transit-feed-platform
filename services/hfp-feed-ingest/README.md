@@ -74,8 +74,8 @@ All commands run from the repository root.
 Each `tests/` folder keeps its cases in a `unit/` or an `integration/` folder. The `conftest.py` of
 an `integration/` folder marks its cases as integration tests and allows them sockets.
 
-Unit tests. They need no broker and no Docker, any test that opens a socket fails (the health
-server's tests may reach `127.0.0.1`), and the integration tests are left out:
+Unit tests. They need no broker and no Docker, any test that opens a socket fails, and the
+integration tests are left out:
 
 ```bash
 uv --directory services/hfp-feed-ingest run pytest
@@ -99,7 +99,9 @@ uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 Import direction (gate step `import-linter`):
 
 ```bash
-uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no-cache
+uv --directory services/hfp-feed-ingest run env \
+    PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src \
+    lint-imports --no-cache
 ```
 
 The path from the feed to the map, through the built images, is covered by the browser specs in
