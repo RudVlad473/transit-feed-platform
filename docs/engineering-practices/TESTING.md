@@ -20,7 +20,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 2. This file holds t
 | console (Vitest)                                           | `Running tests with seed "N"`                                                                                            | `pnpm --dir services/console-client run test --sequence.seed=N`                                          |
 | scenario tests (pytest-randomly)                           | `Using --randomly-seed=N`                                                                                                | the same command with `--randomly-seed=N`                                                                |
 
-console-server's class and method order seed is not printed. A replayed stack run draws the same scenarios with new vehicle numbers.
+The class and method order seed of console-server and of `:event-log-client` is not printed. A replayed stack run draws the same scenarios with new vehicle numbers.
 
 ## Edit-run loop
 
@@ -29,6 +29,7 @@ console-server's class and method order seed is not printed. A replayed stack ru
 | Python, one case         | `uv run --project services/hfp-feed-ingest pytest services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/unit/test_record.py::<case>`     |
 | Python, one file         | the same command with the file path alone                                                                                                         |
 | Python, the suite        | `uv --directory services/hfp-feed-ingest run pytest`                                                                                              |
+| Python, a shared library | `uv --directory shared/observability/python run pytest`                                                                                           |
 | Java, one case or class  | `./gradlew :console-server:test --tests '<class>.<method>'`, or `--tests '<class>'`                                                               |
 | Java, the suite          | `./gradlew :console-server:test`                                                                                                                  |
 | Java library, one class  | `./gradlew :event-log-client:test --tests '<class>'`                                                                                              |
