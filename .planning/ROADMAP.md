@@ -35,6 +35,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.2: Refactoring and shared TypeScript config** (completed 2026-12-12)
 - [x] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor` (completed 2026-12-16)
 - [x] **Phase 05.1: Shared Kafka and Schema Registry library** (INSERTED) - The Java and Python services share their Kafka and Schema Registry code, without pass-through methods (completed 2026-12-17)
+- [ ] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 
@@ -725,9 +726,16 @@ Plans:
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Each EP-01 override whose path this plan repoints keeps its scope and states that it was repointed during Phase 05.1 and awaits the user's confirmation
 
+### Phase 05.3: Prod environment (INSERTED)
+**Goal**: A prod environment of the platform runs beside nonprod, so the prod frontend of Phase 6 has its own server (user, 2026-12-17: "let's build it as phase 5.3"; the split was first asked for in Phase 04.1, where only nonprod was built).
+**Depends on**: Phase 05.1
+**Requirements**: TBD
+**Success Criteria** (what must be TRUE): TBD in this phase's discussion. Recorded inputs: `docs/stack/DEFERRED.md` C-041 and C-042, `.planning/seeds/SEED-261130-5em-disable-kafka-dump-on-restart-for-prod.md`, the Constitution's trigger for an added prod environment, and Phase 5 D-15 (prod takes the bare host name).
+**Plans**: TBD
+
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
-**Depends on**: Phase 5
+**Depends on**: Phase 5, Phase 05.3
 **Requirements**: PLAN-01, PLAN-02, PLAN-05
 **Success Criteria** (what must be TRUE):
   1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
