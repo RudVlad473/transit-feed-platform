@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: "Paused at 05.1 plan 14/18: run /gsd-execute-phase 05.1 to start plan 05.1-15"
-last_updated: "2026-12-16T20:57:06.873Z"
-last_activity: 2026-12-16
+stopped_at: Completed 05.1-15-PLAN.md
+last_updated: "2026-12-17T13:08:49.948Z"
+last_activity: 2026-12-17
 last_activity_desc: Phase 05.1 execution started
-state_head: 4ea8c08daf87258ad7a2b2addce2c7c6c81a02f8
+state_head: 132aa5e8e730e1b6316118c3dca0043db311d4e6
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 187
+  completed_plans: 188
   percent: 45
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
-Plan: 15 of 18
+Plan: 16 of 18
 Status: Ready to execute
-Last activity: 2026-12-16 — Phase 05.1 execution started
+Last activity: 2026-12-17 — Phase 05.1 execution started
 
 Progress: [█████░░░░░] 45%
 
@@ -230,6 +230,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P12 | 52min | 2 tasks | 7 files |
 | Phase 05.1 P13 | 40min | 2 tasks | 14 files |
 | Phase 05.1 P14 | 12min | 2 tasks | 4 files |
+| Phase 05.1 P15 | 6min | 1 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -539,6 +540,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-13: the Java convention plugin is a class in dev.transitfeed.conventions (buildSrc); its test-seed action is an anonymous class, since Gradle cannot track a task action written as a Java lambda
 - [Phase 05.1]: 05.1-13: BackoffTest keeps four cases in two @Nested groups; X-06 could be read to parametrise each pair instead
 - [Phase 05.1]: 05.1-14: the onion rule stays on console-server's root; the shared library is held by the core rule and by a rule that leaves it to adapter.inbound.kafka and config
+- [Phase 05.1]: 05.1-15: the library applies java-library for its api dependencies; verifyKafkaClients and the Guava constraint live in the convention plugin
 
 ### Pending Todos
 
@@ -614,6 +616,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T20:57:03.740Z
-Stopped at: Paused at 05.1 plan 14/18: run /gsd-execute-phase 05.1 to start plan 05.1-15
+Last session: 2026-12-17T13:08:46.951Z
+Stopped at: Completed 05.1-15-PLAN.md
 Resume file: None
