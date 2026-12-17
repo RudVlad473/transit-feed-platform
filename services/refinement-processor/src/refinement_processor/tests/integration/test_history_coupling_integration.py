@@ -25,6 +25,7 @@ from refinement_processor.tests.topic import Topic
 
 # Over the default limit: the longer case took 146 s (2026-12-14), and each may wait
 # CATCH_UP_TIMEOUT_SECONDS for the archive.
+# ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(900)
 
 POSITIONS = "lake.history.positions"

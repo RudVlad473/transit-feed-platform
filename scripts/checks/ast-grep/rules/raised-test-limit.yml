@@ -1,0 +1,13 @@
+id: raised-test-limit
+language: python
+severity: error
+message: >-
+  A test limit above 180 s is an accepted exception only: state the measured duration above it and
+  put `# ast-grep-ignore: raised-test-limit` on the line before (EP-14, EP-15).
+files:
+  - "**/tests/**/*.py"
+rule:
+  pattern: pytest.mark.timeout($SECONDS)
+constraints:
+  SECONDS:
+    regex: ^(18[1-9]|19\d|[2-9]\d\d|\d{4,})$

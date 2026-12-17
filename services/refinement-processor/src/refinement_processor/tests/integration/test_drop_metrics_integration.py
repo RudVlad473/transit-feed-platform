@@ -26,6 +26,7 @@ from refinement_processor.tests.integration.conftest import (
 
 # Over the default limit: starting the containers and the processor took 60 s of setup (2026-12-07),
 # and a slow host has taken far longer.
+# ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
 
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=1.0.0; charset=utf-8"

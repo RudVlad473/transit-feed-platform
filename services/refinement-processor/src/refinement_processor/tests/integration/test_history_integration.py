@@ -33,6 +33,7 @@ from refinement_processor.tests.topic import Topic
 # Over the default limit: the longest case took 102 s (2026-12-14, a JVM of its own at every look
 # at a table), and the one that starts the containers may also wait STARTUP_TIMEOUT_SECONDS for the
 # processor on a loaded host.
+# ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
 
 POSITIONS = "lake.history.positions"

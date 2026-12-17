@@ -33,6 +33,7 @@ from transit_testing.containers import TIMEOUT_SECONDS
 # Over the default limit: the longer case took 136 s (2026-12-14), waiting for the archive twice
 # through a JVM of the reader's own, and a loaded host takes longer. The trim case took 89 s
 # (2026-12-15).
+# ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(900)
 
 POSITIONS = "lake.history.positions"

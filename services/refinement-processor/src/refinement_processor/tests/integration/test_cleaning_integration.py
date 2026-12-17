@@ -15,6 +15,7 @@ from refinement_processor.tests.integration.conftest import T0, Platform, key_of
 
 # Over the default limit: the restart case took 151 s on a loaded host (2026-12-07), and a case also
 # pays for any container start before it.
+# ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
 
 
