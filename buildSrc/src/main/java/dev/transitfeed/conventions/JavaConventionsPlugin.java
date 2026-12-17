@@ -1,14 +1,30 @@
 package dev.transitfeed.conventions;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import net.ltgt.gradle.errorprone.ErrorProneOptions;
 import org.gradle.api.Action;
+import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
+import org.gradle.api.artifacts.component.ComponentIdentifier;
+import org.gradle.api.artifacts.result.DependencyResult;
+import org.gradle.api.artifacts.result.ResolvedComponentResult;
+import org.gradle.api.artifacts.result.ResolvedDependencyResult;
 import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.plugins.quality.CheckstyleExtension;
+import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.api.tasks.testing.logging.TestLogEvent;
@@ -29,6 +45,8 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         compileWithErrorProne(project);
         checkStyle(project);
         runTests(project);
+        constrainGuava(project);
+        verifyKafkaClients(project);
     }
 
     private static void resolveDependencies(Project project) {
@@ -85,5 +103,75 @@ public class JavaConventionsPlugin implements Plugin<Project> {
             });
             test.getTestLogging().events(TestLogEvent.PASSED, TestLogEvent.FAILED, TestLogEvent.SKIPPED);
         });
+    }
+
+    // Guava arrives transitively through io.confluent:kafka-avro-serializer at 32.0.1-jre, which has
+    // CVE-2026-102554 (denial of service on deserialization); 33.7.2 is the fixed release.
+    private static void constrainGuava(Project project) {
+        project.getDependencies().getConstraints().add(
+                "implementation",
+                "com.google.guava:guava:33.7.2-jre",
+                constraint -> constraint.because(
+                        "CVE-2026-102554 is fixed in 33.7.2; the Confluent serializer pulls in 32.0.1"));
+    }
+
+    // The literal is the broker version from ADR 0001 and is deliberately not derived from a project's
+    // kafka.version override, so changing an override cannot change what this check demands.
+    private static void verifyKafkaClients(Project project) {
+        String pinned = "4.3.2";
+        String projectPath = project.getPath();
+        Map<String, Provider<ResolvedComponentResult>> resolutions = new LinkedHashMap<>();
+        for (String configurationName : List.of("runtimeClasspath", "testRuntimeClasspath")) {
+            resolutions.put(configurationName, project.getConfigurations().named(configurationName)
+                    .flatMap(configuration -> configuration.getIncoming().getResolutionResult().getRootComponent()));
+        }
+
+        TaskProvider<Task> verify = project.getTasks().register("verifyKafkaClients", task -> {
+            task.setGroup("verification");
+            task.setDescription("Fails unless every resolved kafka-clients is " + pinned
+                    + " on the runtime and test classpaths.");
+            task.doLast(new Action<Task>() {
+                @Override
+                public void execute(Task executed) {
+                    resolutions.forEach((configurationName, root) -> {
+                        String where = projectPath + " " + configurationName;
+                        Set<String> seen = kafkaClientsVersions(root.get());
+                        if (seen.isEmpty()) {
+                            throw new GradleException(
+                                    "kafka-clients is absent from " + where + "; the pin would pass vacuously");
+                        }
+                        if (!seen.equals(Set.of(pinned))) {
+                            throw new GradleException("kafka-clients resolves to " + seen + " in " + where
+                                    + "; the broker pin is " + pinned + " (ADR 0001)");
+                        }
+                        executed.getLogger().lifecycle("kafka-clients {} verified in {}", pinned, where);
+                    });
+                }
+            });
+        });
+        project.getTasks().named("check").configure(check -> check.dependsOn(verify));
+    }
+
+    private static Set<String> kafkaClientsVersions(ResolvedComponentResult root) {
+        Set<String> versions = new LinkedHashSet<>();
+        Set<ComponentIdentifier> visited = new HashSet<>();
+        Deque<ResolvedComponentResult> queue = new ArrayDeque<>(List.of(root));
+        while (!queue.isEmpty()) {
+            ResolvedComponentResult component = queue.removeFirst();
+            if (!visited.add(component.getId())) {
+                continue;
+            }
+            ModuleVersionIdentifier module = component.getModuleVersion();
+            if (module != null && module.getGroup().equals("org.apache.kafka")
+                    && module.getName().equals("kafka-clients")) {
+                versions.add(module.getVersion());
+            }
+            for (DependencyResult edge : component.getDependencies()) {
+                if (edge instanceof ResolvedDependencyResult resolved) {
+                    queue.addLast(resolved.getSelected());
+                }
+            }
+        }
+        return versions;
     }
 }

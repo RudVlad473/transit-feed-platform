@@ -1,9 +1,6 @@
-import org.gradle.api.artifacts.component.ComponentIdentifier
-import org.gradle.api.artifacts.result.ResolvedComponentResult
-import org.gradle.api.artifacts.result.ResolvedDependencyResult
-
 plugins {
-    // Toolchain, locking, repositories, Error Prone, Checkstyle and test settings (buildSrc).
+    // Toolchain, locking, repositories, Error Prone, Checkstyle, test settings, the kafka-clients pin check
+    // and the Guava constraint (buildSrc).
     id("transitfeed.java-conventions")
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
@@ -34,14 +31,6 @@ dependencies {
     // The Confluent release of the pinned Schema Registry image.
     implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
-    // Guava arrives transitively through io.confluent:kafka-avro-serializer at 32.0.1-jre, which has
-    // CVE-2026-102554 (denial of service on deserialization); 33.7.2 is the fixed release.
-    constraints {
-        implementation("com.google.guava:guava:33.7.2-jre") {
-            because("CVE-2026-102554 is fixed in 33.7.2; the Confluent serializer pulls in 32.0.1")
-        }
-    }
-
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
@@ -68,44 +57,6 @@ sourceSets.main {
 
 tasks.named<Checkstyle>("checkstyleMain") {
     exclude { it.file.path.contains("/src/generated/") } // generated classes hold `default` labels, which the closed-set rule bans; matched on the file path because an exclude pattern is relative to its source root
-}
-
-// The literal is the broker version from ADR 0001 and is deliberately not derived from the
-// kafka.version override above, so changing the override cannot change what this check demands.
-val verifyKafkaClients = tasks.register("verifyKafkaClients") {
-    group = "verification"
-    description = "Fails unless every resolved kafka-clients is 4.3.2 on the runtime and test classpaths."
-    val configurationNames = listOf("runtimeClasspath", "testRuntimeClasspath")
-    val resolutions = configurationNames.map { name ->
-        name to configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent }
-    }
-    doLast {
-        val pinned = "4.3.2"
-        for ((name, root) in resolutions) {
-            val seen = mutableSetOf<String>()
-            val queue = ArrayDeque<ResolvedComponentResult>()
-            queue.addLast(root.get())
-            val visited = mutableSetOf<ComponentIdentifier>()
-            while (queue.isNotEmpty()) {
-                val component = queue.removeFirst()
-                if (!visited.add(component.id)) continue
-                val module = component.moduleVersion
-                if (module != null && module.group == "org.apache.kafka" && module.name == "kafka-clients") {
-                    seen.add(module.version)
-                }
-                for (edge in component.dependencies) {
-                    if (edge is ResolvedDependencyResult) queue.addLast(edge.selected)
-                }
-            }
-            if (seen.isEmpty()) {
-                throw GradleException("kafka-clients is absent from $name; the pin would pass vacuously")
-            }
-            if (seen != setOf(pinned)) {
-                throw GradleException("kafka-clients resolves to $seen in $name; the broker pin is $pinned (ADR 0001)")
-            }
-            logger.lifecycle("kafka-clients $pinned verified in $name")
-        }
-    }
 }
 
 // The closed-set rule has no natural failing input in the source sets, so a fixture outside them
@@ -169,5 +120,5 @@ val verifyQualifiedNameRule = tasks.register("verifyQualifiedNameRule") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyKafkaClients, verifyClosedSetRule, verifyQualifiedNameRule)
+    dependsOn(verifyClosedSetRule, verifyQualifiedNameRule)
 }
