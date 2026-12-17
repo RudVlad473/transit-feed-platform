@@ -43,7 +43,8 @@ interfaces): `Step` in `RecentPositionsBufferPropertyTest`, `EventLog` in `Vehic
 `testsupport/SseTestClient`.
 
 Proposed, not the user's words: JUnit `@Nested` classes (used by the broadcaster tests) and anonymous classes
-stay allowed.
+stay allowed. On 2026-12-17 the user asked for test files split "through nested groups" (`X-08`), so `@Nested` stays
+allowed.
 
 The test's name and `because` text say tests are exempt, and the Java preset in `custom-ai-skills` ("No nested
 types") may say the same; check both.

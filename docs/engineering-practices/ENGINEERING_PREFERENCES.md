@@ -111,3 +111,15 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Mechanical:** `review-only`
 - **Gap:** No check tells a copy that must stay from one that should merge: a copy-paste detector over the test folders finds the byte-identical blocks and misses a renamed variable, and cannot read the domain. Duplicates that exist when the rule is written are listed under Phase 05.1 in the roadmap and moved there, not by the next diff that touches them.
 - **Source:** user, 2026-12-15: "i want to add that into engineering preferences, but not sure how to formulate it in a way where AI actually tracks that"
+
+### X-08 one-test-file-per-source-file
+
+- **Rule:** The tests of one source file sit in one test file per tier (unit, integration), named for it, and are split inside it by groups (`X-06`), not into more files. A test of several units wired together matches no source file: it is named for the flow it covers.
+- **Why:** A second test file for one source file hides what is already covered, so cases repeat and their setup drifts, and a reader cannot tell from the source file's name where its tests are.
+- **Accomplishes:** From a source file a reader finds its tests in one place, and from a test file the code it holds.
+- **Bad:** `VehicleReportHandlerTest.java` beside `VehicleReportHandlerDispatchTest.java` for the one class `VehicleReportHandler`.
+- **Good:** One `VehicleReportHandlerTest.java` with a `@Nested` group for the dispatch cases, and `ReportIntakeIT.java`, named for the intake flow it runs.
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check knows which unit a test file is about. The files that break the rule when it is written are moved by the Phase 7 todo, not by the next diff that touches them.
+- **Source:** user, 2026-12-17: "wouldnt it be smarter to have something closer to 1 to 1 and manage split through nested groups?", then "make an engineering preference now"
