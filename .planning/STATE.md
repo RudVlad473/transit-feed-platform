@@ -5,17 +5,17 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History in the UI
 status: planning
-stopped_at: Phase 05.1 complete, ready to plan Phase 6
-last_updated: "2026-12-17T17:45:36.544Z"
+stopped_at: Phase 6 context gathered
+last_updated: "2026-12-17T21:35:28.133Z"
 last_activity: 2026-12-17
 last_activity_desc: Phase 05.1 complete, transitioned to Phase 6
-state_head: cf2b8591e884e14c68812a9d08684e2e7f7626b2
+state_head: 3ec0046bb04bd2c8c9266fd3b1fa6e3caedc9b9e
 progress:
-  total_phases: 11
+  total_phases: 12
   completed_phases: 6
   total_plans: 191
   completed_plans: 191
-  percent: 55
+  percent: 50
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-17 — Phase 05.1 complete, transitioned to Phase 6
 
-Progress: [██████░░░░] 55%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -626,6 +626,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-17T15:09:07.810Z
-Stopped at: Phase 05.1 complete, ready to plan Phase 6
-Resume file: .planning/phases/05.1-shared-kafka-and-schema-registry-library/05.1-18-SUMMARY.md
+Last session: 2026-12-17T21:35:22.987Z
+Stopped at: Phase 6 context gathered
+Resume file: .planning/phases/06-history-in-the-ui/06-CONTEXT.md
