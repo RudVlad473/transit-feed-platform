@@ -17,6 +17,10 @@ By reading, not run: on a restarted consumer `waitForStop` also answers `true`, 
 the first Kafka failure instead of rebuilding the consumer, and the partition wait in `awaitPartitions` gives up at the
 first missing topic.
 
+Found by the phase 05.1 review (`05.1-REVIEW.md`, WR-01), also by reading: on a restarted consumer that giving up is a
+tight loop. `awaitPartitions` returns an empty list, `consume` returns normally, and `run` calls it again at once,
+building a new `KafkaConsumer` each time for as long as the topic is missing or unreachable.
+
 Phase 05.1 moves this code into the shared Java library, so read the tree as it is then.
 
 ## Request
