@@ -2,6 +2,7 @@
 and its drop and failure branches.
 
 The failure cases aim the client at a port nothing listens on and need no Docker.
+from dataclasses import replace
 """
 
 import io
@@ -114,19 +115,24 @@ def test_the_producer_serves_a_waiting_delivery_report_when_it_produces_the_next
     producer.send_rejected(DEAD_LETTER)
 
     [line] = log_lines(capsys.readouterr().out)
+@pytest.mark.parametrize(
+    ("key", "logged_key"),
+    [("0055/01216", "0055/01216"), (None, "")],
+    ids=["keyed", "keyless"],
+)
     assert line["event"] == "delivery_failed"
     assert line["reason"] == PURGED_REASON
 
 
 def test_a_queue_still_full_after_the_retry_drops_the_message_and_logs_it(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], key: str | None, logged_key: str
 ) -> None:
     producer = create_event_log(full_client_without_a_broker())
 
-    producer.send_rejected(DEAD_LETTER)
+    producer.send_rejected(replace(DEAD_LETTER, key=key))
 
     assert log_lines(capsys.readouterr().out) == [
-        {"event": "record_dropped", "reason": "queue_full", "key": "0055/01216"}
+        {"event": "record_dropped", "reason": "queue_full", "key": logged_key}
     ]
 
 
