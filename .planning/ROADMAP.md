@@ -721,8 +721,7 @@ Plans:
 - [x] 05.1-17-PLAN.md — ArchUnit names both roots; the overrides, router and documents follow the rename
 
 **Wave 18** *(blocked on Wave 17 completion)*
-- [ ] 05.1-18-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home (halted: `gate:images` fails on CVE-2026-150246, awaiting the user)
-
+- [x] 05.1-18-PLAN.md — everything once; the criterion 4 and 5 record; `rushmore update`; no file names an old home
 **Cross-cutting constraints:** <!-- gsd:generated -->
 - Each EP-01 override whose path this plan repoints keeps its scope and states that it was repointed during Phase 05.1 and awaits the user's confirmation
 
