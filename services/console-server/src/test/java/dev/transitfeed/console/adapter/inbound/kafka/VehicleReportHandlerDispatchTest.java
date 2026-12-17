@@ -15,7 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -26,7 +29,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  * numbers of its own.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class VehicleReportConsumerDispatchTest {
+class VehicleReportHandlerDispatchTest {
 
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final String STOP_TOPIC = "hfp.stop-event.v1";
@@ -35,67 +38,77 @@ class VehicleReportConsumerDispatchTest {
 
     @Autowired private VehicleReportHandler handler;
 
-    @Test
-    void dispatch_historyThenLiveRecordWithAClientConnected_pushesTheLiveVehicleFirst() throws Exception {
-        try (SseTestClient client = SseTestClient.open(port)) {
-            handler.handle(record(9L, "70001"), true);
+    @Nested
+    class WithAClientConnected {
 
-            handler.handle(record(10L, "70002"), false);
+        @Test
+        void handle_historyThenLiveRecord_pushesTheLiveVehicleFirst() throws Exception {
+            try (SseTestClient client = SseTestClient.open(port)) {
+                handler.handle(record(9L, "70001"), true);
 
-            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
-            assertThat(first.data()).contains("\"vehicle_number\":\"70002\"");
+                handler.handle(record(10L, "70002"), false);
+
+                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                assertThat(first.data()).contains("\"vehicle_number\":\"70002\"");
+            }
+        }
+
+        @Test
+        void handle_recordAfterOneWithNoValue_isPushedFirst() throws Exception {
+            try (SseTestClient client = SseTestClient.open(port)) {
+                handler.handle(new ConsumerRecord<String, CleanVehiclePosition>(TOPIC, 0, 10L, "0055/70004", null), false);
+
+                handler.handle(record(11L, "70005"), false);
+
+                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                assertThat(first.data()).contains("\"vehicle_number\":\"70005\"");
+            }
+        }
+
+        @Test
+        void handle_liveRecordAfterOneWithoutCoordinates_isPushedFirst() throws Exception {
+            try (SseTestClient client = SseTestClient.open(port)) {
+                handler.handle(record(10L, "70006", null, 24.9384), false);
+
+                handler.handle(record(11L, "70007"), false);
+
+                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                assertThat(first.data()).contains("\"vehicle_number\":\"70007\"");
+            }
         }
     }
 
-    @Test
-    void dispatch_historyRecordBeforeAClientConnects_putsTheVehicleInItsBacklog() throws Exception {
-        handler.handle(record(9L, "70003"), true);
+    @Nested
+    class BeforeAClientConnects {
 
-        try (SseTestClient client = SseTestClient.open(port)) {
-            Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
-            assertThat(backlog.data()).contains("\"vehicle_number\":\"70003\"");
+        @Test
+        void handle_historyRecord_putsTheVehicleInItsBacklog() throws Exception {
+            handler.handle(record(9L, "70003"), true);
+
+            try (SseTestClient client = SseTestClient.open(port)) {
+                Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+                assertThat(backlog.data()).contains("\"vehicle_number\":\"70003\"");
+            }
         }
-    }
 
-    @Test
-    void dispatch_recordWithNoValue_skipsItAndPushesTheNext() throws Exception {
-        try (SseTestClient client = SseTestClient.open(port)) {
-            handler.handle(new ConsumerRecord<String, CleanVehiclePosition>(TOPIC, 0, 10L, "0055/70004", null), false);
+        @Test
+        void handle_historyRecordWithoutCoordinates_leavesNothingInTheBacklog() throws Exception {
+            handler.handle(record(8L, "70008", 60.1699, null), true);
 
-            handler.handle(record(11L, "70005"), false);
+            handler.handle(record(9L, "70009"), true);
 
-            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
-            assertThat(first.data()).contains("\"vehicle_number\":\"70005\"");
-        }
-    }
-
-    @Test
-    void dispatch_liveRecordWithoutCoordinates_isSkippedAndTheNextIsPushed() throws Exception {
-        try (SseTestClient client = SseTestClient.open(port)) {
-            handler.handle(record(10L, "70006", null, 24.9384), false);
-
-            handler.handle(record(11L, "70007"), false);
-
-            Frame first = client.awaitFrame(VehicleReportConsumerDispatchTest::isPosition, WAIT);
-            assertThat(first.data()).contains("\"vehicle_number\":\"70007\"");
-        }
-    }
-
-    @Test
-    void dispatch_historyRecordWithoutCoordinates_isSkippedAndLeavesNothingInTheBacklog() throws Exception {
-        handler.handle(record(8L, "70008", 60.1699, null), true);
-
-        handler.handle(record(9L, "70009"), true);
-
-        try (SseTestClient client = SseTestClient.open(port)) {
-            Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
-            assertThat(backlog.data()).contains("\"vehicle_number\":\"70009\"").doesNotContain("70008");
+            try (SseTestClient client = SseTestClient.open(port)) {
+                Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+                assertThat(backlog.data()).contains("\"vehicle_number\":\"70009\"").doesNotContain("70008");
+            }
         }
     }
 
     /** A handler of its own, so that both ports can be read; its observer is the real chain on a registry of its own. */
-    @Test
-    void dispatch_historyThenLiveStopEvent_reachesOnlyTheStopPortWithItsOriginAndIsNotObserved() {
+    @ParameterizedTest(name = "history {1}: {2}")
+    @CsvSource({"70010, true, 70010 HISTORY", "70011, false, 70011 LIVE"})
+    void handle_stopEvent_reachesOnlyTheStopPortWithItsOriginAndIsNotObserved(
+            String vehicleNumber, boolean isHistory, String expected) {
         List<String> positions = new ArrayList<>();
         List<String> stops = new ArrayList<>();
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -103,16 +116,15 @@ class VehicleReportConsumerDispatchTest {
                 (report, origin) -> positions.add(report.vehicleId().vehicleNumber()),
                 (event, origin) -> stops.add(event.vehicle().vehicleNumber() + " " + origin),
                 new ObserveStageAgeService(new StageAgeMetrics(registry)));
-        reading.handle(departure(9L, "70010"), true);
 
-        reading.handle(departure(10L, "70011"), false);
+        reading.handle(departure(vehicleNumber), isHistory);
 
-        assertThat(stops).containsExactly("70010 HISTORY", "70011 LIVE");
+        assertThat(stops).containsExactly(expected);
         assertThat(positions).isEmpty();
         assertThat(registry.get("stage.age").tag("stage", "ingest_receipt").timer().count()).isEqualTo(0L);
     }
 
-    private static ConsumerRecord<String, StopEvent> departure(long offset, String vehicleNumber) {
+    private static ConsumerRecord<String, StopEvent> departure(String vehicleNumber) {
         StopEvent value = StopEvent.newBuilder()
                 .setEventType("DEP")
                 .setOperatorId("0055")
@@ -122,7 +134,7 @@ class VehicleReportConsumerDispatchTest {
                 .setEventTime(Instant.parse("2026-11-25T10:00:00Z"))
                 .setIngestTime(Instant.parse("2026-11-25T10:00:00.250Z"))
                 .build();
-        return new ConsumerRecord<>(STOP_TOPIC, 0, offset, "0055/" + vehicleNumber, value);
+        return new ConsumerRecord<>(STOP_TOPIC, 0, 9L, "0055/" + vehicleNumber, value);
     }
 
     private static boolean isPosition(Frame frame) {

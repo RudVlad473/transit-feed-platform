@@ -16,8 +16,8 @@ class HistoryReadTest {
     private final HistoryRead history = new HistoryRead(Map.of(new TopicPartition(TOPIC, 0), 10L));
 
     @ParameterizedTest(name = "partition {0} offset {1}: history {2}")
-    @CsvSource({"0, 9, true", "0, 10, false"})
-    void isHistory_recordAgainstTheEndOffsetAtStartUp_isTrueOnlyBelowIt(int partition, long offset, boolean expected) {
+    @CsvSource({"0, 9, true", "0, 10, false", "1, 0, false"})
+    void isHistory_record_isTrueOnlyBelowTheEndOffsetOfAKnownPartition(int partition, long offset, boolean expected) {
         ConsumerRecord<String, String> record = new ConsumerRecord<>(TOPIC, partition, offset, "0055/01216", "value");
 
         boolean isHistory = history.isHistory(record);
