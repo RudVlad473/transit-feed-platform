@@ -52,6 +52,8 @@ class HistoryReader:
             self._discard()
             raise
         if "error" in answer:
+            # Its session may be what failed, so the next read gets a new one.
+            self._discard()
             raise HistoryReadError(answer["error"][-3000:])
         rows: list[dict[str, object]] = answer["rows"]
         return rows
@@ -118,7 +120,7 @@ class HistoryReader:
         if running.process.poll() is None:
             # Killing the client alone would leave the container running.
             subprocess.run(  # noqa: S603  # removes the container this object started
-                ["docker", "rm", "--force", running.name],  # noqa: S607  # as the other commands
+                ["docker", "rm", "--force", running.name],  # noqa: S607  # docker is taken from PATH
                 capture_output=True,
                 check=False,
                 timeout=CLOSE_TIMEOUT_SECONDS,
