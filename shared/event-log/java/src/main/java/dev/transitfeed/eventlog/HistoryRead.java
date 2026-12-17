@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.inbound.kafka;
+package dev.transitfeed.eventlog;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -17,26 +17,26 @@ import org.slf4j.LoggerFactory;
  * Tells history from live records: a record below its partition's end offset at start-up is
  * history. Logs once when the last history partition has been read.
  */
-final class ReportHistoryRead {
+final class HistoryRead {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ReportHistoryRead.class);
+    private static final Logger LOG = LoggerFactory.getLogger(HistoryRead.class);
 
     private final Map<TopicPartition, Long> endOffsets;
     private final Set<TopicPartition> unread;
     private final long startedNanos = System.nanoTime();
     private long replayed;
 
-    ReportHistoryRead(Map<TopicPartition, Long> endOffsets) {
+    HistoryRead(Map<TopicPartition, Long> endOffsets) {
         this.endOffsets = endOffsets;
         this.unread = new HashSet<>(endOffsets.keySet());
     }
 
-    static ReportHistoryRead none() {
-        return new ReportHistoryRead(Map.of());
+    static HistoryRead none() {
+        return new HistoryRead(Map.of());
     }
 
     /** Looks at where each partition now starts and ends; those with records in between have history. */
-    static ReportHistoryRead begin(KafkaConsumer<?, ?> kafka, List<TopicPartition> partitions, Duration timeout) {
+    static HistoryRead begin(KafkaConsumer<?, ?> kafka, List<TopicPartition> partitions, Duration timeout) {
         Map<TopicPartition, Long> ends = kafka.endOffsets(partitions, timeout);
         Map<TopicPartition, Long> withHistory = new HashMap<>();
         for (TopicPartition partition : partitions) {
@@ -48,7 +48,7 @@ final class ReportHistoryRead {
         if (withHistory.isEmpty()) {
             LOG.info("no history to replay; consuming new records only");
         }
-        return new ReportHistoryRead(withHistory);
+        return new HistoryRead(withHistory);
     }
 
     boolean isHistory(ConsumerRecord<?, ?> record) {

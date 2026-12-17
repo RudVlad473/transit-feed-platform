@@ -28,9 +28,10 @@ dependencies {
     // 1.12.1 is the Avro that io.confluent:kafka-avro-serializer 8.4.1 declares in its parent POM
     // (avro.version). The runtime must be at least as new as the Avro plugin's compiler.
     implementation("org.apache.avro:avro:1.12.1")
-    // The Confluent release of the pinned Schema Registry image.
-    implementation("io.confluent:kafka-avro-serializer:8.4.1")
 
+    // The Confluent release of the pinned Schema Registry image. Only the tests use it here; the
+    // running service gets it through :event-log-client.
+    testImplementation("io.confluent:kafka-avro-serializer:8.4.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")

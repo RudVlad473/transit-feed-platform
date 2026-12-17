@@ -1,6 +1,6 @@
 package dev.transitfeed.console.config;
 
-import dev.transitfeed.console.adapter.inbound.kafka.VehicleReportConsumer;
+import dev.transitfeed.console.adapter.inbound.kafka.VehicleReportHandler;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
@@ -10,7 +10,10 @@ import dev.transitfeed.console.application.port.outbound.RecordStageAgePort;
 import dev.transitfeed.console.application.service.HandlePositionReportService;
 import dev.transitfeed.console.application.service.HandleStopEventService;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
+import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
+import dev.transitfeed.eventlog.ReplayingConsumer;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,11 +38,23 @@ public class ReportIntakeConfig {
     }
 
     @Bean
-    VehicleReportConsumer vehiclePositionConsumer(
-            PlatformSettingsRecord settings,
+    VehicleReportHandler vehicleReportHandler(
             HandlePositionReportPort handlePositionReport,
             HandleStopEventPort handleStopEvent,
             ObserveStageAgePort observeStageAge) {
-        return new VehicleReportConsumer(settings, handlePositionReport, handleStopEvent, observeStageAge);
+        return new VehicleReportHandler(handlePositionReport, handleStopEvent, observeStageAge);
+    }
+
+    @Bean
+    ReplayingConsumer replayingConsumer(PlatformSettingsRecord settings, VehicleReportHandler handler) {
+        KafkaSettingsRecord kafka = settings.kafka();
+        return new ReplayingConsumer(
+                kafka.bootstrapServers(),
+                kafka.schemaRegistryUrl(),
+                List.of(kafka.vehiclePositionTopic(), kafka.stopEventTopic()),
+                settings.backlog().window(),
+                kafka.consumerAutoStart(),
+                settings.consumerTiming(),
+                handler);
     }
 }

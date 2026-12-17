@@ -1,5 +1,6 @@
 package dev.transitfeed.console.config.records;
 
+import dev.transitfeed.eventlog.records.ConsumerTimingSettingsRecord;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

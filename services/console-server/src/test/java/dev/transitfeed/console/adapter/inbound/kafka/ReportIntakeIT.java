@@ -5,9 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
+import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
-import dev.transitfeed.console.config.records.ConsumerTimingSettingsRecord;
-import dev.transitfeed.console.config.records.KafkaSettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
@@ -15,11 +14,12 @@ import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.SseTestClient.Frame;
 import dev.transitfeed.console.testsupport.TcpForwarder;
+import dev.transitfeed.eventlog.ReplayingConsumer;
+import dev.transitfeed.eventlog.records.ConsumerTimingSettingsRecord;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import dev.transitfeed.events.VehiclePosition;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
-import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.RecordNameStrategy;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -76,7 +76,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-class VehicleReportConsumerIT {
+class ReportIntakeIT {
 
     private static final String TOPIC = "hfp.vehicle-position.clean.v1";
     private static final String STOP_TOPIC = "hfp.stop-event.v1";
@@ -274,15 +274,15 @@ class VehicleReportConsumerIT {
     void consumer_startingOverARecordAlreadyOnTheTopic_handsItOnAsHistory() throws Exception {
         produce(report("0055", "01008").build());
         BlockingQueue<OriginEnum> handedOn = new LinkedBlockingQueue<>();
-        VehicleReportConsumer starting = new VehicleReportConsumer(
-                settings,
+        ReplayingConsumer starting = consumerHandingTo(
+                settings.kafka().schemaRegistryUrl(),
+                List.of(TOPIC, STOP_TOPIC),
+                settings.consumerTiming(),
                 (report, origin) -> {
                     if (report.vehicleId().vehicleNumber().equals("01008")) {
                         handedOn.add(origin);
                     }
-                },
-                (event, origin) -> {},
-                new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+                });
 
         starting.start();
 
@@ -301,15 +301,11 @@ class VehicleReportConsumerIT {
         BlockingQueue<PositionReportRecord> handedOn = new LinkedBlockingQueue<>();
         URI registry = URI.create(EVENT_LOG.schemaRegistryUrl());
         try (TcpForwarder forwarder = new TcpForwarder(registry.getHost(), registry.getPort())) {
-            VehicleReportConsumer cutOff = new VehicleReportConsumer(
-                    settingsReading(
-                            "http://127.0.0.1:" + forwarder.port(),
-                            OUTAGE_TOPIC,
-                            OUTAGE_STOP_TOPIC,
-                            settings.consumerTiming()),
-                    (report, origin) -> handedOn.add(report),
-                    (event, origin) -> {},
-                    new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+            ReplayingConsumer cutOff = consumerHandingTo(
+                    "http://127.0.0.1:" + forwarder.port(),
+                    List.of(OUTAGE_TOPIC, OUTAGE_STOP_TOPIC),
+                    settings.consumerTiming(),
+                    (report, origin) -> handedOn.add(report));
             produce(OUTAGE_TOPIC, report("0055", "01012").build());
             cutOff.start();
             try {
@@ -344,12 +340,11 @@ class VehicleReportConsumerIT {
                     Duration.ofMillis(10),
                     Duration.ofMillis(80),
                     settings.consumerTiming().stopWait());
-            VehicleReportConsumer cutOff = new VehicleReportConsumer(
-                    settingsReading(
-                            "http://127.0.0.1:" + forwarder.port(), WAIT_TOPIC, WAIT_STOP_TOPIC, shortWaits),
-                    (report, origin) -> {},
-                    (event, origin) -> {},
-                    new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+            ReplayingConsumer cutOff = consumerHandingTo(
+                    "http://127.0.0.1:" + forwarder.port(),
+                    List.of(WAIT_TOPIC, WAIT_STOP_TOPIC),
+                    shortWaits,
+                    (report, origin) -> {});
             produce(WAIT_TOPIC, report("0055", "01015").build());
             cutOff.start();
             try {
@@ -407,26 +402,6 @@ class VehicleReportConsumerIT {
         }
     }
 
-    @Test
-    void consumerProperties_avroBytes_deserializeToTheGeneratedVehiclePosition() {
-        CleanVehiclePosition record = new CleanVehiclePosition(
-                "0055", "01216", null, "bus", "2550", "55", 1, null, null, null, null,
-                Instant.parse("2026-11-25T10:00:00Z"), Instant.parse("2026-11-25T10:00:01.250Z"),
-                60.1699, 24.9384, 90, 5.5, null, 1);
-        Map<String, Object> consumerProperties = VehicleReportConsumer.consumerProperties(settings.kafka());
-
-        try (KafkaAvroSerializer serializer = new KafkaAvroSerializer();
-                KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {
-            serializer.configure(
-                    Map.of(AbstractKafkaSchemaSerDeConfig.SCHEMA_REGISTRY_URL_CONFIG, EVENT_LOG.schemaRegistryUrl()), false);
-            deserializer.configure(consumerProperties, false);
-
-            Object decoded = deserializer.deserialize(TOPIC, serializer.serialize(TOPIC, record));
-
-            assertThat(decoded).isInstanceOf(CleanVehiclePosition.class).isEqualTo(record);
-        }
-    }
-
     private static void awaitOutput(CapturedOutput output, String part) throws InterruptedException {
         long deadline = System.nanoTime() + BROKER_WAIT.toNanos();
         while (!output.toString().contains(part) && System.nanoTime() < deadline) {
@@ -452,25 +427,23 @@ class VehicleReportConsumerIT {
         }
     }
 
-    private PlatformSettingsRecord settingsReading(
+    /** A consumer of this case's own, with the service's handler around the position port given. */
+    private ReplayingConsumer consumerHandingTo(
             String schemaRegistryUrl,
-            String positionTopic,
-            String stopEventTopic,
-            ConsumerTimingSettingsRecord timing) {
-        KafkaSettingsRecord kafka = settings.kafka();
-        return new PlatformSettingsRecord(
-                new KafkaSettingsRecord(
-                        kafka.bootstrapServers(),
-                        schemaRegistryUrl,
-                        positionTopic,
-                        stopEventTopic,
-                        kafka.consumerAutoStart()),
-                settings.stream(),
-                settings.backlog(),
-                settings.stopEvent(),
+            List<String> topics,
+            ConsumerTimingSettingsRecord timing,
+            HandlePositionReportPort handlePositionReport) {
+        return new ReplayingConsumer(
+                settings.kafka().bootstrapServers(),
+                schemaRegistryUrl,
+                topics,
+                settings.backlog().window(),
+                settings.kafka().consumerAutoStart(),
                 timing,
-                settings.clientAssetsDir(),
-                settings.csp());
+                new VehicleReportHandler(
+                        handlePositionReport,
+                        (event, origin) -> {},
+                        new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry()))));
     }
 
     private static CleanVehiclePosition.Builder report(String operatorId, String vehicleNumber) {
