@@ -50,11 +50,17 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.
-- `shared/typescript-config/` at the repository root holds the options the client and `tests/browser` share.
+- Code and settings that several build units use sit in `shared/`: a folder for the one thing it knows about, never for its kind, with the language below it where it holds code.
+- The Python workspace members are `shared/event-log/python`, `shared/observability/python` and `shared/container-fixtures/python`; the Java project `shared/event-log/java` is `:event-log-client`.
+- A Python member is virtual (`package = false`): a service depends on it and puts its `src` on each of its import paths (`pythonpath`, `mypy_path`, `PYTHONPATH`) and its package into its image.
+- `shared/typescript-config/` holds the options the client and `tests/browser` share.
+- `buildSrc/` holds the Java convention plugin and `config/checkstyle/` the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
 
 ### Seams
 
 - New code routes through these shared mechanisms rather than reimplementing them.
+- The Kafka producer, Confluent's header and the latest-schema lookup come from `event_log_client`; a Java service consumes with replay through `ReplayingConsumer` and a `RecordHandler` of `:event-log-client`.
+- A Python service writes its log lines and answers its probes and scrape through `service_observability`, and keeps its own event names and health state.
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The console's message types are generated from the `contracts/` schemas; `check_schema_regen.fish` fails on drift.
 - Request-rate and stream limits are Traefik middlewares in `deploy/overlays/nonprod/4-front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
@@ -67,7 +73,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - The test broker is fed from a scenario (`contracts/scenario.schema.json`) sent by `scripts/feed/publish_scenario.py` (by hand: `mise run feed:publish <scenario>`).
 - Browser specs and manual play go through the scenario publisher rather than building HFP topics and payloads of their own.
 - Exceptions to the scenario publisher: the one warm-up report of `scripts/cluster/lifecycle/health.fish`, and the ingest's integration tests, which publish to a broker they start.
-- Where a concern has no seam yet (retry and backoff policy, a shared HTTP client for the timetable fetch), none is chosen; the first second use adds one.
+- Where a concern has no seam yet (one retry and backoff policy, a shared HTTP client for the timetable fetch), none is chosen; the first second use adds one.
 
 ### Naming rows
 
@@ -82,7 +88,8 @@ uv --directory services/hfp-feed-ingest run pytest
 uv --directory services/hfp-feed-ingest run pytest -m integration
 uv --directory services/refinement-processor run pytest
 uv --directory services/refinement-processor run pytest -m integration
-./gradlew :console-server:test
+uv --directory shared/observability/python run pytest
+./gradlew check
 pnpm --dir services/console-client run test
 uv run pytest scripts/feed/tests
 mise run browser:page-load
@@ -104,6 +111,8 @@ mise run browser:building-tiles
 
 - Java keeps the Gradle layout, `src/test/java` mirroring `src/main/java`, that ecosystem's split convention.
 - Python takes nested `tests/` folders in the package of the module under test (rushmore ADR 0017).
+- A Python `tests/` folder keeps its cases in `unit/` or `integration/`, and the `conftest.py` of an `integration/` folder marks its cases.
+- A test of shared code lives in its library.
 - The console keeps `<Unit>.test.ts(x)` beside its unit.
 - A service's integration tests live inside the service.
 - Cross-service tests are end-to-end only and live in the top-level `tests/` tree, one project per toolchain: `tests/browser`, a Node project.
@@ -123,6 +132,7 @@ mise run browser:building-tiles
 ### Setup
 
 - The ingest's integration tests need the `mosquitto:dev` image; the processor's need the `refinement-processor:dev` image and about 2.5 GB of free memory.
+- Container fixtures that both Python services use live in `shared/container-fixtures/python` (`transit_testing`); each `integration/conftest.py` imports them by name.
 - A browser spec belongs to a Playwright project by its folder under `tests/browser/specs/`; one outside these folders runs in none.
 - `mise run browser:<project>` runs one project (`playwright test --project=<project>` through `cluster.fish run --`).
 - Browser specs are run by hand, and by `mise run gate:browser` for the files it names, never by CI.
@@ -139,7 +149,7 @@ mise run browser:building-tiles
 - Generated tests, held by no tool: many cases are for pure logic and run inside the service; a generated run that crosses a real broker or the whole stack is one of a few.
 - Generated tests, held by no tool: a seed comes from the run (`conftest.py`, `build.gradle.kts`, the spec) and is printed; no seed is committed.
 - Every random run prints its seed; [replay with it](TESTING.md#replaying-a-random-run).
-- console-server's class and method order is random too, and that seed is not printed.
+- Java's class and method order is random too, in console-server and `:event-log-client`, and that seed is not printed.
 - Generated tests, held by no tool: a stack spec uses new vehicle numbers of operator 9000 in every run, and waits for a report it published last (a sentinel) instead of sleeping.
 - How to verify a change depends on what changed: follow [Verifying a change](TESTING.md#verifying-a-change).
 
@@ -147,6 +157,7 @@ mise run browser:building-tiles
 
 - One command runs one case, one file or the whole suite: [commands](TESTING.md#edit-run-loop).
 - The whole suite, browser specs aside, runs in `gate.fish --full` (Section 5), once per plan and not after each edit.
+- Java is checked with `./gradlew check` over every project: a check of console-server alone compiles the library and runs none of its tests or checks.
 - Each plan task names the test that proves it, so an executor runs that test and not the suite.
 - A file too slow for an edit-run loop is split, or gets a smaller tier beside it.
 - A failing run names the case, shows expected against actual and prints the path of the full log.
@@ -166,9 +177,12 @@ ast-grep scan
 uv run sqlfluff lint $(git ls-files '*.sql')
 uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 uv --directory services/refinement-processor run mypy src/refinement_processor
-uv --directory services/hfp-feed-ingest run env PYTHONPATH=src lint-imports --no-cache
-uv --directory services/refinement-processor run env PYTHONPATH=src lint-imports --no-cache
-./gradlew :console-server:checkstyleMain :console-server:checkstyleTest :console-server:compileJava
+uv --directory shared/container-fixtures/python run mypy src/transit_testing
+uv --directory shared/event-log/python run mypy src/event_log_client
+uv --directory shared/observability/python run mypy src/service_observability
+uv --directory services/hfp-feed-ingest run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
+uv --directory services/refinement-processor run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
+./gradlew checkstyleMain checkstyleTest compileJava
 pnpm --dir services/console-client exec tsc --noEmit
 pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
 pnpm --dir services/console-client run lint
@@ -274,6 +288,7 @@ What each gate mode runs: [GATE.md](GATE.md).
 - A plan runs the checks of the paths it touches (Section 2: the named test; for the console `pnpm --dir services/console-client run test` and `run build`).
 - The gate runs once at the end of a run of plans that execute one after another, and once per plan only when plans run alone.
 - `--fast` holds no test suite, so its pass says nothing about a change that only touches code under test.
+- `gate.fish` names each shared Python member by hand (its mypy step, its tests, its path for the import contracts), so a new member is added there.
 - The gate is `scripts/checks/gate.fish`; each mode is also a `gate:` mise task, and the hook and the workflows call the script itself.
 - CI never deploys to nonprod. No workflow runs the browser specs, so the path from the feed to the map is held only by a run by hand.
 - A new scan is a gate step first and a workflow call second, never a workflow-only command.
@@ -349,6 +364,7 @@ Run `rushmore update` when one of these happens:
 
 - A service with no code yet gets its first file (`live-processor`, `drill-processor`): add its tests and checks to the Commands of Sections 2 and 3 and to the gate, and its column to the Router.
 - The Java formatter is chosen: write it into Section 3's Command and its rules, and drop the "not chosen" statement.
+- A folder is added under `shared/`: update Sections 1 to 3, and add a Python member to the gate and each consumer's import paths, or a Gradle project to `settings.gradle.kts` with the convention plugin.
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
 - A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.
