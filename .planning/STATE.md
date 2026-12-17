@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.1"
 current_phase_name: Shared Kafka and Schema Registry library
 status: executing
-stopped_at: Completed 05.1-17-PLAN.md
-last_updated: "2026-12-17T13:46:23.167Z"
+stopped_at: "Halted 05.1-18-PLAN.md: gate:images fails, awaiting the user"
+last_updated: "2026-12-17T15:09:10.830Z"
 last_activity: 2026-12-17
 last_activity_desc: Phase 05.1 execution started
-state_head: 85192bb48f351a53d56140b948a54441e0f10847
+state_head: ef2065b2ae9ed3ad98b546fb91d789d7a80a5d1e
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 191
-  completed_plans: 190
+  completed_plans: 191
   percent: 45
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 Phase: 05.1 (Shared Kafka and Schema Registry library) — EXECUTING
 Plan: 18 of 18
-Status: Ready to execute
+Status: Halted at 05.1-18: gate:images fails, awaiting the user (see Blockers)
 Last activity: 2026-12-17 — Phase 05.1 execution started
 
 Progress: [█████░░░░░] 45%
@@ -233,6 +233,7 @@ Progress: [█████░░░░░] 45%
 | Phase 05.1 P15 | 6min | 1 tasks | 4 files |
 | Phase 05.1 P16 | 26min | 3 tasks | 19 files |
 | Phase 05.1 P17 | 7min | 2 tasks | 4 files |
+| Phase 05.1 P18 | 82 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -547,6 +548,7 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-16: the library needs no -parameters flag: javac already records the parameter names of the record's constructor, and Spring binds it
 - [Phase 05.1]: 05.1-17: console-server's enum, record, exception, config, nested-type and @Autowired rules check one class set of the service and the event-log library; the onion, core, port and other package rules stay on the service's own classes
 - [Phase 05.1]: 05.1-17: the two EP-01 overrides on the consumer and service tests name the renamed classes; the repoint awaits the user's confirmation
+- [Phase 05.1]: 05.1-18: the fix for CVE-2026-150246 (login, passwd in both Python images) was not applied and not ignored: published 2026-12-15, under the 7 days SECURITY.md needs for adoption without the user's approval
 
 ### Pending Todos
 
@@ -578,6 +580,7 @@ Recent decisions affecting current work:
 - 03-12: stack specs (feed-burst, feed-properties) passed 5 of 5 on 2026-12-06 (6.9 min, `cluster.fish run -- test_mode.fish run`) after the host was freed of two Playwright MCP servers; the earlier failures were host memory. The standing-vehicle human-check is still not done
 - Plan 04.1-13 waits for the user's answer to 'Decision for the user' in 04.1-12-SUMMARY.md (raise two browser limits and print machine state on failure, longer limits, fix the machine, or accept as a known limit)
 - 05-05: gate:remote-images exits 1 on Schema Registry, Strimzi Kafka, Strimzi operator and Fluent Bit images (untouched by the plan); a pin bump or an accepted entry is the user's call
+- 05.1-18 halted: gate:images fails on CVE-2026-150246; needs the user's approval of 1:4.13.1+dfsg1-0+deb12u1 now, or a wait until 2026-12-22
 
 ### Quick Tasks Completed
 
@@ -622,6 +625,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-17T13:46:20.569Z
-Stopped at: Completed 05.1-17-PLAN.md
-Resume file: None
+Last session: 2026-12-17T15:09:07.810Z
+Stopped at: Halted 05.1-18-PLAN.md: gate:images fails, awaiting the user
+Resume file: .planning/phases/05.1-shared-kafka-and-schema-registry-library/05.1-18-SUMMARY.md
