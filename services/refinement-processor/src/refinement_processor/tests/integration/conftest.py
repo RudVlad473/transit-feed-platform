@@ -38,6 +38,7 @@ from testcontainers.core.network import Network
 from testcontainers.core.wait_strategies import HttpWaitStrategy
 
 from refinement_processor.tests.integration.container_status import ContainerStatus
+from refinement_processor.tests.integration.history_reader import HistoryReader, HistoryReadError
 from refinement_processor.tests.topic import Topic
 from transit_testing.containers import (
     KAFKA_ALIAS_ADDRESS,
@@ -79,9 +80,6 @@ HISTORY_ENVIRONMENT = {
 }
 # Where the image keeps the archive queries' checkpoints (its default ARCHIVE_CHECKPOINT_DIR).
 ARCHIVE_CHECKPOINT_DIR = "/var/lib/refinement-processor/archive"
-# The script that prints a table's rows. .dockerignore keeps tests/ out of the image, so it is
-# handed to the image's Python on standard input.
-HISTORY_READER = Path(__file__).with_name("history_rows.py")
 # Handed to the image's Python on standard input, to give tables more snapshots.
 HISTORY_SNAPSHOTS = Path(__file__).with_name("history_snapshots.py")
 
@@ -172,6 +170,16 @@ def fetch_logged_events(container: DockerContainer, event: str) -> list[dict[str
     return parse_logged_events(output, event)
 
 
+def wait_for_logged_events(
+    container: DockerContainer, event: str, seconds: float
+) -> list[dict[str, str]]:
+    """The lines of this event once there is one, none when the time is up; the caller asserts."""
+    deadline = time.monotonic() + seconds
+    while not (logged := fetch_logged_events(container, event)) and time.monotonic() < deadline:
+        time.sleep(1)
+    return logged
+
+
 def parse_logged_events(output: str, event: str) -> list[dict[str, str]]:
     """The log lines of this event in the output of a process, among whatever else it holds."""
     logged = []
@@ -222,7 +230,7 @@ def _create_history_bucket(container_id: str) -> None:
 
 
 REPORT_TIMEOUT_SECONDS = 30
-# Long enough for a trigger and then a container and a JVM of the reader's own.
+# Long enough for a trigger, and for the reader's container and JVM to start at its first read.
 ARCHIVE_TIMEOUT_SECONDS = 120
 # Starting the JVM and the first batch take a while on a loaded host.
 STARTUP_TIMEOUT_SECONDS = 240
@@ -291,10 +299,6 @@ def key_of(vehicle: str) -> bytes:
     return f"{OPERATOR}/{vehicle}".encode()
 
 
-class HistoryReadError(Exception):
-    """The reader could not print the table; the message ends its error output."""
-
-
 class UpkeepError(Exception):
     """The upkeep exited with an error; the message ends its error output."""
 
@@ -318,6 +322,12 @@ class Platform:
         self._records: list[tuple[bytes, Record]] = []
         self._markers = itertools.count(1)
         self._running = False
+        self._reader = HistoryReader(
+            lambda name: self._image_command(interactive=True, name=name), ARCHIVE_TIMEOUT_SECONDS
+        )
+
+    def close(self) -> None:
+        self._reader.close()
 
     def frame(self, report: Record) -> bytes:
         framed = self._serialize(report, SerializationContext(Topic.RAW, MessageField.VALUE))
@@ -373,7 +383,9 @@ class Platform:
         assert len(delivered) == len(values)
         return delivered
 
-    def _image_command(self, *, interactive: bool, memory: str | None = None) -> list[str]:
+    def _image_command(
+        self, *, interactive: bool, memory: str | None = None, name: str | None = None
+    ) -> list[str]:
         """`docker run` of the processor's image on the network of the running processor.
 
         It carries the processor's environment, so a container of it reaches the catalog and the
@@ -386,25 +398,15 @@ class Platform:
         command = ["docker", "run", "--rm", "--pull=never", "--network", network]
         command += ["-i"] if interactive else []
         command += [] if memory is None else ["--memory", memory]
+        command += [] if name is None else ["--name", name]
         command += ["--label", f"{LABEL_SESSION_ID}={SESSION_ID}"]
-        for name, value in HISTORY_ENVIRONMENT.items():
-            command += ["--env", f"{name}={value}"]
+        for variable, value in HISTORY_ENVIRONMENT.items():
+            command += ["--env", f"{variable}={value}"]
         return [*command, "refinement-processor:dev"]
 
     def history_rows(self, table: str) -> list[Record]:
-        """The table's rows, read by the image's Spark in a container of its own."""
-        command = [*self._image_command(interactive=True), "python", "-", table]
-        read = subprocess.run(  # noqa: S603  # a fixed command and a script of this repository
-            command,
-            input=HISTORY_READER.read_text(encoding="utf-8"),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=ARCHIVE_TIMEOUT_SECONDS,
-        )
-        if read.returncode != 0:
-            raise HistoryReadError(read.stderr[-3000:])
-        return [json.loads(line) for line in read.stdout.splitlines() if line.startswith("{")]
+        """The table's rows, read by the image's Spark in the reader's container."""
+        return self._reader.rows(table)
 
     def create_snapshots(self, tables: Sequence[str], count: int) -> None:
         """Gives each table `count` more snapshots, in a container of the image."""
@@ -471,6 +473,8 @@ class Platform:
                     f"{len(found)} of {len(offsets)} offsets reached {table}: of "
                     f"{min(offsets)} to {max(offsets)}; the reader said: {failure}"
                 )
+            # Reads with no pause between them would take the CPU the processor is waited on with.
+            time.sleep(1)
 
     def recorded_without_a_key(self) -> list[Record]:
         return [value for seen, value in self._records if seen is None]
@@ -616,19 +620,21 @@ def run_platform(
         }
     )
     consumer.assign([TopicPartition(Topic.CLEAN, 0, OFFSET_BEGINNING)])
+    platform = Platform(
+        producer,
+        consumer,
+        AvroSerializer(
+            registry,
+            raw_schema,
+            conf={"auto.register.schemas": False, "use.latest.version": True},
+        ),
+        AvroDeserializer(registry),
+        processor,
+    )
     try:
-        yield Platform(
-            producer,
-            consumer,
-            AvroSerializer(
-                registry,
-                raw_schema,
-                conf={"auto.register.schemas": False, "use.latest.version": True},
-            ),
-            AvroDeserializer(registry),
-            processor,
-        )
+        yield platform
     finally:
+        platform.close()
         consumer.close()
 
 

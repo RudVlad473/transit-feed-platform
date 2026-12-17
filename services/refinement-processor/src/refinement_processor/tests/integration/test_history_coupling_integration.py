@@ -20,10 +20,11 @@ from refinement_processor.tests.integration.conftest import (
     raw_report,
     running_processor,
     topic_id_in,
+    wait_for_logged_events,
 )
 from refinement_processor.tests.topic import Topic
 
-# Over the default limit: the longer case took 146 s (2026-12-14), and each may wait
+# Over the default limit: the longer case took 140 s (2026-12-17), and each may wait
 # CATCH_UP_TIMEOUT_SECONDS for the archive.
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(900)
@@ -48,13 +49,6 @@ def health_of(processor: DockerContainer) -> tuple[int, int]:
         get_from_processor(processor, "/healthz/live").status,
         get_from_processor(processor, "/healthz/ready").status,
     )
-
-
-def wait_for_an_archive_failure(processor: DockerContainer) -> None:
-    deadline = time.monotonic() + CATCH_UP_TIMEOUT_SECONDS
-    while not fetch_logged_events(processor, "archive_query_failed"):
-        assert time.monotonic() < deadline, "no archive query failed with the store gone"
-        time.sleep(1)
 
 
 def test_a_processor_started_without_its_history_store_serves_the_live_path_and_catches_up(
@@ -101,7 +95,9 @@ def test_a_history_store_lost_under_running_archive_queries_leaves_the_live_path
 
         store.get_wrapped_container().stop()
         second = platform.publish("05002", raw_report("05002", 10))
-        wait_for_an_archive_failure(processor)
+        assert wait_for_logged_events(
+            processor, "archive_query_failed", CATCH_UP_TIMEOUT_SECONDS
+        ), "no archive query failed with the store gone"
 
         kept = platform.recorded("05002", T0 + timedelta(seconds=10))
         assert [record["vehicle_number"] for record in kept] == ["05002", "05002"]

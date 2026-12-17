@@ -37,9 +37,8 @@ from refinement_processor.tests.integration.conftest import (
 from refinement_processor.tests.topic import Topic
 from transit_testing.containers import TIMEOUT_SECONDS
 
-# Over the default limit: a case starts a processor, archives three chunks (a JVM of the reader's
-# own at every look at a table) and runs the upkeep. The longest case took 550 s with its setup
-# (2026-12-17).
+# Over the default limit: a case starts a processor, archives three chunks and runs the upkeep.
+# The longest case took 224 s with its setup (2026-12-17).
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(1500)
 

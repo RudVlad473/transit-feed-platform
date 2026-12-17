@@ -25,14 +25,14 @@ from refinement_processor.tests.integration.conftest import (
     recreate_topic,
     running_processor,
     topic_id_in,
+    wait_for_logged_events,
     with_added_field,
 )
 from refinement_processor.tests.topic import Topic
 from transit_testing.containers import TIMEOUT_SECONDS
 
-# Over the default limit: the longer case took 136 s (2026-12-14), waiting for the archive twice
-# through a JVM of the reader's own, and a loaded host takes longer. The trim case took 89 s
-# (2026-12-15).
+# Over the default limit: a case may wait STARTUP_TIMEOUT_SECONDS for its processor on a loaded
+# host, and then for the archive. The longest case took 93 s (2026-12-17).
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(900)
 
@@ -75,7 +75,8 @@ def test_records_trimmed_past_the_archive_are_logged_as_lost_and_the_rest_archiv
         assert later == list(range(200, 350))
         rows = platform.archived(POSITIONS, range(300, 350), topic_id=topic_id)
         assert [row["vehicle_number"] for row in rows] == ["06022"] * 50
-        lost = fetch_logged_events(processor, "offsets_lost")
+        # Spark reports a batch's progress after its rows can already be read.
+        lost = wait_for_logged_events(processor, "offsets_lost", TIMEOUT_SECONDS)
         assert [(line["table"], line["partition"], line["lost"]) for line in lost] == [
             (POSITIONS, "0", "100")
         ]
@@ -142,7 +143,7 @@ def test_a_topic_recreated_under_a_running_processor_is_archived_from_its_start(
             new = platform.publish_frames(new_frames)
 
             assert new == list(range(250))
-            # Long enough for one check of the topic's id, a trigger and the reader's own JVM.
+            # Long enough for one check of the topic's id and a trigger.
             rows = platform.archived(POSITIONS, new, topic_id=new_id, seconds=90)
 
             assert len(rows) == 250
