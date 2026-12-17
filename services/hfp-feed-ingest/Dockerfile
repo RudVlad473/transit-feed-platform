@@ -26,10 +26,11 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 # certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own
 # dependencies come from the build stage's virtual environment.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
-# CVE-2025-6020 is fixed in Debian's 1.5.2-6+deb12u3, CVE-2026-124851 in libzstd1
-# 1.5.4+dfsg2-5+deb12u1, CVE-2026-85091 in zlib1g 1:1.2.13.dfsg-1+deb12u1, CVE-2026-136270 in glibc
-# 2.36-9+deb12u15 and CVE-2026-53613 in util-linux 2.38.1-5+deb12u4; the base image's digest holds
-# none of them yet. Remove this layer when a base image with those versions or newer is pinned.
+# Debian security fixes the pinned base image does not hold yet: CVE-2025-6020 (libpam),
+# CVE-2026-124851 (libzstd1), CVE-2026-85091 (zlib1g), CVE-2026-136270 (glibc), CVE-2026-53613
+# (util-linux) and CVE-2026-150246 (shadow). The shadow fix was adopted before the 7-day age, user
+# decision 2026-12-17.
+# TODO: remove this layer when a base image with these package versions or newer is pinned.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
@@ -40,6 +41,7 @@ RUN apt-get update \
         util-linux-extra=2.38.1-5+deb12u4 mount=2.38.1-5+deb12u4 \
         libblkid1=2.38.1-5+deb12u4 libmount1=2.38.1-5+deb12u4 \
         libsmartcols1=2.38.1-5+deb12u4 libuuid1=2.38.1-5+deb12u4 \
+        login=1:4.13.1+dfsg1-0+deb12u1 passwd=1:4.13.1+dfsg1-0+deb12u1 \
     && apt-get install -y --no-install-recommends apt-utils=2.6.2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

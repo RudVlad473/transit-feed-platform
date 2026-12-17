@@ -1,18 +1,17 @@
 # Image of the refinement-processor.
 #
-# The build context is the repository root (the image needs project.toml, the service directory and
-# the shared libraries):
+# The build context is the repository root:
 #   docker build -f services/refinement-processor/Dockerfile -t refinement-processor:dev .
 # Every base carries tag and digest (scripts/checks/check_image_digests.py), the same ones as the
-# other two Dockerfiles, so no image beyond theirs is pulled. The uv image's Python and the runtime
-# image's Python are both 3.13 at /usr/local/bin, so the virtual environment copied between them
-# keeps working. The JRE comes from the console-server's Temurin digest.
+# other Dockerfiles use, so no image beyond theirs is pulled. The uv image and the runtime image
+# must hold the same Python at /usr/local/bin, so the virtual environment copied between them keeps
+# working.
 #
 # The pyspark wheel ships many more jars than a Kafka-to-Kafka job loads.
 # The jars it never loads are deleted, jars with a patched release are replaced by it, and the
-# Kafka and Avro connectors, which pyspark does not contain, are added. Every download is held by
-# its SHA-256 through `ADD --checksum` (BuildKit), taken from Maven Central and checked against
-# Central's .sha1; a URL's file arrives as mode 600, hence --chmod=644 for the pod's uid 10001.
+# connectors pyspark does not contain are added. Every download is held by its SHA-256 through
+# `ADD --checksum` (BuildKit), taken from Maven Central and checked against Central's .sha1; a
+# URL's file arrives as mode 600, hence --chmod=644 for the pod's uid.
 # The shaded jars inside spark-core and the Hadoop client cannot be swapped; their findings are
 # accepted in .trivyignore.yaml.
 
@@ -92,7 +91,8 @@ ENV JAVA_HOME=/opt/java/openjdk \
 # certifi, urllib3 and msgpack were the source of six Trivy findings. The service's own
 # dependencies come from the build stage's virtual environment.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* /usr/local/bin/pip*
-# Debian security fixes the pinned base image does not hold yet.
+# Debian security fixes the pinned base image does not hold yet. login and passwd (CVE-2026-150246)
+# were adopted before the 7-day age, user decision 2026-12-17.
 # TODO: remove this layer when a base image with these package versions or newer is pinned.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
@@ -104,6 +104,7 @@ RUN apt-get update \
         util-linux-extra=2.38.1-5+deb12u4 mount=2.38.1-5+deb12u4 \
         libblkid1=2.38.1-5+deb12u4 libmount1=2.38.1-5+deb12u4 \
         libsmartcols1=2.38.1-5+deb12u4 libuuid1=2.38.1-5+deb12u4 \
+        login=1:4.13.1+dfsg1-0+deb12u1 passwd=1:4.13.1+dfsg1-0+deb12u1 \
     && apt-get install -y --no-install-recommends apt-utils=2.6.2 \
     && rm -rf /var/lib/apt/lists/*
 # Hadoop's login code fails for a uid that has no passwd entry (the pod runs as 10001).
