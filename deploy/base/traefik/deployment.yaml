@@ -39,8 +39,8 @@ spec:
             - --entrypoints.web.http.redirections.entrypoint.scheme=https
             - --entrypoints.web.http.redirections.entrypoint.permanent=true
             - --entrypoints.websecure.address=:8443
-            # The Docker range that holds the k3d network, where the serverlb that sends the
-            # visitor's address is (deploy/k3d/serverlb-nginx.tmpl).
+            # The Docker range that holds the k3d network, on which the server's front proxy sends the
+            # visitor's address (deploy/front-proxy/routes.yaml).
             - --entrypoints.web.proxyprotocol.trustedips=172.16.0.0/12
             - --entrypoints.websecure.proxyprotocol.trustedips=172.16.0.0/12
             - --entrypoints.ping.address=:8082

@@ -1,6 +1,6 @@
-# The public node ports: deploy/k3d/cluster.yaml publishes the server's ports 80 and 443 on 30180
-# and 30443. `Local`, so that kube-proxy does not rewrite the source address: Traefik reads the
-# visitor's address only from a connection whose source is the serverlb.
+# The public node ports, which the server's front proxy reaches over the k3d network
+# (deploy/front-proxy/routes.yaml). `Local`, so that kube-proxy does not rewrite the source address:
+# Traefik reads the visitor's address only from a connection whose source is in its trusted range.
 apiVersion: v1
 kind: Service
 metadata:

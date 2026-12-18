@@ -1,9 +1,10 @@
-# `prod.fish bootstrap`. Source this file after state.fish, tunnel.fish, k3d_cluster.fish and
-# history_store.fish; it is not run.
+# `prod.fish bootstrap`. Source this file after state.fish, tunnel.fish, k3d_cluster.fish,
+# history_store.fish and front_proxy.fish; it is not run.
 #
 # Run from this machine: open the tunnel, create the prod cluster hsl-prod on netcup-hsl
 # (deploy/k3d/cluster-prod.yaml, set up first by scripts/server/bootstrap.sh) or start it, write the
-# kubeconfig context hsl-prod here, make the namespace hsl-platform and the history store's keys in it,
+# kubeconfig context hsl-prod here, make or repair the server's front proxy on ports 80 and 443
+# (front_proxy.fish), make the namespace hsl-platform and the history store's keys in it,
 # and install Flux (deploy/overlays/prod/0-flux), which from then on applies the releases on ghcr.io.
 # Each step reads the current state and changes only what differs, so it is safe to run again. It holds the cluster lock, since it touches the server nonprod shares, and
 # refuses, with status 1, while that is taken.
@@ -28,10 +29,10 @@ function prod_bootstrap
     set -l config deploy/k3d/cluster-prod.yaml
     set -l started (date +%s)
     source (status dirname)/../deploy/stages.fish; or exit 1
-    set -g stage_total 5
+    set -g stage_total 6
 
     stage 1 "preflight"
-    require_tools kubectl kustomize yq ssh ss openssl trash-put
+    require_tools kubectl kustomize yq ssh ss openssl curl trash-put
     ssh -o BatchMode=yes $cluster_host true; or begin
         echo "cannot log in to $cluster_host with a key; check ~/.ssh/config" >&2
         exit 1
@@ -46,14 +47,21 @@ function prod_bootstrap
     write_k3d_context hsl-prod $config $prod_context; or exit 1
     kubectl --context $prod_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
+    # After the cluster: the proxy joins its network.
+    stage 4 "front proxy"
+    ensure_front_proxy; or begin
+        echo "front proxy stage failed" >&2
+        exit 1
+    end
+
     # Before Flux: the platform release holds the history store, whose pod reads the keys.
-    stage 4 "history keys"
+    stage 5 "history keys"
     create_prod_history_keys; or begin
         echo "could not create the Secret seaweedfs-credentials" >&2
         exit 1
     end
 
-    stage 5 "Flux"
+    stage 6 "Flux"
     install_flux; or exit 1
 
     finish_stages

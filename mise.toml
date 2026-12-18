@@ -79,7 +79,7 @@ description = "Print nonprod's live console stream for N seconds: mise run nonpr
 run = "fish scripts/cluster/cluster.fish stream"
 
 [tasks."prod:bootstrap"]
-description = "Changes netcup-hsl: create or repair the prod cluster hsl-prod and install Flux in it, which then applies the releases from ghcr.io; safe to run again (scripts/cluster/prod.fish bootstrap)"
+description = "Changes netcup-hsl: create or repair the prod cluster hsl-prod, the front proxy that holds the server's ports 80 and 443, and Flux in hsl-prod, which then applies the releases from ghcr.io; safe to run again (scripts/cluster/prod.fish bootstrap)"
 run = "fish scripts/cluster/prod.fish bootstrap"
 
 # One gate: task per mode of scripts/checks/gate.fish. The pre-commit hook and the workflows call the script itself.

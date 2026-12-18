@@ -9,7 +9,8 @@
 | `overlays/<environment>/<n>-<stage>/` | what one environment changes, numbered in apply order (`nonprod/`, `prod/`) |
 | `overlays/platform/` | the list of bases both environments' platform stages build on; never rendered alone |
 | `overlays/services/` | the services stage without test mode, which `nonprod/3-services` builds on and the gate checks |
-| `k3d/` | the cluster files and the load balancer template |
+| `k3d/` | the cluster files |
+| `front-proxy/` | the routes of the server's front proxy, a container outside both clusters, run by `scripts/cluster/lifecycle/front_proxy.fish` |
 
 **Not here:** a script that applies these goes in `scripts/cluster/`.
 

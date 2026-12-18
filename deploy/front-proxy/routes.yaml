@@ -1,0 +1,60 @@
+# The front proxy's routes: the host name picks the cluster, and no TLS ends here.
+#
+# The proxy is a Traefik that reads this file (its file provider) and holds ports 80 and 443 of
+# netcup-hsl (scripts/cluster/lifecycle/front_proxy.fish). HTTPS is passed through by its SNI, so
+# each cluster's Traefik keeps its own certificate and limits, and is told the visitor's address by
+# PROXY protocol v2. Plain HTTP goes by Host, and the cluster's Traefik redirects it and answers its
+# HTTP-01 challenge, so nothing here does either. There is no catch-all route. Each server is a
+# cluster's node, at Traefik's node ports (deploy/base/traefik/service.yaml).
+tcp:
+  routers:
+    prod:
+      entryPoints:
+        - websecure
+      rule: HostSNI(`hsl-rudvlad473.duckdns.org`)
+      tls:
+        passthrough: true
+      service: prod
+    nonprod:
+      entryPoints:
+        - websecure
+      rule: HostSNI(`nonprod.hsl-rudvlad473.duckdns.org`)
+      tls:
+        passthrough: true
+      service: nonprod
+  services:
+    prod:
+      loadBalancer:
+        serversTransport: visitor-address
+        servers:
+          - address: k3d-hsl-prod-server-0:30443
+    nonprod:
+      loadBalancer:
+        serversTransport: visitor-address
+        servers:
+          - address: k3d-hsl-server-0:30443
+  serversTransports:
+    visitor-address:
+      proxyProtocol:
+        version: 2
+http:
+  routers:
+    prod:
+      entryPoints:
+        - web
+      rule: Host(`hsl-rudvlad473.duckdns.org`)
+      service: prod
+    nonprod:
+      entryPoints:
+        - web
+      rule: Host(`nonprod.hsl-rudvlad473.duckdns.org`)
+      service: nonprod
+  services:
+    prod:
+      loadBalancer:
+        servers:
+          - url: http://k3d-hsl-prod-server-0:30180
+    nonprod:
+      loadBalancer:
+        servers:
+          - url: http://k3d-hsl-server-0:30180

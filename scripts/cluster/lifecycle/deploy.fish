@@ -7,96 +7,22 @@
 # (an existing flag stays as it is), create the history store's keys and its table bucket `history`
 # when they are absent, and let Skaffold (skaffold.yaml) build the services and the test
 # broker from the working tree on the server's Docker, push them and deploy them. Then apply the public
-# front, Traefik and its routes; the serverlb's two public ports are published before any of this. It
-# ends only when the ingest's newest broker_selected line names the broker the flag asks for and a
-# vehicle position has reached the console stream. It holds the cluster lock and refuses, with status 1,
-# while that is taken.
+# front, Traefik and its routes. The server's public ports are not the cluster's: the front proxy holds
+# them, which `mise run prod:bootstrap` sets up (front_proxy.fish). It ends only when the ingest's
+# newest broker_selected line names the broker the flag asks for and a vehicle position has reached the
+# console stream. It holds the cluster lock and refuses, with status 1, while that is taken.
 #
 # The context ($cluster_context) must not start with "k3d-": Skaffold takes such a context for a local
 # cluster and imports images instead of pushing them.
 #
 # Tried: no cluster, a running cluster, a stopped one, a held cluster lock, a deploy with `live-feed`
-# off and one with it on, the two public ports added to a running cluster, the serverlb's template
-# written and then left alone by the next deploy, the history keys and bucket created and then left
+# off and one with it on, the history keys and bucket created and then left
 # alone by the next deploy, a new memory size on a running cluster (the node stopped once, Kafka came
 # back empty, and that deploy failed its status check on the ingest; the next one passed), and stage 3
 # through k3d_cluster.fish over the running cluster. Not tried: a server reboot, a create that fails
-# halfway, creating this cluster through k3d_cluster.fish (prod's was), a new cluster
-# with the public ports and the template, a build that fails, an ingest that names
-# another broker than the flag asks for, no vehicle position at the end of a deploy, putting the stock
-# template back, a bucket list or create that fails. Not checked: nginx rejecting a changed template
-# over an earlier one of ours keeps the earlier configuration and passes.
-
-# A serverlb that just started or was replaced takes a moment to pass the API through.
-function wait_for_api
-    set -l deadline (math (date +%s) + 120)
-    while test (date +%s) -lt $deadline
-        kubectl --context $cluster_context get --raw /readyz --request-timeout=5s >/dev/null 2>&1; and return 0
-        sleep 2
-    end
-    echo "the Kubernetes API did not answer in 120 s; look at: ssh $cluster_host docker logs k3d-hsl-serverlb" >&2
-    return 1
-end
-
-# Ports 80 and 443 of the server's public address lead to Traefik's node ports. A new cluster has
-# them from deploy/k3d/cluster.yaml. An older one gets them from `k3d node edit`, which replaces the
-# serverlb container and so drops the API for a moment; publishing on the server node instead would
-# need a new cluster, and with it new claims.
-function publish_public_ports
-    set -l bindings (ssh $cluster_host "docker inspect -f '{{json .HostConfig.PortBindings}}' k3d-hsl-serverlb"); or return 1
-    set -l published (printf '%s\n' $bindings | yq -p json -oy -r '(."30180/tcp", ."30443/tcp") | .[] | .HostIp + ":" + .HostPort'); or return 1
-    test "$published" = "0.0.0.0:80 0.0.0.0:443"; and return 0
-    echo "      publishing ports 80 and 443 on the serverlb"
-    ssh $cluster_host 'k3d node edit k3d-hsl-serverlb --port-add 0.0.0.0:80:30180 --port-add 0.0.0.0:443:30443'; or return 1
-    wait_for_api
-end
-
-# The stock serverlb hides the visitor's address: it forwards TCP with no PROXY protocol. So each
-# deploy writes deploy/k3d/serverlb-nginx.tmpl into it when its template differs, keeping the stock
-# one beside it, and puts the stock one back when the result is not the two directives and an API that
-# answers. A replaced serverlb container (the port edit above) starts from the stock one again.
-# No existing means does this: --lb-config-override sets only the values the template reads, k3d has
-# no PROXY protocol option, and Traefik cannot recover an address the proxy dropped.
-function send_visitor_address
-    set -l template /etc/confd/templates/nginx.tmpl
-    ssh $cluster_host "docker exec k3d-hsl-serverlb cat $template" | cmp -s - deploy/k3d/serverlb-nginx.tmpl
-    set -l compared $pipestatus
-    test "$compared" = "0 0"; and return 0
-    if test $compared[1] -ne 0
-        echo "cannot read the serverlb's template" >&2
-        return 1
-    end
-    # The image's own tags: a container that `k3d node edit` made names its image by id only.
-    set -l tags (ssh $cluster_host "docker image inspect -f '{{join .RepoTags \" \"}}' \$(docker inspect -f '{{.Image}}' k3d-hsl-serverlb)"); or return 1
-    if not contains -- ghcr.io/k3d-io/k3d-proxy:5.9.0 (string split ' ' -- "$tags")
-        echo "the serverlb runs '$tags', and deploy/k3d/serverlb-nginx.tmpl is the template of k3d-proxy 5.9.0" >&2
-        return 1
-    end
-    echo "      writing the serverlb's template: PROXY protocol on the two public ports"
-    ssh $cluster_host "docker exec k3d-hsl-serverlb sh -c 'test -e $template.stock || cp $template $template.stock'"; or return 1
-    ssh $cluster_host "docker exec -i k3d-hsl-serverlb sh -c 'cat >$template'" <deploy/k3d/serverlb-nginx.tmpl
-    and ssh $cluster_host 'docker restart k3d-hsl-serverlb' >/dev/null
-    and wait_for_proxy_protocol
-    and wait_for_api
-    and return 0
-    echo "the serverlb did not come up with the new template; putting the stock one back" >&2
-    ssh $cluster_host "docker start k3d-hsl-serverlb >/dev/null && docker exec k3d-hsl-serverlb cp $template.stock $template && docker restart k3d-hsl-serverlb >/dev/null"
-    and wait_for_api
-    return 1
-end
-
-# The new configuration is there a few seconds after the restart, when confd has rendered it.
-function wait_for_proxy_protocol
-    set -l deadline (math (date +%s) + 60)
-    set -l directives 0
-    while test (date +%s) -lt $deadline
-        set directives (ssh $cluster_host "docker exec k3d-hsl-serverlb nginx -T 2>/dev/null | grep -c 'proxy_protocol on;'")
-        test "$directives" = 2; and return 0
-        sleep 2
-    end
-    echo "the serverlb's configuration holds proxy_protocol $directives times, not 2" >&2
-    return 1
-end
+# halfway, creating this cluster through k3d_cluster.fish (prod's was), a build that fails, an ingest
+# that names another broker than the flag asks for, no vehicle position at the end of a deploy, a
+# bucket list or create that fails.
 
 # SeaweedFS 4.57: `weed server` creates no table bucket, and creating an existing one fails.
 function create_history_bucket --argument-names namespace
@@ -179,9 +105,6 @@ function cluster_deploy
     ensure_k3d_cluster hsl $config; or exit 1
     cap_k3d_node_memory hsl $config; or exit 1
     write_k3d_context hsl $config $cluster_context; or exit 1
-    # After the context is written: both wait for the API through it.
-    publish_public_ports; or exit 1
-    send_visitor_address; or exit 1
     kubectl --context $cluster_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
     stage 4 "Strimzi operator"
