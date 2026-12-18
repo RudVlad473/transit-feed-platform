@@ -83,7 +83,7 @@ Every release from `0.23.0` on is signed with `cosign`, keyless, by the job `pub
 - Not covered: a step inside that job, which holds the token that signs.
 - Not covered: the version tag is not signed. Whoever can write the package can give a higher version to an older signed release, and Flux would apply it.
 - Releases up to `0.21.0`, the last unsigned one, are refused, so a rollback can only go to a signed release.
-- If the identity has to change (a renamed workflow, a moved repository), prod refuses every release until the corrected file is applied by hand, with the tunnel open (`mise run nonprod:open`): `kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overlays/prod/0-flux/ocirepository.yaml`. `prod:bootstrap` does not do it, because it applies `0-flux` only while the Kustomization `release` is not Ready.
+- If the identity has to change (a renamed workflow, a moved repository), prod refuses every release until the corrected file is applied by hand, with the tunnel open (`mise run nonprod:open`): `kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overlays/prod/0-flux/ocirepository.yaml`. `prod:bootstrap` does not do it, because it applies `0-flux` only while the Kustomization `release` is not Ready. A renamed workflow also needs a [higher version number](PROD.md#if-the-signing-identity-changes).
 
 ## Published ports
 
