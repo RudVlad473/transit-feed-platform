@@ -735,7 +735,7 @@ Plans:
   2. Prod reads HSL's live feed, has no test broker and no feed flag, and keeps history, metrics and logs as nonprod does.
   3. A push to `main` that passes `gate` reaches prod with no manual step: GitHub builds and publishes, Flux in the prod cluster applies, and GitHub holds no key to the server. Nonprod's deploy by command is unchanged.
   4. After a real reboot of the server, prod comes back healthy with its Kafka data and history, with no command from the user.
-**Plans**: 8/11 plans executed, run one after another; plans name the criteria they serve as SC-1 to SC-4
+**Plans**: 9/11 plans executed, run one after another; plans name the criteria they serve as SC-1 to SC-4
 
 Plans:
 **Wave 1**
@@ -759,7 +759,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [x] 05.3-11-PLAN.md — the front proxy on its own network per cluster, so it cannot reach nonprod's registry; added during execution, runs before 05.3-07 (D-19)
-- [ ] 05.3-07-PLAN.md — Kafka pod deletion and a real reboot: prod back by itself with its data within 30 minutes; the three folded todos closed (SC-4)
+- [x] 05.3-07-PLAN.md — Kafka pod deletion and a real reboot: prod back by itself with its data within 30 minutes; the three folded todos closed (SC-4)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 05.3-08-PLAN.md — ADR-tech-0021 and 0022, PROD.md, the deployment diagram (D-16), the Router and rushmore update (SC-1 to SC-4)

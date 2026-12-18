@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-11-PLAN.md
-last_updated: "2026-12-18T21:29:20.514Z"
+stopped_at: Completed 05.3-07-PLAN.md
+last_updated: "2026-12-18T22:21:45.707Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: 443cc877ae98cd8bafec8499df3c6fa64091d4ee
+state_head: 9395dcf1bf2de62853db224877199e81b5a3b9ae
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 202
-  completed_plans: 199
+  completed_plans: 200
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -243,6 +243,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P05 | 17 min | 2 tasks | 16 files |
 | Phase 05.3 P06 | 49 min | 2 tasks | 17 files |
 | Phase 05.3 P11 | 72min | 3 tasks | 15 files |
+| Phase 05.3 P07 | 52min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -572,6 +573,8 @@ Recent decisions affecting current work:
 - [Phase 05.3]: One front proxy (hsl-front-proxy) holds ports 80 and 443; SECURITY.md records that, on both k3d networks, it reaches nonprod's unauthenticated registry (not yet accepted by the user). Replaced 2026-12-18 by D-19 (plan 05.3-11): the proxy left both k3d networks
 - [Phase 05.3]: Both environments build their in-cluster front from deploy/overlays/front; each front stage adds only its IngressRoute, and prod's adds the two prune patches
 - [Phase 05.3]: The front proxy is on its own Docker networks (deploy/front-proxy/networks.yaml), one per cluster node, and each Traefik believes a PROXY header from its two fixed addresses only; the gate step front-proxy-trust holds them equal
+- [Phase 05.3]: No wait-for-registry init container: prod was healthy 8 min 28 s after a reboot, inside the 30 minute limit, though ingest and processor restarted 6 times each
+- [Phase 05.3]: A reboot drains each k3d node, so only claims survive it; Docker cuts the drain at 10 s (todo of 2026-12-18)
 
 ### Pending Todos
 
@@ -581,11 +584,8 @@ Recent decisions affecting current work:
 - [2026-11-30] [ingest] Expose the ingest lag as a metric — [todo file](.planning/todos/pending/2026-11-30-expose-the-ingest-lag-as-a-metric.md) — Needs TBD. Hints, none verified:.
 - [2026-11-30] [ui] Keep the 3D buildings visible at every zoom — [todo file](.planning/todos/pending/2026-11-30-keep-the-3d-buildings-visible-at-every-zoom.md)
 - [2026-11-30] [ui] Test and optimize the console on devices with no GPU — [todo file](.planning/todos/pending/2026-11-30-test-and-optimize-the-console-on-devices-with-no-gpu.md)
-- [2026-12-01] [cluster] Restart the Schema Registry in the start script after a Kafka pod deletion — [todo file](.planning/todos/pending/2026-12-01-restart-the-schema-registry-in-the-start-script-after-a-kafka-pod-deletion.md)
-- [2026-12-03] [cluster] Make the first cluster start after a stop succeed and check the emptied topic — [todo file](.planning/todos/pending/2026-12-03-make-the-first-cluster-start-after-a-stop-succeed.md)
 - [2026-12-04] [mosquitto] Remove the broker image's package upgrades once the base image has them — [todo file](.planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md)
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
-- [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
 - [2026-12-10] [ui] Add a pause control for the moving trails (WCAG 2.2.2) — [todo file](.planning/todos/pending/2026-12-10-add-a-pause-control-for-the-moving-trails.md)
 - [2026-12-10] [ui] Add a "Tactical map" button that shows the map flat, in 2D (Phase 6) — [todo file](.planning/todos/pending/2026-12-10-add-a-tactical-map-button.md)
 - [2026-12-10] [images] Remove the service images' package upgrades once their base images have them — [todo file](.planning/todos/pending/2026-12-10-remove-the-image-package-upgrades-once-the-bases-have-them.md)
@@ -598,6 +598,7 @@ Recent decisions affecting current work:
 - [2026-12-17] [tests] Bring the test files to one per source file (X-08, Phase 7) — [todo file](.planning/todos/pending/2026-12-17-bring-test-files-to-one-per-source-file.md)
 - [2026-12-18] [analytics] Add a batch punctuality layer with Airflow and dbt marts (candidate new phase before Phase 7) — [todo file](.planning/todos/pending/2026-12-18-add-a-batch-punctuality-layer-with-airflow-and-dbt-marts.md)
 - [2026-12-18] [security] Fix the failing weekly scan of third-party images — [todo file](.planning/todos/pending/2026-12-18-fix-the-failing-weekly-image-scan.md)
+- [2026-12-18] [cluster] Give the cluster nodes time to finish their drain at shutdown — [todo file](.planning/todos/pending/2026-12-18-give-the-cluster-nodes-time-to-finish-their-drain-at-shutdown.md)
 - [2026-12-18] [structure] Regroup folders so each is split by one question — [todo file](.planning/todos/pending/2026-12-18-regroup-folders-after-phase-05-3.md) — Needs Move, then update the matching `router.md`.
 
 ### Blockers/Concerns
@@ -657,6 +658,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T21:29:14.648Z
-Stopped at: Completed 05.3-11-PLAN.md
+Last session: 2026-12-18T22:21:41.822Z
+Stopped at: Completed 05.3-07-PLAN.md
 Resume file: None
