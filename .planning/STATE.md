@@ -569,7 +569,7 @@ Recent decisions affecting current work:
 - [Phase 05.3]: The history bucket is made by a postStart hook of prod's SeaweedFS, not by a Job (D-09 wording departed, by plan 04's own fallback): the S3 Tables call from another pod makes a bucket owned by account admin, not 000000000000
 - [Phase 05.3]: Prod is live on HSL's feed since 2026-12-18T19:04:12Z (release 0.25.0); plan 09 waits for the first complete UTC day after it
 - [Phase 05.3]: The accepted KSV-0125 entry for first-party ghcr.io images now also covers prod-3-jobs.yaml
-- [Phase 05.3]: One front proxy (hsl-front-proxy) holds ports 80 and 443; SECURITY.md records that, on both k3d networks, it reaches nonprod's unauthenticated registry (not yet accepted by the user)
+- [Phase 05.3]: One front proxy (hsl-front-proxy) holds ports 80 and 443; SECURITY.md records that, on both k3d networks, it reaches nonprod's unauthenticated registry (not yet accepted by the user). Replaced 2026-12-18 by D-19 (plan 05.3-11): the proxy left both k3d networks
 - [Phase 05.3]: Both environments build their in-cluster front from deploy/overlays/front; each front stage adds only its IngressRoute, and prod's adds the two prune patches
 - [Phase 05.3]: The front proxy is on its own Docker networks (deploy/front-proxy/networks.yaml), one per cluster node, and each Traefik believes a PROXY header from its two fixed addresses only; the gate step front-proxy-trust holds them equal
 
