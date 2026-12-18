@@ -45,11 +45,12 @@ None of these is fixed.
 
 - `nonprod/2-platform` keeps Kafka's data on an `emptyDir` (a development patch the base does not carry), so a Kafka pod deletion or a reboot of the server empties every topic and `_schemas` with it; a deploy registers the subjects again.
 - A Schema Registry that keeps reading the missing topic may time out the subjects stage until `deploy/schema-registry` is restarted by hand (seen on the local cluster, not on nonprod).
-- After a server reboot the cluster did not recover by itself: Kafka came back with its topics empty and one `cluster.fish deploy` plus a wait made it healthy.
+- After a server reboot the cluster did not recover by itself: Kafka came back with its topics empty and one `cluster.fish deploy` plus a wait made it healthy. At the reboot of 2026-12-18 that first deploy failed on pods in back-off and a second one, run once the ingest was up again, passed.
+- Prod, unlike nonprod, came back by itself after the reboot of 2026-12-18, with its Kafka data and history (`.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md`, "Reboot").
 - A Kafka wipe (the cases above) loses what the archive had not yet written. The processor logs it as `topic_recreated` when the topic's id changes and as `offsets_lost` for the offsets skipped (D-12).
 - A `k3d cluster delete` drops the certificate with the claim `traefik-acme`, and Let's Encrypt allows 5 identical certificates a week.
 - One front proxy carries both environments: while it is down or being made again, neither public URL answers.
-- Nothing recovers nonprod without a deploy; whether that is acceptable is the user's open call (todos of 2026-12-01, 2026-12-03, 2026-12-07).
+- Nothing recovers nonprod without a deploy. The todos that recorded it (2026-12-01, 2026-12-03, 2026-12-07) are closed with prod's readings.
 
 ## Deferred
 

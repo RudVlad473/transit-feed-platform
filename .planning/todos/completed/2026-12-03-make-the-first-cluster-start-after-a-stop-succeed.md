@@ -35,3 +35,13 @@ recreated about 5 min 30 s after the boot. Both inferences of the Solution are c
 TBD. Inferences, neither verified: the crash back-off outlasted the rollout wait while the
 dependencies were still starting; the Kafka pod was recreated (`hsl-dual-0` was younger than the other
 recreated pods) and so lost its `emptyDir`. Confirm both before changing anything.
+
+## Closed 2026-12-18: prod starts by itself, nonprod keeps its recovery
+
+netcup-hsl was rebooted on 2026-12-18 and nothing was done to prod. Its first live event came 8 min 28 s after the
+boot, its offsets, subjects and history rows were kept, and no start command exists to fail (`05.3-MEASUREMENTS.md`,
+"Reboot"). Both items of the Problem are explained there: k3d's drain deletes the Kafka pod at shutdown and Strimzi
+made it again about 5 min 35 s after the boot, and ingest and processor crash-looped while their dependencies started.
+
+Nonprod loses its topics with its `emptyDir` by design and its recovery stays a deploy
+(`docs/engineering-practices/NONPROD.md`, "Known limits").

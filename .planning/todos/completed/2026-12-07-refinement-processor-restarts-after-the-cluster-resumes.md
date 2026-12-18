@@ -23,3 +23,14 @@ todo stays until the liveness cause is shown or ruled out. Readings and commands
 ## Solution
 
 TBD. Inference, not tested: `HealthState.is_live` compares the clock with the last progress event, and after a pause that gap exceeds `LIVENESS_TIMEOUT` before the query has had a chance to report.
+
+## Closed 2026-12-18: the pause no longer happens
+
+Neither cluster is paused any more, so the trigger of the Problem cannot occur. At prod's reboot of 2026-12-18 the
+processor restarted 6 times with exit code 1. The two ended containers whose logs were kept failed on
+`httpx2.ConnectError: Connection refused`, the Schema Registry not yet answering, and no event read
+`Liveness probe failed`. It then stayed up and prod was healthy inside the 30 minute limit
+(`05.3-MEASUREMENTS.md`, "Reboot"). The inference about `HealthState.is_live` was never tested.
+
+Nonprod's restarts after a reboot come from the subjects its `emptyDir` loses, and its recovery stays a deploy
+(`docs/engineering-practices/NONPROD.md`, "Known limits").
