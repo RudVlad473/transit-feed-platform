@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-01-PLAN.md
-last_updated: "2026-12-18T14:04:05.982Z"
+stopped_at: Completed 05.3-02-PLAN.md
+last_updated: "2026-12-18T14:56:24.201Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: c3cecb66aaae612fc21bdbbf3bd79682894c7bce
+state_head: 8ca731c0098784377d133eacb658815fd324a540
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 200
-  completed_plans: 192
+  completed_plans: 193
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -236,6 +236,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.1 P17 | 7min | 2 tasks | 4 files |
 | Phase 05.1 P18 | 82 min | 2 tasks | 4 files |
 | Phase 05.3 P01 | 50min | 2 tasks | 23 files |
+| Phase 05.3 P02 | 51 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -553,6 +554,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-18: the fix for CVE-2026-150246 (login, passwd in both Python images) was not applied and not ignored: published 2026-12-15, under the 7 days SECURITY.md needs for adoption without the user's approval
 - [Phase 05.3]: Flux's two images carry HIGH findings fixed upstream and in no Flux release: accepted in .trivyignore.yaml until 2027-01-31; the user was not asked about them
 - [Phase 05.3]: Flux's ResourceQuota is deleted from the render: it made Trivy report KSV-0040 on every object of every render
+- [Phase 05.3]: KSV-0125 accepted for prod-4-services.yaml until 2027-06-08: its images are this repository's own on ghcr.io, released by digest
+- [Phase 05.3]: The five ghcr.io packages answered anonymous reads without any visibility change by plan 02 (cause unknown), so its human-action checkpoint was not raised
 
 ### Pending Todos
 
@@ -629,6 +632,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T14:04:02.760Z
-Stopped at: Completed 05.3-01-PLAN.md
+Last session: 2026-12-18T14:56:20.989Z
+Stopped at: Completed 05.3-02-PLAN.md
 Resume file: None
