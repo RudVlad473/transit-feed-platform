@@ -44,3 +44,12 @@ TBD. Hints, none verified:
 3. Run the Kafka pod deletion again and read that the start script completes without a hand step.
 
 Not fixed in phase 01.1.
+
+## Closed 2026-12-18: cannot arise in prod, nonprod keeps its recovery
+
+Prod keeps Kafka's data on a persistent claim. On 2026-12-18 `hsl-dual-0` was deleted in prod and nothing else was
+done: the offsets, the sampled records and the subjects were unchanged, the registry logged no loop on `_schemas`, no
+pod restarted and live events returned 46 s after the deletion (`05.3-MEASUREMENTS.md`, "Kafka pod deletion").
+
+Nonprod keeps its `emptyDir` by design, so a lost Kafka pod there still empties `_schemas`, and its recovery stays a
+deploy (`docs/engineering-practices/NONPROD.md`, "Known limits").
