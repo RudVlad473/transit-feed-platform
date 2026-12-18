@@ -51,7 +51,7 @@ Built properly on the first path, because changing them later means rewriting da
 - Spike: can DuckDB read the Iceberg tables Spark writes, through a REST catalog, and can `dbt-duckdb` write to PostgreSQL (section 9, open question 7); also the choice of Iceberg catalog product (section 11.3). trigger: before the first line of `history-processor` is written.
 - Azure, Terraform, keyless CI and the cloud-warehouse run (sections 13.1 to 13.3). trigger: Release 2 runs end to end
   locally, because signing up starts a 30-day credit clock (section 13.2).
-- GitOps delivery with Flux (section 12.2). trigger: Release 1 passes its acceptance test.
+- GitOps delivery with Flux (section 12.2): no longer deferred; decided in [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md).
 
 ## Acceptance Test
 

@@ -1,0 +1,111 @@
+<!-- markdownlint-disable MD013 -->
+
+# The prod cluster
+
+The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describes the cluster they apply to. Why it is built so: [ADR-tech-0021](../adr/tech/0021-front-proxy-traefik-passthrough.md) (the front proxy) and [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md) (the delivery).
+
+## What it is
+
+- The cluster `hsl-prod` is a second k3d cluster on the server netcup-hsl, beside nonprod's `hsl` ([NONPROD.md](NONPROD.md)). Both share the server's memory, CPU and reboots.
+- One server node, capped at 8 GiB of memory and swap (`deploy/k3d/cluster-prod.yaml`). The number is provisional until it is set from a measurement on the live feed; two 8 GiB caps are more than the server's 15.6 GiB.
+- It reads HSL's live feed only: no test broker and no flag service. Otherwise it runs what nonprod runs, with 7 days of history, its upkeep job, metrics and logs.
+- It publishes one thing: its Kubernetes API, on the server's loopback port 6551. It has no registry; its nodes pull from ghcr.io.
+- Its node is on the k3d network `k3d-hsl-prod` and, with the front proxy, on `hsl-front-prod`.
+
+## The public URL
+
+- `https://hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy`, which passes HTTPS through to prod's Traefik with the visitor's address. Plain HTTP is redirected.
+- Traefik and its limits are the same as nonprod's (`deploy/overlays/front/`): there is no password and no cookie. Its Let's Encrypt certificate is on the claim `traefik-acme` in prod.
+- Only the console is public. Prometheus and the stores are reached through the cluster's API.
+
+## How a change reaches it
+
+1. A push to `main`.
+2. The workflow `gate`: the job `gate`, then the job `publish`, which builds only the images whose inputs changed, renders the stages, signs the release and pushes it to ghcr.io as `manifests:0.<run number>.0`.
+3. Flux in `hsl-prod` looks every minute, verifies the signature of the newest version and applies the stages in order: `operators`, `platform`, `jobs` (the schema registration), `services`, `front`. `release` keeps Flux's own install.
+
+Every push to `main` that passes is a release, documentation-only ones included. Nothing deploys the working tree to prod. A change to `deploy/base/` or `deploy/components/` changes both environments: try it on nonprod before pushing it.
+
+Five packages on ghcr.io are public, under `ghcr.io/rudvlad473/transit-feed-platform/`: `console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and `manifests`.
+
+## Looking at it
+
+`mise run nonprod:open` opens the one SSH tunnel, which carries prod's API too, and writes nothing to prod; `mise run nonprod:close` ends it. The context `hsl-prod` is written on this machine by `mise run prod:bootstrap`.
+
+```bash
+# Which release was pulled, and how far each stage got
+kubectl --context hsl-prod -n flux-system get ocirepository release
+kubectl --context hsl-prod -n flux-system get kustomization
+
+kubectl --context hsl-prod -n hsl-platform get pods
+
+# A Prometheus instant query, through the API server's proxy
+kubectl --context hsl-prod get --raw '/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query=up'
+
+# The page-load browser cases against the public URL
+CONSOLE_BASE_URL=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
+```
+
+The `nonprod:` tasks `status`, `metric`, `stream` and `run` work on nonprod only. The browser scenario and property projects need the test broker, so they stay on nonprod.
+
+Measurements that need live vehicles can read prod, which is always live, without touching nonprod's flag: the processor's lag and memory are in prod's Prometheus. The other measurements of [PERFORMANCE.md](PERFORMANCE.md#where-the-live-measurements-can-run) have not been tried against prod.
+
+## Rolling back
+
+`git revert` the change and push. It is a new release, so it arrives after one gate run, about 30 to 45 minutes. **This has not been exercised**: watch the first one with the two `flux-system` commands above until every `Kustomization` reports the new revision as Ready.
+
+- A revert removes no data and no registered schema version, and Flux deletes no claim, Namespace, CRD, Kafka resource or topic.
+- Releases up to `0.21.0` are unsigned and refused.
+- There is no faster path. If a bad release cannot wait one gate run, that is the trigger to build one (ADR-tech-0022).
+
+## If the signing identity changes
+
+Prod applies only releases signed by `.github/workflows/gate.yml` on `main` of `RudVlad473/transit-feed-platform`. If the workflow or the repository is renamed or moved, prod refuses every new release until the corrected `deploy/overlays/prod/0-flux/ocirepository.yaml` is applied by hand, with the tunnel open:
+
+```bash
+kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overlays/prod/0-flux/ocirepository.yaml
+```
+
+`prod:bootstrap` does not do this, because it applies `0-flux` only while the `Kustomization` `release` is not Ready. A renamed workflow file also restarts its run number, so raise the version in the `publish` job (for example `1.<run number>.0`) above every published one. Neither step has been exercised.
+
+## Its data
+
+| What | Claim | Made by |
+| --- | --- | --- |
+| Kafka's topics and `_schemas` | `data-0-hsl-dual-0` | Strimzi (`deleteClaim: false`) |
+| history tables | `seaweedfs-data` | the release |
+| the processor's archive checkpoints | `refinement-processor-archive` | the release |
+| metrics | `data-prometheus-0` | the StatefulSet |
+| logs | `fluent-bit-logs` | the release |
+| the certificate (in `hsl-front`) | `traefik-acme` | the release |
+
+- They are local-path volumes on the server: they survive a pod deletion and a reboot, and are lost with `k3d cluster delete hsl-prod`. There is no backup.
+- Dropping one from the manifests deletes nothing: Flux prunes no claim.
+- The Secret `seaweedfs-credentials` is made by `prod:bootstrap` and is in no release.
+
+## A reboot
+
+Prod comes back by itself, with no command. At the reboot of 2026-12-18 (one sample, `.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md`):
+
+- The first live event was back 8 min 28 s after the boot. Kafka's data, the subjects, the history rows and the certificate were unchanged.
+- About 8 minutes of the live feed are missing from history: the feed is MQTT QoS 0, so a reboot always loses its own duration.
+- The ingest and the processor restart several times while the Schema Registry and Kafka are not yet there.
+- Docker force-killed both nodes 10 s into their drain. Nothing was lost that time; the todo of 2026-12-18 on the drain holds it.
+
+A deleted Kafka pod lost nothing and was back in 46 s, with no command.
+
+## A fresh server
+
+`mise run server:harden <ssh host>`, `mise run server:bootstrap <ssh host>`, `mise run nonprod:deploy`, then `mise run prod:bootstrap`, which needs nonprod's node for the front proxy. This order has not been run on an empty server.
+
+## Known limits
+
+None of these is fixed.
+
+- Nothing alerts anybody when prod is unhealthy (C-045 of `docs/stack/DEFERRED.md`).
+- One server and one front proxy carry both environments.
+- The release's version tag is not signed, so whoever can write the package can have an older signed release applied ([SECURITY.md](SECURITY.md#signed-releases)).
+- After a reboot the processor's live checkpoint, on an `emptyDir`, is gone, and the live query starts at the newest offset. The archive's checkpoints are on a claim, and at that reboot history had no missing offset.
+- Some page-load cases run close to their 30 s limit against the live feed; one exceeded it in each of two full runs and passed alone.
+- The third-party images have open HIGH findings with a fix, which the weekly scan reports and the push gate does not run (todo of 2026-12-18). Flux's own images have accepted ones until 2027-01-31.
+- Not observed in prod: a failing schema Job holding `services` on the old release, and a release that drops an object.

@@ -52,6 +52,6 @@ None of these is fixed.
 - One front proxy carries both environments: while it is down or being made again, neither public URL answers.
 - Nothing recovers nonprod without a deploy. The todos that recorded it (2026-12-01, 2026-12-03, 2026-12-07) are closed with prod's readings.
 
-## Deferred
+## Prod beside it
 
-A prod environment and GitOps are deferred. Nonprod serves the public URL and reads HSL's feed when `live-feed` is on, so neither waits for prod any more (phase 5 D-09, D-15). Measurements that need live vehicles run with the flag on and outside `nonprod:run`.
+The cluster `hsl-prod` runs prod on the same server ([PROD.md](PROD.md)). Nonprod is where Kubernetes, operator and Traefik changes are tried before a push to `main` takes them to prod. Measurements that need live vehicles can read prod, which is always live, or run here with the flag on and outside `nonprod:run` ([where](PERFORMANCE.md#where-the-live-measurements-can-run)).

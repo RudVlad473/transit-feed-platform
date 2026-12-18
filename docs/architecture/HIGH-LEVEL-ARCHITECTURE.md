@@ -77,7 +77,7 @@ Capability surfaces (no invented order):
 - Event types other than Position report, Arrival and Departure: each needs its own schema; reopens only with a new ADR (ADR 0002).
 - Alert delivery outside the console: nice-to-have tier, no consumer exists.
 - Cloud footprint and cloud-warehouse run: starting the cloud account starts a 30-day credit clock, so it runs last; trigger "Release 2 runs end to end locally".
-- GitOps delivery: good-to-have tier; trigger "Release 1 passes its acceptance test".
+- GitOps delivery: no longer deferred; decided in [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md).
 - Masking drill: the Feed carries no personal data.
 
 # Known Constraints

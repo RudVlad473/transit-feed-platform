@@ -331,9 +331,9 @@ SPIKE-05 ran on 2026-12-14 and its record is `docs/spikes/SPIKE-05-iceberg-seams
 | Event types other than Position report, Arrival and Departure | Needs a new ADR; each type needs its own schema | ADR-domain-0002; CTX-6 |
 | Alert delivery outside the console | Nice-to-have tier, no consumer exists | CTX-6 (Deferred) |
 | Cloud footprint and cloud-warehouse run | Trigger: Release 2 runs end to end locally; starting a cloud account starts a 30-day credit clock, so it runs last, with a budget alert and teardown | CTX-6; CTX-8; HLA-Dev (Delivery) |
-| GitOps delivery (Flux) | Trigger: Release 1 passes its acceptance test; good-to-have tier | CTX-6; CTX-8 |
 | Masking drill | The Feed carries no personal data | CTX-6 (Deferred) |
-| Ingress (Traefik stays disabled) | Deferred (id C-042, defined in a file outside the ingest set) | ADR-tech-0012 |
+
+GitOps delivery and ingress left this list: Phase 05 built nonprod's public front (`docs/adr/tech/0020-public-front-traefik.md`), and Phase 05.3 built prod's delivery with Flux and the front proxy (`docs/adr/tech/0021-front-proxy-traefik-passthrough.md`, `0022-gitops-flux-oci-releases.md`).
 
 ## Out of Scope
 

@@ -48,7 +48,7 @@ Release 2 (Historical path and Planner console, phases 6 to 8) is tracked and ga
 - Connector-framework, second-stream-engine and change-data-capture variants of the ingest and processors: the locked ADRs use one engine per path; the source line is read as alternatives to those (INGEST-CONFLICTS.md, INFO).
 - A true isometric camera: stays a possible spike if the tilted 3D view does not read as intended.
 - Replaying vehicle positions on the map: range mode shows summaries, not positions.
-- Deferred with their own triggers (not phases): alerting and the Controller persona, bunching, the Segment and Bottleneck map, event types beyond Position report, Arrival and Departure, alert delivery outside the console, GitOps delivery (trigger: Release 1 passes its acceptance test), cloud footprint (trigger: Release 2 runs end to end locally), the masking drill, ingress.
+- Deferred with their own triggers (not phases): alerting and the Controller persona, bunching, the Segment and Bottleneck map, event types beyond Position report, Arrival and Departure, alert delivery outside the console, cloud footprint (trigger: Release 2 runs end to end locally), the masking drill. GitOps delivery and ingress were on this list until Phase 05.3 and Phase 05 built them (`docs/adr/tech/0020` to `0022`).
 
 ## Context
 

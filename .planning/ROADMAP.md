@@ -796,7 +796,7 @@ Plans:
 
 ## Not scheduled
 
-Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Deferred" and are not phases: alerting and the Controller persona, bunching, the Segment and Bottleneck map (terms still undefined), other event types, alert delivery outside the console, GitOps delivery (trigger: the Phase 7 acceptance test passes), and the cloud footprint (trigger: the platform runs end to end locally). The descoped work (live processor, Delay and Trip matching, summary marts, planner screens, Drills, Replay, health panel) is listed in REQUIREMENTS.md under "Descoped".
+Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Deferred" and are not phases: alerting and the Controller persona, bunching, the Segment and Bottleneck map (terms still undefined), other event types, alert delivery outside the console, and the cloud footprint (trigger: the platform runs end to end locally). GitOps delivery left this list: Phase 05.3 built it (`docs/adr/tech/0022-gitops-flux-oci-releases.md`). The descoped work (live processor, Delay and Trip matching, summary marts, planner screens, Drills, Replay, health panel) is listed in REQUIREMENTS.md under "Descoped".
 
 ## Progress
 

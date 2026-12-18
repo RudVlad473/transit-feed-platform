@@ -32,7 +32,7 @@ Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its
 
 The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
-The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31. The user approved the images and was not asked about these findings.
+The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31 (user decision 2026-12-18, phase 05.3 D-18).
 
 ## Adding a remote image
 
@@ -43,7 +43,7 @@ A remote image is one this repository does not build. In order:
 3. Put the line in a manifest an overlay renders.
 4. Run `mise run gate:remote-images`, which scans it by that reference.
 
-Traefik, SeaweedFS and Flipt were added so. Traefik's custom resource definitions come with it as a vendored YAML file, `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml`, fetched from the same tag as the image with the SHA-256 of the upstream file in its header; a Traefik bump replaces that file with the one of the new tag, and it is approved with the image.
+Traefik, SeaweedFS, Flipt and the two Flux controllers were added so; the controllers' [findings](#exceptions-to-fix-never-accept) are accepted until their next release. Traefik's custom resource definitions come with it as a vendored YAML file, `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml`, fetched from the same tag as the image with the SHA-256 of the upstream file in its header; a Traefik bump replaces that file with the one of the new tag, and it is approved with the image.
 
 A finding with a fix is fixed by bumping the pin, which is a new artifact and needs the approval again. A checker pinned in `mise.toml` for that image is bumped with it when a build of that version exists, otherwise the difference is recorded. A finding with no fix goes in `.trivyignore.yaml` under `vulnerabilities` with a statement, `expired_at` and a narrowing by `paths` or `purls` to that image. A bump that would move a version a locked ADR names goes to a new ADR first.
 
@@ -67,6 +67,12 @@ Why Prometheus and Fluent Bit need their exceptions is written in their manifest
 
 Traefik is the third workload that mounts a service account token, through an explicit projected volume, because it reads its routes from the Kubernetes API. Its Role is namespaced to `hsl-front`, it has no ClusterRole, and `traefik` cannot list a Secret in `hsl-platform`. Its accepted Trivy findings (`KSV-0036`, `KSV-0113`, `KSV-0108`, `KSV-0125`) are in `.trivyignore.yaml` with their reasons and an expiry.
 
+In `hsl-prod`, Flux's `source-controller` and `kustomize-controller` mount their own token the same way. `kustomize-controller` is bound to `cluster-admin` by the standard install, the one workload that is (user decision 2026-12-18, phase 05.3 D-13): whoever can publish a release already decides what runs in prod, RBAC objects included, since the releases carry ClusterRoles. The accepted findings of `prod-0-flux.yaml` (`KSV-0111`, `KSV-0036`, `KSV-0041`, `KSV-0046`, `KSV-0049`, `KSV-0125`) are in `.trivyignore.yaml`.
+
+## Public packages
+
+The five packages on ghcr.io (`console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and the release `manifests`) are public, so the server holds no registry token (user decision 2026-12-18, phase 05.3 D-14; a public package cannot be made private again). Anybody can read the images and the rendered manifests. `scripts/cluster/deploy/publish.fish` refuses a release that holds a Secret; the history keys are made on the server by `mise run prod:bootstrap` and are in no release.
+
 ## Signed releases
 
 Every release from `0.23.0` on is signed with `cosign`, keyless, by the job `publish` of `.github/workflows/gate.yml` on `main` (phase 05.3 D-17). `scripts/cluster/deploy/publish.fish` pushes the release under the tag `candidate`, signs its digest, reads the signature back and only then tags the version.
@@ -89,7 +95,7 @@ The only container that publishes on the public address is the front proxy `hsl-
 - It ends no TLS and reads no PROXY header from a client. It leads to Traefik's node ports (`hsl-front`), which are published nowhere, and the gate's exposure check fails when the rendered overlays expose a service other than `console-server` and `traefik`.
 - It is on three Docker networks and on neither k3d network (`deploy/front-proxy/networks.yaml`, phase 05.3 D-19): `hsl-front-public`, which it alone joins and which carries its published ports and its default route, and the internal `hsl-front-nonprod` and `hsl-front-prod`, each shared with one cluster's node only. `mise run prod:bootstrap` fails when the proxy's networks, or the members of any of the three, differ from the file.
 - From it, ports 5000 and 6443 were closed on every address of every other container, the two nodes' addresses on its own networks aside (read on 2026-12-18; prose only, the bootstrap checks membership, not reach). From the k3d networks, where it was before, it opened port 6443 of both nodes and both serverlbs, and listed the repositories of nonprod's registry `hsl-registry`, which asks for no credential.
-- Each Traefik believes a PROXY header only from the proxy's fixed address on its cluster's network, and the gate step `front-proxy-trust` holds the two equal.
+- Each Traefik believes a PROXY header only from the proxy's two fixed addresses, one on each cluster's network, and the gate step `front-proxy-trust` holds its flags equal to the networks file.
 - Not covered: whoever takes the proxy over reaches the following (read from it on 2026-12-18; prose only, no test re-checks it).
   - On each node, Traefik's node ports 30180 and 30443; the Kubernetes API (6443) and the kubelet (10250), which both answered 401 without a credential; and the console's node port 30080, which answers without one, so a request there passes none of Traefik's limits.
   - The server's SSH port, on the gateway of each of these networks. SSH takes keys only.

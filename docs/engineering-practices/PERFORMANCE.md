@@ -608,3 +608,7 @@ publishes fake vehicles beside live ones. `frame-baseline.mjs` is started throug
 other way, which has not been tried. None of the measurements listed above has been taken on nonprod with the flag on, so the earlier readings stay the ones
 taken on the local cluster. The decision of 2026-12-08 that these measurements wait for a prod environment is replaced by the flag
 (phase 5; the todo of 2026-12-09 that listed the work it held back is in `.planning/todos/done/`).
+
+Since 2026-12-18 prod reads HSL's feed all the time ([PROD.md](PROD.md)), so a reading that is in Prometheus, such as the
+processor's lag and memory, can be taken from prod without touching nonprod's flag. None of the measurements listed above has
+been taken on prod, and `frame-baseline.mjs` and `feed:measure-ingest-threads` have not been tried against it.
