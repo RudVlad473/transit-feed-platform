@@ -67,6 +67,18 @@ Why Prometheus and Fluent Bit need their exceptions is written in their manifest
 
 Traefik is the third workload that mounts a service account token, through an explicit projected volume, because it reads its routes from the Kubernetes API. Its Role is namespaced to `hsl-front`, it has no ClusterRole, and `traefik` cannot list a Secret in `hsl-platform`. Its accepted Trivy findings (`KSV-0036`, `KSV-0113`, `KSV-0108`, `KSV-0125`) are in `.trivyignore.yaml` with their reasons and an expiry.
 
+## Signed releases
+
+Every release from `0.23.0` on is signed with `cosign`, keyless, by the job `publish` of `.github/workflows/gate.yml` on `main` (phase 05.3 D-17). `scripts/cluster/deploy/publish.fish` pushes the release under the tag `candidate`, signs its digest, reads the signature back and only then tags the version.
+
+- Flux in `hsl-prod` applies a release only when its signature was issued by GitHub's token service to `gate.yml` on `refs/heads/main` of `RudVlad473/transit-feed-platform` (`deploy/overlays/prod/0-flux/ocirepository.yaml`). The cluster holds no key.
+- The images are covered through the signed render, which names each one by digest.
+- The user accepted on 2026-12-18 that the job holds `id-token: write` and that each release gets an entry in Sigstore's public transparency log, naming the repository, the workflow and the commit.
+- Not covered: a step inside that job, which holds the token that signs.
+- Not covered: the version tag is not signed. Whoever can write the package can give a higher version to an older signed release, and Flux would apply it.
+- Releases up to `0.21.0`, the last unsigned one, are refused, so a rollback can only go to a signed release.
+- If the identity has to change (a renamed workflow, a moved repository), prod refuses every release until the corrected file is applied by hand, with the tunnel open (`mise run nonprod:open`): `kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overlays/prod/0-flux/ocirepository.yaml`. `prod:bootstrap` does not do it, because it applies `0-flux` only while the Kustomization `release` is not Ready.
+
 ## Published ports
 
 Docker's daemon default is set in `/etc/docker/daemon.json`, written before Docker is installed. k3d's own default is `0.0.0.0`, which put the API on every interface of the host (the API still wants a client certificate). After the reboot of 2026-12-09 only port 22 was reachable from the developer's machine.

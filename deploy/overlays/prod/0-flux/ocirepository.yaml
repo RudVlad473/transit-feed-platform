@@ -11,3 +11,12 @@ spec:
   ref:
     # The highest version is the newest release: 0.<run number of gate.yml>.0.
     semver: ">=0.0.0"
+  # Only a release that the job publish of gate.yml signed on main is applied (phase 05.3 D-17). The
+  # anchors and the escaped dots keep out another workflow, another branch and a look-alike host. The
+  # newest version is always signed, because publish.fish tags a version only after signing. Keyless,
+  # against Sigstore's public instance: the cluster holds no key.
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: '^https://token\.actions\.githubusercontent\.com$'
+        subject: '^https://github\.com/RudVlad473/transit-feed-platform/\.github/workflows/gate\.yml@refs/heads/main$'

@@ -4,7 +4,8 @@
 # renders as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
 # (deploy/overlays/prod/0-flux/ocirepository.yaml). The artifact is pushed under the tag `candidate`,
 # signed by digest with cosign, keyless (phase 05.3 D-17), its signature is read back, and only then
-# does that digest get the version as its tag.
+# does that digest get the version as its tag. It refuses, before anything is built or pushed, a
+# deploy/overlays/prod/0-flux that would let Flux apply an unsigned release.
 #
 #   fish scripts/cluster/deploy/publish.fish <version>
 #
@@ -27,7 +28,7 @@
 # writes one combined file for one overlay path; `run:` lines of a workflow can be run only in CI.
 
 # The token is checked before any work: without it, cosign 3.1.6 started a device login and waited
-# for a person (tried 2026-12-18).
+# for a person (tried 2026-12-18; prose only, since a re-check would sit waiting on that login).
 if test (count $argv) -ne 1; or test -z "$argv[1]"; or test -z "$GITHUB_SHA"; or test -z "$GITHUB_SERVER_URL"; or test -z "$GITHUB_REPOSITORY"; or test -z "$GITHUB_WORKFLOW_REF"; or test -z "$ACTIONS_ID_TOKEN_REQUEST_URL"; or test -z "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
     echo "usage: publish.fish <version>, with GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF, ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN set (the job needs id-token: write)" >&2
     exit 2
@@ -35,6 +36,15 @@ end
 # Not $version: fish keeps its own version there, read-only, and the release would carry that.
 set -l release_version $argv[1]
 cd (path resolve (status dirname)/../../..); or exit 1
+
+# The release carries 0-flux, so publishing one without the check would switch it off in prod.
+set -l flux_stage (kustomize build deploy/overlays/prod/0-flux); or exit 1
+set -l verified (printf '%s\n' $flux_stage | yq -N -r 'select(.kind == "OCIRepository" and .metadata.name == "release") | select(.spec.verify.provider == "cosign" and (.spec.verify.matchOIDCIdentity | length) > 0) | .metadata.name')
+or exit 1
+if test "$verified" != release
+    echo "publish.fish: the release is refused: deploy/overlays/prod/0-flux lets Flux apply an unsigned release (phase 05.3 D-17)" >&2
+    exit 1
+end
 
 set -g release_scratch (mktemp -d); or exit 1
 # A CI runner has no trash-put, and there the directory goes with the runner.
