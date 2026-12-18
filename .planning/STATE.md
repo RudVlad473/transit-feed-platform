@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-06-PLAN.md
-last_updated: "2026-12-18T20:17:09.766Z"
+stopped_at: Completed 05.3-11-PLAN.md
+last_updated: "2026-12-18T21:29:20.514Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: d5ad93fa733d4d4deea0c8d43749d79df18e0a8e
+state_head: 443cc877ae98cd8bafec8499df3c6fa64091d4ee
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 202
-  completed_plans: 198
+  completed_plans: 199
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 7 of 10
+Plan: 7 of 11
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -242,6 +242,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P04 | 59min | 3 tasks | 17 files |
 | Phase 05.3 P05 | 17 min | 2 tasks | 16 files |
 | Phase 05.3 P06 | 49 min | 2 tasks | 17 files |
+| Phase 05.3 P11 | 72min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -570,6 +571,7 @@ Recent decisions affecting current work:
 - [Phase 05.3]: The accepted KSV-0125 entry for first-party ghcr.io images now also covers prod-3-jobs.yaml
 - [Phase 05.3]: One front proxy (hsl-front-proxy) holds ports 80 and 443; SECURITY.md records that, on both k3d networks, it reaches nonprod's unauthenticated registry (not yet accepted by the user)
 - [Phase 05.3]: Both environments build their in-cluster front from deploy/overlays/front; each front stage adds only its IngressRoute, and prod's adds the two prune patches
+- [Phase 05.3]: The front proxy is on its own Docker networks (deploy/front-proxy/networks.yaml), one per cluster node, and each Traefik believes a PROXY header from its two fixed addresses only; the gate step front-proxy-trust holds them equal
 
 ### Pending Todos
 
@@ -655,6 +657,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T20:17:03.047Z
-Stopped at: Completed 05.3-06-PLAN.md
+Last session: 2026-12-18T21:29:14.648Z
+Stopped at: Completed 05.3-11-PLAN.md
 Resume file: None
