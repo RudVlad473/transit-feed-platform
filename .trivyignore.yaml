@@ -8,70 +8,71 @@
 # jar and has no file of its own to replace. Those entries name `refinement-processor` in their
 # statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
-# `1-operators.yaml` is the rendered operators overlay (written by the gate to build/scan/); it holds
-# the vendored, unedited Strimzi operator manifest.
+# A path such as `nonprod-1-operators.yaml` is an overlay's render, which the gate writes to
+# build/scan/ under the overlay's path below deploy/overlays/, `/` written as `-`. The two
+# `1-operators` renders hold the vendored, unedited Strimzi operator manifest.
 
 misconfigurations:
   - id: KSV-0036
-    paths: ["4-front.yaml"]
+    paths: ["nonprod-4-front.yaml"]
     statement: >-
       Traefik, the public front (phase 5 D-15), reads its routes from the Kubernetes API, so its pod
       mounts its own ServiceAccount token through an explicit projected volume. Its Role reaches the
       namespace hsl-front only and it has no ClusterRole.
     expired_at: 2027-05-27
   - id: KSV-0113
-    paths: ["4-front.yaml"]
+    paths: ["nonprod-4-front.yaml"]
     statement: >-
       Traefik's CRD provider lists Secrets in every namespace it watches, with no setting to stop it
       (phase 5 D-15). The Role is namespaced, and hsl-front holds no Secret.
     expired_at: 2027-05-27
   - id: KSV-0108
-    paths: ["4-front.yaml"]
+    paths: ["nonprod-4-front.yaml"]
     statement: >-
       The ExternalName Service of phase 5 D-15 names console-server.hsl-platform, a Service of this
       cluster, so that Traefik needs no right in hsl-platform. It names no address outside and sets no
       external IP.
     expired_at: 2027-05-27
   - id: KSV-0125
-    paths: ["4-front.yaml"]
+    paths: ["nonprod-4-front.yaml"]
     statement: >-
       Traefik (phase 5 D-15) comes from docker.io, which Trivy's default list of trusted registries
       does not hold. The reference carries a sha256 digest, which
       scripts/checks/check_image_digests.py enforces.
     expired_at: 2027-05-27
   - id: KSV-0041
-    paths: ["1-operators.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml"]
     statement: >-
       The Strimzi operator creates and manages the Secrets of the Kafka cluster (its CA and
       certificates), so its Role must allow secrets. The role is bound by RoleBindings in the
       hsl-platform namespace, not cluster-wide.
     expired_at: 2027-05-27
   - id: KSV-0048
-    paths: ["1-operators.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml"]
     statement: >-
       The operator creates the Kafka pods, StatefulSets or StrimziPodSets and Deployments of the
       entity operator, which needs these verbs on them. Namespace-scoped through its RoleBindings.
     expired_at: 2027-05-27
   - id: KSV-0049
-    paths: ["1-operators.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml"]
     statement: >-
       The operator writes the ConfigMaps that carry each Kafka pod's configuration. Namespace-scoped.
     expired_at: 2027-05-27
   - id: KSV-0056
-    paths: ["1-operators.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml"]
     statement: >-
       The operator creates the Services of the Kafka cluster (the bootstrap and headless Services).
       Namespace-scoped.
     expired_at: 2027-05-27
   - id: KSV-0036
-    paths: ["1-operators.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml"]
     statement: >-
       The operator is a controller and calls the Kubernetes API, so its pod mounts the service
       account token through the projected volume of the vendored manifest. No other workload of
       this repository mounts one.
     expired_at: 2027-05-27
   - id: KSV-0036
-    paths: ["2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml"]
     statement: >-
       Prometheus reads the kubelet's cAdvisor (CPU use and CFS throttling of the ingest, which
       has no sampler) and needs its own ServiceAccount token for that: the kubelet answers 401
@@ -81,14 +82,14 @@ misconfigurations:
       Constitution's Section 4 sentence on tokens is amended in plan 01.1-12.
     expired_at: 2027-05-27
   - id: KSV-0023
-    paths: ["2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml"]
     statement: >-
       Fluent Bit reads the node's container logs, which are root-owned files under /var/log, so the
       DaemonSet needs a hostPath volume. The mount is read-only, /var/log only and not the root of
       the node, and the pod runs as uid 10001 with group 0, not as root.
     expired_at: 2027-05-27
   - id: KSV-0116
-    paths: ["2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml"]
     statement: >-
       The node's container log files are 0640 root:root in a directory of 0750 root:root, so the
       Fluent Bit pod reads them through supplementalGroups 0. The pod runs as uid 10001 with
@@ -96,21 +97,21 @@ misconfigurations:
       root.
     expired_at: 2027-05-27
   - id: KSV-01010
-    paths: ["2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml"]
     statement: >-
       False positive, as for services.yaml. The check flags the Fluent Bit setting path_key
       of fluent-bit-config as sensitive because its name holds "key"; the setting names the record
       field that carries the log file name. The ConfigMap holds no credential.
     expired_at: 2027-05-27
   - id: KSV-0125
-    paths: ["1-operators.yaml", "2-platform.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml", "nonprod-2-platform.yaml"]
     statement: >-
       The images come from quay.io (Strimzi), docker.io (Confluent) and docker.flipt.io (Flipt),
       which Trivy's default list of trusted registries does not hold. Each reference carries a sha256 digest, which
       scripts/checks/check_image_digests.py enforces, so the content is pinned whatever the registry.
     expired_at: 2027-05-27
   - id: KSV-0125
-    paths: ["3-services.yaml"]
+    paths: ["nonprod-3-services.yaml"]
     statement: >-
       False positive: localhost:5111 is the registry that runs beside the nonprod cluster
       (deploy/k3d/cluster.yaml), published on the server's loopback only and not in Trivy's default
@@ -118,13 +119,54 @@ misconfigurations:
       skaffold.yaml and pushed there.
     expired_at: 2027-06-08
   - id: KSV-01010
-    paths: ["services.yaml", "3-services.yaml"]
+    paths: ["services.yaml", "nonprod-3-services.yaml"]
     statement: >-
       False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
       sensitive; they are port numbers. The ConfigMap holds no credential, which
       scripts/checks/check_workload_spec.py checks by name. services.yaml is the render of
-      deploy/overlays/services; 3-services.yaml is nonprod's render, which holds the same ConfigMap
-      and raises the same false positive.
+      deploy/overlays/services; nonprod-3-services.yaml is nonprod's render, which holds the same
+      ConfigMap and raises the same false positive.
+    expired_at: 2027-05-27
+  - id: KSV-0111
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      Flux's kustomize-controller in prod keeps the cluster-admin binding of the standard install,
+      the recorded exception of phase 05.3 D-13: whoever can publish a release already decides what
+      runs in prod, RBAC objects included. The binding names kustomize-controller alone.
+    expired_at: 2027-05-27
+  - id: KSV-0036
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      Flux's source-controller and kustomize-controller are controllers and call the Kubernetes API,
+      so each pod mounts its own token through an explicit projected volume, with
+      automountServiceAccountToken false (phase 05.3 D-07).
+    expired_at: 2027-05-27
+  - id: KSV-0041
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      The ClusterRole crd-controller-flux-system of Flux's install lets its controllers read Secrets,
+      which a source or a Kustomization may name. kustomize-controller is bound to cluster-admin
+      anyway (phase 05.3 D-13).
+    expired_at: 2027-05-27
+  - id: KSV-0046
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      Flux's ClusterRoles give every resource of Flux's own two API groups, source.toolkit and
+      kustomize.toolkit, to its controllers and to the built-in admin, edit and view roles. No rule
+      names every API group.
+    expired_at: 2027-05-27
+  - id: KSV-0049
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      The controllers of Flux's install write ConfigMaps, which crd-controller-flux-system grants.
+      kustomize-controller is bound to cluster-admin anyway (phase 05.3 D-13).
+    expired_at: 2027-05-27
+  - id: KSV-0125
+    paths: ["prod-0-flux.yaml"]
+    statement: >-
+      Flux's controllers (phase 05.3 D-15) come from ghcr.io, which Trivy's default list of trusted
+      registries does not hold. Each reference carries a sha256 digest, which
+      scripts/checks/check_image_digests.py enforces.
     expired_at: 2027-05-27
   - id: DS-0026
     paths: ["**/Dockerfile"]

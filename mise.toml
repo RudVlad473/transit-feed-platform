@@ -32,8 +32,8 @@ promtool = "3.16.0"
 # the exposed-services and remote-image steps. Approved 2026-12-01 (review finding WR-05).
 yq = "4.54.1"
 # Flux's CLI, approved by the user 2026-12-18 (phase 05.3 D-15), aqua backend (aqua:fluxcd/flux2):
-# the publish job pushes the release with `flux push artifact` (scripts/release/publish.fish), and
-# deploy/base/flux/ is vendored with `flux install --export`.
+# the publish job of gate.yml pushes the release with `flux push artifact`, and deploy/base/flux/ is
+# vendored with `flux install --export`.
 flux2 = "2.10.2"
 
 # The tasks are the front door: every script a person runs gets one, and helpers and gate steps get none.

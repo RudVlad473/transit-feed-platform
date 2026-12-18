@@ -19,41 +19,13 @@
 # off and one with it on, the two public ports added to a running cluster, the serverlb's template
 # written and then left alone by the next deploy, the history keys and bucket created and then left
 # alone by the next deploy, a new memory size on a running cluster (the node stopped once, Kafka came
-# back empty, and that deploy failed its status check on the ingest; the next one passed). Not tried:
-# a server reboot, a create that fails halfway, a new cluster
+# back empty, and that deploy failed its status check on the ingest; the next one passed), and stage 3
+# through k3d_cluster.fish over the running cluster. Not tried: a server reboot, a create that fails
+# halfway, creating this cluster through k3d_cluster.fish (prod's was), a new cluster
 # with the public ports and the template, a build that fails, an ingest that names
 # another broker than the flag asks for, no vehicle position at the end of a deploy, putting the stock
 # template back, a bucket list or create that fails. Not checked: nginx rejecting a changed template
 # over an earlier one of ours keeps the earlier configuration and passes.
-
-# Write the server's client credentials into this machine's kubeconfig, entry by entry. The fetched
-# file names its entries k3d-hsl, while the context here is hsl-nonprod, so it is never merged.
-# $scratch receives the client key; the caller empties it.
-function _write_nonprod_context --argument-names scratch
-    ssh $cluster_host 'k3d kubeconfig get hsl' >$scratch/kubeconfig; or return 1
-    set -l server (yq -e '.clusters[0].cluster.server' $scratch/kubeconfig); or return 1
-    if test "$server" != https://127.0.0.1:6550
-        echo "the server's kubeconfig names $server, not the tunnelled https://127.0.0.1:6550" >&2
-        echo "the cluster was created from another config; see deploy/k3d/cluster.yaml" >&2
-        return 1
-    end
-    set -l files ca.crt client.crt client.key
-    set -l fields '.clusters[0].cluster."certificate-authority-data"' \
-        '.users[0].user."client-certificate-data"' '.users[0].user."client-key-data"'
-    for position in 1 2 3
-        yq -e $fields[$position] $scratch/kubeconfig | base64 -d >$scratch/$files[$position]
-        set -l result $pipestatus
-        if test "$result" != "0 0"
-            echo "could not read $files[$position] from the server's kubeconfig" >&2
-            return 1
-        end
-    end
-    kubectl config set-cluster $cluster_context --server=$server \
-        --certificate-authority=$scratch/ca.crt --embed-certs=true; or return 1
-    kubectl config set-credentials $cluster_context --client-certificate=$scratch/client.crt \
-        --client-key=$scratch/client.key --embed-certs=true; or return 1
-    kubectl config set-context $cluster_context --cluster=$cluster_context --user=$cluster_context
-end
 
 # A serverlb that just started or was replaced takes a moment to pass the API through.
 function wait_for_api
@@ -198,6 +170,7 @@ function cluster_deploy
         source (status dirname)/../deploy/$part.fish; or exit 1
     end
     source (status dirname)/feed_flag.fish; or exit 1
+    source (status dirname)/k3d_cluster.fish; or exit 1
     set -g stage_total 13
 
     stage 1 "preflight"
@@ -211,44 +184,10 @@ function cluster_deploy
     tunnel_open; or exit 1
 
     stage 3 "nonprod cluster hsl on $cluster_host"
-    ssh $cluster_host 'install -d -m 0700 /root/hsl && cat >/root/hsl/cluster.yaml' <deploy/k3d/cluster.yaml
-    or exit 1
-    if ssh $cluster_host 'k3d cluster list hsl' >/dev/null 2>&1
-        echo "      the cluster exists"
-    else
-        ssh $cluster_host 'k3d cluster create --config /root/hsl/cluster.yaml'; or exit 1
-    end
-    # k3d caps the memory but leaves as much swap again. Checked on every run, so a run that stopped
-    # right after the create is repaired by the next one.
-    set -l limits (ssh $cluster_host "docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' k3d-hsl-server-0")
-    or exit 1
-    if test "$limits" != "8589934592 8589934592"
-        ssh $cluster_host 'docker update --memory 8g --memory-swap 8g k3d-hsl-server-0'; or exit 1
-    end
-    # The kubelet caps the pods at the size in the meminfo file k3d wrote at the create, which
-    # `docker update` leaves alone. 8589934 is what k3d writes for serversMemory 8g. Stopped before
-    # the write, so a failed run is retried; the start below brings the cluster back.
-    set -l meminfo /root/.config/k3d/.k3d-hsl-server-0/meminfo
-    set -l seen (ssh $cluster_host "head -n 1 $meminfo")
-    or exit 1
-    if test "$seen" != "MemTotal: 8589934 kB"
-        ssh $cluster_host "k3d cluster stop hsl && printf 'MemTotal: 8589934 kB\nSwapTotal: 0 kB' >$meminfo"
-        or exit 1
-    end
-    set -l balancer (ssh $cluster_host "docker inspect -f '{{.State.Status}}' k3d-hsl-serverlb")
-    or exit 1
-    if test "$balancer" != running
-        ssh $cluster_host 'k3d cluster start hsl'; or exit 1
-    end
-    set -l scratch (mktemp -d); or exit 1
-    _write_nonprod_context $scratch
-    set -l written $status
-    # Emptied before the move: the trash is never emptied by itself, and these held the client key.
-    for file in $scratch/*
-        echo -n >$file
-    end
-    trash-put $scratch; or exit 1
-    test $written -eq 0; or exit 1
+    set -l config deploy/k3d/cluster.yaml
+    ensure_k3d_cluster hsl $config; or exit 1
+    cap_k3d_node_memory hsl $config; or exit 1
+    write_k3d_context hsl $config $cluster_context; or exit 1
     # After the context is written: both wait for the API through it.
     publish_public_ports; or exit 1
     send_visitor_address; or exit 1

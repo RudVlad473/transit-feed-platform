@@ -10,7 +10,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 5. The gate is `scri
   - the `no-ignored-source` step, which fails when an ignore rule hides a source file under `services/*/src`, `shared/**/src` or `buildSrc/src`;
   - the import contracts of the ingest (`import-linter`) and of the processor (`import-linter-refinement-processor`);
   - the `ast-grep` step (the rules of `sgconfig.yml`: no SQL text in a Python string, no stream input or output in the processor's core, no streaming query started by its use case, no integration or `enable_socket` mark set in a test file) and the `sql-files` step (`sqlfluff` over every `.sql` file, configured under `[tool.sqlfluff]` in `pyproject.toml`);
-  - the check that no real overlay carries test mode (`no-test-mode-in-real-overlays`, which reads `nonprod/1-operators`, `nonprod/2-platform` and `services`);
+  - the check that no real overlay carries test mode (`no-test-mode-in-real-overlays`, which reads `nonprod/1-operators`, `nonprod/2-platform`, `services`, `nonprod/4-front`, `prod/0-flux` and `prod/1-operators`);
   - the render checks of `nonprod/3-services`, which carries test mode on purpose, beside the real ones;
   - `trivy config` over the rendered overlays and the Dockerfiles;
   - the `promtool` step: `promtool check config --syntax-only` over `prometheus.yml` and `promtool check rules` over `rules.yml`, with no rule test because no unit test has a YAML file as its subject. `promtool` is pinned in `mise.toml` and, for now, is one minor version behind the Prometheus image whose files it checks, because no build matching the image exists to pin.

@@ -38,11 +38,11 @@ end
 
 set -g gate_failed
 
-# The real overlays, which must never carry test mode, and with them nonprod's services stage, which
-# carries it on purpose and so is a test overlay. A later prod overlay joins real_overlays.
+# The real overlays, nonprod's and prod's, which must never carry test mode, and with them nonprod's
+# services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
 # place the lists are written.
-set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 
 # The spec files --browser runs, and the tests in them that must run and pass (VER-09, VER-10), each title
@@ -362,12 +362,32 @@ function check_secrets
     gitleaks dir . --no-banner --redact
 end
 
-# Render every overlay of scan_overlays to build/scan/<overlay directory name>.yaml (ignored by git,
-# overwritten each run, which is also the path .trivyignore.yaml names).
+# The file an overlay is rendered to, the path .trivyignore.yaml names. It is spelled from the whole
+# path below deploy/overlays/, because a prod and a nonprod stage share a directory name.
+function scan_render_file --argument-names overlay
+    set -l below (string replace -r '^deploy/overlays/' '' -- $overlay)
+    echo build/scan/(string replace -a / - -- $below).yaml
+end
+
+# Render every overlay of scan_overlays into build/scan/ (ignored by git). Any other file there is
+# removed first: `trivy config` reads the whole directory, so a leftover would be scanned as current.
 function render_scan_overlays
     mkdir -p build/scan; or return 1
+    set -l renders
     for overlay in $scan_overlays
-        kustomize build $overlay >build/scan/(path basename $overlay).yaml; or return 1
+        set -a renders (scan_render_file $overlay)
+    end
+    for file in build/scan/*
+        contains -- $file $renders; and continue
+        if command -q trash-put
+            trash-put $file; or return 1
+        else
+            # A CI runner has no trash-put; an emptied file holds nothing to scan.
+            echo -n >$file; or return 1
+        end
+    end
+    for overlay in $scan_overlays
+        kustomize build $overlay >(scan_render_file $overlay); or return 1
     end
 end
 
@@ -384,7 +404,7 @@ function remote_images
     render_scan_overlays; or return 1
     set -l files
     for overlay in $scan_overlays
-        set -l file build/scan/(path basename $overlay).yaml
+        set -l file (scan_render_file $overlay)
         if not test -s $file
             echo "remote_images: $file is missing or empty, so the list could not be read" >&2
             return 1
@@ -421,8 +441,7 @@ function check_trivy_remote_images
 end
 
 # Trivy's misconfiguration checks (least privilege among them) over what the cluster would run: the
-# rendered overlays, written to build/scan/ (ignored by git, overwritten each run, which is also the
-# path .trivyignore.yaml names), and over the Dockerfiles. Every severity fails here, because the
+# rendered overlays, written to build/scan/, and over the Dockerfiles. Every severity fails here, because the
 # LOW checks (a user id at or below 10000) are the ones that decide least privilege. The Kafka custom
 # resource is not covered by Trivy's Kubernetes checks: its security context comes from the same
 # hardened-workload component, which this step proves only for the workloads it renders. The render
@@ -430,7 +449,7 @@ end
 function check_trivy_config
     render_scan_overlays; or return 1
     for overlay in $scan_overlays
-        if not test -s build/scan/(path basename $overlay).yaml
+        if not test -s (scan_render_file $overlay)
             echo "check_trivy_config: $overlay rendered nothing" >&2
             return 1
         end
@@ -610,6 +629,8 @@ if test $mode = fast -o $mode = full
     step workload-services check_overlay deploy/overlays/services
     step workload-nonprod-services check_overlay deploy/overlays/nonprod/3-services
     step workload-front check_overlay deploy/overlays/nonprod/4-front
+    step workload-prod-flux check_overlay deploy/overlays/prod/0-flux
+    step workload-prod-operators check_overlay deploy/overlays/prod/1-operators
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step no-test-mode-in-real-overlays check_test_mode

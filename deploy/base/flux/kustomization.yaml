@@ -70,6 +70,19 @@ patches:
         value:
           - source.toolkit.fluxcd.io
           - kustomize.toolkit.fluxcd.io
+  # A quota that only lets 1000 critical pods into flux-system, for clusters that refuse critical
+  # pods outside kube-system without one; k3s does not. With any ResourceQuota in the gate's scanned
+  # renders, Trivy also reports KSV-0040 on every object of every one of them, nonprod's included.
+  - target:
+      kind: ResourceQuota
+      name: critical-pods-flux-system
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ResourceQuota
+      metadata:
+        name: critical-pods-flux-system
+        namespace: flux-system
   # It opens notification-controller's webhook port, and no pod has that label here.
   - target:
       kind: NetworkPolicy
