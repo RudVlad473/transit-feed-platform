@@ -568,12 +568,21 @@ Recent decisions affecting current work:
 - [2026-12-01] [cluster] Restart the Schema Registry in the start script after a Kafka pod deletion — [todo file](.planning/todos/pending/2026-12-01-restart-the-schema-registry-in-the-start-script-after-a-kafka-pod-deletion.md)
 - [2026-12-03] [cluster] Make the first cluster start after a stop succeed and check the emptied topic — [todo file](.planning/todos/pending/2026-12-03-make-the-first-cluster-start-after-a-stop-succeed.md)
 - [2026-12-04] [mosquitto] Remove the broker image's package upgrades once the base image has them — [todo file](.planning/todos/pending/2026-12-04-remove-the-broker-image-package-upgrades-once-the-base-has-them.md)
-- [2026-12-06] [refinement-processor] Write Spark queries as .sql files instead of the DataFrame API — [todo file](.planning/todos/pending/2026-12-06-write-spark-queries-as-sql-files.md)
 - [2026-12-07] [ui] Add toggles to show or hide vehicle kinds on the map — [todo file](.planning/todos/pending/2026-12-07-add-toggles-to-show-or-hide-vehicle-kinds-on-the-map.md)
 - [2026-12-07] [refinement-processor] Stop the refinement processor restarting after the cluster resumes — [todo file](.planning/todos/pending/2026-12-07-refinement-processor-restarts-after-the-cluster-resumes.md)
-- [2026-12-09] [tests] Shorten the slowest browser tests once plan 04-37's timed runs exist — [todo file](.planning/todos/pending/2026-12-09-shorten-the-slowest-browser-tests-after-the-timed-runs.md)
+- [2026-12-10] [ui] Add a pause control for the moving trails (WCAG 2.2.2) — [todo file](.planning/todos/pending/2026-12-10-add-a-pause-control-for-the-moving-trails.md)
+- [2026-12-10] [ui] Add a "Tactical map" button that shows the map flat, in 2D (Phase 6) — [todo file](.planning/todos/pending/2026-12-10-add-a-tactical-map-button.md)
+- [2026-12-10] [images] Remove the service images' package upgrades once their base images have them — [todo file](.planning/todos/pending/2026-12-10-remove-the-image-package-upgrades-once-the-bases-have-them.md)
+- [2026-12-12] [console-server] Adopt a Java formatter, refactor what it exposes, and reformat in one commit that blame ignores — [todo file](.planning/todos/pending/2026-12-12-adopt-a-java-formatter.md)
+- [2026-12-12] [tooling] Ban nested types in Java tests and nested functions in Python (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-ban-nested-java-types-in-tests-and-nested-python-functions.md)
+- [2026-12-12] [console-client] Give the live page an error boundary for an unexpected basemap error (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-catch-an-unexpected-basemap-error.md)
+- [2026-12-12] [console-client] Correct the latency meter's statement about the playback delay (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-say-what-the-latency-meter-includes.md)
+- [2026-12-12] [refinement-processor] Simplify the refinement processor, staying hexagonal like the other services (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-simplify-the-refinement-processor-within-hexagonal.md)
+- [2026-12-16] [console-server] The console consumer does not sleep its retry waits after a stop and start — [todo file](.planning/todos/pending/2026-12-16-consumer-does-not-wait-after-a-stop-and-start.md)
 - [2026-12-17] [tests] Bring the test files to one per source file (X-08, Phase 7) — [todo file](.planning/todos/pending/2026-12-17-bring-test-files-to-one-per-source-file.md)
-- [2026-12-10] [tests] Decide what the debug readout shows, and test a halt ring's distance from its vehicle's trail head — [todo file](.planning/todos/pending/2026-12-10-decide-the-debug-readout-and-test-the-halt-ring-distance.md)
+- [2026-12-18] [analytics] Add a batch punctuality layer with Airflow and dbt marts (candidate new phase before Phase 7) — [todo file](.planning/todos/pending/2026-12-18-add-a-batch-punctuality-layer-with-airflow-and-dbt-marts.md)
+- [2026-12-18] [security] Fix the failing weekly scan of third-party images — [todo file](.planning/todos/pending/2026-12-18-fix-the-failing-weekly-image-scan.md)
+- [2026-12-18] [structure] Regroup folders so each is split by one question — [todo file](.planning/todos/pending/2026-12-18-regroup-folders-after-phase-05-3.md) — Needs Move, then update the matching `router.md`.
 
 ### Blockers/Concerns
 
