@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-07-PLAN.md
-last_updated: "2026-12-18T22:21:45.707Z"
+stopped_at: Completed 05.3-08-PLAN.md
+last_updated: "2026-12-18T22:41:58.103Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: 9395dcf1bf2de62853db224877199e81b5a3b9ae
+state_head: c0a8d41563279ff9cbc12f94dc6e68c2123ad74f
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 202
-  completed_plans: 200
+  completed_plans: 201
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -244,6 +244,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P06 | 49 min | 2 tasks | 17 files |
 | Phase 05.3 P11 | 72min | 3 tasks | 15 files |
 | Phase 05.3 P07 | 52min | 2 tasks | 6 files |
+| Phase 05.3 P08 | 17min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -575,6 +576,8 @@ Recent decisions affecting current work:
 - [Phase 05.3]: The front proxy is on its own Docker networks (deploy/front-proxy/networks.yaml), one per cluster node, and each Traefik believes a PROXY header from its two fixed addresses only; the gate step front-proxy-trust holds them equal
 - [Phase 05.3]: No wait-for-registry init container: prod was healthy 8 min 28 s after a reboot, inside the 30 minute limit, though ingest and processor restarted 6 times each
 - [Phase 05.3]: A reboot drains each k3d node, so only claims survive it; Docker cuts the drain at 10 s (todo of 2026-12-18)
+- [Phase 05.3]: Plan 08: the infrastructure is a deployment diagram beside position-flow.dfd.md, not inside it
+- [Phase 05.3]: Plan 08: a renamed gate.yml needs a higher release version scheme as well as a new signing identity (PROD.md)
 
 ### Pending Todos
 
@@ -658,6 +661,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T22:21:41.822Z
-Stopped at: Completed 05.3-07-PLAN.md
+Last session: 2026-12-18T22:41:53.278Z
+Stopped at: Completed 05.3-08-PLAN.md
 Resume file: None
