@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Phase 05.3 context gathered
-last_updated: "2026-12-18T13:14:18.031Z"
+stopped_at: Completed 05.3-01-PLAN.md
+last_updated: "2026-12-18T14:04:05.982Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: b6fa5ef4ce48e2724ab13d8dc19d50e9e376442a
+state_head: c3cecb66aaae612fc21bdbbf3bd79682894c7bce
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 200
-  completed_plans: 191
+  completed_plans: 192
   percent: 50
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 1 of 9
-Status: Executing Phase 05.3
+Plan: 2 of 9
+Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
 Progress: [█████░░░░░] 50%
@@ -235,6 +235,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.1 P16 | 26min | 3 tasks | 19 files |
 | Phase 05.1 P17 | 7min | 2 tasks | 4 files |
 | Phase 05.1 P18 | 82 min | 2 tasks | 4 files |
+| Phase 05.3 P01 | 50min | 2 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -550,6 +551,8 @@ Recent decisions affecting current work:
 - [Phase 05.1]: 05.1-17: console-server's enum, record, exception, config, nested-type and @Autowired rules check one class set of the service and the event-log library; the onion, core, port and other package rules stay on the service's own classes
 - [Phase 05.1]: 05.1-17: the two EP-01 overrides on the consumer and service tests name the renamed classes; the repoint awaits the user's confirmation
 - [Phase 05.1]: 05.1-18: the fix for CVE-2026-150246 (login, passwd in both Python images) was not applied and not ignored: published 2026-12-15, under the 7 days SECURITY.md needs for adoption without the user's approval
+- [Phase 05.3]: Flux's two images carry HIGH findings fixed upstream and in no Flux release: accepted in .trivyignore.yaml until 2027-01-31; the user was not asked about them
+- [Phase 05.3]: Flux's ResourceQuota is deleted from the render: it made Trivy report KSV-0040 on every object of every render
 
 ### Pending Todos
 
@@ -626,6 +629,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T12:05:10.668Z
-Stopped at: Phase 05.3 context gathered
-Resume file: .planning/phases/05.3-prod-environment/05.3-CONTEXT.md
+Last session: 2026-12-18T14:04:02.760Z
+Stopped at: Completed 05.3-01-PLAN.md
+Resume file: None
