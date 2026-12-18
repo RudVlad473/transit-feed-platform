@@ -730,7 +730,11 @@ Plans:
 **Goal**: A prod environment of the platform runs beside nonprod, so the prod frontend of Phase 6 has its own server (user, 2026-12-17: "let's build it as phase 5.3"; the split was first asked for in Phase 04.1, where only nonprod was built).
 **Depends on**: Phase 05.1
 **Requirements**: TBD
-**Success Criteria** (what must be TRUE): TBD in this phase's discussion. Recorded inputs: `docs/stack/DEFERRED.md` C-041 and C-042, `.planning/seeds/SEED-261130-5em-disable-kafka-dump-on-restart-for-prod.md`, the Constitution's trigger for an added prod environment, and Phase 5 D-15 (prod takes the bare host name).
+**Success Criteria** (what must be TRUE), from this phase's discussion (`05.3-CONTEXT.md`):
+  1. A second k3d cluster on netcup-hsl runs prod beside nonprod, with a memory cap set from a measurement, and `https://hsl-rudvlad473.duckdns.org/` serves it while nonprod keeps its URL; each visitor's address still reaches the rate limits.
+  2. Prod reads HSL's live feed, has no test broker and no feed flag, and keeps history, metrics and logs as nonprod does.
+  3. A push to `main` that passes `gate` reaches prod with no manual step: GitHub builds and publishes, Flux in the prod cluster applies, and GitHub holds no key to the server. Nonprod's deploy by command is unchanged.
+  4. After a real reboot of the server, prod comes back healthy with its Kafka data and history, with no command from the user.
 **Plans**: TBD
 
 ### Phase 6: History in the UI
