@@ -35,6 +35,12 @@ yq = "4.54.1"
 # the publish job of gate.yml pushes the release with `flux push artifact`, and deploy/base/flux/ is
 # vendored with `flux install --export`.
 flux2 = "2.10.2"
+# Sigstore's cosign, approved by the user 2026-12-18 (phase 05.3 D-17), aqua backend (aqua:sigstore/cosign,
+# which checks the download against cosign_checksums.txt and that file's own Sigstore bundle): the publish
+# job of gate.yml signs each release with it, keyless, and `cosign verify` reads a release's signature on
+# this machine. 3.1.6 and not 3.1.7, which was a day old when this was pinned: docs/engineering-practices/
+# SECURITY.md "Adopting a new version" waits 7 days.
+cosign = "3.1.6"
 
 # The tasks are the front door: every script a person runs gets one, and helpers and gate steps get none.
 [tasks."nonprod:deploy"]

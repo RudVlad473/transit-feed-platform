@@ -2,7 +2,9 @@
 # Publish one release of prod: publish the first-party images the stages under deploy/overlays/prod/
 # name, render every stage into a directory of its own with those images by digest, and push the
 # renders as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
-# (deploy/overlays/prod/0-flux/ocirepository.yaml).
+# (deploy/overlays/prod/0-flux/ocirepository.yaml). The artifact is pushed under the tag `candidate`,
+# signed by digest with cosign, keyless (phase 05.3 D-17), its signature is read back, and only then
+# does that digest get the version as its tag.
 #
 #   fish scripts/cluster/deploy/publish.fish <version>
 #
@@ -10,10 +12,12 @@
 # already holds is reused, so a release restarts no pod whose image inputs did not change; any other
 # is built, scanned (trivy.yaml) and only then pushed.
 #
-# It reads GITHUB_SHA, GITHUB_SERVER_URL and GITHUB_REPOSITORY, expects `docker login ghcr.io` to
-# have run, and prints one line `image <name> <reused|built> <reference>@<digest>` for each image and
-# one line `released oci://...:<version>@<digest>`. Exit status 2 for a missing argument or variable,
-# 1 on a failure.
+# It reads GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF,
+# ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN, expects `docker login ghcr.io` to
+# have run, and prints one line `image <name> <reused|built> <reference>@<digest>` for each image,
+# one line `signed <repository>/manifests@<digest>` and one line
+# `released oci://...:<version>@<digest>`. Exit status 2 for a missing argument or variable, 1 on a
+# failure.
 #
 # No mise task: only the job publish of .github/workflows/gate.yml runs it. A release published from a
 # person's machine would ship something no gate run passed (phase 05.3 D-08), and the Constitution
@@ -22,8 +26,10 @@
 # Why a script: `flux push artifact` alone pushes one directory and renders nothing; `skaffold render`
 # writes one combined file for one overlay path; `run:` lines of a workflow can be run only in CI.
 
-if test (count $argv) -ne 1; or test -z "$argv[1]"; or test -z "$GITHUB_SHA"; or test -z "$GITHUB_SERVER_URL"; or test -z "$GITHUB_REPOSITORY"
-    echo "usage: publish.fish <version>, with GITHUB_SHA, GITHUB_SERVER_URL and GITHUB_REPOSITORY set" >&2
+# The token is checked before any work: without it, cosign 3.1.6 started a device login and waited
+# for a person (tried 2026-12-18).
+if test (count $argv) -ne 1; or test -z "$argv[1]"; or test -z "$GITHUB_SHA"; or test -z "$GITHUB_SERVER_URL"; or test -z "$GITHUB_REPOSITORY"; or test -z "$GITHUB_WORKFLOW_REF"; or test -z "$ACTIONS_ID_TOKEN_REQUEST_URL"; or test -z "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+    echo "usage: publish.fish <version>, with GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF, ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN set (the job needs id-token: write)" >&2
     exit 2
 end
 # Not $version: fish keeps its own version there, read-only, and the release would carry that.
@@ -139,8 +145,9 @@ if test (count $refused) -gt 0
     exit 1
 end
 
-set -l artifact oci://$repository/manifests:$release_version
-set -l pushed (flux push artifact $artifact --path=$release_scratch/release \
+# `candidate` is no version, so Flux's ref.semver never selects it, and a release whose signing fails
+# gets no version at all.
+set -l pushed (flux push artifact oci://$repository/manifests:candidate --path=$release_scratch/release \
     --source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY --revision=main@sha1:$GITHUB_SHA --output json)
 or exit 1
 set -l digest (printf '%s\n' $pushed | yq -p json -oy -r '.digest'); or exit 1
@@ -148,4 +155,16 @@ if not string match -qr '^sha256:[0-9a-f]{64}$' -- "$digest"
     echo "publish.fish: flux push artifact named no digest: $pushed" >&2
     exit 1
 end
-echo "released $artifact@$digest"
+
+# By digest: Flux verifies the digest the version's tag resolves to.
+cosign sign --yes --oidc-provider github-actions $repository/manifests@$digest; or exit 1
+# Read back from ghcr.io before any version points at the digest.
+cosign verify $repository/manifests@$digest \
+    --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null
+or exit 1
+echo "signed $repository/manifests@$digest"
+
+# Tagged by digest, so the version goes to what was signed, whatever `candidate` names by now.
+flux tag artifact oci://$repository/manifests@$digest --tag $release_version; or exit 1
+echo "released oci://$repository/manifests:$release_version@$digest"
