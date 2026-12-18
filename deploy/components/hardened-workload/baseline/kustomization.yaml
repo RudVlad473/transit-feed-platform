@@ -24,6 +24,13 @@ replacements:
           - spec.template.spec.initContainers.*.securityContext
         options:
           create: true
+      # A Job is in the group `batch`, so `group: apps` above does not select it.
+      - select:
+          kind: Job
+        fieldPaths:
+          - spec.template.spec.containers.*.securityContext
+        options:
+          create: true
       # A CronJob's pod is a level down, in the template of its job.
       - select:
           kind: CronJob
@@ -50,6 +57,12 @@ replacements:
         options:
           create: true
       - select:
+          kind: Job
+        fieldPaths:
+          - spec.template.spec.securityContext
+        options:
+          create: true
+      - select:
           kind: CronJob
         fieldPaths:
           - spec.jobTemplate.spec.template.spec.securityContext
@@ -68,6 +81,12 @@ replacements:
     targets:
       - select:
           group: apps
+        fieldPaths:
+          - spec.template.spec.automountServiceAccountToken
+        options:
+          create: true
+      - select:
+          kind: Job
         fieldPaths:
           - spec.template.spec.automountServiceAccountToken
         options:

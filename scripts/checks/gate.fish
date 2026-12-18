@@ -263,8 +263,8 @@ end
 
 # A pod naming a ServiceAccount that no manifest creates is never admitted (the ReplicaSet reports
 # `serviceaccount not found` and the rollout waits for nothing), and neither kubeconform nor Trivy
-# looks across documents. Every serviceAccountName of a Deployment must be a ServiceAccount of the
-# same render.
+# looks across documents. Every serviceAccountName of a Deployment, a Job or a CronJob's job must be a
+# ServiceAccount of the same render.
 function check_service_accounts
     for overlay in $scan_overlays
         set -l rendered (kustomize build $overlay); or return 1
@@ -273,7 +273,10 @@ function check_service_accounts
             return 1
         end
         set -l missing (printf '%s\n' $rendered | yq ea -r '
-            [select(.kind == "Deployment") | .spec.template.spec.serviceAccountName] as $used
+            [
+                (select(.kind == "Deployment" or .kind == "Job") | .spec.template.spec.serviceAccountName),
+                (select(.kind == "CronJob") | .spec.jobTemplate.spec.template.spec.serviceAccountName)
+            ] as $used
             | [select(.kind == "ServiceAccount") | .metadata.name] as $made
             | ($used - $made)[]'
         )

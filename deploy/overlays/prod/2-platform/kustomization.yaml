@@ -1,8 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Prod's platform stage (phase 05.3 D-05, D-06, D-11). It differs from nonprod's in two ways, and the
-# gate holds both: there is no flag service (step no-flag-service-in-prod), and Kafka keeps the
+# Prod's platform stage (phase 05.3 D-05, D-06, D-09, D-11). It differs from nonprod's in three ways.
+# The gate holds two: there is no flag service (step no-flag-service-in-prod), and Kafka keeps the
 # base's persistent claim, with no development patch to storage (step no-ephemeral-kafka-in-prod).
+# The third: the history store's pod creates its own table bucket, which nonprod's deploy does by
+# command.
 namespace: hsl-platform
 resources:
   - ../../platform
@@ -22,6 +24,38 @@ patches:
         path: /spec/template/spec/securityContext/supplementalGroups
         value:
           - 0
+  # The table bucket `history` (D-09). A hook in this pod and not a Job, because `weed shell` needs
+  # the master and the filer, which listen on 127.0.0.1 only. The S3 Tables call from another pod
+  # would work, but makes a bucket owned by account `admin`, not by 000000000000 as `weed shell`
+  # does (SeaweedFS 4.57, probed on nonprod 2026-12-18).
+  # `weed shell` exits 0 when its command fails, so only a listing that names the bucket ends the
+  # hook well. The pod is not ready until then, so no later stage starts without the bucket.
+  - target:
+      group: apps
+      kind: Deployment
+      name: seaweedfs
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: seaweedfs
+      - op: add
+        path: /spec/template/spec/containers/0/lifecycle
+        value:
+          postStart:
+            exec:
+              command:
+                - sh
+                - -c
+                - |
+                  history_shell() { echo "$1 -account 000000000000" | timeout 20 weed shell -master=127.0.0.1:9333 2>&1; }
+                  deadline=$(($(date +%s) + 300))
+                  while [ "$(date +%s)" -lt "$deadline" ]; do
+                    history_shell "s3tables.bucket -list" | grep -qx "Name: history" && exit 0
+                    answer=$(history_shell "s3tables.bucket -create -name history")
+                    sleep 2
+                  done
+                  echo "no table bucket history after 300 s; the last create answered: $answer" >&2
+                  exit 1
   # No release may delete these (D-11): local-path deletes a volume with its claim, a pruned Kafka
   # or KafkaNodePool takes Kafka's pods, and a pruned KafkaTopic its data.
   - target:
