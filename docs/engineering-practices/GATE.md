@@ -14,8 +14,10 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 5. The gate is `scri
   - the `exposed-services` step, which holds for each environment on its own that only `console-server` and `traefik` are reachable from outside the cluster and that every front route leads to `console-server`;
   - the `front-proxy-trust` step, which fails when the `proxyprotocol` flags of either environment's rendered Traefik are not the two `trustedips` flags holding the `proxyAddress` values of `deploy/front-proxy/networks.yaml`, and when a render has no Deployment `traefik`;
   - three checks of what prod may run, each over every folder of `deploy/overlays/prod/`: `no-ephemeral-kafka-in-prod` fails on a KafkaNodePool whose storage, or a volume of it, is `ephemeral`, and when no pool is rendered; `no-flag-service-in-prod` fails on an object named or labelled `flipt`, a `flipt` image and a `FLAG_SERVICE_URL` setting; `no-prunable-data-in-prod` fails on a PersistentVolumeClaim, Namespace, CustomResourceDefinition, Kafka, KafkaNodePool or KafkaTopic without the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`, and when no claim or no Namespace is rendered;
+  - the `workload-*` steps, one for each rendered overlay of both environments: the workload-spec check and `kubeconform` over the render;
+  - the `service-accounts` step, which fails when a Deployment, a Job or a CronJob names a `ServiceAccount` that its render does not hold;
   - the render checks of `nonprod/3-services`, which carries test mode on purpose, beside the real ones;
-  - `trivy config` over the rendered overlays and the Dockerfiles;
+  - `trivy config` over the rendered overlays and the Dockerfiles; each render is written to `build/scan/` under its overlay's path below `deploy/overlays/` (the path `.trivyignore.yaml` names), and any other file there is removed first;
   - the `promtool` step: `promtool check config --syntax-only` over `prometheus.yml` and `promtool check rules` over `rules.yml`, with no rule test because no unit test has a YAML file as its subject. `promtool` is pinned in `mise.toml` and, for now, is one minor version behind the Prometheus image whose files it checks, because no build matching the image exists to pin.
 - `--full`: `--fast`; the `gradle-check` step, `./gradlew check` over every Gradle project, the shared library `:event-log-client` included; the test suites with each service's integration tests, for which it builds `mosquitto:dev` and `refinement-processor:dev`; the `schema-compat` step, which registers every subject twice on a throwaway compose Kafka and registry, expects the same ids and checks compatibility against the schema at `SCHEMA_BASELINE_REF`, else `HEAD`; then OSV-Scanner, `trivy fs` and the `trivy-licences` step, which fails when Trivy reads no licence for `pnpm-lock.yaml`.
 - `--images`: build the images, then `trivy image` over each.
@@ -27,7 +29,7 @@ The remote image scan is on the timer and not in `--images`, because an advisory
 
 ## CI and nonprod
 
-CI never deploys to nonprod (phase 04.1 CONTEXT). No workflow runs the browser specs, which need the nonprod cluster (user decision 2026-12-07).
+CI never deploys to nonprod (phase 04.1 CONTEXT). The job `publish` of `gate.yml`, which runs after `gate` on a push to `main` and releases to prod, is no gate mode; what it refuses is in [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md). No workflow runs the browser specs, which need the nonprod cluster (user decision 2026-12-07).
 
 ## Existing tool before script
 

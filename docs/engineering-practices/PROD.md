@@ -87,12 +87,12 @@ kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overl
 
 Prod comes back by itself, with no command. At the reboot of 2026-12-18 (one sample, `.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md`):
 
-- The first live event was back 8 min 28 s after the boot. Kafka's data, the subjects, the history rows and the certificate were unchanged.
+- The first live event was back 8 min 28 s after the boot. Kafka's old records, the subjects, the history rows already written and the certificate were unchanged.
 - About 8 minutes of the live feed are missing from history: the feed is MQTT QoS 0, so a reboot always loses its own duration.
 - The ingest and the processor restart several times while the Schema Registry and Kafka are not yet there.
 - Docker force-killed both nodes 10 s into their drain. Nothing was lost that time; the todo of 2026-12-18 on the drain holds it.
 
-A deleted Kafka pod lost nothing and was back in 46 s, with no command.
+After a deletion of the Kafka pod, live events were back in 46 s with no command, and no loss showed (one sample, same file).
 
 ## A fresh server
 

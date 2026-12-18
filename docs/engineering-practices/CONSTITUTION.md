@@ -3,7 +3,7 @@
 
 # Constitution
 
-Engineering architecture of the HSL transit event platform: a Python and Java service monorepo on Kafka, run on a nonprod Kubernetes cluster on a rented server, deployed from manifests in the repository by a command on the developer's machine.
+Engineering architecture of the HSL transit event platform: a Python and Java service monorepo on Kafka, run on two Kubernetes clusters on one rented server from manifests in the repository: nonprod deployed by a command on the developer's machine, prod by signed releases that it pulls.
 
 Section 1's Command stays `none`: its checks are the Enforcement cells of the Router's rows. The mechanism is the contract; the product is described in `CONTEXT.md` and `docs/architecture/HIGH-LEVEL-ARCHITECTURE.md`.
 
@@ -28,6 +28,8 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/`, `deploy/`, `skaffold.yaml` (the services stage of the deploy), `tests/` (`browser/`, the Playwright project), `docs/` and `scripts/`.
 - `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
 - `deploy/` holds the Kustomize base, overlays and components, the k3d cluster files under `deploy/k3d/` and the front proxy's routes and networks in `deploy/front-proxy/`.
+- Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/overlays/platform/` and `deploy/overlays/front/`.
+- `scripts/cluster/prod.fish` sets prod's cluster up, and `scripts/cluster/deploy/publish.fish` publishes its releases.
 - Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
 - `scripts/feed/measure_stage_age.py` and `measure_ingest_threads.py` stay for open question PQ-12.
@@ -230,7 +232,8 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 ### Secrets
 
 - Secrets live in Kubernetes Secret objects and never in images or the repository (`docs/stack/DEFAULTS.md` C-034).
-- The cluster's client key lives in the developer's `~/.kube/config` (`hsl-nonprod`), never in the repository.
+- Each cluster's client key lives in the developer's `~/.kube/config` (`hsl-nonprod`, `hsl-prod`), never in the repository.
+- The images and releases on ghcr.io are [public](SECURITY.md#public-packages): nothing secret goes into either.
 
 ### Dependencies
 
@@ -241,7 +244,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - Base images are bumped by tag and digest together.
 - The findings of the `mosquitto:dev` base image are fixed by version-pinned `apk` upgrades in `services/mosquitto/Dockerfile`, not accepted.
 - The `apk` upgrades of `services/mosquitto/Dockerfile` go when a base with those versions is pinned.
-- A remote image (one this repository does not build) is added only by the [remote image steps](SECURITY.md#adding-a-remote-image): pinned by digest, approved by a human before install, scanned. Traefik, SeaweedFS and Flipt came in this way.
+- A remote image (one this repository does not build) is added only by the [remote image steps](SECURITY.md#adding-a-remote-image): pinned by digest, approved by a human before install, scanned.
 
 ### Findings
 
@@ -256,14 +259,18 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 - Hard constraint (least privilege): every image ends with `USER 10001:10001`, a numeric user needing no `/etc/passwd` entry, and a final stage without a package installer.
 - Two recorded [exceptions](SECURITY.md#images-that-keep-a-package-installer) keep `apt` in the final stage: `hfp-feed-ingest` with `refinement-processor`, and `console-server`.
-- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`. There are two exceptions: the list of bases `deploy/overlays/platform/` is never rendered alone, and each stage that includes it lists the component; a front stage takes it from `deploy/overlays/front/` and adds routes only.
+- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
+- Two exceptions: `deploy/overlays/platform/` is never rendered alone, so its includers list the component; a front stage takes it from `deploy/overlays/front/` and adds routes only.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
-- No workload mounts a service account token except the vendored Strimzi operator, Prometheus and Traefik. Traefik's Role is namespaced to `hsl-front`, and its accepted Trivy findings are in `.trivyignore.yaml`.
-- No workload is bound to `cluster-admin`.
-- The nonprod server's firewall accepts SSH only. Ports 80 and 443, which the front proxy publishes, are the exception, because Docker publishes them past the firewall's input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup; a change to a pin there is a new approval.
+- No workload mounts a service account token except the Strimzi operator, Prometheus, Traefik and prod's two Flux controllers. Their accepted Trivy findings are in `.trivyignore.yaml`.
+- No workload is bound to `cluster-admin`, with one exception: prod's Flux `kustomize-controller` ([why](../adr/tech/0022-gitops-flux-oci-releases.md)).
+- Only the job `publish` of `gate.yml` has `id-token: write`: its token [signs the releases](SECURITY.md#signed-releases) prod admits.
+- The server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past its input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup.
+- A change to a pin in a server script is a new approval.
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
-- The k3d API server, the console's NodePort and the registry are each published on `127.0.0.1` only.
-- The front proxy `hsl-front-proxy`, a Traefik container outside both clusters, is the one publisher on the public address. It passes HTTPS to a cluster's Traefik by host name, with the visitor's address by PROXY protocol, and routes plain HTTP by host (`deploy/front-proxy/routes.yaml`; run arguments in `scripts/cluster/lifecycle/front_proxy.fish`). Its Docker networks are `deploy/front-proxy/networks.yaml`: one per cluster, shared with that cluster's node, and one of its own for the public ports. `prod:bootstrap` checks their members, and the gate step `front-proxy-trust` Traefik's trust in the proxy.
+- Each cluster's API server, and nonprod's console NodePort and registry, are published on `127.0.0.1` only.
+- The front proxy `hsl-front-proxy`, a container outside both clusters, is the one listener on the public address. It passes HTTPS to a cluster by host name ([decision](../adr/tech/0021-front-proxy-traefik-passthrough.md)).
+- The front proxy shares a Docker network with each cluster's node only, never a k3d network (`deploy/front-proxy/networks.yaml`); `prod:bootstrap` checks the members.
 - A public URL ends at Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service and reads the visitor's address from the front proxy.
 - Skaffold is a pinned tool of the deploy (`mise.toml`).
 
@@ -290,6 +297,8 @@ What each gate mode runs: [GATE.md](GATE.md).
 - `gate.fish` names each shared Python member by hand (its mypy step, its tests, its path for the import contracts), so a new member is added there.
 - The gate is `scripts/checks/gate.fish`; each mode is also a `gate:` mise task, and the hook and the workflows call the script itself.
 - CI never deploys to nonprod. No workflow runs the browser specs, so the path from the feed to the map is held only by a run by hand.
+- After `gate` passes on `main`, CI publishes a release, which prod applies by itself: what is not meant for prod is not pushed to `main`.
+- `gate.yml` is not renamed casually: its run number orders the releases, and its path is in the signing identity ([repair](PROD.md#if-the-signing-identity-changes)).
 - A new scan is a gate step first and a workflow call second, never a workflow-only command.
 
 ### Tooling
@@ -314,14 +323,17 @@ mise run nonprod:deploy
 
 ### Steps
 
-The cluster, its ports, volumes and subcommands: [NONPROD.md](NONPROD.md).
+Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PROD.md](PROD.md).
 
 - The server is set up once; a fresh one gets `mise run server:harden <ssh host>` and then `mise run server:bootstrap <ssh host>`.
-- The cluster is created by the first deploy.
+- Nonprod's cluster is created by its first deploy.
 - `mise run nonprod:deploy` deploys the working tree, uncommitted work included (stages in `scripts/cluster/lifecycle/deploy.fish`).
 - Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883` and refuses while the flag `live-feed` is on or unreadable.
 - Run the history upkeep again for a past day with `mise run nonprod:run-upkeep <YYYY-MM-DD>`.
 - `mise run nonprod:open` also forwards Flipt's page to `127.0.0.1:18080`, and `close` ends it.
+- Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again.
+- Prod's only deploy is a push to `main`: Flux in `hsl-prod` pulls the release and applies `operators`, `platform`, `jobs`, `services` and `front` in turn.
+- Roll prod back with `git revert` and a push ([what that keeps](PROD.md#rolling-back)).
 
 ### Conventions
 
@@ -334,6 +346,7 @@ No check enforces these naming and grouping agreements.
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.
+- A script that only a workflow runs gets no task and says why in its header: `scripts/cluster/deploy/publish.fish`, since a release from a person's machine would skip the gate.
 - A person, the Zed tasks (`.zed/tasks.json`) and the docs name the task.
 
 ### Cautions
@@ -346,12 +359,15 @@ No check enforces these naming and grouping agreements.
 - `refinement-processor` archives both raw topics to Iceberg tables in a lake on SeaweedFS, with the archive's checkpoints on a claim, so a deploy or a crash leaves no gap while the raw topics still hold the data.
 - A Kafka wipe on nonprod loses what was not yet archived, and the loss is logged (`topic_recreated`, `offsets_lost`).
 - The CronJob `history-upkeep` compacts and expires the tables daily; `[history] days` in `project.toml` is how many days it keeps.
-- `deploy`, `run` and `run-upkeep` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
+- `deploy`, `run`, `run-upkeep` and `prod:bootstrap` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
 - `status`, `metric` and `stream` take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
-- A prod environment and GitOps are deferred (`docs/stack/DEFERRED.md` C-041).
-- Nonprod already serves the public URL and reads HSL's feed when the flag is on, so neither waits for prod.
+- `deploy/base/` and `deploy/components/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
+- What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).
+- Prod is checked by the `page-load` cases against its public URL ([how](PROD.md#looking-at-it)); the cases that need the test broker stay on nonprod.
+- Prod comes back from a server reboot with no command ([what it loses](PROD.md#a-reboot)).
+- A measurement that needs live vehicles can read prod, which is always live ([where](PERFORMANCE.md#where-the-live-measurements-can-run)).
 
 ## How to Maintain
 
@@ -363,9 +379,11 @@ Run `rushmore update` when one of these happens:
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
 - A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.
-- A nonprod overlay, `skaffold.yaml`, `deploy/k3d/cluster.yaml` or a server script in `scripts/server/` changes: update Section 6, and Section 4 for a pin or a published port.
-- The lock, the tunnel or the commands of `cluster.fish` change: update Section 6, and Section 4 for a pin or a published port.
-- A prod environment is added: add its overlays, its deploy and the place the live feed runs to Sections 5 and 6, and record where the measurements that need live vehicles can run.
+- An overlay, `skaffold.yaml`, a k3d file, a front proxy file or a server script in `scripts/server/` changes: update Section 6, and Section 4 for a pin or a published port.
+- The lock, the tunnel or the commands of `cluster.fish` or `prod.fish` change: update Section 6, and Section 4 for a pin or a published port.
+- A stage is added under `deploy/overlays/prod/`: add its Flux `Kustomization` in `0-flux`, and the stage to the overlay lists and steps of `gate.fish`.
+- The Flux pin changes: export `deploy/base/flux/` again, re-apply its two image digests, and move `flux2` in `mise.toml` with them.
+- The SeaweedFS pin changes: recheck the table bucket hook in `deploy/overlays/prod/2-platform/`, which reads the output of `weed shell`.
 - A manifest, overlay or cluster step is added or changed: update Section 6.
 - The k3d pin changes: recheck the meminfo value that `scripts/cluster/lifecycle/k3d_cluster.fish` writes, which copies what that k3d version writes.
 - The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag. The front proxy runs the same image, so the next `mise run prod:bootstrap` makes it again, and both public URLs drop for a moment.
@@ -377,5 +395,5 @@ Run `rushmore update` when one of these happens:
 - A name appears that the Router's words and departure rows cannot spell: add the word or the departure.
 - A `docs/adr/tech/` pin changes: regenerate its stack's column in `docs/rushmore/entity-router.md`.
 - The map style, the map or deck.gl library, the trail or playhead code, or the host's GPU path changes: re-run the headed [frame-time measurement](PERFORMANCE.md#how-to-measure), compare with the numbers recorded there, and update them there.
-- A measurement that needs live vehicles runs on nonprod with `live-feed` on, outside `nonprod:run`, which refuses meanwhile: [where](PERFORMANCE.md#where-the-live-measurements-can-run).
+- A measurement that needs live vehicles reads prod, or runs on nonprod with `live-feed` on, outside `nonprod:run`, which refuses meanwhile: [where](PERFORMANCE.md#where-the-live-measurements-can-run).
 - A review-only rule is adopted or retired: record it in `docs/engineering-practices/ENGINEERING_PREFERENCES.md`.

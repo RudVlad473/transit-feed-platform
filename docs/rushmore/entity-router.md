@@ -3,7 +3,7 @@
 
 # Entity Router: HSL transit event platform
 
-Stacks: **Java** (`console-server`, `:event-log-client`, `buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
+Stacks: **Java** (`console-server`, `:event-log-client`, `buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Flux 2.10.2, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
 
 **Spelling rule:** a name is its words, cased the language's way. Only departures get a row.
 
@@ -38,7 +38,7 @@ Stacks: **Java** (`console-server`, `:event-log-client`, `buildSrc/`: Java 17 ba
 | unit config map    | `<unit>` + `config`              | N/A                                        | N/A                         | N/A        | `<unit>-config`         |
 | metrics Service    | `<unit>` + `metrics`             | N/A                                        | N/A                         | N/A        | `<unit>-metrics`        |
 | volume claim       | `<workload> <volume>`            | N/A                                        | N/A                         | N/A        | `<workload>-<volume>`   |
-| nonprod overlay    | `<order> <stage>`                | N/A                                        | N/A                         | N/A        | `<n>-<stage>`           |
+| environment stage  | `<order> <stage>`                | N/A                                        | N/A                         | N/A        | `<n>-<stage>`           |
 | Traefik middleware | `<scope> <limit>`                | N/A                                        | N/A                         | N/A        | `<scope>-<limit>`       |
 | manifest file      | `<kind>`                         | N/A                                        | N/A                         | N/A        | `<kind>.yaml`           |
 | history table      | `<noun>`, plural                 | N/A                                        | same                        | N/A        | `<noun>s`               |
@@ -125,10 +125,10 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 
 ### Task and script words
 
-- A task scope is a singular noun for what it acts on: `nonprod`, `gate`, `browser`, `feed`, `image`, `schema`, `probe`, `perf`, `server`, `dev`.
+- A task scope is a singular noun for what it acts on: `nonprod`, `prod`, `gate`, `browser`, `feed`, `image`, `schema`, `probe`, `perf`, `server`, `dev`.
 - Task verbs, a closed set: `build`, `check`, `close`, `open`, `deploy`, `generate`, `harden`, `bootstrap`, `log`, `look`, `measure`, `publish`, `register`, `render`, `run`, `sample`.
-- `gate` has one task per mode of `gate.fish`, `browser` one per Playwright project, and each `cluster.fish` subcommand one `nonprod:` task.
-- Script verbs: `build`, `check`, `generate`, `log`, `measure`, `publish`, `sample`. A script whose folder names the noun is a bare verb; a sourced file is named for its concern.
+- `gate` has one task per mode of `gate.fish`, `browser` one per Playwright project, each `cluster.fish` subcommand one `nonprod:` task and each `prod.fish` subcommand one `prod:` task.
+- Script verbs: `build`, `check`, `generate`, `log`, `measure`, `publish`, `sample`. A script whose folder names the noun is a bare verb (`scripts/cluster/deploy/publish.fish`); a sourced file is named for its concern.
 
 ### Words and names
 
@@ -141,10 +141,12 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 ### Kubernetes names
 
 - Exempt, named by an operator, an image or Kubernetes: the vendored manifests, `app.kubernetes.io/name: <unit>` on every workload, `strimzi.io/cluster`, Traefik's `web`, `websecure` and `ping`, `kube-api-access`, `AWS_*`, `SCHEMA_REGISTRY_*`, `GOMEMLIMIT`. Application config files keep their application's name (`config.yml`, `prometheus.yml`, `rules.yml`, `fluent-bit.yaml`, `mosquitto.conf`).
-- Kept for what they hold or because they are immutable: Namespaces, claims, Kafka `hsl`, node pool `dual`, topics, k3d `hsl` and `hsl-registry`, Secret `seaweedfs-credentials`, every workload selector.
+- Kept for what they hold or because they are immutable: Namespaces, claims, Kafka `hsl`, node pool `dual`, topics, k3d `hsl`, `hsl-prod` and `hsl-registry`, the container `hsl-front-proxy`, Secret `seaweedfs-credentials`, every workload selector.
+- Prod's Flux objects are the release and its stages: `release`, `operators`, `platform`, `jobs`, `services`, `front`. A Job is its unit's words (`schema-registration`).
 - A port is named for its protocol, a second port of that protocol for its purpose. A volume is named for what it holds, and a claim-backed one is its claim's suffix.
-- A script global starts with its concern, `cluster_` for nonprod state and `stage_` for the deploy stages; `repo_root` is the repository's.
+- A script global starts with its concern, `cluster_` for nonprod state, `prod_` for prod's and `stage_` for the deploy stages; `repo_root` is the repository's.
 - A manifest file is its kind in lowercase; a second object of one kind in a folder is `<kind>-<qualifier>.yaml`; one kind per file.
+- Every Flux `Kustomization` file is `kustomization-<name>.yaml`, since Kustomize owns `kustomization.yaml`.
 - Workload, CronJob, Job, IngressRoute, Service, ServiceAccount and container names are the unit's words, so they have no row (`history-upkeep`, `console`). A rerun's Job is `<cronjob>-rerun-<date>-<epoch seconds>`, named by `scripts/cluster/lifecycle/upkeep.fish`. Init containers are a 1:1 tie and stay.
 - An environment variable a service reads changes with that service's code, not here.
 - Source: counted from the kustomize render of 2026-12-15.

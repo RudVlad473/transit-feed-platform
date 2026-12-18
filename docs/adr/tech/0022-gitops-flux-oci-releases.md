@@ -12,7 +12,7 @@ Prod is a second k3d cluster, `hsl-prod`, beside nonprod's on netcup-hsl. Nonpro
 - **`flux bootstrap` from the Git repository.** Not taken: it needs a Git credential in the cluster.
 - **GitHub Actions deploying over SSH.** Not taken: it puts a key to the server into GitHub.
 - **Flux on both clusters.** Not taken: nonprod would lose its deploy of uncommitted work.
-- **A moving tag such as `latest` instead of versions.** Not taken: GitHub does not guarantee the order of runs in a concurrency group, so the tag could move backwards.
+- **A moving tag such as `latest` instead of versions.** Not taken: by GitHub's documentation, the order of runs in a concurrency group is not guaranteed, so the tag could move backwards.
 
 ## Decision
 
