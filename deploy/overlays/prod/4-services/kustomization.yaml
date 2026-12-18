@@ -1,0 +1,82 @@
+# Prod's services stage: the services stage without test mode, with the first-party images on ghcr.io.
+# The ingest gets no TEST_ENVIRONMENT and no FLAG_SERVICE_URL here, so it reads HSL's broker, and no
+# Mosquitto runs (phase 05.3 D-05). The tags stay `dev` in git: scripts/release/publish.fish sets each
+# image's digest in a scratch copy before it renders a release, and the gate's remote image scan takes
+# any other tag for a third-party image. No Flux Kustomization applies this stage until plan 04 of
+# phase 05.3, so each release carries its render and nothing applies it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-platform
+resources:
+  - ../../services
+components:
+  - ../../../components/hardened-workload
+images:
+  - name: hfp-feed-ingest
+    newName: ghcr.io/rudvlad473/transit-feed-platform/hfp-feed-ingest
+  - name: refinement-processor
+    newName: ghcr.io/rudvlad473/transit-feed-platform/refinement-processor
+  - name: console-server
+    newName: ghcr.io/rudvlad473/transit-feed-platform/console-server
+  - name: console-client
+    newName: ghcr.io/rudvlad473/transit-feed-platform/console-client
+patches:
+  # JSON patches, for the reason given in deploy/overlays/nonprod/3-services.
+  - target:
+      kind: Deployment
+      name: console-server
+    patch: |-
+      - op: test
+        path: /spec/template/spec/initContainers/0/name
+        value: client-assets
+      - op: replace
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: console-server
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Deployment
+      name: hfp-feed-ingest
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: hfp-feed-ingest
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Deployment
+      name: refinement-processor
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: refinement-processor
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: CronJob
+      name: history-upkeep
+    patch: |-
+      - op: test
+        path: /spec/jobTemplate/spec/template/spec/containers/0/name
+        value: history-upkeep
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  # No release may delete a claim (phase 05.3 D-11): the processor's archive claim
+  # refinement-processor-archive is on local-path, which deletes the volume with its claim, so a
+  # release that dropped the claim would delete the archive.
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

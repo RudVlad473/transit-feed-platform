@@ -118,14 +118,22 @@ misconfigurations:
       list of trusted registries. The five images it flags are built from this repository by
       skaffold.yaml and pushed there.
     expired_at: 2027-06-08
+  - id: KSV-0125
+    paths: ["prod-4-services.yaml"]
+    statement: >-
+      False positive: the four images it flags are built from this repository and published to its
+      packages on ghcr.io, which Trivy's default list of trusted registries does not hold. The render
+      in git names them with the tag dev; scripts/release/publish.fish puts each image's sha256 digest
+      into the released one and refuses a release that names one without it.
+    expired_at: 2027-06-08
   - id: KSV-01010
-    paths: ["services.yaml", "nonprod-3-services.yaml"]
+    paths: ["services.yaml", "nonprod-3-services.yaml", "prod-4-services.yaml"]
     statement: >-
       False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
       sensitive; they are port numbers. The ConfigMap holds no credential, which
       scripts/checks/check_workload_spec.py checks by name. services.yaml is the render of
-      deploy/overlays/services; nonprod-3-services.yaml is nonprod's render, which holds the same
-      ConfigMap and raises the same false positive.
+      deploy/overlays/services; nonprod-3-services.yaml and prod-4-services.yaml are nonprod's and
+      prod's renders, which hold the same ConfigMap and raise the same false positive.
     expired_at: 2027-05-27
   - id: KSV-0111
     paths: ["prod-0-flux.yaml"]

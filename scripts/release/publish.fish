@@ -1,13 +1,19 @@
 #!/usr/bin/env fish
-# Publish one release of prod: render every stage under deploy/overlays/prod/ into a directory of its
-# own and push them as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
+# Publish one release of prod: publish the first-party images the stages under deploy/overlays/prod/
+# name, render every stage into a directory of its own with those images by digest, and push the
+# renders as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
 # (deploy/overlays/prod/0-flux/ocirepository.yaml).
 #
 #   fish scripts/release/publish.fish <version>
 #
+# An image is tagged with Skaffold's digest of its build inputs (skaffold.yaml). A tag the registry
+# already holds is reused, so a release restarts no pod whose image inputs did not change; any other
+# is built, scanned (trivy.yaml) and only then pushed.
+#
 # It reads GITHUB_SHA, GITHUB_SERVER_URL and GITHUB_REPOSITORY, expects `docker login ghcr.io` to
-# have run, and prints one line `released oci://...:<version>@<digest>`. Exit status 2 for a missing
-# argument or variable, 1 on a failure.
+# have run, and prints one line `image <name> <reused|built> <reference>@<digest>` for each image and
+# one line `released oci://...:<version>@<digest>`. Exit status 2 for a missing argument or variable,
+# 1 on a failure.
 #
 # No mise task: only the job publish of .github/workflows/gate.yml runs it. A release published from a
 # person's machine would ship something no gate run passed (phase 05.3 D-08), and the Constitution
@@ -30,32 +36,111 @@ function remove_release_scratch --on-event fish_exit
     command -q trash-put; and trash-put $release_scratch
 end
 
+# The digest the registry holds for a tag; status 1 when the read fails. Through `json`: buildx 0.30.1
+# answers `{{.Manifest.Digest}}` with its whole text report.
+function registry_digest --argument-names tagged
+    set -l manifest (docker buildx imagetools inspect $tagged --format '{{json .Manifest}}'); or return 1
+    printf '%s\n' $manifest | yq -p json -oy -r '.digest'
+end
+
 set -l stages deploy/overlays/prod/*/
 if test (count $stages) -eq 0
     echo "publish.fish: no stage under deploy/overlays/prod/" >&2
     exit 1
 end
+
+# ghcr.io refuses capitals in a name.
+set -l repository ghcr.io/(string lower -- $GITHUB_REPOSITORY)
+
+set -l named (yq -N -r '.images[].name' deploy/overlays/prod/*/kustomization.yaml); or exit 1
+set -l images (printf '%s\n' $named | sort -u)
+if test -z "$images"
+    echo "publish.fish: no stage under deploy/overlays/prod/ names an image" >&2
+    exit 1
+end
+
+set -l tags (skaffold build -q --dry-run); or exit 1
+set -l image_settings
+set -l published
+for image in $images
+    set -l tag (printf '%s\n' $tags | env IMAGE=$image yq -p json -oy -r '.builds[] | select((.imageName | sub(".*/"; "")) == strenv(IMAGE)) | .tag | sub(".*:"; "")')
+    if not string match -qr '^[0-9a-f]{64}$' -- "$tag"
+        echo "publish.fish: skaffold build --dry-run named no input digest for $image; it printed: $tags" >&2
+        exit 1
+    end
+    set -l reference $repository/$image
+    set -l outcome reused
+    # A tag the registry does not hold, and any other failed read, builds the image.
+    set -l digest (registry_digest $reference:$tag)
+    if test $status -ne 0
+        set outcome built
+        fish scripts/cluster/deploy/build_images.fish $image; or exit 1
+        trivy image --quiet --scanners vuln,secret $image:dev; or exit 1
+        docker tag $image:dev $reference:$tag; or exit 1
+        docker push --quiet $reference:$tag; or exit 1
+        set digest (registry_digest $reference:$tag); or exit 1
+    end
+    if not string match -qr '^sha256:[0-9a-f]{64}$' -- "$digest"
+        echo "publish.fish: the registry named no digest for $reference:$tag: $digest" >&2
+        exit 1
+    end
+    echo "image $image $outcome $reference@$digest"
+    set -a image_settings $image=$reference@$digest
+    set -a published $reference@$digest
+end
+
+# The digests go into a copy of deploy/, so git keeps the `dev` tags.
+mkdir $release_scratch/source $release_scratch/release; or exit 1
+cp -r deploy $release_scratch/source/; or exit 1
 for stage in $stages
-    set -l rendered $release_scratch/(path basename $stage)/manifests.yaml
+    pushd $release_scratch/source/$stage; or exit 1
+    kustomize edit set image $image_settings; or exit 1
+    popd
+    set -l rendered $release_scratch/release/(path basename $stage)/manifests.yaml
     mkdir (path dirname $rendered); or exit 1
-    kustomize build $stage >$rendered; or exit 1
+    kustomize build $release_scratch/source/$stage >$rendered; or exit 1
     if not test -s $rendered
         echo "publish.fish: $stage rendered nothing" >&2
         exit 1
     end
 end
+set -l renders $release_scratch/release/*/manifests.yaml
 
 # The artifact becomes public (phase 05.3 D-14), so no Secret may be in it.
-set -l secrets (yq -N -r 'select(.kind == "Secret") | filename + ": " + .metadata.name' $release_scratch/*/manifests.yaml)
+set -l secrets (yq -N -r 'select(.kind == "Secret") | filename + ": " + .metadata.name' $renders)
 or exit 1
 if test (count $secrets) -gt 0
     printf 'publish.fish: a render holds a Secret: %s\n' $secrets >&2
     exit 1
 end
 
-# ghcr.io refuses capitals in a name.
-set -l artifact oci://ghcr.io/(string lower -- $GITHUB_REPOSITORY)/manifests:$release_version
-set -l pushed (flux push artifact $artifact --path=$release_scratch \
+# Every first-party image goes out by digest and every published one is used; prod's nodes hold no
+# image of their own, so nothing may wait for one (`dev`, `Never`).
+set -l first_party (path dirname services/*/Dockerfile | path basename)
+set -l run_images (yq -N -r '.. | select(tag == "!!map" and has("image")) | .image | select(tag == "!!str")' $renders); or exit 1
+set -l never (yq -N -r '.. | select(tag == "!!map" and has("imagePullPolicy")) | .imagePullPolicy | select(. == "Never")' $renders); or exit 1
+set -l refused
+for reference in $run_images
+    set -l name (string replace -r '@.*' '' -- $reference | string replace -r ':[^/]*$' '' | string replace -r '.*/' '')
+    if string match -qr ':dev($|@)' -- $reference
+        set -a refused "$reference has the tag dev"
+    else if contains -- $name $first_party; and not string match -qr '@sha256:[0-9a-f]{64}$' -- $reference
+        set -a refused "$reference has no digest"
+    end
+end
+for reference in $published
+    contains -- $reference $run_images; or set -a refused "$reference is published and no stage runs it"
+end
+if test (count $never) -gt 0
+    set -a refused (count $never)" containers have imagePullPolicy Never"
+end
+if test (count $refused) -gt 0
+    printf 'publish.fish: the release is refused: %s\n' $refused >&2
+    exit 1
+end
+
+set -l artifact oci://$repository/manifests:$release_version
+set -l pushed (flux push artifact $artifact --path=$release_scratch/release \
     --source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY --revision=main@sha1:$GITHUB_SHA --output json)
 or exit 1
 set -l digest (printf '%s\n' $pushed | yq -p json -oy -r '.digest'); or exit 1
