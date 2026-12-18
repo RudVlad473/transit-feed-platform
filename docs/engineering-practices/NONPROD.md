@@ -24,7 +24,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 - `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy` on netcup-hsl, which passes HTTPS through, untouched, to nonprod's Traefik in namespace `hsl-front` with the visitor's address (PROXY protocol v2), so the limits count each visitor, and routes plain HTTP by host name (`deploy/front-proxy/routes.yaml`). Traefik reaches `console-server`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
 - Prod shares the front proxy: the bare name `hsl-rudvlad473.duckdns.org` leads to prod's node. `mise run prod:bootstrap` creates or repairs the proxy; a nonprod deploy does not touch it.
-- Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/overlays/nonprod/4-front/middleware.yaml`). There is no password and no cookie.
+- Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/overlays/front/middleware.yaml`, the same in prod). There is no password and no cookie.
 
 ## The history
 

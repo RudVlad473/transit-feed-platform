@@ -1,0 +1,30 @@
+# prod's public routes, the same as nonprod's but for the host. Why the rule without the stream caps
+# refuses a `;`, and why there is no buffering or compression middleware:
+# deploy/overlays/nonprod/4-front/ingressroute.yaml.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: console
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`hsl-rudvlad473.duckdns.org`) && Path(`/api/v1/vehicle-positions/stream`)
+      middlewares:
+        - name: visitor-rate
+        - name: visitor-streams
+        - name: total-streams-key
+        - name: total-streams
+      services:
+        - name: console-server
+          port: 8080
+    - kind: Rule
+      match: Host(`hsl-rudvlad473.duckdns.org`) && !PathRegexp(`;`)
+      middlewares:
+        - name: visitor-rate
+      services:
+        - name: console-server
+          port: 8080
+  tls:
+    certResolver: letsencrypt

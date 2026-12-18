@@ -1,0 +1,24 @@
+# The public front both environments share, in a namespace that holds no Secret. Each environment's
+# front stage adds its routes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-front
+resources:
+  - namespace.yaml
+  - ../../base/traefik
+  - service.yaml
+  - middleware.yaml
+components:
+  - ../../components/hardened-workload
+patches:
+  # local-path creates `local` volumes, which the kubelet would make group-writable at each mount,
+  # and Traefik refuses a certificate storage file that is not mode 600. The component replaces the
+  # pod securityContext wholesale, so the field is added after it, here.
+  - target:
+      group: apps
+      kind: Deployment
+      name: traefik
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext/fsGroupChangePolicy
+        value: OnRootMismatch

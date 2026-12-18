@@ -10,6 +10,7 @@ resources:
   - kustomization-platform.yaml
   - kustomization-jobs.yaml
   - kustomization-services.yaml
+  - kustomization-front.yaml
 components:
   - ../../../components/hardened-workload
 patches:

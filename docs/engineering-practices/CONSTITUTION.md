@@ -61,7 +61,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - A Python service writes its log lines and answers its probes and scrape through `service_observability`, and keeps its own event names and health state.
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The console's message types are generated from the `contracts/` schemas; `check_schema_regen.fish` fails on drift.
-- Request-rate and stream limits are Traefik middlewares in `deploy/overlays/nonprod/4-front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
+- Request-rate and stream limits are Traefik middlewares in `deploy/overlays/front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
 - Metrics go through Micrometer in Java and the Prometheus client in Python (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Logs are structured lines to standard output; console-server writes one Elastic Common Schema JSON object per line (`logging.structured.format.console: ecs`), message in `message`, level in `log.level`.
 - console-server's metrics are on management port 8081, never on the published NodePort.
@@ -256,7 +256,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 - Hard constraint (least privilege): every image ends with `USER 10001:10001`, a numeric user needing no `/etc/passwd` entry, and a final stage without a package installer.
 - Two recorded [exceptions](SECURITY.md#images-that-keep-a-package-installer) keep `apt` in the final stage: `hfp-feed-ingest` with `refinement-processor`, and `console-server`.
-- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`. The list of bases `deploy/overlays/platform/` is the one exception: it is never rendered alone, and each stage that includes it lists the component.
+- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`. There are two exceptions: the list of bases `deploy/overlays/platform/` is never rendered alone, and each stage that includes it lists the component; a front stage takes it from `deploy/overlays/front/` and adds routes only.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
 - No workload mounts a service account token except the vendored Strimzi operator, Prometheus and Traefik. Traefik's Role is namespaced to `hsl-front`, and its accepted Trivy findings are in `.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`.

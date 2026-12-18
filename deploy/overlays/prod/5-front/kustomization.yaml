@@ -1,0 +1,29 @@
+# Prod's front stage: the shared front and prod's routes on the bare host name. No component is listed
+# here, for the reason given in deploy/overlays/nonprod/4-front.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-front
+resources:
+  - ../../front
+  - ingressroute.yaml
+# No release may delete these: a pruned claim takes the certificate store with it,
+# a pruned Namespace the claim too, and a new certificate counts against Let's Encrypt's weekly limit.
+patches:
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

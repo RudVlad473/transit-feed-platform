@@ -28,7 +28,7 @@ ASVS: V8 Authorization, L2 (carried from HIGH-LEVEL-ARCHITECTURE.md Trust).
 
 ## Amendment 2026-12-14: the limits are Traefik middlewares
 
-The platform has no state-changing endpoint: the Drills were descoped on 2026-11-27, and `console-server` serves two `GET` endpoints and the console's files. Abuse protection for the public nonprod URL, which has no password (D-09), is Traefik's `rateLimit` and `inFlightReq` middlewares (D-15), in [`middleware.yaml`](../../../deploy/overlays/nonprod/4-front/middleware.yaml). The Bucket4j filter is not built.
+The platform has no state-changing endpoint: the Drills were descoped on 2026-11-27, and `console-server` serves two `GET` endpoints and the console's files. Abuse protection for the public nonprod URL, which has no password (D-09), is Traefik's `rateLimit` and `inFlightReq` middlewares (D-15), in [`middleware.yaml`](../../../deploy/overlays/front/middleware.yaml). The Bucket4j filter is not built.
 
 | Limit | In force | Counted per | Past it |
 | --- | --- | --- | --- |

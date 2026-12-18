@@ -14,27 +14,27 @@
 
 misconfigurations:
   - id: KSV-0036
-    paths: ["nonprod-4-front.yaml"]
+    paths: ["nonprod-4-front.yaml", "prod-5-front.yaml"]
     statement: >-
       Traefik, the public front (phase 5 D-15), reads its routes from the Kubernetes API, so its pod
       mounts its own ServiceAccount token through an explicit projected volume. Its Role reaches the
       namespace hsl-front only and it has no ClusterRole.
     expired_at: 2027-05-27
   - id: KSV-0113
-    paths: ["nonprod-4-front.yaml"]
+    paths: ["nonprod-4-front.yaml", "prod-5-front.yaml"]
     statement: >-
       Traefik's CRD provider lists Secrets in every namespace it watches, with no setting to stop it
       (phase 5 D-15). The Role is namespaced, and hsl-front holds no Secret.
     expired_at: 2027-05-27
   - id: KSV-0108
-    paths: ["nonprod-4-front.yaml"]
+    paths: ["nonprod-4-front.yaml", "prod-5-front.yaml"]
     statement: >-
       The ExternalName Service of phase 5 D-15 names console-server.hsl-platform, a Service of this
       cluster, so that Traefik needs no right in hsl-platform. It names no address outside and sets no
       external IP.
     expired_at: 2027-05-27
   - id: KSV-0125
-    paths: ["nonprod-4-front.yaml"]
+    paths: ["nonprod-4-front.yaml", "prod-5-front.yaml"]
     statement: >-
       Traefik (phase 5 D-15) comes from docker.io, which Trivy's default list of trusted registries
       does not hold. The reference carries a sha256 digest, which

@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: front
+  namespace: flux-system
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: release
+  path: ./5-front
+  # The public address answers only once the services stage has its console-server.
+  dependsOn:
+    - name: services
+  prune: true
+  wait: true
+  timeout: 10m
+  interval: 10m
+  retryInterval: 1m

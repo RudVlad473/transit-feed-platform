@@ -18,7 +18,7 @@ The first plan was nginx and certbot on the server host, approved in plan 05-01.
 
 ## Decision
 
-Traefik 3.8.2, pinned by digest, runs in the namespace `hsl-front`. Its custom resource definitions are the vendored file `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml` of the same tag, applied by `nonprod/1-operators`. The front is the stage `deploy/overlays/nonprod/4-front/`.
+Traefik 3.8.2, pinned by digest, runs in the namespace `hsl-front`. Its custom resource definitions are the vendored file `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml` of the same tag, applied by each environment's `1-operators`. The front is `deploy/overlays/front/`, which each environment's front stage builds on with its own routes: `nonprod/4-front/` and, since 2026-12-18, `prod/5-front/`.
 
 - **Namespace and reach.** Traefik reaches `console-server` through a Service of type ExternalName in `hsl-front`, which names `console-server.hsl-platform.svc.cluster.local`, so it holds no right in `hsl-platform`. Its Role is namespaced to `hsl-front`, and a NetworkPolicy limits what it can reach. Plan 05-18 read that from the Traefik pod `console-server` answers and Flipt and the Schema Registry do not.
 - **Routes.** IngressRoute objects, two of them: the stream and everything else. The limits are Traefik middlewares; their numbers stay in [ADR-tech-0016's amendment](0016-abuse-protection-bucket4j.md#amendment-2026-12-14-the-limits-are-traefik-middlewares), which this record links and does not repeat.

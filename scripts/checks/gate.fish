@@ -42,7 +42,7 @@ set -g gate_failed
 # services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
 # place the lists are written.
-set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/3-jobs deploy/overlays/prod/4-services
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/3-jobs deploy/overlays/prod/4-services deploy/overlays/prod/5-front
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 # The prod stages, every folder under deploy/overlays/prod/, so that the checks of what prod may run
 # cover a stage added later without an edit here.
@@ -202,17 +202,17 @@ function check_python_floor
     test (count $wrong) -eq 0
 end
 
-# What the outside reaches: the console-server Service (a node port on the server's loopback, for the
-# tunnel) and Traefik (the public one), whose routes lead to console-server alone. The platform and
-# front overlays are rendered with each services overlay on its own, never all of them (console-server
-# would be listed twice). Strimzi creates the Services of an external Kafka listener itself, so they
-# are not in the render and the listener is looked at instead.
+# What the outside reaches in one environment: the console-server Service (a node port on the server's
+# loopback, for nonprod's tunnel) and Traefik (the public one), whose routes lead to console-server
+# alone. The platform and front overlays are rendered with each services overlay on its own, never all
+# of them (console-server would be listed twice). Strimzi creates the Services of an external Kafka
+# listener itself, so they are not in the render and the listener is looked at instead.
 # Not checked: a middleware that calls a backend of its own (errors, forwardAuth).
-function check_exposed_services
-    set -l front deploy/overlays/nonprod/4-front
-    for services in deploy/overlays/services deploy/overlays/nonprod/3-services
+# Usage: check_environment_exposure <platform-overlay> <front-overlay> <services-overlay>...
+function check_environment_exposure --argument-names platform front
+    for services in $argv[3..-1]
         set -l rendered
-        for overlay in deploy/overlays/nonprod/2-platform $services $front
+        for overlay in $platform $services $front
             set -l one (kustomize build $overlay); or return 1
             if test (count $one) -eq 0
                 echo "check_exposed_services: $overlay rendered nothing" >&2
@@ -243,7 +243,7 @@ function check_exposed_services
     end
     for backend in $backends
         if test "$backend" != console-server
-            echo "check_exposed_services: an IngressRoute rule leads to '$backend', expected console-server" >&2
+            echo "check_exposed_services: an IngressRoute rule of $front leads to '$backend', expected console-server" >&2
             return 1
         end
     end
@@ -256,9 +256,15 @@ function check_exposed_services
     # or a request slips past the limits of the exact-path rule.
     set -l open (printf '%s\n' $rendered | yq -N -r 'select(.kind == "IngressRoute") | .spec.routes[].match | select((contains("&& Path(") or contains("&& !PathRegexp(`;`)")) | not)'); or return 1
     if test (count $open) -gt 0
-        printf 'check_exposed_services: a rule names no exact Path and lets a ; through: %s\n' $open >&2
+        printf "check_exposed_services: a rule of $front names no exact Path and lets a ; through: %s\n" $open >&2
         return 1
     end
+end
+
+# Each environment on its own, so that one cannot stand in for the other.
+function check_exposed_services
+    check_environment_exposure deploy/overlays/nonprod/2-platform deploy/overlays/nonprod/4-front deploy/overlays/services deploy/overlays/nonprod/3-services; or return 1
+    check_environment_exposure deploy/overlays/prod/2-platform deploy/overlays/prod/5-front deploy/overlays/prod/4-services
 end
 
 # A pod naming a ServiceAccount that no manifest creates is never admitted (the ReplicaSet reports
@@ -727,6 +733,7 @@ if test $mode = fast -o $mode = full
     step workload-prod-platform check_overlay deploy/overlays/prod/2-platform
     step workload-prod-jobs check_overlay deploy/overlays/prod/3-jobs
     step workload-prod-services check_overlay deploy/overlays/prod/4-services
+    step workload-prod-front check_overlay deploy/overlays/prod/5-front
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step no-test-mode-in-real-overlays check_test_mode

@@ -1,25 +1,9 @@
-# The public front of nonprod: Traefik and its routes, in a namespace that holds no Secret. Applied
-# by `cluster.fish deploy` after the services.
+# The public front of nonprod: the shared front and nonprod's routes. Applied by `cluster.fish deploy`
+# after the services. No component is listed here: this stage adds no workload, and a second pass of
+# hardened-workload would undo the fsGroup patch of the shared front.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-front
 resources:
-  - namespace.yaml
-  - ../../../base/traefik
-  - service.yaml
-  - middleware.yaml
+  - ../../front
   - ingressroute.yaml
-components:
-  - ../../../components/hardened-workload
-patches:
-  # local-path creates `local` volumes, which the kubelet would make group-writable at each mount,
-  # and Traefik refuses a certificate storage file that is not mode 600. The component replaces the
-  # pod securityContext wholesale, so the field is added after it, here.
-  - target:
-      group: apps
-      kind: Deployment
-      name: traefik
-    patch: |-
-      - op: add
-        path: /spec/template/spec/securityContext/fsGroupChangePolicy
-        value: OnRootMismatch
