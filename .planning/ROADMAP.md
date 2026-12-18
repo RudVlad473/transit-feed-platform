@@ -735,7 +735,7 @@ Plans:
   2. Prod reads HSL's live feed, has no test broker and no feed flag, and keeps history, metrics and logs as nonprod does.
   3. A push to `main` that passes `gate` reaches prod with no manual step: GitHub builds and publishes, Flux in the prod cluster applies, and GitHub holds no key to the server. Nonprod's deploy by command is unchanged.
   4. After a real reboot of the server, prod comes back healthy with its Kafka data and history, with no command from the user.
-**Plans**: 3/10 plans executed, run one after another; plans name the criteria they serve as SC-1 to SC-4
+**Plans**: 4/10 plans executed, run one after another; plans name the criteria they serve as SC-1 to SC-4
 
 Plans:
 **Wave 1**
@@ -748,7 +748,7 @@ Plans:
 - [x] 05.3-03-PLAN.md — prod's platform stage on a persistent Kafka claim, no Flipt, prune-protected; gate steps against ephemeral Kafka, a flag service and prunable data in prod; Prometheus keeps the node series (SC-2, SC-4)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05.3-10-PLAN.md — every release signed with cosign by the publish job, and prod's Flux applies only signed ones; added during execution, runs before 05.3-04 (D-17, SC-3)
+- [x] 05.3-10-PLAN.md — every release signed with cosign by the publish job, and prod's Flux applies only signed ones; added during execution, runs before 05.3-04 (D-17, SC-3)
 - [ ] 05.3-04-PLAN.md — the bucket and schema Jobs before the services; prod reads HSL's live feed with history, metrics and logs (SC-2, SC-3)
 
 **Wave 5** *(blocked on Wave 4 completion)*
