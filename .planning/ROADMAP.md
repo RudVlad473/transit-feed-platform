@@ -735,17 +735,18 @@ Plans:
   2. Prod reads HSL's live feed, has no test broker and no feed flag, and keeps history, metrics and logs as nonprod does.
   3. A push to `main` that passes `gate` reaches prod with no manual step: GitHub builds and publishes, Flux in the prod cluster applies, and GitHub holds no key to the server. Nonprod's deploy by command is unchanged.
   4. After a real reboot of the server, prod comes back healthy with its Kafka data and history, with no command from the user.
-**Plans**: 8 plans, one per wave, run one after another; plans name the criteria they serve as SC-1 to SC-4
+**Plans**: 9 plans, one per wave, run one after another; plans name the criteria they serve as SC-1 to SC-4
 
 Plans:
-- [ ] 05.3-01-PLAN.md — tracer: a push to main publishes a release that Flux in the new cluster hsl-prod points at; nonprod's deploy on shared cluster functions; per-path gate renders (SC-3, SC-1)
+- [ ] 05.3-01-PLAN.md — tracer: a push to main publishes a release that Flux in the new cluster hsl-prod points at; nonprod's deploy on shared cluster functions; per-path gate renders; namespaces and CRDs prune-protected (SC-3, SC-1)
 - [ ] 05.3-02-PLAN.md — images join the release by digest; the user makes the five packages public (the one step with no API); Flux applies 0-flux and 1-operators (SC-3)
-- [ ] 05.3-03-PLAN.md — prod's platform stage on a persistent Kafka claim, no Flipt, prune-protected; gate steps against ephemeral Kafka and a flag service; Prometheus keeps the node series (SC-2, SC-4)
+- [ ] 05.3-03-PLAN.md — prod's platform stage on a persistent Kafka claim, no Flipt, prune-protected; gate steps against ephemeral Kafka, a flag service and prunable data in prod; Prometheus keeps the node series (SC-2, SC-4)
 - [ ] 05.3-04-PLAN.md — the bucket and schema Jobs before the services; prod reads HSL's live feed with history, metrics and logs (SC-2, SC-3)
-- [ ] 05.3-05-PLAN.md — the front proxy on 80 and 443 with PROXY v2; nonprod cut over and the serverlb template deleted; prod's front from a release on the bare host name (SC-1, SC-3)
-- [ ] 05.3-06-PLAN.md — Kafka pod deletion and a real reboot: prod back by itself with its data; the three folded todos closed (SC-4)
-- [ ] 05.3-07-PLAN.md — ADR-tech-0021 and 0022, PROD.md, the deployment diagram (D-16), the Router and rushmore update (SC-1 to SC-4)
-- [ ] 05.3-08-PLAN.md — waits for a weekday peak and a complete live day's upkeep, then sets prod's memory cap from the readings (SC-1)
+- [ ] 05.3-05-PLAN.md — the front proxy on 80 and 443 with PROXY v2; nonprod cut over, the serverlb template deleted and the documents rewritten (SC-1, SC-3)
+- [ ] 05.3-06-PLAN.md — prod's front from a release on the bare host name, with its certificate and per-visitor limits; the in-cluster front shared by both environments (SC-1, SC-3)
+- [ ] 05.3-07-PLAN.md — Kafka pod deletion and a real reboot: prod back by itself with its data within 30 minutes; the three folded todos closed (SC-4)
+- [ ] 05.3-08-PLAN.md — ADR-tech-0021 and 0022, PROD.md, the deployment diagram (D-16), the Router and rushmore update (SC-1 to SC-4)
+- [ ] 05.3-09-PLAN.md — waits for a weekday peak and a complete live day's upkeep, then sets prod's memory cap from the readings (SC-1)
 
 ### Phase 6: History in the UI
 **Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
