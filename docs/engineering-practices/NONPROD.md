@@ -9,7 +9,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 - The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on. It starts in test mode, and the flag `live-feed` switches the ingest to HSL's broker while it runs.
 - One server node capped at 8 GiB of memory and swap, the Traefik bundled with k3s and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
 - Three published ports are on the server's loopback (the console on 18473, the Kubernetes API on 6550, the registry on 5111) and are reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
-- Two published ports are public: 80 and 443, past the server's firewall (`deploy/k3d/cluster.yaml`, [SECURITY.md](SECURITY.md#published-ports)).
+- The cluster publishes nothing on the public address. The front proxy `hsl-front-proxy` holds the server's ports 80 and 443, past its firewall, and reaches this cluster's Traefik over the cluster's Docker network ([SECURITY.md](SECURITY.md#published-ports)).
 - The server was set up once by `scripts/server/harden.sh` and then `scripts/server/bootstrap.sh` (Constitution Section 4). The first deploy creates the cluster.
 - The PVCs `data-prometheus-0`, `fluent-bit-logs`, `flipt-flags`, `traefik-acme`, `seaweedfs-data` and `refinement-processor-archive` are local-path volumes on the server: they survive a pod deletion and a restart of the node but not `k3d cluster delete`. How to read what the first two hold is in [PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings".
 
@@ -22,8 +22,8 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 ## The public URL
 
-- `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches `console-server` through Traefik in namespace `hsl-front`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
-- The k3d serverlb forwards ports 80 and 443 to Traefik's node ports with PROXY protocol, from `deploy/k3d/serverlb-nginx.tmpl`, which the deploy writes into it, so the limits count each visitor.
+- `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy` on netcup-hsl, which passes HTTPS through, untouched, to nonprod's Traefik in namespace `hsl-front` with the visitor's address (PROXY protocol v2), so the limits count each visitor, and routes plain HTTP by host name (`deploy/front-proxy/routes.yaml`). Traefik reaches `console-server`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
+- Prod shares the front proxy: the bare name `hsl-rudvlad473.duckdns.org` leads to prod's node. `mise run prod:bootstrap` creates or repairs the proxy; a nonprod deploy does not touch it.
 - Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/overlays/nonprod/4-front/middleware.yaml`). There is no password and no cookie.
 
 ## The history
@@ -48,7 +48,7 @@ None of these is fixed.
 - After a server reboot the cluster did not recover by itself: Kafka came back with its topics empty and one `cluster.fish deploy` plus a wait made it healthy.
 - A Kafka wipe (the cases above) loses what the archive had not yet written. The processor logs it as `topic_recreated` when the topic's id changes and as `offsets_lost` for the offsets skipped (D-12).
 - A `k3d cluster delete` drops the certificate with the claim `traefik-acme`, and Let's Encrypt allows 5 identical certificates a week.
-- A serverlb replaced by hand loses the proxy template until the next deploy writes it again, and until then every visitor shares one address and so one limit.
+- One front proxy carries both environments: while it is down or being made again, neither public URL answers.
 - Nothing recovers nonprod without a deploy; whether that is acceptable is the user's open call (todos of 2026-12-01, 2026-12-03, 2026-12-07).
 
 ## Deferred

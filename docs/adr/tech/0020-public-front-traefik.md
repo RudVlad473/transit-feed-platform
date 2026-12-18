@@ -1,6 +1,6 @@
 # Use Traefik in the nonprod cluster as the public front, with IngressRoute objects
 
-Status: accepted 2026-12-15. Phase 5 decisions D-09, D-15, D-16 and D-17, made by the user on 2026-12-12. Closes C-042 of `docs/stack/DEFERRED.md`.
+Status: accepted 2026-12-15, amended 2026-12-18. Phase 5 decisions D-09, D-15, D-16 and D-17, made by the user on 2026-12-12. Closes C-042 of `docs/stack/DEFERRED.md`.
 
 ## Context
 
@@ -23,19 +23,19 @@ Traefik 3.8.2, pinned by digest, runs in the namespace `hsl-front`. Its custom r
 - **Namespace and reach.** Traefik reaches `console-server` through a Service of type ExternalName in `hsl-front`, which names `console-server.hsl-platform.svc.cluster.local`, so it holds no right in `hsl-platform`. Its Role is namespaced to `hsl-front`, and a NetworkPolicy limits what it can reach. Plan 05-18 read that from the Traefik pod `console-server` answers and Flipt and the Schema Registry do not.
 - **Routes.** IngressRoute objects, two of them: the stream and everything else. The limits are Traefik middlewares; their numbers stay in [ADR-tech-0016's amendment](0016-abuse-protection-bucket4j.md#amendment-2026-12-14-the-limits-are-traefik-middlewares), which this record links and does not repeat.
 - **Certificate.** Let's Encrypt over HTTP-01, with ACME storage in `/data/acme.json` on the claim `traefik-acme`, so a restart and a deploy keep it (plan 05-18 compared the serial and the file's hash before and after both). A `k3d cluster delete` drops the claim, and Let's Encrypt allows 5 identical certificates a week.
-- **Ports.** The server's firewall accepts SSH only, and ports 80 and 443 are the exception, because Docker publishes them past its input chain. `deploy/k3d/cluster.yaml` names them: `0.0.0.0:80` to Traefik's node port 30180 and `0.0.0.0:443` to 30443. Every other published port stays on `127.0.0.1`.
-- **The visitor's address.** The k3d serverlb is an nginx that forwards the two ports. Its stock template hides the visitor's address behind its own, and every visitor would share one limit. The deploy writes `deploy/k3d/serverlb-nginx.tmpl` into the serverlb, which is the stock template of `ghcr.io/k3d-io/k3d-proxy:5.9.0` with one change: the server of each public port sends the PROXY protocol. Traefik trusts the PROXY protocol only from `172.16.0.0/12`, the Docker network the serverlb sits on, and a PROXY line sent by hand from a client was refused (plan 05-06).
+- **Ports.** The server's firewall accepts SSH only, and ports 80 and 443 are the exception, because Docker publishes them past its input chain. Since 2026-12-18 the front proxy `hsl-front-proxy` publishes them, in place of the k3d serverlb, and reaches Traefik's node ports 30180 and 30443 over the cluster's Docker network. Every other published port stays on `127.0.0.1`.
+- **The visitor's address.** The front proxy sends it by PROXY protocol v2 (`deploy/front-proxy/routes.yaml`), which replaced the template the deploy wrote into the k3d serverlb. Traefik trusts the PROXY protocol only from `172.16.0.0/12`, where the front proxy sits, and a PROXY line sent by hand from a client made the connection fail (read on 2026-12-18, `05.3-05-SUMMARY.md`; prose only, no test re-checks it).
 
 ## Consequences
 
-- The per-visitor limits are the connection's address, which is the visitor's only because the serverlb sends the PROXY protocol. A serverlb replaced by hand loses the template until the next deploy writes it again, and until then every visitor shares one address.
-- The template edits a file internal to k3d, which a k3d bump can change. A change of the k3d pin rechecks `deploy/k3d/serverlb-nginx.tmpl` against the new proxy image's template (the Constitution's How to Maintain).
+- The per-visitor limits are the connection's address, which is the visitor's only because the front proxy sends the PROXY protocol (until 2026-12-18 the k3d serverlb did).
+- 2026-12-18, amended in place (phase 05.3, D-01 and D-02): a second cluster for prod shares the server, so ports 80 and 443 moved from nonprod's serverlb to the front proxy, a container outside both clusters, and the serverlb template is gone. Traefik in each cluster stays as decided here. The front proxy itself is to be decided in ADR-tech-0021, which plan 05.3-08 writes.
 - A Traefik bump replaces the vendored CRD file with the one of the same tag and is a new artifact that the user approves, with its scan. 3.8.2 was chosen over 3.8.1, which had three fixable HIGH findings.
 - Nonprod is public with no authentication. Addresses behind one NAT share their limits, and thirteen addresses can hold all 50 streams (ADR-tech-0016's amendment).
 - Traefik's memory limit is 128Mi; its peak under plan 05-18's readings was 76.6 MiB.
 - C-042 is decided for nonprod: `docs/stack/DEFERRED.md` and `docs/stack/TRIAGE.md` point here. A prod environment and GitOps stay deferred (C-041).
 - Unwind trigger: Traefik's ACME or its CRDs change in a way that a bump of the pin cannot absorb, or a second Traefik replica is run (each counts its limits on its own): reopen the choice, with cert-manager as the first thing to weigh.
-- Exit cost: the front is one stage of manifests and one template. Replacing Traefik changes the route and middleware objects and the certificate source; the ports and the serverlb stay. Estimated hours to a day.
+- Exit cost: the front is one stage of manifests. Replacing Traefik changes the route and middleware objects and the certificate source; the ports stay with the front proxy, which replaced the serverlb on them. Estimated hours to a day.
 
 Sources:
 - <https://github.com/traefik/traefik/blob/master/docs/content/setup/kubernetes.md> — read 2026-12-15 through Context7 (vendor docs, the Gateway API and ACME statement).

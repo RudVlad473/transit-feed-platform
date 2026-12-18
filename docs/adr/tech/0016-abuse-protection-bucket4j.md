@@ -40,7 +40,7 @@ The numbers were chosen as assumptions (05-RESEARCH.md, Pattern 6) and checked t
 
 - The total is keyed by `X-Stream-Cap: all`, which the `total-streams-key` middleware sets over whatever the client sent. Without a named key `inFlightReq` groups by the `Host` header, port included, so a client could open a fresh total by writing another port.
 - The route without the stream caps refuses a path with `;`, because `console-server` ignores `;...` in a path and such a spelling would reach the stream past both caps. The gate step `exposed-services` holds that.
-- The per-visitor keys are the connection's address, which is the visitor's only because the k3d serverlb sends the PROXY protocol (D-16, `deploy/k3d/serverlb-nginx.tmpl`). Behind the stock serverlb every visitor has one address, and a client can write its own.
+- The per-visitor keys are the connection's address, which is the visitor's only because the server's front proxy sends the PROXY protocol (`deploy/front-proxy/routes.yaml`; since 2026-12-18 it does what the k3d serverlb's template of D-16 did). Behind a forwarder that sends none every visitor has one address, and a client can write its own.
 - Addresses behind one NAT share their limits. Thirteen addresses can hold all 50 streams, and every other visitor then gets 429 on the stream.
 - ASVS-compliance: partial. Rate limiting bounds abuse of an endpoint but is not authorization; not verified against the V8 requirement text.
 - Not measured: bytes per viewer, and whether the stream counts survive a reload of Traefik's routes while streams are open.

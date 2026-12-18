@@ -27,7 +27,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `services/mosquitto/` is not a service of the platform: it holds the Dockerfile of the test broker, which nonprod always runs (Section 6).
 - Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/`, `deploy/`, `skaffold.yaml` (the services stage of the deploy), `tests/` (`browser/`, the Playwright project), `docs/` and `scripts/`.
 - `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
-- `deploy/` holds the Kustomize base, overlays and components, and the k3d cluster file `deploy/k3d/cluster.yaml`.
+- `deploy/` holds the Kustomize base, overlays and components, the k3d cluster files under `deploy/k3d/` and the front proxy's routes in `deploy/front-proxy/`.
 - Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
 - `scripts/feed/measure_stage_age.py` and `measure_ingest_threads.py` stay for open question PQ-12.
@@ -260,10 +260,11 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
 - No workload mounts a service account token except the vendored Strimzi operator, Prometheus and Traefik. Traefik's Role is namespaced to `hsl-front`, and its accepted Trivy findings are in `.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`.
-- The nonprod server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past the firewall's input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup; a change to a pin there is a new approval.
+- The nonprod server's firewall accepts SSH only. Ports 80 and 443, which the front proxy publishes, are the exception, because Docker publishes them past the firewall's input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup; a change to a pin there is a new approval.
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
-- The k3d API server, the console's NodePort and the registry are each published on `127.0.0.1` only, and `deploy/k3d/cluster.yaml` names the two public ports explicitly.
-- The public URL is Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service. The k3d serverlb sends the visitor's address to it by PROXY protocol, from `deploy/k3d/serverlb-nginx.tmpl`.
+- The k3d API server, the console's NodePort and the registry are each published on `127.0.0.1` only.
+- The front proxy `hsl-front-proxy`, a Traefik container outside both clusters, is the one publisher on the public address. It passes HTTPS to a cluster's Traefik by host name, with the visitor's address by PROXY protocol, and routes plain HTTP by host (`deploy/front-proxy/routes.yaml`; run arguments in `scripts/cluster/lifecycle/front_proxy.fish`).
+- A public URL ends at Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service and reads the visitor's address from the front proxy.
 - Skaffold is a pinned tool of the deploy (`mise.toml`).
 
 ## 5. Architecture Enforcement
@@ -366,8 +367,8 @@ Run `rushmore update` when one of these happens:
 - The lock, the tunnel or the commands of `cluster.fish` change: update Section 6, and Section 4 for a pin or a published port.
 - A prod environment is added: add its overlays, its deploy and the place the live feed runs to Sections 5 and 6, and record where the measurements that need live vehicles can run.
 - A manifest, overlay or cluster step is added or changed: update Section 6.
-- The k3d pin changes: recheck `deploy/k3d/serverlb-nginx.tmpl` against the new proxy image's template, since the deploy writes it into the serverlb.
-- The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag.
+- The k3d pin changes: recheck the meminfo value that `scripts/cluster/lifecycle/k3d_cluster.fish` writes, which copies what that k3d version writes.
+- The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag. The front proxy runs the same image, so the next `mise run prod:bootstrap` makes it again, and both public URLs drop for a moment.
 - A third-party image is added or its pin changes: follow the remote image rule in Section 4 (no gate edit is needed).
 - A tool or dependency source is added without a pin: add its lock artifact and a drift check to Section 4.
 - A workload is given a service account token, a `hostPath` or a ClusterRole: record the exception and its accepted Trivy finding in Section 4, and add its wait to the deploy (Section 6).
