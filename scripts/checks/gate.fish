@@ -42,7 +42,7 @@ set -g gate_failed
 # services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
 # place the lists are written.
-set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/4-services
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/3-jobs deploy/overlays/prod/4-services
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 # The prod stages, every folder under deploy/overlays/prod/, so that the checks of what prod may run
 # cover a stage added later without an edit here.
@@ -725,6 +725,7 @@ if test $mode = fast -o $mode = full
     step workload-prod-flux check_overlay deploy/overlays/prod/0-flux
     step workload-prod-operators check_overlay deploy/overlays/prod/1-operators
     step workload-prod-platform check_overlay deploy/overlays/prod/2-platform
+    step workload-prod-jobs check_overlay deploy/overlays/prod/3-jobs
     step workload-prod-services check_overlay deploy/overlays/prod/4-services
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts

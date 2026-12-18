@@ -19,6 +19,11 @@ baseline), so a fresh registry still compares a change against something. The re
 `--baseline-ref`, else the environment variable `SCHEMA_BASELINE_REF` (CI sets the pull request's
 merge base), else `HEAD`; a schema file absent from that commit has no baseline.
 
+`--no-baseline` seeds nothing and runs no git. It is for a registry that keeps its subjects on a
+persistent claim, registered from an image that holds no repository (prod's Job
+`schema-registration`): there the first registration is the baseline, and the registry itself
+compares each later release with the latest version it holds.
+
 The registry's own error body goes to standard error and the exit code is 1 on any answer that is
 not 2xx.
 
@@ -197,8 +202,9 @@ def seed_baseline(registry_url: str, subject: Subject, ref: str, repo_root: Path
 
 
 def register_all(
-    registry_url: str, subjects: list[Subject], ref: str, repo_root: Path
+    registry_url: str, subjects: list[Subject], ref: str | None, repo_root: Path
 ) -> dict[str, int]:
+    """Register every subject, after its baseline at `ref` unless that is None."""
     ids = {}
     for subject in subjects:
         call(
@@ -209,7 +215,8 @@ def register_all(
         )
         # Seeded after the mode is set and before the working-tree schema, so that the registry
         # itself refuses a working-tree schema that breaks the baseline on a fresh registry too.
-        seed_baseline(registry_url, subject, ref, repo_root)
+        if ref is not None:
+            seed_baseline(registry_url, subject, ref, repo_root)
         ids[subject.name] = post_schema(
             registry_url, subject.name, subject.schema_file.read_text(encoding="utf-8")
         )
@@ -227,14 +234,17 @@ def subject_level_mode(registry_url: str, subject: Subject) -> str | None:
     return answer.get("compatibilityLevel")
 
 
-def check_subject(registry_url: str, subject: Subject, ref: str, repo_root: Path) -> str | None:
+def check_subject(
+    registry_url: str, subject: Subject, ref: str | None, repo_root: Path
+) -> str | None:
     """None when the subject passes, else the reason it fails."""
     mode = subject_level_mode(registry_url, subject)
     if mode is None:
         return "no compatibility mode of its own, so it is on the registry's global default"
     if mode != subject.compatibility:
         return f"compatibility is {mode}, the record says {subject.compatibility}"
-    seed_baseline(registry_url, subject, ref, repo_root)
+    if ref is not None:
+        seed_baseline(registry_url, subject, ref, repo_root)
     try:
         answer = call(
             registry_url,
@@ -257,7 +267,9 @@ def check_subject(registry_url: str, subject: Subject, ref: str, repo_root: Path
     return None
 
 
-def check_compat(registry_url: str, subjects: list[Subject], ref: str, repo_root: Path) -> int:
+def check_compat(
+    registry_url: str, subjects: list[Subject], ref: str | None, repo_root: Path
+) -> int:
     failed = 0
     for subject in subjects:
         reason = check_subject(registry_url, subject, ref, repo_root)
@@ -273,9 +285,15 @@ def add_registry_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--registry-url", required=True)
     parser.add_argument("--event-log", type=Path, default=Path("contracts/event-log.json"))
     parser.add_argument("--repo-root", type=Path, default=Path())
-    parser.add_argument(
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument(
         "--baseline-ref",
         help=f"git ref of the baseline schema; default ${BASELINE.ref_variable}, else HEAD",
+    )
+    baseline.add_argument(
+        "--no-baseline",
+        action="store_true",
+        help="seed no baseline and run no git, for a registry that keeps its subjects",
     )
 
 
@@ -315,9 +333,13 @@ def main(argv: list[str]) -> int:
             )
             return 0
         subjects = subjects_to_register(arguments.event_log, arguments.repo_root)
-        ref = (
-            arguments.baseline_ref or os.environ.get(BASELINE.ref_variable) or BASELINE.default_ref
-        )
+        ref = None
+        if not arguments.no_baseline:
+            ref = (
+                arguments.baseline_ref
+                or os.environ.get(BASELINE.ref_variable)
+                or BASELINE.default_ref
+            )
         if arguments.command == Command.REGISTER_ALL:
             ids = register_all(arguments.registry_url, subjects, ref, arguments.repo_root)
             for name, schema_id in ids.items():

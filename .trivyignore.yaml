@@ -119,9 +119,9 @@ misconfigurations:
       skaffold.yaml and pushed there.
     expired_at: 2027-06-08
   - id: KSV-0125
-    paths: ["prod-4-services.yaml"]
+    paths: ["prod-3-jobs.yaml", "prod-4-services.yaml"]
     statement: >-
-      False positive: the four images it flags are built from this repository and published to its
+      False positive: the images it flags are built from this repository and published to its
       packages on ghcr.io, which Trivy's default list of trusted registries does not hold. The render
       in git names them with the tag dev; scripts/cluster/deploy/publish.fish puts each image's sha256 digest
       into the released one and refuses a release that names one without it.

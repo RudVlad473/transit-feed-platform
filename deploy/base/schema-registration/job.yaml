@@ -1,0 +1,49 @@
+# schema-registration: registers every subject of contracts/event-log.json and checks each against the
+# registry, which the producers and consumers need before they start. It runs the ingest's image,
+# which holds the script, the record and schemas/. --no-baseline, because the image holds no
+# repository and the registry keeps its subjects (see the script's docstring). A schema that is not
+# compatible with the registered latest fails the Job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: schema-registration
+  labels:
+    app.kubernetes.io/name: schema-registration
+spec:
+  # The registry answers 500 "leader is unknown" for a while after it starts, and both calls can run
+  # again (scripts/cluster/deploy/registry_subjects.fish retries six times for the same reason).
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: schema-registration
+    spec:
+      restartPolicy: Never
+      serviceAccountName: schema-registration
+      enableServiceLinks: false
+      containers:
+        - name: schema-registration
+          image: hfp-feed-ingest:dev
+          imagePullPolicy: Never
+          workingDir: /app
+          command:
+            - sh
+            - -c
+            - |
+              python schema_registry.py register-all --registry-url http://schema-registry:8081 --no-baseline &&
+                python schema_registry.py check-compat --registry-url http://schema-registry:8081 --no-baseline
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
