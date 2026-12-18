@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-04-PLAN.md
-last_updated: "2026-12-18T19:09:45.058Z"
+stopped_at: Completed 05.3-05-PLAN.md
+last_updated: "2026-12-18T19:26:58.463Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: 62c22fb4a5c8f887e5039065e525dd41f80189db
+state_head: e41075a40602ade45f8c0c0e08a031db8207c0fc
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 201
-  completed_plans: 196
+  completed_plans: 197
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -240,6 +240,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P03 | 52min | 3 tasks | 16 files |
 | Phase 05.3 P10 | 137min | 2 tasks | 6 files |
 | Phase 05.3 P04 | 59min | 3 tasks | 17 files |
+| Phase 05.3 P05 | 17 min | 2 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -566,6 +567,7 @@ Recent decisions affecting current work:
 - [Phase 05.3]: The history bucket is made by a postStart hook of prod's SeaweedFS, not by a Job (D-09 wording departed, by plan 04's own fallback): the S3 Tables call from another pod makes a bucket owned by account admin, not 000000000000
 - [Phase 05.3]: Prod is live on HSL's feed since 2026-12-18T19:04:12Z (release 0.25.0); plan 09 waits for the first complete UTC day after it
 - [Phase 05.3]: The accepted KSV-0125 entry for first-party ghcr.io images now also covers prod-3-jobs.yaml
+- [Phase 05.3]: One front proxy (hsl-front-proxy) holds ports 80 and 443; SECURITY.md records that, on both k3d networks, it reaches nonprod's unauthenticated registry (not yet accepted by the user)
 
 ### Pending Todos
 
@@ -651,6 +653,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T19:09:41.213Z
-Stopped at: Completed 05.3-04-PLAN.md
+Last session: 2026-12-18T19:26:54.454Z
+Stopped at: Completed 05.3-05-PLAN.md
 Resume file: None
