@@ -785,13 +785,15 @@ Plans:
 **UI hint**: yes
 
 ### Phase 7: Measurement and acceptance
-**Goal**: The platform is measured against the host's memory and disk budget and passes its acceptance test.
+**Goal**: The platform is measured against the host's memory and disk budget, passes its acceptance test, and its architecture diagrams are a LikeC4 model that anyone can open from a public link.
 **Depends on**: Phase 6
 **Requirements**: SPIKE-03, SPIKE-04, TUNE-01, ACC-02
 **Success Criteria** (what must be TRUE):
   1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history.
   2. The capacity benchmark result is recorded: sustained lag at 1x, 5x and 10x the average rate, memory of each process, and idle cluster memory on the host; for each ADR unwind trigger that reads these numbers and still applies (ADR-tech-0009, 0012), the repository states that it was not tripped or records the decision taken.
   3. Each assumed parameter still in use (Vehicle age limit, Staleness threshold, the 180 s lateness limit, the p95 and lag targets) is confirmed or changed against a measured day, with its value and provenance recorded in the repository.
+  4. LikeC4 is part of the project and the diagrams under `docs/diagrams/system/` are moved onto it, the old ones removed; views beyond the moved diagrams are added only where one answers a question the others do not, with no overcrowded view (user, 2026-12-18: "introduces likec4 into project and migrates our diagrams onto it (and potentially also introduces some views if it sees fit, without overengineering and overcrowding it)"). The test stand-ins stay marked as test-only. The names in the model (element kinds, identifiers, relationship kinds, tags, views and files) follow one convention, recorded in the Router by the `rushmore` skill and reviewed like the names of any other unit (user, 2026-12-18: "naming for entities (variables/views/whatever) should be standardized and ran through rushmore akin to other entities").
+  5. The diagrams are served from a live public link that a visitor opens without signing in (user, 2026-12-18). Where it is hosted and how it is kept current with `main` are decided in this phase.
 **Plans**: TBD
 
 ## Not scheduled
