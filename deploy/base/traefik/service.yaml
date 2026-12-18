@@ -1,6 +1,6 @@
-# The public node ports, which the server's front proxy reaches over the k3d network
-# (deploy/front-proxy/routes.yaml). `Local`, so that kube-proxy does not rewrite the source address:
-# Traefik reads the visitor's address only from a connection whose source is in its trusted range.
+# The public node ports, which the server's front proxy reaches over each cluster's front network
+# (deploy/front-proxy/networks.yaml). `Local`, so that kube-proxy does not rewrite the source address:
+# Traefik reads the visitor's address only from a connection whose source it trusts.
 apiVersion: v1
 kind: Service
 metadata:

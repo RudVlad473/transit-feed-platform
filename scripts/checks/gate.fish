@@ -420,6 +420,34 @@ function check_no_prunable_data_in_prod
     end
 end
 
+# Each environment's Traefik believes a PROXY header from the front proxy's addresses only: its render
+# sets exactly the two trustedips flags, each the proxyAddress values of networks.yaml. Every
+# proxyprotocol flag is read, so that `insecure`, which believes any sender, fails too.
+function check_front_proxy_trust
+    set -l addresses (yq -e -r '.networks[] | select(has("proxyAddress")) | .proxyAddress + "/32"' deploy/front-proxy/networks.yaml)
+    or return 1
+    set -l trusted (string join , $addresses)
+    set -l wanted --entrypoints.web.proxyprotocol.trustedips=$trusted --entrypoints.websecure.proxyprotocol.trustedips=$trusted
+    set -l differs 0
+    for overlay in deploy/overlays/nonprod/4-front deploy/overlays/prod/5-front
+        set -l rendered (render_prod_stage $overlay); or return 1
+        set -l traefik (printf '%s\n' $rendered | yq -N -r 'select(.kind == "Deployment" and .metadata.name == "traefik") | .metadata.name')
+        or return 1
+        if test (count $traefik) -eq 0
+            echo "check_front_proxy_trust: $overlay renders no Deployment traefik, so nothing was checked" >&2
+            return 1
+        end
+        set -l flags (printf '%s\n' $rendered | yq -N -r 'select(.kind == "Deployment" and .metadata.name == "traefik")
+            | .spec.template.spec.containers[].args[] | select(downcase | contains("proxyprotocol"))')
+        or return 1
+        if test (count $flags) -ne 2; or not contains -- $wanted[1] $flags; or not contains -- $wanted[2] $flags
+            echo "$overlay: Traefik's proxyprotocol flags are [$flags], and deploy/front-proxy/networks.yaml wants [$wanted]"
+            set differs 1
+        end
+    end
+    test $differs = 0
+end
+
 # The topic manifests against the recorded partition count, retention and partitioner (EVT-03).
 function check_event_log
     set -l rendered (kustomize build deploy/overlays/nonprod/2-platform); or return 1
@@ -735,6 +763,7 @@ if test $mode = fast -o $mode = full
     step workload-prod-services check_overlay deploy/overlays/prod/4-services
     step workload-prod-front check_overlay deploy/overlays/prod/5-front
     step exposed-services check_exposed_services
+    step front-proxy-trust check_front_proxy_trust
     step service-accounts check_service_accounts
     step no-test-mode-in-real-overlays check_test_mode
     step no-ephemeral-kafka-in-prod check_no_ephemeral_kafka_in_prod

@@ -3,10 +3,10 @@
 # on nonprod first (phase 05.3 D-01).
 #
 # It differs from nonprod's: no published port but the API on the server's loopback, and no registry,
-# because Flux and the pods pull from ghcr.io. It names its subnet, because both clusters' Traefik
-# trust the PROXY protocol from 172.16.0.0/12 only, and Docker's next default pool may lie outside.
-# A change to this file takes effect only when the cluster is recreated, except the memory size, which
-# the bootstrap also applies to a running cluster.
+# because Flux and the pods pull from ghcr.io. It names its subnet, which stays as it is although no
+# trust rests on it: Traefik believes the front proxy's address on hsl-front-prod
+# (deploy/front-proxy/networks.yaml). A change to this file takes effect only when the cluster is
+# recreated, except the memory size, which the bootstrap also applies to a running cluster.
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
