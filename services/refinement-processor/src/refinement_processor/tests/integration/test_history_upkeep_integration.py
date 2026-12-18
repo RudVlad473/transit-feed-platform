@@ -76,8 +76,8 @@ def stamps(records_per_day: int) -> list[int]:
 def keep_records_of_any_date(kafka_bootstrap: str, topics: Collection[Topic]) -> None:
     """Let the topics take and keep records stamped with the days here, whatever today is.
 
-    The days are fixed. Under the default retention of 7 days the broker deleted the oldest of them
-    before the archive had read it; retention.ms -1 is no time limit.
+    The days are fixed, so they age past the default retention of 7 days, and the broker may then
+    delete them before the archive reads them; retention.ms -1 is no time limit.
     """
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
     entries = [

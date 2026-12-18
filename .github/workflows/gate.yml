@@ -1,11 +1,11 @@
 name: gate
 
-# The full gate of Constitution Section 5, then the image build and scan: the same commands a
-# developer runs locally. A push to main that passes is also published as a signed release, which
-# Flux in the prod cluster pulls, verifies and only then applies. Renaming this file restarts
-# run_number, and every later release would then sort below the earlier ones and never be applied.
-# The signature's subject names this file too (.github/workflows/gate.yml@refs/heads/main), so after
-# a rename prod would also refuse every later release.
+# Gate every push, and publish a signed release from a push to main.
+#
+# The gate is Constitution Section 5's, then the image build and scan: the commands a developer runs
+# locally. Flux in the prod cluster verifies a release before it applies it.
+# Do not rename this file: run_number restarts, so later releases sort below earlier ones and are
+# never applied, and the signature's subject names the file, so prod would refuse them.
 
 on:
   push:
@@ -78,7 +78,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # cosign signs each release, keyless, with this job's OIDC token; no other job holds it.
+      # cosign signs each release, keyless, with this job's OIDC token: give it to no other job.
       id-token: write
     # One release at a time. A release that is waiting may give way to a newer one.
     concurrency:
