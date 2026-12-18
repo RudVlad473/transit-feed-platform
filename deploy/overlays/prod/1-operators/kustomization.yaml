@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hsl-platform
+resources:
+  - ../../../base/strimzi-operator
+  - ../../../base/traefik-crds
+components:
+  - ../../../components/hardened-workload
+# No release may delete these (phase 05.3 D-11): a pruned CustomResourceDefinition deletes every
+# resource of its kind, Kafka included, and a pruned Namespace everything in it, hsl-platform's Kafka
+# claims and history keys included.
+patches:
+  - target:
+      kind: CustomResourceDefinition
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

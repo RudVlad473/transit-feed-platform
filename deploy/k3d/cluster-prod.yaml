@@ -1,0 +1,39 @@
+# The prod k3d cluster hsl-prod on netcup-hsl, beside nonprod's hsl (cluster.yaml), created there by
+# `prod.fish bootstrap`. A second cluster, so that Kubernetes, operator and Traefik changes are tried
+# on nonprod first (phase 05.3 D-01).
+#
+# It differs from nonprod's: no published port but the API on the server's loopback, and no registry,
+# because Flux and the pods pull from ghcr.io. It names its subnet, because both clusters' Traefik
+# trust the PROXY protocol from 172.16.0.0/12 only, and Docker's next default pool may lie outside.
+# A change to this file takes effect only when the cluster is recreated, except the memory size, which
+# the bootstrap also applies to a running cluster.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: hsl-prod
+servers: 1
+agents: 0
+subnet: "172.30.0.0/16"
+# Loopback only; k3d's default is not (Constitution Section 4).
+kubeAPI:
+  hostIP: 127.0.0.1
+  hostPort: "6551"
+image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
+options:
+  runtime:
+    # Provisional: prod's requests with the upkeep job need about 7.1 GiB. The value is set from a
+    # measurement on the live feed (phase 05.3 D-03).
+    serversMemory: 8g
+  kubeconfig:
+    # The server's own kubeconfig. This machine's context hsl-prod is written by
+    # scripts/cluster/lifecycle/k3d_cluster.fish from `k3d kubeconfig get hsl-prod`.
+    updateDefaultKubeconfig: true
+    switchCurrentContext: false
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+      - arg: --disable=metrics-server
+        nodeFilters:
+          - server:*

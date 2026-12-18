@@ -32,6 +32,8 @@ Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its
 
 The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
+The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31. The user approved the images and was not asked about these findings.
+
 ## Adding a remote image
 
 A remote image is one this repository does not build. In order:

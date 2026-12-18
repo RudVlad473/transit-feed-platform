@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install what the nonprod cluster needs on a server that harden.sh has locked down. Versions, key and
-# checksum are pinned here; changing one is a new approval.
+# Install what the two clusters, nonprod and prod, need on a server that harden.sh has locked down.
+# Versions, key and checksum are pinned here; changing one is a new approval.
 # Bash, not fish: a fresh server has no fish. Run from the repo root: ssh <host> bash -s < scripts/server/bootstrap.sh
 # Safe to run again.
 set -euo pipefail
@@ -35,6 +35,14 @@ printf '%s\n' \
     '}' >"$scratch/daemon.json"
 cmp -s "$scratch/daemon.json" /etc/docker/daemon.json ||
     install -m 0644 "$scratch/daemon.json" /etc/docker/daemon.json
+
+# Debian allows each user 128 inotify instances, and one cluster's node already takes about 55 of
+# root's, so a second cluster would run out: "too many open files" in unrelated pods of either one.
+printf 'fs.inotify.max_user_instances = 512\n' >"$scratch/inotify.conf"
+cmp -s "$scratch/inotify.conf" /etc/sysctl.d/90-hsl-inotify.conf ||
+    install -m 0644 "$scratch/inotify.conf" /etc/sysctl.d/90-hsl-inotify.conf
+# Applied on every run, so a run that stopped after the write is repaired too.
+sysctl -q -p /etc/sysctl.d/90-hsl-inotify.conf
 
 export DEBIAN_FRONTEND=noninteractive
 missing=0

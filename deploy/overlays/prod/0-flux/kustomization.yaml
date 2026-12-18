@@ -1,0 +1,63 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Flux's own install and what tells it where the releases are. `prod.fish bootstrap` applies this
+# stage by hand once; from then on each release carries it, and Flux applies it to itself.
+resources:
+  - ../../../base/flux
+  - ocirepository.yaml
+  - kustomization-release.yaml
+  - kustomization-operators.yaml
+components:
+  - ../../../components/hardened-workload
+patches:
+  # The hardened baseline switches token automount off, and both controllers call the API, so each
+  # gets the one token through an explicit volume, the shape of deploy/base/traefik.
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value:
+          name: kube-api-access
+          mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+          readOnly: true
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: kube-api-access
+          projected:
+            defaultMode: 420
+            sources:
+              - serviceAccountToken:
+                  path: token
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        apiVersion: v1
+                        fieldPath: metadata.namespace
+  # No release may delete these (phase 05.3 D-11): a pruned flux-system removes Flux itself, and a
+  # pruned CustomResourceDefinition every resource of its kind.
+  - target:
+      kind: CustomResourceDefinition
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      kind: Namespace
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

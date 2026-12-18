@@ -1,0 +1,83 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-2.10.2.yaml
+# Flux runs as source-controller and kustomize-controller only (phase 05.3 D-07). The export still
+# names the controllers that are not installed, and each patch below removes one such leftover. A
+# ServiceAccount of one of those names, made by anybody later, would otherwise hold these rights.
+# The CustomResourceDefinitions HelmChart, HelmRepository and ExternalArtifact stay: they are
+# source-controller's own.
+patches:
+  # kustomize-controller keeps cluster-admin, the one recorded exception (D-13): whoever can publish
+  # a release already decides what runs in prod. helm-controller, the second subject, is not installed.
+  - target:
+      kind: ClusterRoleBinding
+      name: cluster-reconciler-flux-system
+    patch: |-
+      - op: replace
+        path: /subjects
+        value:
+          - kind: ServiceAccount
+            name: kustomize-controller
+            namespace: flux-system
+  # The same for the rights on Flux's own resources: the two installed controllers only.
+  - target:
+      kind: ClusterRoleBinding
+      name: crd-controller-flux-system
+    patch: |-
+      - op: replace
+        path: /subjects
+        value:
+          - kind: ServiceAccount
+            name: kustomize-controller
+            namespace: flux-system
+          - kind: ServiceAccount
+            name: source-controller
+            namespace: flux-system
+  # Rules on the API groups of helm-controller, notification-controller, the image controllers and
+  # source-watcher. Each `test` fails the render when an upgrade moves a rule, so none is removed blind.
+  - target:
+      kind: ClusterRole
+      name: crd-controller-flux-system
+    patch: |-
+      - op: test
+        path: /rules/2/apiGroups/0
+        value: helm.toolkit.fluxcd.io
+      - op: remove
+        path: /rules/2
+      - op: test
+        path: /rules/2/apiGroups/0
+        value: notification.toolkit.fluxcd.io
+      - op: remove
+        path: /rules/2
+      - op: test
+        path: /rules/2/apiGroups/0
+        value: image.toolkit.fluxcd.io
+      - op: remove
+        path: /rules/2
+      - op: test
+        path: /rules/2/apiGroups/0
+        value: source.extensions.fluxcd.io
+      - op: remove
+        path: /rules/2
+  # The two roles that add Flux's resources to the built-in admin, edit and view roles.
+  - target:
+      kind: ClusterRole
+      name: flux-(edit|view)-flux-system
+    patch: |-
+      - op: replace
+        path: /rules/0/apiGroups
+        value:
+          - source.toolkit.fluxcd.io
+          - kustomize.toolkit.fluxcd.io
+  # It opens notification-controller's webhook port, and no pod has that label here.
+  - target:
+      kind: NetworkPolicy
+      name: allow-webhooks
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-webhooks
+        namespace: flux-system

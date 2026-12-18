@@ -1,5 +1,5 @@
-# The command line of the entry point cluster.fish: usage errors and the pinned tools. Source this
-# file; it is not run.
+# The command line of the entry points cluster.fish and prod.fish: usage errors and the pinned tools.
+# Source this file; it is not run.
 
 set -g repo_root (path resolve (status dirname)/../..)
 set -g cluster_cli $repo_root/scripts/cluster/cluster.fish

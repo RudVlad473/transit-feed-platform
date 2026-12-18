@@ -1,10 +1,10 @@
-# What the commands on the nonprod cluster share: its names, its ports and the one lock. Source this
+# What the commands on the clusters share: their names, nonprod's ports and the one lock. Source this
 # file; it is not run. The health probe is health.fish.
 #
-# Every git worktree shares the one cluster, so the lock file lives in the common git directory, in
-# $cluster_state_dir. cluster.lock is held exclusively by `cluster.fish deploy` and by `cluster.fish
-# run`, so a deploy never changes the cluster under a test run. It is only tried, never waited for: a
-# second one is refused. `open` and `close` do not take it.
+# Every git worktree shares the clusters, so the lock file lives in the common git directory, in
+# $cluster_state_dir. cluster.lock is held exclusively by `cluster.fish deploy`, `run` and
+# `run-upkeep` and by `prod.fish bootstrap`, so a deploy never changes the cluster under a test run.
+# It is only tried, never waited for: a second one is refused. `open` and `close` do not take it.
 #
 # The ports are project.toml's `[nonprod]` table, the one place the scripts of both languages read
 # them from.
@@ -13,8 +13,9 @@
 # Not tried: a server reboot, a processor that stalls while running.
 
 set -g cluster_script (status filename)
-# The one place the kubeconfig context is named for the scripts.
+# The one place each cluster's kubeconfig context is named for the scripts.
 set -g cluster_context hsl-nonprod
+set -g prod_context hsl-prod
 # The one place the namespace of the platform is named for the scripts.
 set -g cluster_namespace hsl-platform
 set -g cluster_project_file (path resolve (status dirname)/../../../project.toml)

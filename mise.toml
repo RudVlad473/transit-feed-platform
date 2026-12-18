@@ -31,6 +31,10 @@ promtool = "3.16.0"
 # mikefarah's yq v4 (not apt's python yq): gate.fish reads the rendered manifests with it for
 # the exposed-services and remote-image steps. Approved 2026-12-01 (review finding WR-05).
 yq = "4.54.1"
+# Flux's CLI, approved by the user 2026-12-18 (phase 05.3 D-15), aqua backend (aqua:fluxcd/flux2):
+# the publish job pushes the release with `flux push artifact` (scripts/release/publish.fish), and
+# deploy/base/flux/ is vendored with `flux install --export`.
+flux2 = "2.10.2"
 
 # The tasks are the front door: every script a person runs gets one, and helpers and gate steps get none.
 [tasks."nonprod:deploy"]
@@ -67,6 +71,10 @@ run = "fish scripts/cluster/cluster.fish metric"
 [tasks."nonprod:stream"]
 description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
 run = "fish scripts/cluster/cluster.fish stream"
+
+[tasks."prod:bootstrap"]
+description = "Changes netcup-hsl: create or repair the prod cluster hsl-prod and install Flux in it, which then applies the releases from ghcr.io; safe to run again (scripts/cluster/prod.fish bootstrap)"
+run = "fish scripts/cluster/prod.fish bootstrap"
 
 # One gate: task per mode of scripts/checks/gate.fish. The pre-commit hook and the workflows call the script itself.
 [tasks."gate:fast"]
@@ -156,7 +164,7 @@ usage = 'arg "<host>" help="SSH alias of the fresh server"'
 run = 'ssh "$usage_host" bash -s < scripts/server/harden.sh'
 
 [tasks."server:bootstrap"]
-description = "Changes a server, run once on a fresh one after server:harden: install what the nonprod cluster needs, at pinned versions (scripts/server/bootstrap.sh)"
+description = "Changes a server, run once on a fresh one after server:harden: install what the nonprod and prod clusters need, at pinned versions; safe to run again (scripts/server/bootstrap.sh)"
 usage = 'arg "<host>" help="SSH alias of the hardened server"'
 run = 'ssh "$usage_host" bash -s < scripts/server/bootstrap.sh'
 

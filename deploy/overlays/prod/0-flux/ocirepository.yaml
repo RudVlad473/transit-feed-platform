@@ -1,0 +1,13 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: release
+  namespace: flux-system
+spec:
+  interval: 1m
+  # The artifact scripts/release/publish.fish pushes; ghcr.io refuses capitals. No secretRef: the
+  # package is public (phase 05.3 D-14).
+  url: oci://ghcr.io/rudvlad473/transit-feed-platform/manifests
+  ref:
+    # The highest version is the newest release: 0.<run number of gate.yml>.0.
+    semver: ">=0.0.0"

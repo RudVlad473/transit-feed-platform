@@ -779,6 +779,76 @@ vulnerabilities:
       Accepted under D-14. Third-party images are not rebuilt here. Narrowed by `paths` to that
       binary.
     expired_at: 2027-03-31
+  # Flux 2.10.2's two controllers, both v1.10.3 (images approved 2026-12-18, phase 05.3 D-15). These
+  # have a fix upstream and none in an image of Flux: v1.10.3 was the newest release of each
+  # controller on 2026-12-18. The expiry is short, so the next Flux release is looked for soon.
+  - id: CVE-2026-107494
+    paths: &flux_images
+      - "ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637*"
+      - "ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4*"
+    statement: >-
+      Flux source-controller and kustomize-controller libcrypto3 and libssl3 3.5.9-r0 (fixed in
+      3.5.10-r0). No release of either controller holds the fix. Third-party images are not rebuilt
+      here. Narrowed by `paths` to the image references with their digests, because an
+      operating-system package has no file path.
+    expired_at: 2027-01-31
+  - id: CVE-2026-124709
+    paths: *flux_images
+    statement: >-
+      Flux source-controller and kustomize-controller libcrypto3 and libssl3 3.5.9-r0 (fixed in
+      3.5.9-r2). No release of either controller holds the fix. Narrowed to the two image references.
+    expired_at: 2027-01-31
+  - id: CVE-2026-124747
+    paths: *flux_images
+    statement: >-
+      Flux source-controller and kustomize-controller busybox, busybox-binsh and ssl_client
+      1.37.0-r31 (fixed in 1.37.0-r35). No release of either controller holds the fix. Narrowed to
+      the two image references.
+    expired_at: 2027-01-31
+  - id: CVE-2026-140044
+    paths: *flux_images
+    statement: >-
+      Flux source-controller and kustomize-controller busybox, busybox-binsh and ssl_client
+      1.37.0-r31 (fixed in 1.37.0-r32). No release of either controller holds the fix. Narrowed to
+      the two image references.
+    expired_at: 2027-01-31
+  - id: CVE-2026-38754
+    paths: *flux_images
+    statement: >-
+      Flux source-controller and kustomize-controller busybox, busybox-binsh and ssl_client
+      1.37.0-r31 (fixed in 1.37.0-r33). No release of either controller holds the fix. Narrowed to
+      the two image references.
+    expired_at: 2027-01-31
+  - id: CVE-2026-119586
+    paths:
+      - "ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4*"
+    statement: >-
+      Flux kustomize-controller sqlite-libs 3.54.1-r0 (fixed in 3.54.1-r1). No release of the
+      controller holds the fix. Narrowed to the image reference.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97044
+    paths: &flux_binaries
+      - "usr/local/bin/source-controller"
+      - "usr/local/bin/kustomize-controller"
+    statement: >-
+      Flux source-controller golang.org/x/net v0.62.0 and kustomize-controller v0.61.0 (fixed in
+      0.64.0), compiled into each controller's binary. No release of either holds the fix. Narrowed
+      by `paths` to the two binaries.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97047
+    paths: *flux_binaries
+    statement: >-
+      Flux source-controller golang.org/x/net v0.62.0 and kustomize-controller v0.61.0 (fixed in
+      0.64.0), compiled into each controller's binary. No release of either holds the fix. Narrowed
+      to the two binaries.
+    expired_at: 2027-01-31
+  - id: CVE-2026-78661
+    paths:
+      - "usr/local/bin/kustomize-controller"
+    statement: >-
+      Flux kustomize-controller golang.org/x/net v0.61.0 (fixed in 0.62.0), compiled into the
+      binary. No release of the controller holds the fix. Narrowed by `paths` to that binary.
+    expired_at: 2027-01-31
 
 # Licenses of dependencies, from the Gradle lockfile. The repository publishes nothing, so a
 # copyleft licence matters only for what ships in an image: the console-server jar. Each entry

@@ -1,5 +1,5 @@
-# The SSH tunnel to the nonprod cluster on netcup-hsl: the console, the Kubernetes API and the
-# registry, each on the same loopback port here as there. Source this file after state.fish; it is
+# The SSH tunnel to the clusters on netcup-hsl: nonprod's console, Kubernetes API and registry and
+# prod's Kubernetes API, each on the same loopback port here as there. Source this file after state.fish; it is
 # not run. One master connection with a control socket in $cluster_state_dir, so every worktree sees
 # the same tunnel and it outlives the command that opened it.
 #
@@ -14,7 +14,9 @@
 # closes. Not tried: a dropped network, this machine's sleep.
 
 set -g cluster_host netcup-hsl
-set -g cluster_tunnel_ports $cluster_console_port 6550 5111
+# 6550 is nonprod's API (deploy/k3d/cluster.yaml), 6551 prod's (deploy/k3d/cluster-prod.yaml). A
+# tunnel opened before 6551 was forwarded lacks it until it is closed and opened again.
+set -g cluster_tunnel_ports $cluster_console_port 6550 6551 5111
 set -g cluster_tunnel_socket $cluster_state_dir/tunnel.sock
 
 function tunnel_is_open

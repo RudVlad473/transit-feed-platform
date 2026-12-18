@@ -1,7 +1,9 @@
 name: gate
 
 # The full gate of Constitution Section 5, then the image build and scan: the same commands a
-# developer runs locally.
+# developer runs locally. A push to main that passes is also published as a release, which Flux in
+# the prod cluster pulls. Renaming this file restarts run_number, and every later release would then
+# sort below the earlier ones and never be applied.
 
 on:
   push:
@@ -63,3 +65,33 @@ jobs:
       - run: sudo apt-get install -y fish
       - run: fish scripts/checks/gate.fish --full
       - run: fish scripts/checks/gate.fish --images
+
+  publish:
+    needs: gate
+    # A push to main only, so code of a pull request never holds the write scope.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    # One release at a time. A release that is waiting may give way to a newer one.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - run: sudo apt-get install -y fish
+      - name: Log in to ghcr.io
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+      - name: Publish the release
+        env:
+          # The run number orders the releases by push, whichever run finishes first.
+          RELEASE_VERSION: 0.${{ github.run_number }}.0
+        run: fish scripts/release/publish.fish "$RELEASE_VERSION"
