@@ -28,9 +28,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/`, `deploy/`, `skaffold.yaml` (the services stage of the deploy), `tests/` (`browser/`, the Playwright project), `docs/` and `scripts/`.
 - `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
 - `deploy/` holds the Kustomize base, overlays and components, and the k3d cluster file `deploy/k3d/cluster.yaml`.
-- `scripts/` is grouped by purpose: `checks/` (run by the gate), `generate/`, `feed/` (scenario model, publisher, HFP sampling), `cluster/` (nonprod deploy, run, tunnel, images).
-- `scripts/server/` is run over SSH on the rented server, in bash because a fresh server has no fish.
-- `scripts/dev/` holds tools a session runs around one command or file; no gate step or deploy runs them.
+- Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
 - `scripts/feed/measure_stage_age.py` and `measure_ingest_threads.py` stay for open question PQ-12.
 - Data from outside the process enters through one boundary class or package, is parsed over its whole shape into the project's own types, and only those types flow inward.
@@ -331,11 +329,7 @@ No check enforces these naming and grouping agreements.
 - Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
 - A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream>`.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
-- A sourced file sits in the folder of its concern (`lifecycle/`, `deploy/`), is named for what it holds and has no shebang; only what the entry point shares sits beside it (`command_line.fish`).
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`.
-- The overlays of the nonprod deploy sit in `deploy/overlays/nonprod/` and are numbered in apply order; the name is the Router's `nonprod overlay` row.
-- `deploy/overlays/services` is the services stage without test mode, which `nonprod/3-services` builds on and the gate checks as a real overlay.
-- `nonprod/4-front` is Traefik and the public routes in namespace `hsl-front`. Its custom resource definitions are the vendored file in `deploy/base/traefik-crds/`, applied by `nonprod/1-operators`.
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.

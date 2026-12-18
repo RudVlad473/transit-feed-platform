@@ -123,7 +123,7 @@ misconfigurations:
     statement: >-
       False positive: the four images it flags are built from this repository and published to its
       packages on ghcr.io, which Trivy's default list of trusted registries does not hold. The render
-      in git names them with the tag dev; scripts/release/publish.fish puts each image's sha256 digest
+      in git names them with the tag dev; scripts/cluster/deploy/publish.fish puts each image's sha256 digest
       into the released one and refuses a release that names one without it.
     expired_at: 2027-06-08
   - id: KSV-01010

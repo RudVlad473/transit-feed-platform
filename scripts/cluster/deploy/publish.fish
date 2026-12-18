@@ -4,7 +4,7 @@
 # renders as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
 # (deploy/overlays/prod/0-flux/ocirepository.yaml).
 #
-#   fish scripts/release/publish.fish <version>
+#   fish scripts/cluster/deploy/publish.fish <version>
 #
 # An image is tagged with Skaffold's digest of its build inputs (skaffold.yaml). A tag the registry
 # already holds is reused, so a release restarts no pod whose image inputs did not change; any other
@@ -28,7 +28,7 @@ if test (count $argv) -ne 1; or test -z "$argv[1]"; or test -z "$GITHUB_SHA"; or
 end
 # Not $version: fish keeps its own version there, read-only, and the release would carry that.
 set -l release_version $argv[1]
-cd (path resolve (status dirname)/../..); or exit 1
+cd (path resolve (status dirname)/../../..); or exit 1
 
 set -g release_scratch (mktemp -d); or exit 1
 # A CI runner has no trash-put, and there the directory goes with the runner.

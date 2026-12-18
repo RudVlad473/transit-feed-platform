@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  # The artifact scripts/release/publish.fish pushes; ghcr.io refuses capitals. No secretRef: the
+  # The artifact scripts/cluster/deploy/publish.fish pushes; ghcr.io refuses capitals. No secretRef: the
   # package is public (phase 05.3 D-14).
   url: oci://ghcr.io/rudvlad473/transit-feed-platform/manifests
   ref:
