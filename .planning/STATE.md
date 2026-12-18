@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-02-PLAN.md
-last_updated: "2026-12-18T14:56:24.201Z"
+stopped_at: Completed 05.3-03-PLAN.md
+last_updated: "2026-12-18T15:52:56.732Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: 8ca731c0098784377d133eacb658815fd324a540
+state_head: 86d07553ca49cc4b773d96de323420f3c8f617d3
 progress:
   total_phases: 12
   completed_phases: 6
-  total_plans: 200
-  completed_plans: 193
+  total_plans: 201
+  completed_plans: 194
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -237,6 +237,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.1 P18 | 82 min | 2 tasks | 4 files |
 | Phase 05.3 P01 | 50min | 2 tasks | 23 files |
 | Phase 05.3 P02 | 51 min | 3 tasks | 4 files |
+| Phase 05.3 P03 | 52min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -556,6 +557,8 @@ Recent decisions affecting current work:
 - [Phase 05.3]: Flux's ResourceQuota is deleted from the render: it made Trivy report KSV-0040 on every object of every render
 - [Phase 05.3]: KSV-0125 accepted for prod-4-services.yaml until 2027-06-08: its images are this repository's own on ghcr.io, released by digest
 - [Phase 05.3]: The five ghcr.io packages answered anonymous reads without any visibility change by plan 02 (cause unknown), so its human-action checkpoint was not raised
+- [Phase 05.3]: Plan 03: the accepted Trivy findings of nonprod's platform render (KSV-0036, KSV-0023, KSV-0116, KSV-01010, KSV-0125) also cover prod-2-platform.yaml; the user was not asked about these for prod
+- [Phase 05.3]: Plan 03: deploy/overlays/platform is a list of bases shared by both platform stages; it lists no hardened-workload and is never rendered alone
 
 ### Pending Todos
 
@@ -641,6 +644,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T14:56:20.989Z
-Stopped at: Completed 05.3-02-PLAN.md
+Last session: 2026-12-18T15:52:53.544Z
+Stopped at: Completed 05.3-03-PLAN.md
 Resume file: None
