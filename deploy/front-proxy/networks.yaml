@@ -1,0 +1,39 @@
+# The networks of the front proxy: one of its own, and one with each cluster's node.
+#
+# The proxy hsl-front-proxy is the server's one internet-facing container, so it shares a network
+# with nothing else. It publishes its ports and takes its default route through the one it alone
+# joins.
+#
+# Read by scripts/cluster/lifecycle/front_proxy.fish, which makes each network, connects its node,
+# runs the proxy on all of them and checks their members, and by the gate step front-proxy-trust,
+# which holds each Traefik's trusted addresses equal to the proxyAddress values here.
+#
+# The cluster networks are internal, so they give a node no default route: it keeps its k3d gateway,
+# node IP and flannel interface, in whatever order Docker connects its networks after a restart. The
+# subnets are fixed because Traefik names the proxy's addresses. Each proxyAddress lies outside its
+# network's ipRange, from which the nodes take theirs: Docker reapplies a static address at every
+# start, and a container whose address is taken does not start. The public network is not Docker's
+# default bridge, because hsl-registry is on that one.
+#
+# A network that exists is never changed or removed by a script. To change one, remove it by hand,
+# which takes the proxy off it, and run `mise run prod:bootstrap`.
+networks:
+  - name: hsl-front-public
+    subnet: 172.16.80.0/28
+    gateway: 172.16.80.1
+    ipRange: 172.16.80.8/29
+    internal: false
+  - name: hsl-front-nonprod
+    subnet: 172.16.81.0/28
+    gateway: 172.16.81.1
+    ipRange: 172.16.81.8/29
+    internal: true
+    node: k3d-hsl-server-0
+    proxyAddress: 172.16.81.2
+  - name: hsl-front-prod
+    subnet: 172.16.82.0/28
+    gateway: 172.16.82.1
+    ipRange: 172.16.82.8/29
+    internal: true
+    node: k3d-hsl-prod-server-0
+    proxyAddress: 172.16.82.2

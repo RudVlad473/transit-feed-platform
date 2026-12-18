@@ -8,9 +8,11 @@
 # when they are absent, and let Skaffold (skaffold.yaml) build the services and the test
 # broker from the working tree on the server's Docker, push them and deploy them. Then apply the public
 # front, Traefik and its routes. The server's public ports are not the cluster's: the front proxy holds
-# them, which `mise run prod:bootstrap` sets up (front_proxy.fish). It ends only when the ingest's
-# newest broker_selected line names the broker the flag asks for and a vehicle position has reached the
-# console stream. It holds the cluster lock and refuses, with status 1, while that is taken.
+# them, which `mise run prod:bootstrap` sets up (front_proxy.fish). The deploy connects the node to the
+# network it shares with the proxy, and touches neither the proxy nor prod's network. It ends only when
+# the ingest's newest broker_selected line names the broker the flag asks for and a vehicle position
+# has reached the console stream. It holds the cluster lock and refuses, with status 1, while that is
+# taken.
 #
 # The context ($cluster_context) must not start with "k3d-": Skaffold takes such a context for a local
 # cluster and imports images instead of pushing them.
@@ -88,6 +90,7 @@ function cluster_deploy
     source (status dirname)/feed_flag.fish; or exit 1
     source (status dirname)/k3d_cluster.fish; or exit 1
     source (status dirname)/history_store.fish; or exit 1
+    source (status dirname)/front_proxy.fish; or exit 1
     set -g stage_total 13
 
     stage 1 "preflight"
@@ -104,6 +107,8 @@ function cluster_deploy
     set -l config deploy/k3d/cluster.yaml
     ensure_k3d_cluster hsl $config; or exit 1
     cap_k3d_node_memory hsl $config; or exit 1
+    # A node that a create made new is not on the front proxy's network.
+    ensure_front_network hsl-front-nonprod; or exit 1
     write_k3d_context hsl $config $cluster_context; or exit 1
     kubectl --context $cluster_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
