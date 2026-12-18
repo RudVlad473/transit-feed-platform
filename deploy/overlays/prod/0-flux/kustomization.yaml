@@ -8,6 +8,8 @@ resources:
   - kustomization-release.yaml
   - kustomization-operators.yaml
   - kustomization-platform.yaml
+  - kustomization-jobs.yaml
+  - kustomization-services.yaml
 components:
   - ../../../components/hardened-workload
 patches:

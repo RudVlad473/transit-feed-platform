@@ -2,8 +2,7 @@
 # The ingest gets no TEST_ENVIRONMENT and no FLAG_SERVICE_URL here, so it reads HSL's broker, and no
 # Mosquitto runs (phase 05.3 D-05). The tags stay `dev` in git: scripts/cluster/deploy/publish.fish sets each
 # image's digest in a scratch copy before it renders a release, and the gate's remote image scan takes
-# any other tag for a third-party image. No Flux Kustomization applies this stage until plan 04 of
-# phase 05.3, so each release carries its render and nothing applies it.
+# any other tag for a third-party image.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform

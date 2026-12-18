@@ -1,0 +1,19 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: jobs
+  namespace: flux-system
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: release
+  path: ./3-jobs
+  dependsOn:
+    - name: platform
+  prune: true
+  # With this, Ready means every Job of the stage has completed (kustomize-controller 1.10.3 counts a
+  # running Job as not ready), and a dependency counts only once it has applied the current release.
+  wait: true
+  timeout: 10m
+  interval: 10m
+  retryInterval: 1m

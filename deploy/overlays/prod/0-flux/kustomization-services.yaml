@@ -1,0 +1,19 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: services
+  namespace: flux-system
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: release
+  path: ./4-services
+  # No service starts before the jobs stage of the same release: the producers and consumers need
+  # their schema subjects registered.
+  dependsOn:
+    - name: jobs
+  prune: true
+  wait: true
+  timeout: 15m
+  interval: 10m
+  retryInterval: 1m
