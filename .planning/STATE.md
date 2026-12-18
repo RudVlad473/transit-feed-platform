@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-10-PLAN.md
-last_updated: "2026-12-18T18:11:28.455Z"
+stopped_at: Completed 05.3-04-PLAN.md
+last_updated: "2026-12-18T19:09:45.058Z"
 last_activity: 2026-12-18
 last_activity_desc: Phase 05.3 execution started
-state_head: 20f074006a945a207dc61aa215148a0891669b0b
+state_head: 62c22fb4a5c8f887e5039065e525dd41f80189db
 progress:
   total_phases: 12
   completed_phases: 6
   total_plans: 201
-  completed_plans: 195
+  completed_plans: 196
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 4 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-12-18 — Phase 05.3 execution started
 
@@ -239,6 +239,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P02 | 51 min | 3 tasks | 4 files |
 | Phase 05.3 P03 | 52min | 3 tasks | 16 files |
 | Phase 05.3 P10 | 137min | 2 tasks | 6 files |
+| Phase 05.3 P04 | 59min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -562,6 +563,9 @@ Recent decisions affecting current work:
 - [Phase 05.3]: Plan 03: deploy/overlays/platform is a list of bases shared by both platform stages; it lists no hardened-workload and is never rendered alone
 - [Phase 05.3]: [05.3-10]: the signature covers the release digest, not its version tag, so a package writer could give an older signed release a higher version; recorded in SECURITY.md, not yet accepted by the user
 - [Phase 05.3]: [05.3-10]: the upkeep test's topics keep records of any date (retention.ms=-1), after its fixed dates aged past Kafka's default retention and blocked the publish job
+- [Phase 05.3]: The history bucket is made by a postStart hook of prod's SeaweedFS, not by a Job (D-09 wording departed, by plan 04's own fallback): the S3 Tables call from another pod makes a bucket owned by account admin, not 000000000000
+- [Phase 05.3]: Prod is live on HSL's feed since 2026-12-18T19:04:12Z (release 0.25.0); plan 09 waits for the first complete UTC day after it
+- [Phase 05.3]: The accepted KSV-0125 entry for first-party ghcr.io images now also covers prod-3-jobs.yaml
 
 ### Pending Todos
 
@@ -647,6 +651,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T18:11:25.003Z
-Stopped at: Completed 05.3-10-PLAN.md
+Last session: 2026-12-18T19:09:41.213Z
+Stopped at: Completed 05.3-04-PLAN.md
 Resume file: None
