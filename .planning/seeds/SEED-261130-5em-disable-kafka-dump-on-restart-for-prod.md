@@ -1,6 +1,9 @@
 ---
 id: SEED-261130-5em
-status: dormant
+status: closed
+outcome_kind: built
+outcome_ref: 05.3
+outcome: built in phase 05.3
 planted: 2026-11-30
 planted_during: v1.0 / Phase 01 (thin-path), verifying
 trigger_when: a prod, VPS or staging overlay is created, or any milestone deploys Kafka outside the local k3d cluster
@@ -47,3 +50,11 @@ confirm that, and to guard against the patch being copied or moved into the base
 Done when a prod overlay exists, `kubectl kustomize` of it shows `type: jbod` with the persistent
 claim and no `ephemeral` storage anywhere, and the patch's comment in the local overlay still names
 this seed.
+
+## Closed by plan 05.3-03
+
+The prod platform stage, `deploy/overlays/prod/2-platform`, takes `deploy/base/kafka` with no patch to
+storage, so it keeps the 82Gi persistent claim. The gate step `no-ephemeral-kafka-in-prod`
+(`scripts/checks/gate.fish`) refuses the development patch in any prod stage. The patch now lives in
+`deploy/overlays/nonprod/2-platform/kustomization.yaml`, whose comment names this seed. The file names
+above are those of the day the seed was planted.

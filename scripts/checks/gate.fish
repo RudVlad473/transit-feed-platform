@@ -42,8 +42,11 @@ set -g gate_failed
 # services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
 # place the lists are written.
-set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/4-services
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/4-services
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
+# The prod stages, every folder under deploy/overlays/prod/, so that the checks of what prod may run
+# cover a stage added later without an edit here.
+set -g prod_overlays deploy/overlays/prod/*
 
 # The spec files --browser runs, and the tests in them that must run and pass (VER-09, VER-10), each title
 # copied character for character from its spec: the one boundary test, the four accessibility tests and
@@ -318,6 +321,93 @@ function check_test_mode
     if test (count $found) -gt 0
         printf '%s\n' $found
         return 1
+    end
+end
+
+# Render one prod stage for a check of what prod may run. A render with no Kubernetes object is a
+# failure, because a check that read nothing proves nothing.
+# Usage: set -l rendered (render_prod_stage <overlay>); or return 1
+function render_prod_stage --argument-names overlay
+    set -l rendered (kustomize build $overlay); or return 1
+    set -l objects (printf '%s\n' $rendered | yq -N -r 'select(.kind != null) | .kind'); or return 1
+    if test (count $objects) -eq 0
+        echo "render_prod_stage: $overlay renders no Kubernetes object, so nothing was checked" >&2
+        return 1
+    end
+    printf '%s\n' $rendered
+end
+
+# Prod's Kafka keeps its data on a claim. nonprod's platform stage replaces the storage with
+# `ephemeral`, which loses every message at a pod restart (SEED-261130-5em, phase 05.3 D-11).
+function check_no_ephemeral_kafka_in_prod
+    set -l pools
+    set -l found
+    for overlay in $prod_overlays
+        set -l rendered (render_prod_stage $overlay); or return 1
+        set -a pools (printf '%s\n' $rendered | yq -N -r 'select(.kind == "KafkaNodePool") | .metadata.name'); or return 1
+        # The storage itself and, for jbod, each of its volumes.
+        set -a found (printf '%s\n' $rendered | env STAGE=$overlay yq -N -r '
+            select(.kind == "KafkaNodePool" and ([.spec.storage | (., .volumes[]) | select(.type == "ephemeral")] | length > 0))
+            | strenv(STAGE) + " KafkaNodePool/" + .metadata.name + ": storage is ephemeral"'); or return 1
+    end
+    if test (count $pools) -eq 0
+        echo "check_no_ephemeral_kafka_in_prod: the prod stages render no KafkaNodePool, so nothing was checked" >&2
+        return 1
+    end
+    if test (count $found) -gt 0
+        printf '%s\n' $found
+        return 1
+    end
+end
+
+# Prod has no flag service (phase 05.3 D-05): no object named or labelled flipt, no flipt image
+# whatever its registry and tag, and no FLAG_SERVICE_URL in a ConfigMap or an env entry, compared as
+# check_test_mode compares TEST_ENVIRONMENT.
+function check_no_flag_service_in_prod
+    set -l found
+    for overlay in $prod_overlays
+        set -l rendered (render_prod_stage $overlay); or return 1
+        set -a found (printf '%s\n' $rendered | env STAGE=$overlay yq -N -r '
+            select(.kind != null) | (
+                (select(((.metadata.name // "") | test("flipt")) or ((.metadata.labels // {}) | to_entries | map(select(.value == "flipt")) | length > 0))
+                    | strenv(STAGE) + " " + .kind + "/" + (.metadata.name // "<unnamed>") + ": is named or labelled as the flag service"),
+                (select(.kind == "ConfigMap" and ((.data // {}) | keys | map(select(upcase == "FLAG_SERVICE_URL")) | length > 0))
+                    | strenv(STAGE) + " " + .kind + "/" + (.metadata.name // "<unnamed>") + ": data sets FLAG_SERVICE_URL"),
+                (select([.. | select(tag == "!!map" and has("env")) | .env | select(tag == "!!seq") | .[] | select((.name // "") | upcase == "FLAG_SERVICE_URL")] | length > 0)
+                    | strenv(STAGE) + " " + .kind + "/" + (.metadata.name // "<unnamed>") + ": env sets FLAG_SERVICE_URL"),
+                (select([.. | select(tag == "!!map" and has("image")) | .image | select(tag == "!!str") | select(sub("@.*"; "") | sub(".*/"; "") | sub(":.*"; "") | test("^flipt$"))] | length > 0)
+                    | strenv(STAGE) + " " + .kind + "/" + (.metadata.name // "<unnamed>") + ": runs the flag service\'s image")
+            )'); or return 1
+    end
+    if test (count $found) -gt 0
+        printf '%s\n' $found
+        return 1
+    end
+end
+
+# A release deletes what it no longer names, so everything in prod that holds data, or whose deletion
+# takes data with it, is marked prune: disabled (phase 05.3 D-11): local-path deletes a volume with
+# its claim, and a pruned Namespace everything in it, the claims Strimzi makes included.
+function check_no_prunable_data_in_prod
+    set -l kinds
+    set -l found
+    for overlay in $prod_overlays
+        set -l rendered (render_prod_stage $overlay); or return 1
+        set -a kinds (printf '%s\n' $rendered | yq -N -r 'select(.kind != null) | .kind'); or return 1
+        set -a found (printf '%s\n' $rendered | env STAGE=$overlay yq -N -r '
+            select((.kind // "") | test("^(PersistentVolumeClaim|Namespace|CustomResourceDefinition|Kafka|KafkaNodePool|KafkaTopic)$"))
+            | select((.metadata.annotations."kustomize.toolkit.fluxcd.io/prune" // "") != "disabled")
+            | strenv(STAGE) + " " + .kind + " " + .metadata.name'); or return 1
+    end
+    if test (count $found) -gt 0
+        printf '%s: not marked prune: disabled\n' $found
+        return 1
+    end
+    for kind in PersistentVolumeClaim Namespace
+        if not contains -- $kind $kinds
+            echo "check_no_prunable_data_in_prod: the prod stages render no $kind, so nothing was checked" >&2
+            return 1
+        end
     end
 end
 
@@ -631,10 +721,14 @@ if test $mode = fast -o $mode = full
     step workload-front check_overlay deploy/overlays/nonprod/4-front
     step workload-prod-flux check_overlay deploy/overlays/prod/0-flux
     step workload-prod-operators check_overlay deploy/overlays/prod/1-operators
+    step workload-prod-platform check_overlay deploy/overlays/prod/2-platform
     step workload-prod-services check_overlay deploy/overlays/prod/4-services
     step exposed-services check_exposed_services
     step service-accounts check_service_accounts
     step no-test-mode-in-real-overlays check_test_mode
+    step no-ephemeral-kafka-in-prod check_no_ephemeral_kafka_in_prod
+    step no-flag-service-in-prod check_no_flag_service_in_prod
+    step no-prunable-data-in-prod check_no_prunable_data_in_prod
     step event-log-registry check_event_log
     step promtool check_prometheus
     step hadolint lint_dockerfiles

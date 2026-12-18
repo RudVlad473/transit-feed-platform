@@ -72,7 +72,7 @@ misconfigurations:
       this repository mounts one.
     expired_at: 2027-05-27
   - id: KSV-0036
-    paths: ["nonprod-2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml", "prod-2-platform.yaml"]
     statement: >-
       Prometheus reads the kubelet's cAdvisor (CPU use and CFS throttling of the ingest, which
       has no sampler) and needs its own ServiceAccount token for that: the kubelet answers 401
@@ -82,14 +82,14 @@ misconfigurations:
       Constitution's Section 4 sentence on tokens is amended in plan 01.1-12.
     expired_at: 2027-05-27
   - id: KSV-0023
-    paths: ["nonprod-2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml", "prod-2-platform.yaml"]
     statement: >-
       Fluent Bit reads the node's container logs, which are root-owned files under /var/log, so the
       DaemonSet needs a hostPath volume. The mount is read-only, /var/log only and not the root of
       the node, and the pod runs as uid 10001 with group 0, not as root.
     expired_at: 2027-05-27
   - id: KSV-0116
-    paths: ["nonprod-2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml", "prod-2-platform.yaml"]
     statement: >-
       The node's container log files are 0640 root:root in a directory of 0750 root:root, so the
       Fluent Bit pod reads them through supplementalGroups 0. The pod runs as uid 10001 with
@@ -97,14 +97,14 @@ misconfigurations:
       root.
     expired_at: 2027-05-27
   - id: KSV-01010
-    paths: ["nonprod-2-platform.yaml"]
+    paths: ["nonprod-2-platform.yaml", "prod-2-platform.yaml"]
     statement: >-
       False positive, as for services.yaml. The check flags the Fluent Bit setting path_key
       of fluent-bit-config as sensitive because its name holds "key"; the setting names the record
       field that carries the log file name. The ConfigMap holds no credential.
     expired_at: 2027-05-27
   - id: KSV-0125
-    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml", "nonprod-2-platform.yaml"]
+    paths: ["nonprod-1-operators.yaml", "prod-1-operators.yaml", "nonprod-2-platform.yaml", "prod-2-platform.yaml"]
     statement: >-
       The images come from quay.io (Strimzi), docker.io (Confluent) and docker.flipt.io (Flipt),
       which Trivy's default list of trusted registries does not hold. Each reference carries a sha256 digest, which
