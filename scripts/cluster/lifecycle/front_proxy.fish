@@ -18,10 +18,13 @@
 # A new serverlb of nonprod has no public port (deploy/k3d/cluster.yaml). One made before the front
 # proxy still publishes 80 and 443, and they are released here.
 #
-# Tried on the server: the release of the ports from a serverlb that held both and the first create,
-# and a second run, which left the container alone (both 2026-12-18). With ssh stubbed only: a stopped
-# container, a changed image, a container with no label. Not tried: a failed release or create, and so
-# the way back, a changed routes file, a server reboot, a node made new by a cluster create.
+# Tried on the server (all 2026-12-18): the release of the ports from a serverlb that held both and
+# the first create; the three networks made and the nodes connected; the proxy made again on them,
+# for changed run arguments; a second bootstrap and a nonprod deploy, which left it all alone; and,
+# against a wrong copy of the networks file, a network that differs, one the file lacks, a missing node
+# and a wrong member. With ssh stubbed only: a stopped container, a changed image, a container with no
+# label. Not tried: a failed release or create, and so the way back, a server reboot, a node made new
+# by a cluster create.
 
 set -g front_networks_file deploy/front-proxy/networks.yaml
 
