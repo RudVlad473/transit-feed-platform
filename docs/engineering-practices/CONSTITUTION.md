@@ -256,7 +256,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 - Hard constraint (least privilege): every image ends with `USER 10001:10001`, a numeric user needing no `/etc/passwd` entry, and a final stage without a package installer.
 - Two recorded [exceptions](SECURITY.md#images-that-keep-a-package-installer) keep `apt` in the final stage: `hfp-feed-ingest` with `refinement-processor`, and `console-server`.
-- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
+- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`. The list of bases `deploy/overlays/platform/` is the one exception: it is never rendered alone, and each stage that includes it lists the component.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
 - No workload mounts a service account token except the vendored Strimzi operator, Prometheus and Traefik. Traefik's Role is namespaced to `hsl-front`, and its accepted Trivy findings are in `.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`.

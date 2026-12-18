@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The bases both environments' platform stages are built from. It holds no component and no patch:
+# the Fluent Bit group patch must run after the hardened-workload replacement, so the component and
+# that patch live in each environment's stage, and an environment that adds a workload here (nonprod's
+# Flipt) needs the component to reach it. So this list is never rendered or applied on its own.
+resources:
+  - ../../base/kafka
+  - ../../base/schema-registry
+  - ../../base/prometheus
+  - ../../base/fluent-bit
+  - ../../base/seaweedfs

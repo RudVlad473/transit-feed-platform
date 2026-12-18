@@ -1,0 +1,31 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  sourceRef:
+    kind: OCIRepository
+    name: release
+  path: ./2-platform
+  dependsOn:
+    - name: operators
+  prune: true
+  wait: true
+  # nonprod's deploy gives Kafka 900 s after a restart (scripts/cluster/lifecycle/deploy.fish).
+  timeout: 20m
+  interval: 10m
+  retryInterval: 1m
+  # Without these, Flux counts a custom resource that has no status yet as ready. `exists`, not
+  # `all`: Kafka's status also carries Warning conditions.
+  healthCheckExprs:
+    - apiVersion: kafka.strimzi.io/v1
+      kind: Kafka
+      current: >-
+        status.observedGeneration == metadata.generation &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+    - apiVersion: kafka.strimzi.io/v1
+      kind: KafkaTopic
+      current: >-
+        status.observedGeneration == metadata.generation &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')

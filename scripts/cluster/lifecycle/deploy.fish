@@ -98,16 +98,6 @@ function wait_for_proxy_protocol
     return 1
 end
 
-# Keys made once and piped to kubectl, so none is printed or shows in a process's arguments.
-function create_history_credentials --argument-names namespace
-    set -l found (kubectl --context $cluster_context -n $namespace get secret seaweedfs-credentials --ignore-not-found -o name); or return 1
-    test -z "$found"; or return 0
-    set -l access_key (openssl rand -hex 20); or return 1
-    set -l secret_key (openssl rand -hex 20); or return 1
-    printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' $access_key $secret_key |
-        kubectl --context $cluster_context -n $namespace create secret generic seaweedfs-credentials --from-env-file=/dev/stdin
-end
-
 # SeaweedFS 4.57: `weed server` creates no table bucket, and creating an existing one fails.
 function create_history_bucket --argument-names namespace
     set -l weed_shell kubectl --context $cluster_context -n $namespace exec -i deploy/seaweedfs -- weed shell -master=127.0.0.1:9333
@@ -171,6 +161,7 @@ function cluster_deploy
     end
     source (status dirname)/feed_flag.fish; or exit 1
     source (status dirname)/k3d_cluster.fish; or exit 1
+    source (status dirname)/history_store.fish; or exit 1
     set -g stage_total 13
 
     stage 1 "preflight"
@@ -207,7 +198,7 @@ function cluster_deploy
 
     stage 5 "platform"
     # Before the apply: the history store's pod reads it.
-    create_history_credentials $namespace; or begin
+    create_history_credentials $cluster_context $namespace; or begin
         echo "could not create the Secret seaweedfs-credentials" >&2
         exit 1
     end

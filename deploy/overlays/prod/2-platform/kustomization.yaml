@@ -1,0 +1,65 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Prod's platform stage (phase 05.3 D-05, D-06, D-11). It differs from nonprod's in two ways, and the
+# gate holds both: there is no flag service (step no-flag-service-in-prod), and Kafka keeps the
+# base's persistent claim, with no development patch to storage (step no-ephemeral-kafka-in-prod).
+namespace: hsl-platform
+resources:
+  - ../../platform
+components:
+  - ../../../components/hardened-workload
+patches:
+  # Fluent Bit reads the node's root-owned container logs (0640 root:root) as uid 10001 through
+  # group 0. The hardened-workload component replaces the pod securityContext wholesale, and a
+  # patch in this overlay runs after that replacement (kustomize 5.8.3, probed on a throwaway
+  # overlay: the field survives), so the group is added here and not in the base manifest.
+  - target:
+      group: apps
+      kind: DaemonSet
+      name: fluent-bit
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext/supplementalGroups
+        value:
+          - 0
+  # No release may delete these (D-11): local-path deletes a volume with its claim, a pruned Kafka
+  # or KafkaNodePool takes Kafka's pods, and a pruned KafkaTopic its data.
+  - target:
+      kind: PersistentVolumeClaim
+    patch: |-
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      group: kafka.strimzi.io
+      kind: Kafka
+    patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: Kafka
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaNodePool
+    patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: KafkaNodePool
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
+  - target:
+      group: kafka.strimzi.io
+      kind: KafkaTopic
+    patch: |-
+      apiVersion: kafka.strimzi.io/v1
+      kind: KafkaTopic
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

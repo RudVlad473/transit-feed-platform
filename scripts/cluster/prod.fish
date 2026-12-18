@@ -3,7 +3,8 @@
 # releases that the publish job of .github/workflows/gate.yml pushes to ghcr.io, so nothing here
 # deploys one.
 #
-#   fish scripts/cluster/prod.fish bootstrap   create or repair the cluster and install Flux; safe to run again
+#   fish scripts/cluster/prod.fish bootstrap   create or repair the cluster, make the history store's keys
+#                                              and install Flux; safe to run again
 #
 # Exit status 2 for bad usage, otherwise 0 or 1. What `bootstrap` does and what was tried is written
 # at the top of lifecycle/prod_bootstrap.fish.
@@ -27,5 +28,6 @@ end
 source $here/lifecycle/state.fish; or exit 1
 source $here/lifecycle/tunnel.fish; or exit 1
 source $here/lifecycle/k3d_cluster.fish; or exit 1
+source $here/lifecycle/history_store.fish; or exit 1
 source $here/lifecycle/prod_bootstrap.fish; or exit 1
 prod_bootstrap

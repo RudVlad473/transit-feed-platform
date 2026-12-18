@@ -1,11 +1,11 @@
-# `prod.fish bootstrap`. Source this file after state.fish, tunnel.fish and k3d_cluster.fish; it is
-# not run.
+# `prod.fish bootstrap`. Source this file after state.fish, tunnel.fish, k3d_cluster.fish and
+# history_store.fish; it is not run.
 #
 # Run from this machine: open the tunnel, create the prod cluster hsl-prod on netcup-hsl
 # (deploy/k3d/cluster-prod.yaml, set up first by scripts/server/bootstrap.sh) or start it, write the
-# kubeconfig context hsl-prod here, and install Flux (deploy/overlays/prod/0-flux), which from then on
-# applies the releases on ghcr.io. Each step reads the current state and changes only what differs, so
-# it is safe to run again. It holds the cluster lock, since it touches the server nonprod shares, and
+# kubeconfig context hsl-prod here, make the namespace hsl-platform and the history store's keys in it,
+# and install Flux (deploy/overlays/prod/0-flux), which from then on applies the releases on ghcr.io.
+# Each step reads the current state and changes only what differs, so it is safe to run again. It holds the cluster lock, since it touches the server nonprod shares, and
 # refuses, with status 1, while that is taken.
 #
 # The API server refuses an OCIRepository or a Kustomization until its CustomResourceDefinition is
@@ -14,7 +14,8 @@
 # applies nothing of it, because the next release would overwrite a file from the working tree.
 #
 # Tried: no cluster, a second run over the cluster and Flux it made, before any release was pulled,
-# and a held cluster lock. Not tried: a Ready `release`, a stopped cluster, a server reboot.
+# a held cluster lock, and a run over a Ready `release`, which made the history keys in the namespace
+# a release had made. Not tried: a stopped cluster, a server reboot, a namespace it has to make.
 
 function prod_bootstrap
     # fish cannot hold a lock itself, so the run restarts under flock.
@@ -27,10 +28,10 @@ function prod_bootstrap
     set -l config deploy/k3d/cluster-prod.yaml
     set -l started (date +%s)
     source (status dirname)/../deploy/stages.fish; or exit 1
-    set -g stage_total 4
+    set -g stage_total 5
 
     stage 1 "preflight"
-    require_tools kubectl kustomize yq ssh ss trash-put
+    require_tools kubectl kustomize yq ssh ss openssl trash-put
     ssh -o BatchMode=yes $cluster_host true; or begin
         echo "cannot log in to $cluster_host with a key; check ~/.ssh/config" >&2
         exit 1
@@ -45,11 +46,28 @@ function prod_bootstrap
     write_k3d_context hsl-prod $config $prod_context; or exit 1
     kubectl --context $prod_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
-    stage 4 "Flux"
+    # Before Flux: the platform release holds the history store, whose pod reads the keys.
+    stage 4 "history keys"
+    create_prod_history_keys; or begin
+        echo "could not create the Secret seaweedfs-credentials" >&2
+        exit 1
+    end
+
+    stage 5 "Flux"
     install_flux; or exit 1
 
     finish_stages
     echo "bootstrapped in "(math (date +%s) - $started)" s"
+end
+
+# The release holds the namespace too, but the keys cannot wait for it.
+function create_prod_history_keys
+    set -l prod kubectl --context $prod_context
+    set -l namespace ($prod get namespace $cluster_namespace --ignore-not-found -o name); or return 1
+    if test -z "$namespace"
+        $prod create namespace $cluster_namespace; or return 1
+    end
+    create_history_credentials $prod_context $cluster_namespace
 end
 
 function install_flux
