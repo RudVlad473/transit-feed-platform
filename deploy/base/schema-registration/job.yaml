@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/name: schema-registration
 spec:
   # The registry answers 500 "leader is unknown" for a while after it starts, and both calls can run
-  # again (scripts/cluster/deploy/registry_subjects.fish retries six times for the same reason).
+  # again.
   backoffLimit: 6
   activeDeadlineSeconds: 600
   template:

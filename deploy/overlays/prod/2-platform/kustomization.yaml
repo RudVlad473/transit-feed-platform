@@ -1,10 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Prod's platform stage (phase 05.3 D-05, D-06, D-09, D-11). It differs from nonprod's in three ways.
-# The gate holds two: there is no flag service (step no-flag-service-in-prod), and Kafka keeps the
-# base's persistent claim, with no development patch to storage (step no-ephemeral-kafka-in-prod).
-# The third: the history store's pod creates its own table bucket, which nonprod's deploy does by
-# command.
+# Prod's platform stage (phase 05.3 D-05, D-06, D-09, D-11). Unlike nonprod's, it has no flag service
+# (gate step no-flag-service-in-prod), Kafka keeps the base's persistent claim with no development
+# patch to storage (gate step no-ephemeral-kafka-in-prod), and the history store's pod creates its
+# own table bucket, which nonprod's deploy does by command.
 namespace: hsl-platform
 resources:
   - ../../platform
@@ -27,9 +26,9 @@ patches:
   # The table bucket `history` (D-09). A hook in this pod and not a Job, because `weed shell` needs
   # the master and the filer, which listen on 127.0.0.1 only. The S3 Tables call from another pod
   # would work, but makes a bucket owned by account `admin`, not by 000000000000 as `weed shell`
-  # does (SeaweedFS 4.57, probed on nonprod 2026-12-18).
-  # `weed shell` exits 0 when its command fails, so only a listing that names the bucket ends the
-  # hook well. The pod is not ready until then, so no later stage starts without the bucket.
+  # does (SeaweedFS 4.57, probed on nonprod 2026-12-18; prose only).
+  # Only a listing that names the bucket ends the hook well: creating an existing one fails. The pod
+  # is not ready until then, so no later stage starts without the bucket.
   - target:
       group: apps
       kind: Deployment
