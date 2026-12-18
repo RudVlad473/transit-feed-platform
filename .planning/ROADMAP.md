@@ -738,14 +738,31 @@ Plans:
 **Plans**: 9 plans, one per wave, run one after another; plans name the criteria they serve as SC-1 to SC-4
 
 Plans:
+**Wave 1**
 - [ ] 05.3-01-PLAN.md — tracer: a push to main publishes a release that Flux in the new cluster hsl-prod points at; nonprod's deploy on shared cluster functions; per-path gate renders; namespaces and CRDs prune-protected (SC-3, SC-1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 05.3-02-PLAN.md — images join the release by digest; the user makes the five packages public (the one step with no API); Flux applies 0-flux and 1-operators (SC-3)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 05.3-03-PLAN.md — prod's platform stage on a persistent Kafka claim, no Flipt, prune-protected; gate steps against ephemeral Kafka, a flag service and prunable data in prod; Prometheus keeps the node series (SC-2, SC-4)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 05.3-04-PLAN.md — the bucket and schema Jobs before the services; prod reads HSL's live feed with history, metrics and logs (SC-2, SC-3)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 05.3-05-PLAN.md — the front proxy on 80 and 443 with PROXY v2; nonprod cut over, the serverlb template deleted and the documents rewritten (SC-1, SC-3)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 05.3-06-PLAN.md — prod's front from a release on the bare host name, with its certificate and per-visitor limits; the in-cluster front shared by both environments (SC-1, SC-3)
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 05.3-07-PLAN.md — Kafka pod deletion and a real reboot: prod back by itself with its data within 30 minutes; the three folded todos closed (SC-4)
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 05.3-08-PLAN.md — ADR-tech-0021 and 0022, PROD.md, the deployment diagram (D-16), the Router and rushmore update (SC-1 to SC-4)
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 05.3-09-PLAN.md — waits for a weekday peak and a complete live day's upkeep, then sets prod's memory cap from the readings (SC-1)
 
 ### Phase 6: History in the UI
