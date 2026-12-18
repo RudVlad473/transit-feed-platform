@@ -11,7 +11,7 @@
 | `overlays/services/` | the services stage without test mode, which `nonprod/3-services` builds on and the gate checks |
 | `overlays/front/` | Traefik and its limits in `hsl-front`, which both environments' front stages build on; never rendered alone |
 | `k3d/` | the cluster files |
-| `front-proxy/` | the routes of the server's front proxy, a container outside both clusters, run by `scripts/cluster/lifecycle/front_proxy.fish` |
+| `front-proxy/` | the routes (`routes.yaml`) and Docker networks (`networks.yaml`) of the server's front proxy, a container outside both clusters, run by `scripts/cluster/lifecycle/front_proxy.fish` |
 
 **Not here:** a script that applies these goes in `scripts/cluster/`.
 
