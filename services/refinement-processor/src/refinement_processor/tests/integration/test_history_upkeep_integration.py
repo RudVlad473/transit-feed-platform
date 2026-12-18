@@ -73,15 +73,22 @@ def stamps(records_per_day: int) -> list[int]:
     return [noon_ms(day) for day in DAYS for _ in range(records_per_day)]
 
 
-def accept_future_timestamps(kafka_bootstrap: str, topics: Collection[Topic]) -> None:
+def keep_records_of_any_date(kafka_bootstrap: str, topics: Collection[Topic]) -> None:
+    """Let the topics take and keep records stamped with the days here, whatever today is.
+
+    The days are fixed. Under the default retention of 7 days the broker deleted the oldest of them
+    before the archive had read it; retention.ms -1 is no time limit.
+    """
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
-    entry = ConfigEntry(
-        "message.timestamp.after.max.ms",
-        str(ONE_YEAR_MS),
-        incremental_operation=AlterConfigOpType.SET,
-    )
+    entries = [
+        ConfigEntry(name, value, incremental_operation=AlterConfigOpType.SET)
+        for name, value in (
+            ("message.timestamp.after.max.ms", str(ONE_YEAR_MS)),
+            ("retention.ms", "-1"),
+        )
+    ]
     resources = [
-        ConfigResource(ConfigResource.Type.TOPIC, topic.value, incremental_configs=[entry])
+        ConfigResource(ConfigResource.Type.TOPIC, topic.value, incremental_configs=entries)
         for topic in topics
     ]
     for future in admin.incremental_alter_configs(resources).values():
@@ -134,7 +141,7 @@ def archived_days(
     """Ten days of records archived into both tables, the processor still running."""
     recreate_topic(kafka_bootstrap, Topic.STOP_EVENT)
     with running_processor(container_network, kafka_bootstrap, registry_url) as (_, platform):
-        accept_future_timestamps(kafka_bootstrap, [Topic.RAW, Topic.STOP_EVENT])
+        keep_records_of_any_date(kafka_bootstrap, [Topic.RAW, Topic.STOP_EVENT])
         days = ArchivedDays(
             platform,
             positions_topic_id=topic_id_in(kafka_bootstrap, Topic.RAW),
@@ -276,7 +283,7 @@ def test_a_batch_replayed_after_an_upkeep_run_adds_no_row(
         processor,
         platform,
     ):
-        accept_future_timestamps(kafka_bootstrap, [Topic.RAW])
+        keep_records_of_any_date(kafka_bootstrap, [Topic.RAW])
         topic_id = topic_id_in(kafka_bootstrap, Topic.RAW)
         published: list[int] = []
         for vehicle in ("08011", "08012"):
