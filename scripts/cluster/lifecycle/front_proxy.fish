@@ -1,9 +1,9 @@
 # The front proxy of netcup-hsl, the one holder of the server's ports 80 and 443.
 #
 # The container hsl-front-proxy runs outside both clusters and picks a cluster by host name
-# (deploy/front-proxy/routes.yaml). It is on the three networks of deploy/front-proxy/networks.yaml
-# and on neither k3d network, from which it reached nonprod's registry with no credential (read on
-# the server, 2026-12-18). `prod.fish bootstrap` calls ensure_front_proxy and nonprod's deploy
+# (deploy/front-proxy/routes.yaml). It is on the networks of deploy/front-proxy/networks.yaml and on
+# neither k3d network, from which it reached nonprod's registry with no credential (read on the
+# server, 2026-12-18). `prod.fish bootstrap` calls ensure_front_proxy and nonprod's deploy
 # ensure_front_network, both under the cluster lock. Source this file after state.fish and
 # tunnel.fish, from the repository root; it is not run.
 #
@@ -19,7 +19,7 @@
 # proxy still publishes 80 and 443, and they are released here.
 #
 # Tried on the server (all 2026-12-18): the release of the ports from a serverlb that held both and
-# the first create; the three networks made and the nodes connected; the proxy made again on them,
+# the first create; the networks made and the nodes connected; the proxy made again on them,
 # for changed run arguments; a second bootstrap and a nonprod deploy, which left it all alone; and,
 # against a wrong copy of the networks file, a network that differs, one the file lacks, a missing node
 # and a wrong member. With ssh stubbed only: a stopped container, a changed image, a container with no
@@ -105,21 +105,21 @@ function check_front_isolation
     set -l proxy_networks (ssh $cluster_host "docker inspect -f '{{range \$network, \$settings := .NetworkSettings.Networks}}{{\$network}} {{end}}' hsl-front-proxy")
     or return 1
     set -l differs 0
-    require_front_names "hsl-front-proxy is on" "$proxy_networks" "$names"; or set differs 1
+    validate_front_names "hsl-front-proxy is on" "$proxy_networks" "$names"; or set differs 1
     for name in $names
         set -l node (env NETWORK=$name yq -r '.networks[] | select(.name == strenv(NETWORK)) | .node // ""' $front_networks_file)
         or return 1
         set -l members (ssh $cluster_host "docker ps -a --filter network=$name --format '{{.Names}}'")
         or return 1
-        require_front_names "the network $name holds" "$members" "hsl-front-proxy $node"; or set differs 1
+        validate_front_names "the network $name holds" "$members" "hsl-front-proxy $node"; or set differs 1
     end
     test $differs = 0
     and echo "      the front proxy's networks and their members are as $front_networks_file says"
 end
 
 # Compare two lists of names, each one space-separated string, in any order.
-# Usage: require_front_names <what> <found> <wanted>
-function require_front_names --argument-names what found wanted
+# Usage: validate_front_names <what> <found> <wanted>
+function validate_front_names --argument-names what found wanted
     set -l sorted_found (string split -n ' ' -- $found | sort)
     set -l sorted_wanted (string split -n ' ' -- $wanted | sort)
     test "$sorted_found" = "$sorted_wanted"; and return 0

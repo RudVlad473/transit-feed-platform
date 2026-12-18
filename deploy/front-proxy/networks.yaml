@@ -2,11 +2,7 @@
 #
 # The proxy hsl-front-proxy is the server's one internet-facing container, so it shares a network
 # with nothing else. It publishes its ports and takes its default route through the one it alone
-# joins.
-#
-# Read by scripts/cluster/lifecycle/front_proxy.fish, which makes each network, connects its node,
-# runs the proxy on all of them and checks their members, and by the gate step front-proxy-trust,
-# which holds each Traefik's trusted addresses equal to the proxyAddress values here.
+# joins. Read by scripts/cluster/lifecycle/front_proxy.fish and the gate step front-proxy-trust.
 #
 # The cluster networks are internal, so they give a node no default route: it keeps its k3d gateway,
 # node IP and flannel interface, in whatever order Docker connects its networks after a restart. The
@@ -15,8 +11,9 @@
 # start, and a container whose address is taken does not start. The public network is not Docker's
 # default bridge, because hsl-registry is on that one.
 #
-# A network that exists is never changed or removed by a script. To change one, remove it by hand,
-# which takes the proxy off it, and run `mise run prod:bootstrap`.
+# No script changes or removes a network that exists. To change one, by hand and with both public
+# URLs down: remove hsl-front-proxy, disconnect the node, remove the network, then run
+# `mise run prod:bootstrap`.
 networks:
   - name: hsl-front-public
     subnet: 172.16.80.0/28

@@ -1,12 +1,11 @@
-# The prod k3d cluster hsl-prod on netcup-hsl, beside nonprod's hsl (cluster.yaml), created there by
-# `prod.fish bootstrap`. A second cluster, so that Kubernetes, operator and Traefik changes are tried
-# on nonprod first (phase 05.3 D-01).
+# The prod k3d cluster hsl-prod on netcup-hsl, beside nonprod's hsl (cluster.yaml).
 #
-# It differs from nonprod's: no published port but the API on the server's loopback, and no registry,
-# because Flux and the pods pull from ghcr.io. It names its subnet, which stays as it is although no
-# trust rests on it: Traefik believes the front proxy's address on hsl-front-prod
-# (deploy/front-proxy/networks.yaml). A change to this file takes effect only when the cluster is
-# recreated, except the memory size, which the bootstrap also applies to a running cluster.
+# `prod.fish bootstrap` creates it, a second cluster so that Kubernetes, operator and Traefik changes
+# are tried on nonprod first. Unlike nonprod's it publishes only its API, on the server's loopback,
+# and has no registry, because Flux and the pods pull from ghcr.io. No trust rests on its subnet,
+# which stays named because the cluster was created with it. A change to this file takes effect only
+# when the cluster is recreated, except the memory size, which the bootstrap also applies to a
+# running one.
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:

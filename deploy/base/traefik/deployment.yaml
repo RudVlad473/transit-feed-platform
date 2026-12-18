@@ -41,11 +41,10 @@ spec:
             - --entrypoints.websecure.address=:8443
             # Believe the visitor's address from the server's front proxy only.
             #
-            # These are its addresses on each cluster's front network
-            # (deploy/front-proxy/networks.yaml). A header from any other address is ignored and the
-            # connection keeps its real one. Each environment lists both, because the other cluster's
-            # address lies on a network this node is not on. The gate step front-proxy-trust holds the
-            # two files equal.
+            # These are its addresses on the clusters' front networks (deploy/front-proxy/networks.yaml). A
+            # header from any other address is ignored and the connection keeps its real one. Each environment
+            # lists every cluster's address, because another cluster's lies on a network this node is not on.
+            # The gate step front-proxy-trust holds these flags equal to that file.
             - --entrypoints.web.proxyprotocol.trustedips=172.16.81.2/32,172.16.82.2/32
             - --entrypoints.websecure.proxyprotocol.trustedips=172.16.81.2/32,172.16.82.2/32
             - --entrypoints.ping.address=:8082
