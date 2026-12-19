@@ -4,13 +4,11 @@
 
 FROM eclipse-temurin:21-jdk-jammy@sha256:b2711c65970c1227197c29c46e669bfdbb137524e9da0e664703a140ec25a040 AS build
 WORKDIR /workspace
-COPY gradlew settings.gradle.kts ./
-COPY gradle/ gradle/
-COPY buildSrc/ buildSrc/
+COPY shared/configs/java/ shared/configs/java/
 COPY schemas/ schemas/
 COPY shared/event-log/java/ shared/event-log/java/
 COPY services/console-server/ services/console-server/
-RUN ./gradlew :console-server:bootJar -x test --no-daemon
+RUN shared/configs/java/gradlew -p shared/configs/java :console-server:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5
 # CVE-2026-136270 is fixed in Ubuntu's glibc 2.35-0ubuntu3.19, which neither this digest nor the tag's

@@ -46,7 +46,7 @@ avro {
 }
 
 tasks.named<com.github.davidmc24.gradle.plugin.avro.GenerateAvroJavaTask>("generateAvroJava") {
-    source(rootProject.file("schemas"))
+    source(file("../../schemas"))
     setOutputDir(file("src/generated/java"))
 }
 

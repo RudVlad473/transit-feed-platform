@@ -55,7 +55,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - A Python member is virtual (`package = false`): a service depends on it and puts its `src` on each of its import paths (`pythonpath`, `mypy_path`, `PYTHONPATH`) and its package into its image.
 - `shared/schema-registry/python/schema_registry.py` registers and checks the subjects. It is no workspace member but a script run by path: by the gate, nonprod's deploy, the test fixtures and, inside the ingest's image, prod's Job `schema-registration`.
 - `shared/typescript-config/` holds the options the client and `tests/browser` share.
-- `buildSrc/` holds the Java convention plugin and `config/checkstyle/` the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
+- `shared/configs/java/buildSrc/` holds the Java convention plugin, and `shared/configs/java/checkstyle.xml` is the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
 
 ### Seams
 
@@ -91,7 +91,7 @@ uv --directory services/hfp-feed-ingest run pytest -m integration
 uv --directory services/refinement-processor run pytest
 uv --directory services/refinement-processor run pytest -m integration
 uv --directory shared/observability/python run pytest
-./gradlew check
+shared/configs/java/gradlew -p shared/configs/java check
 pnpm --dir services/console-client run test
 uv run pytest scripts/feed/tests
 mise run browser:page-load
@@ -159,7 +159,7 @@ mise run browser:building-tiles
 
 - One command runs one case, one file or the whole suite: [commands](TESTING.md#edit-run-loop).
 - The whole suite, browser specs aside, runs in `gate.fish --full` (Section 5), once per plan and not after each edit.
-- Java is checked with `./gradlew check` over every project: a check of console-server alone compiles the library and runs none of its tests or checks.
+- Java is checked with `shared/configs/java/gradlew -p shared/configs/java check` over every project: a check of console-server alone compiles the library and runs none of its tests or checks.
 - Each plan task names the test that proves it, so an executor runs that test and not the suite.
 - A file too slow for an edit-run loop is split, or gets a smaller tier beside it.
 - A failing run names the case, shows expected against actual and prints the path of the full log.
@@ -184,7 +184,7 @@ uv --directory shared/event-log/python run mypy src/event_log_client
 uv --directory shared/observability/python run mypy src/service_observability
 uv --directory services/hfp-feed-ingest run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
 uv --directory services/refinement-processor run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
-./gradlew checkstyleMain checkstyleTest compileJava
+shared/configs/java/gradlew -p shared/configs/java checkstyleMain checkstyleTest compileJava
 pnpm --dir services/console-client exec tsc --noEmit
 pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
 pnpm --dir services/console-client run lint
@@ -378,7 +378,7 @@ Run `rushmore update` when one of these happens:
 
 - A service with no code yet gets its first file (`live-processor`, `drill-processor`): add its tests and checks to the Commands of Sections 2 and 3 and to the gate, and its column to the Router.
 - The Java formatter is chosen: write it into Section 3's Command and its rules, and drop the "not chosen" statement.
-- A folder is added under `shared/`: update Sections 1 to 3, and add a Python member to the gate and each consumer's import paths, or a Gradle project to `settings.gradle.kts` with the convention plugin.
+- A folder is added under `shared/`: update Sections 1 to 3, and add a Python member to the gate and each consumer's import paths, or a Gradle project to `shared/configs/java/settings.gradle.kts` with the convention plugin.
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
 - A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.

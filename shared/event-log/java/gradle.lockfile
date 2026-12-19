@@ -1,7 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-# To regenerate this file, run: ./gradlew :event-log-client:dependencies --write-locks
+# To regenerate this file, run: shared/configs/java/gradlew -p shared/configs/java :event-log-client:dependencies --write-locks
 at.yawk.lz4:lz4-java:1.11.4=runtimeClasspath,testRuntimeClasspath
 ch.qos.logback:logback-classic:1.6.6=testCompileClasspath,testRuntimeClasspath
 ch.qos.logback:logback-core:1.6.6=testCompileClasspath,testRuntimeClasspath

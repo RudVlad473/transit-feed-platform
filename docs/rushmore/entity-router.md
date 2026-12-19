@@ -3,7 +3,7 @@
 
 # Entity Router: HSL transit event platform
 
-Stacks: **Java** (`console-server`, `:event-log-client`, `buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Flux 2.10.2, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
+Stacks: **Java** (`console-server`, `:event-log-client`, `shared/configs/java/buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.3), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Flux 2.10.2, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
 
 **Spelling rule:** a name is its words, cased the language's way. Only departures get a row.
 

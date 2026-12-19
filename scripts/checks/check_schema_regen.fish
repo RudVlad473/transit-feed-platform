@@ -17,7 +17,7 @@ set -l generated_paths \
     services/console-client/src/shared/api/vehicle-halt-event.d.ts \
     services/console-client/src/shared/api/server-time.d.ts
 
-./gradlew -q :console-server:generateAvroJava; or exit 1
+shared/configs/java/gradlew -p shared/configs/java -q :console-server:generateAvroJava; or exit 1
 uv run scripts/generate/generate_python_models.py; or exit 1
 # The TypeScript message types come from the schemas of console-server's messages in contracts/, not
 # from the Avro files, so a change to any source is caught by the same diff. The install is part of the check: a

@@ -14,9 +14,10 @@ exit-code: 1
 ignorefile: .trivyignore.yaml
 
 scan:
-  # data/ is sampled feed files that gitleaks scans; the rest is tool state or build output, and
-  # .claude/ holds the other worktrees of this repository. node_modules is scanned: Trivy reads the
-  # licences of pnpm-lock.yaml from it, and the gate step trivy-licences fails when it reads none.
+  # data/ is sampled feed files that gitleaks scans; the rest is tool state or build output (the
+  # Gradle build keeps its own under shared/configs/java/), and .claude/ holds the other worktrees of
+  # this repository. node_modules is scanned: Trivy reads the licences of pnpm-lock.yaml from it, and
+  # the gate step trivy-licences fails when it reads none.
   skip-dirs:
     - data
     - .planning
@@ -24,7 +25,8 @@ scan:
     - .git
     - build
     - .venv
-    - .gradle
+    - shared/configs/java/.gradle
+    - shared/configs/java/build
 
 vulnerability:
   # A finding with no fixed release cannot be acted on, so it does not fail the gate. It is not

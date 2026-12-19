@@ -51,7 +51,8 @@ public class JavaConventionsPlugin implements Plugin<Project> {
 
     private static void resolveDependencies(Project project) {
         // Exact versions sit in each build file; its lockfile holds the transitive set, so a drifted
-        // resolution fails the build. Refresh with `./gradlew :<project>:dependencies --write-locks`.
+        // resolution fails the build. Refresh from the repository root with
+        // `shared/configs/java/gradlew -p shared/configs/java :<project>:dependencies --write-locks`.
         project.getDependencyLocking().lockAllConfigurations();
 
         project.getRepositories().mavenCentral();
@@ -82,7 +83,7 @@ public class JavaConventionsPlugin implements Plugin<Project> {
     private static void checkStyle(Project project) {
         CheckstyleExtension checkstyle = project.getExtensions().getByType(CheckstyleExtension.class);
         checkstyle.setToolVersion("14.4.0");
-        checkstyle.setConfigFile(project.getRootProject().file("config/checkstyle/checkstyle.xml"));
+        checkstyle.setConfigFile(project.getRootProject().file("checkstyle.xml"));
     }
 
     private static void runTests(Project project) {
