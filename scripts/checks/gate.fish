@@ -3,7 +3,9 @@
 #
 #   fish scripts/checks/gate.fish [--fast]   static checks; the pre-commit hook runs this
 #   fish scripts/checks/gate.fish --full     --fast plus the test suites, the build and the regen check
-#   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it after --full
+#   fish scripts/checks/gate.fish --full --part other|java|processor-integration [--shard K/N]
+#                                            one part of --full, or one shard of the processor's integration suite
+#   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it as a job of its own
 #   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
 #   fish scripts/checks/gate.fish --browser  deploy nonprod, run the named browser tests against it, and fail one that did not run
@@ -15,25 +17,43 @@
 set -l root (git rev-parse --show-toplevel); or exit 1
 cd $root; or exit 1
 
+set -l usage "usage: gate.fish [--fast | --full [--part other|java|processor-integration [--shard K/N]] | --images | --scan | --remote-images | --browser]"
+set -l modes fast full images scan remote-images browser
+argparse -n gate.fish -x (string join , -- $modes) $modes part= shard= -- $argv
+or begin
+    echo $usage >&2
+    exit 2
+end
+
 set -l mode fast
-for argument in $argv
-    switch $argument
-        case --fast
-            set mode fast
-        case --full
-            set mode full
-        case --images
-            set mode images
-        case --scan
-            set mode scan
-        case --remote-images
-            set mode remote-images
-        case --browser
-            set mode browser
-        case '*'
-            echo "usage: gate.fish [--fast | --full | --images | --scan | --remote-images | --browser]" >&2
-            exit 2
-    end
+for name in $modes
+    set -q _flag_(string replace -a -- - _ $name); and set mode $name
+end
+
+# The shard of the processor's integration suite to run, as its number and the number of shards.
+set -l shard 1 1
+set -l invalid (count $argv)
+if set -q _flag_part
+    test $mode = full; and contains -- "$_flag_part" other java processor-integration
+    or set invalid 1
+end
+if set -q _flag_shard
+    set shard (string split / -- $_flag_shard)
+    test "$_flag_part" = processor-integration
+    and string match -qr '^[1-9][0-9]*/[1-9][0-9]*$' -- $_flag_shard
+    and test $shard[1] -le $shard[2]
+    or set invalid 1
+end
+if test $invalid -ne 0
+    echo $usage >&2
+    exit 2
+end
+
+# The parts of --full this run takes; no other mode has any.
+set -l parts
+if test $mode = full
+    set parts other java processor-integration
+    set -q _flag_part; and set parts $_flag_part
 end
 
 set -g gate_failed
@@ -64,6 +84,23 @@ set -g browser_required_titles \
     "axe finds no violation with the Staleness banner down" \
     "attribution is visible in full"
 set -g browser_report $root/build/browser/report.json
+
+# Seconds each file of the processor's integration suite took, which balance the shards of --shard.
+# Measured in CI run 50500779998 (d3afe79, 2026-12-19) between the timestamps of pytest's per-file
+# lines; upkeep ran first there, so its value also holds that run's first image pulls. A file not
+# listed counts as 120 s, about the mean of 1046 s over 10 files, rounded up.
+set -g processor_integration_unlisted_seconds 120
+set -g processor_integration_seconds \
+    src/refinement_processor/tests/integration/test_history_upkeep_integration.py=351 \
+    src/refinement_processor/tests/integration/test_history_coupling_integration.py=191 \
+    src/refinement_processor/tests/integration/test_history_wipe_integration.py=142 \
+    src/refinement_processor/tests/integration/test_history_integration.py=126 \
+    src/refinement_processor/tests/integration/test_history_restart_integration.py=105 \
+    src/refinement_processor/tests/integration/test_cleaning_integration.py=55 \
+    src/refinement_processor/tests/integration/test_drop_metrics_integration.py=32 \
+    src/refinement_processor/tests/integration/test_newer_schema_integration.py=30 \
+    src/refinement_processor/tests/integration/test_session_heap_integration.py=8 \
+    src/refinement_processor/tests/integration/test_session_secrets_integration.py=6
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -675,6 +712,64 @@ function build_client
     pnpm --dir services/console-client run build
 end
 
+# Shard K of N of the processor's integration suite. Each file pytest collects goes, longest first, to
+# the shard with the fewest seconds so far, the lowest number on a tie, so the N shards share no file
+# and together hold them all.
+function run_processor_integration --argument-names shard shard_count
+    set -l pytest_run uv --directory services/refinement-processor run pytest -m integration
+    set -l collected ($pytest_run --collect-only -q)
+    if test $status -ne 0
+        printf '%s\n' $collected >&2
+        return 1
+    end
+    set -l files (string match -rg '^(.+?\.py)::' -- $collected | LC_ALL=C sort -u)
+    if test (count $files) -eq 0
+        echo "run_processor_integration: pytest collected no integration test file, so nothing was run" >&2
+        return 1
+    end
+
+    set -l listed (string replace -r '=.*' '' -- $processor_integration_seconds)
+    set -l timed
+    for file in $files
+        set -l seconds $processor_integration_unlisted_seconds
+        if set -l index (contains -i -- $file $listed)
+            set seconds (string replace -r '.*=' '' -- $processor_integration_seconds[$index])
+        else
+            echo "run_processor_integration: $file counted as $seconds s: add it to processor_integration_seconds" >&2
+        end
+        set -a timed "$seconds $file"
+    end
+    for file in $listed
+        contains -- $file $files
+        or echo "run_processor_integration: processor_integration_seconds lists $file, which pytest did not collect" >&2
+    end
+
+    set -l totals
+    for index in (seq $shard_count)
+        set -a totals 0
+    end
+    set -l chosen
+    for line in (printf '%s\n' $timed | LC_ALL=C sort -k1,1nr -k2,2)
+        set -l entry (string split -m 1 ' ' -- $line)
+        set -l lightest 1
+        for index in (seq $shard_count)
+            test $totals[$index] -lt $totals[$lightest]; and set lightest $index
+        end
+        set totals[$lightest] (math $totals[$lightest] + $entry[1])
+        if test $lightest -eq $shard
+            set -a chosen $entry[2]
+            echo "shard $shard/$shard_count: $entry[2] ($entry[1] s)" >&2
+        end
+    end
+    # pytest given no file would run the whole suite.
+    if test (count $chosen) -eq 0
+        echo "run_processor_integration: shard $shard/$shard_count holds none of the "(count $files)" files" >&2
+        return 1
+    end
+    echo "shard $shard/$shard_count: "(count $chosen)" files, $totals[$shard] s" >&2
+    $pytest_run $chosen
+end
+
 # Deploy the working tree to nonprod.
 function deploy_browser_cluster
     fish scripts/cluster/cluster.fish deploy
@@ -724,7 +819,7 @@ function run_browser_specs
 end
 
 # Fast: the static checks, in the order the Constitution lists them.
-if test $mode = fast -o $mode = full
+if test $mode = fast; or contains -- other $parts
     step no-ignored-source check_no_ignored_source
     step ruff check_style
     step ast-grep check_ast_grep_rules
@@ -776,17 +871,13 @@ if test $mode = fast -o $mode = full
     step trivy-config check_trivy_config
 end
 
-if test $mode = full
-    step gradle-check ./gradlew check
+if contains -- other $parts
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
     step pytest-service-observability uv --directory shared/observability/python run pytest
     # The ingest's integration tests run the patched broker.
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
-    # The processor's integration tests run its own built image against a real Kafka and registry.
-    step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
-    step pytest-refinement-processor-integration uv --directory services/refinement-processor run pytest -m integration
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm install --frozen-lockfile
     step vitest pnpm --dir services/console-client run test
@@ -795,12 +886,24 @@ if test $mode = full
     step schema-compat fish scripts/checks/check_schema_compat.fish
 end
 
+if contains -- java $parts
+    step gradle-check ./gradlew check
+end
+
+if contains -- processor-integration $parts
+    # The processor's integration tests run its own built image against a real Kafka and registry.
+    step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
+    step pytest-refinement-processor-integration run_processor_integration $shard
+end
+
 # The scans are the same commands wherever they run: --full takes the lockfiles and the tree,
 # --images the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
-# licence from the Gradle cache, so the tree scan runs after gradle-check has filled it.
-if test $mode = full -o $mode = scan
-    # --full has installed the workspace above; the scheduled workflow starts from a checkout.
-    if test $mode = scan
+# Gradle licence from the Gradle cache, so in --full the tree scan is part of java, after gradle-check
+# has filled it.
+if contains -- java $parts; or test $mode = scan
+    # trivy-licences reads node_modules. The other part installs the workspace; without it, in
+    # --scan and in --part java alone, the run may start from a checkout.
+    if not contains -- other $parts
         step pnpm-install pnpm install --frozen-lockfile
     end
     step osv-scanner check_osv
@@ -823,8 +926,11 @@ if test $mode = browser
     step browser-report fish scripts/checks/check_browser_report.fish $browser_report $browser_required_titles
 end
 
+set -l ran $mode
+set -q _flag_part; and set ran "$ran --part $_flag_part"
+set -q _flag_shard; and set ran "$ran --shard $_flag_shard"
 if test (count $gate_failed) -gt 0
-    echo "gate: $mode failed: $gate_failed"
+    echo "gate: $ran failed: $gate_failed"
     exit 1
 end
-echo "gate: $mode passed"
+echo "gate: $ran passed"

@@ -2,8 +2,10 @@ name: gate
 
 # Gate every push, and publish a signed release from a push to main.
 #
-# The gate is Constitution Section 5's, then the image build and scan: the commands a developer runs
-# locally. Flux in the prod cluster verifies a release before it applies it.
+# The gate is Constitution Section 5's and the image build and scan, run side by side: each job runs one
+# gate.fish command a developer can run locally (a part of --full, a shard of the processor's
+# integration suite, or --images). A plain --full runs every part. publish waits for all of the jobs,
+# and Flux in the prod cluster verifies a release before it applies it.
 # Do not rename this file: run_number restarts, so later releases sort below earlier ones and are
 # never applied, and the signature's subject names the file, so prod would refuse them.
 
@@ -16,8 +18,27 @@ permissions:
 
 jobs:
   gate:
+    name: gate (${{ matrix.label }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      # One failing job does not cancel the others, so a run reports every failure, as gate.fish
+      # reports every failing step.
+      fail-fast: false
+      matrix:
+        include:
+          - label: other
+            args: --full --part other
+          - label: java
+            args: --full --part java
+          - label: images
+            args: --images
+          - label: processor-integration 1/3
+            args: --full --part processor-integration --shard 1/3
+          - label: processor-integration 2/3
+            args: --full --part processor-integration --shard 2/3
+          - label: processor-integration 3/3
+            args: --full --part processor-integration --shard 3/3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,8 +86,7 @@ jobs:
           java-version: "21"
       # fish is the repository's script shell and is not on the runner image.
       - run: sudo apt-get install -y fish
-      - run: fish scripts/checks/gate.fish --full
-      - run: fish scripts/checks/gate.fish --images
+      - run: fish scripts/checks/gate.fish ${{ matrix.args }}
 
   publish:
     needs: gate
