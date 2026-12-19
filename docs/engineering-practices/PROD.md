@@ -7,7 +7,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## What it is
 
 - The cluster `hsl-prod` is a second k3d cluster on the server netcup-hsl, beside nonprod's `hsl` ([NONPROD.md](NONPROD.md)). Both share the server's memory, CPU and reboots.
-- One server node, capped at 8 GiB of memory and swap (`deploy/k3d/cluster-prod.yaml`). The number is provisional until it is set from a measurement on the live feed; two 8 GiB caps are more than the server's 15.6 GiB.
+- One server node, capped at 8 GiB of memory and swap (`deploy/server/k3d/cluster-prod.yaml`). The number is provisional until it is set from a measurement on the live feed; two 8 GiB caps are more than the server's 15.6 GiB.
 - It reads HSL's live feed only: no test broker and no flag service. Otherwise it runs what nonprod runs, with 7 days of history, its upkeep job, metrics and logs.
 - It publishes one thing: its Kubernetes API, on the server's loopback port 6551. It has no registry; its nodes pull from ghcr.io.
 - Its node is on the k3d network `k3d-hsl-prod` and, with the front proxy, on `hsl-front-prod`.
@@ -15,7 +15,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## The public URL
 
 - `https://hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy`, which passes HTTPS through to prod's Traefik with the visitor's address. Plain HTTP is redirected.
-- Traefik and its limits are the same as nonprod's (`deploy/overlays/front/`): there is no password and no cookie. Its Let's Encrypt certificate is on the claim `traefik-acme` in prod.
+- Traefik and its limits are the same as nonprod's (`deploy/stacks/front/`): there is no password and no cookie. Its Let's Encrypt certificate is on the claim `traefik-acme` in prod.
 - Only the console is public. Prometheus and the stores are reached through the cluster's API.
 
 ## How a change reaches it

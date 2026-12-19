@@ -27,8 +27,8 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `services/mosquitto/` is not a service of the platform: it holds the Dockerfile of the test broker, which nonprod always runs (Section 6).
 - Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/`, `deploy/`, `skaffold.yaml` (the services stage of the deploy), `tests/` (`browser/`, the Playwright project), `docs/` and `scripts/`.
 - `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
-- `deploy/` holds the Kustomize base, overlays and components, the k3d cluster files under `deploy/k3d/` and the front proxy's routes and networks in `deploy/front-proxy/`.
-- Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/overlays/platform/` and `deploy/overlays/front/`.
+- `deploy/` holds the Kustomize bases, components, stacks and overlays, and under `deploy/server/` what runs outside Kubernetes: the k3d cluster files in `deploy/server/k3d/` and the front proxy's routes and networks in `deploy/server/front-proxy/`.
+- Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/stacks/`.
 - `scripts/cluster/prod.fish` sets prod's cluster up, and `scripts/cluster/deploy/publish.fish` publishes its releases.
 - Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [shared](../../shared/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
@@ -64,7 +64,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - A Python service writes its log lines and answers its probes and scrape through `service_observability`, and keeps its own event names and health state.
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The console's message types are generated from the `contracts/` schemas; `check_schema_regen.fish` fails on drift.
-- Request-rate and stream limits are Traefik middlewares in `deploy/overlays/front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
+- Request-rate and stream limits are Traefik middlewares in `deploy/stacks/front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
 - Metrics go through Micrometer in Java and the Prometheus client in Python (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Logs are structured lines to standard output; console-server writes one Elastic Common Schema JSON object per line (`logging.structured.format.console: ecs`), message in `message`, level in `log.level`.
 - console-server's metrics are on management port 8081, never on the published NodePort.
@@ -261,8 +261,8 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 - Hard constraint (least privilege): every image ends with `USER 10001:10001`, a numeric user needing no `/etc/passwd` entry, and a final stage without a package installer.
 - Two recorded [exceptions](SECURITY.md#images-that-keep-a-package-installer) keep `apt` in the final stage: `hfp-feed-ingest` with `refinement-processor`, and `console-server`.
-- Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
-- Two exceptions: `deploy/overlays/platform/` is never rendered alone, so its includers list the component; a front stage takes it from `deploy/overlays/front/` and adds routes only.
+- Every overlay and stack lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
+- Two exceptions: `deploy/stacks/platform/` is never rendered alone, so its includers list the component; a front stage takes it from `deploy/stacks/front/` and adds routes only.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
 - No workload mounts a service account token except the Strimzi operator, Prometheus, Traefik and prod's two Flux controllers. Their accepted Trivy findings are in `shared/configs/supply-chain/.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`, with one exception: prod's Flux `kustomize-controller` ([why](../adr/tech/0022-gitops-flux-oci-releases.md)).
@@ -272,7 +272,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
 - Each cluster's API server, and nonprod's console NodePort and registry, are published on `127.0.0.1` only.
 - The front proxy `hsl-front-proxy`, a container outside both clusters, is the one listener on the public address. It passes HTTPS to a cluster by host name ([decision](../adr/tech/0021-front-proxy-traefik-passthrough.md)).
-- The front proxy shares a Docker network with each cluster's node only, never a k3d network (`deploy/front-proxy/networks.yaml`); `prod:bootstrap` checks the members.
+- The front proxy shares a Docker network with each cluster's node only, never a k3d network (`deploy/server/front-proxy/networks.yaml`); `prod:bootstrap` checks the members.
 - A public URL ends at Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service and reads the visitor's address from the front proxy.
 - Skaffold is a pinned tool of the deploy (`mise.toml`).
 
@@ -382,7 +382,7 @@ Run `rushmore update` when one of these happens:
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
 - A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.
-- An overlay, `skaffold.yaml`, a k3d file, a front proxy file or a server script in `scripts/server/` changes: update Section 6, and Section 4 for a pin or a published port.
+- An overlay, a stack, `skaffold.yaml`, a k3d file, a front proxy file or a server script in `scripts/server/` changes: update Section 6, and Section 4 for a pin or a published port.
 - The lock, the tunnel or the commands of `cluster.fish` or `prod.fish` change: update Section 6, and Section 4 for a pin or a published port.
 - A stage is added under `deploy/overlays/prod/`: add its Flux `Kustomization` in `0-flux`, and the stage to the overlay lists and steps of `gate.fish`.
 - The Flux pin changes: export `deploy/base/flux/` again, re-apply its two image digests, and move `flux2` in `mise.toml` with them.

@@ -7,7 +7,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## What it is
 
 - The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on. It starts in test mode, and the flag `live-feed` switches the ingest to HSL's broker while it runs.
-- One server node capped at 8 GiB of memory and swap, the Traefik bundled with k3s and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
+- One server node capped at 8 GiB of memory and swap, the Traefik bundled with k3s and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/server/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
 - Three published ports are on the server's loopback (the console on 18473, the Kubernetes API on 6550, the registry on 5111) and are reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
 - The cluster publishes nothing on the public address. The front proxy `hsl-front-proxy` holds the server's ports 80 and 443, past its firewall, and reaches this cluster's Traefik over `hsl-front-nonprod`, a Docker network it shares with this cluster's node only ([SECURITY.md](SECURITY.md#published-ports)).
 - The server was set up once by `scripts/server/harden.sh` and then `scripts/server/bootstrap.sh` (Constitution Section 4). The first deploy creates the cluster.
@@ -22,9 +22,9 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 ## The public URL
 
-- `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy` on netcup-hsl, which passes HTTPS through, untouched, to nonprod's Traefik in namespace `hsl-front` with the visitor's address (PROXY protocol v2), so the limits count each visitor, and routes plain HTTP by host name (`deploy/front-proxy/routes.yaml`). Traefik reaches `console-server`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
+- `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy` on netcup-hsl, which passes HTTPS through, untouched, to nonprod's Traefik in namespace `hsl-front` with the visitor's address (PROXY protocol v2), so the limits count each visitor, and routes plain HTTP by host name (`deploy/server/front-proxy/routes.yaml`). Traefik reaches `console-server`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
 - Prod shares the front proxy: the bare name `hsl-rudvlad473.duckdns.org` leads to prod's node. `mise run prod:bootstrap` creates or repairs the proxy and its networks. A nonprod deploy leaves the proxy alone, and connects its node to `hsl-front-nonprod` when the node is not on it.
-- Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/overlays/front/middleware.yaml`, the same in prod). There is no password and no cookie.
+- Each of the two routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all (`deploy/stacks/front/middleware.yaml`, the same in prod). There is no password and no cookie.
 
 ## The history
 

@@ -5,7 +5,7 @@ area: cluster
 severity: minor
 files:
   - scripts/server/bootstrap.sh
-  - deploy/k3d/cluster-prod.yaml
+  - deploy/server/k3d/cluster-prod.yaml
 ---
 
 ## Problem
