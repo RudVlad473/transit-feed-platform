@@ -733,7 +733,10 @@ def remove_newest_commit(checkpoints: Path) -> int:
     Without it the processor finds the batch planned and not committed, and runs it again.
     """
     commits = f"{MOUNTED}/positions/*/commits"
-    newest = run_as_processor(checkpoints, f"ls {commits} | grep -E '^[0-9]+$' | sort -n | tail -1")
-    # `rm` without -f fails for a file that is not there, so no removal is never taken for one.
-    run_as_processor(checkpoints, f"rm {commits}/{newest} && rm -f {commits}/.{newest}.crc")
-    return int(newest)
+    # One script, so one container. `rm` without -f fails for a file that is not there, and for the
+    # directory when no number is found, so no removal is never taken for one.
+    script = (
+        f"newest=$(ls {commits} | grep -E '^[0-9]+$' | sort -n | tail -1)"
+        f' && rm {commits}/"$newest" && rm -f {commits}/."$newest".crc && echo "$newest"'
+    )
+    return int(run_as_processor(checkpoints, script))

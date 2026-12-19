@@ -30,13 +30,15 @@ groups:
           severity: warning
         annotations:
           summary: The time daemon has not updated the host clock for over two hours.
+      # The kernel holds this offset within 0.5 s, and systemd-timesyncd steps one above 0.4 s instead of handing it to
+      # the kernel, so only a bound well under both can be passed.
       - alert: HostClockOffsetHigh
-        expr: abs(node_timex_offset_seconds) > 0.5
+        expr: abs(node_timex_offset_seconds) > 0.1
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: The host clock is more than 0.5 s from its time source.
+          summary: The host clock is more than 0.1 s from its time source.
       - alert: HostClockUnobserved
         expr: absent(node_timex_sync_status)
         for: 10m

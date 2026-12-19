@@ -240,14 +240,14 @@ def test_one_upkeep_run_compacts_the_seven_days_up_to_its_date_and_tidies_both_t
     }
 
 
-def records_of(days: ArchivedDays, table: str) -> set[tuple[str, int, int]]:
-    """The topic id, partition and offset of every record of the case's topic the table holds."""
+def records_of(days: ArchivedDays, table: str) -> Counter[tuple[str, int, int]]:
+    """How many rows the table holds for each topic id, partition and offset of the case's topic."""
     topic_id = days.topic_id_of(table)
-    return {
+    return Counter(
         (topic_id, int(str(row["kafka_partition"])), int(str(row["kafka_offset"])))
         for row in days.platform.history_rows(table)
         if row["kafka_topic_id"] == topic_id
-    }
+    )
 
 
 @pytest.mark.parametrize("run_date", ["2026-12-20", "2026-12-18"])
@@ -258,7 +258,7 @@ def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_firs
     archived_days.platform.run_upkeep("2026-12-20")
     first = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
     # Ten records a day for the seven days kept, so an empty table cannot equal itself.
-    assert {table: len(records) for table, records in first.items()} == {
+    assert {table: records.total() for table, records in first.items()} == {
         POSITIONS: 70,
         STOP_EVENTS: 70,
     }

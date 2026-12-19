@@ -2,7 +2,8 @@
 rule_files:
   - rules.yml
 
-evaluation_interval: 1m
+# The interval of prometheus.yml, so an alert's ten minutes are held to the evaluation before them.
+evaluation_interval: 15s
 
 tests:
   - name: a healthy clock raises nothing
@@ -22,9 +23,108 @@ tests:
     input_series:
       - {series: node_timex_sync_status, values: "0x20"}
       - {series: node_timex_maxerror_seconds, values: "6x20"}
-      - {series: node_timex_offset_seconds, values: "-0.8x20"}
+      - {series: node_timex_offset_seconds, values: "-0.3x20"}
     alert_rule_test:
-      - {eval_time: 9m, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - {eval_time: 9m45s, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - {eval_time: 9m45s, alertname: HostClockSyncStale, exp_alerts: []}
+      - {eval_time: 9m45s, alertname: HostClockOffsetHigh, exp_alerts: []}
+      - eval_time: 10m
+        alertname: HostClockNotSynchronized
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The kernel reports the host clock as not synchronized.}
+      - eval_time: 10m
+        alertname: HostClockSyncStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The time daemon has not updated the host clock for over two hours.}
+      - eval_time: 10m
+        alertname: HostClockOffsetHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The host clock is more than 0.1 s from its time source.}
+
+  - name: a missing reading raises an alert after ten minutes
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - {eval_time: 9m45s, alertname: HostClockUnobserved, exp_alerts: []}
+      - eval_time: 10m
+        alertname: HostClockUnobserved
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "No reading of the host clock, so the other host-clock alerts cannot fire."}
+
+  - name: readings at the bounds raise nothing for a clock that is ahead
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "1x20"}
+      - {series: node_timex_maxerror_seconds, values: "5x20"}
+      - {series: node_timex_offset_seconds, values: "0.1x20"}
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HostClockSyncStale, exp_alerts: []}
+      - {eval_time: 20m, alertname: HostClockOffsetHigh, exp_alerts: []}
+
+  - name: an offset at the bound raises nothing for a clock that is behind
+    interval: 1m
+    input_series:
+      - {series: node_timex_offset_seconds, values: "-0.1x20"}
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HostClockOffsetHigh, exp_alerts: []}
+
+  - name: an offset just past the bound raises its alert for a clock that is behind
+    interval: 1m
+    input_series:
+      - {series: node_timex_offset_seconds, values: "-0.101x20"}
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HostClockOffsetHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The host clock is more than 0.1 s from its time source.}
+
+  - name: readings just past the bounds raise their alerts for a clock that is ahead
+    interval: 1m
+    input_series:
+      - {series: node_timex_maxerror_seconds, values: "5.001x20"}
+      - {series: node_timex_offset_seconds, values: "0.101x20"}
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HostClockSyncStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The time daemon has not updated the host clock for over two hours.}
+      - eval_time: 10m
+        alertname: HostClockOffsetHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The host clock is more than 0.1 s from its time source.}
+
+  - name: bad readings raise nothing when they recover before ten minutes
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "0x9 1x10"}
+      - {series: node_timex_maxerror_seconds, values: "6x9 0.7x10"}
+      - {series: node_timex_offset_seconds, values: "-0.3x9 0.00002x10"}
+    alert_rule_test:
+      - {eval_time: 10m, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - {eval_time: 10m, alertname: HostClockSyncStale, exp_alerts: []}
+      - {eval_time: 10m, alertname: HostClockOffsetHigh, exp_alerts: []}
+
+  - name: a missing reading raises nothing when it returns before ten minutes
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "_x10 1x10"}
+    alert_rule_test:
+      - {eval_time: 10m, alertname: HostClockUnobserved, exp_alerts: []}
+
+  - name: the alerts of bad readings stop when the readings recover
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "0x11 1x8"}
+      - {series: node_timex_maxerror_seconds, values: "6x11 0.7x8"}
+      - {series: node_timex_offset_seconds, values: "-0.3x11 0.00002x8"}
+    alert_rule_test:
       - eval_time: 11m
         alertname: HostClockNotSynchronized
         exp_alerts:
@@ -39,14 +139,33 @@ tests:
         alertname: HostClockOffsetHigh
         exp_alerts:
           - exp_labels: {severity: warning}
-            exp_annotations: {summary: The host clock is more than 0.5 s from its time source.}
+            exp_annotations: {summary: The host clock is more than 0.1 s from its time source.}
+      - {eval_time: 12m, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - {eval_time: 12m, alertname: HostClockSyncStale, exp_alerts: []}
+      - {eval_time: 12m, alertname: HostClockOffsetHigh, exp_alerts: []}
 
-  - name: a missing reading is itself an alert
+  - name: the alert of a missing reading stops when the reading returns
     interval: 1m
-    input_series: []
+    input_series:
+      - {series: node_timex_sync_status, values: "_x12 1x8"}
     alert_rule_test:
       - eval_time: 11m
         alertname: HostClockUnobserved
         exp_alerts:
           - exp_labels: {severity: warning}
             exp_annotations: {summary: "No reading of the host clock, so the other host-clock alerts cannot fire."}
+      - {eval_time: 12m, alertname: HostClockUnobserved, exp_alerts: []}
+
+  # The last hour holds 1200 reports, of which 900 arrived within 5 s: all 300 of its first half and
+  # 600 of the 900 of its second. None of the hour before did. Every report arrived within 10 s.
+  - name: the console ratio counts the reports within five seconds over the last hour
+    interval: 1m
+    input_series:
+      - {series: 'ingest_to_console_seconds_bucket{le="5.0"}', values: "1000x60 1010+10x29 1320+20x29"}
+      - {series: 'ingest_to_console_seconds_bucket{le="10.0"}', values: "1000+10x90 1930+30x29"}
+      - {series: ingest_to_console_seconds_count, values: "1000+10x90 1930+30x29"}
+    promql_expr_test:
+      - expr: round(hsl:report_reached_console_within_5s:ratio_1h, 0.01)
+        eval_time: 120m
+        exp_samples:
+          - {labels: "{}", value: 0.75}

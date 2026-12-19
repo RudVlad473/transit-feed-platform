@@ -23,6 +23,10 @@ The SLI `ingest_to_console_seconds` compares two readings of the server's clock 
 `deploy/base/prometheus/rules.yml`. The alerts show on Prometheus's `/alerts` page. **Nothing delivers them to
 anybody.** They cannot tell that the time source itself is wrong: every value is relative to that source.
 
+`HostClockOffsetHigh` fires when the offset the kernel is still slewing out stays above 0.1 s. `systemd-timesyncd`
+steps an offset above 0.4 s at once instead of slewing it, and the kernel holds the value within 0.5 s, so **a step of
+0.4 s or more does not show in this metric.**
+
 ## Mitigation
 
 All commands run on the server. Start with `timedatectl timesync-status` and `journalctl -u systemd-timesyncd -n 50`.
@@ -31,7 +35,7 @@ All commands run on the server. Start with `timedatectl timesync-status` and `jo
 | --- | --- | --- |
 | `HostClockNotSynchronized` | the daemon is stopped, or has not reached a server since boot | `systemctl status systemd-timesyncd`, then `sudo systemctl restart systemd-timesyncd` |
 | `HostClockSyncStale` | the pool is unreachable (outbound UDP 123, DNS) or the daemon hangs | check the journal for timeouts, then restart the daemon |
-| `HostClockOffsetHigh` | a clock step after a suspend or migration, or a bad pool server | restart the daemon, which picks a server again |
+| `HostClockOffsetHigh` | an offset above 0.1 s that does not shrink: a bad pool server, or a clock that keeps drifting | restart the daemon, which picks a server again |
 | `HostClockUnobserved` | the `node-exporter` pod or its scrape is down | `kubectl -n hsl-platform get pods`; this says nothing about the clock itself |
 
 After a fix, `timedatectl` must show `System clock synchronized: yes` and the alert must clear.
