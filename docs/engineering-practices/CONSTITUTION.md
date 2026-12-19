@@ -366,7 +366,7 @@ No check enforces these naming and grouping agreements.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
 - `status`, `metric` and `stream` take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
-- `deploy/base/` and `deploy/components/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
+- `deploy/base/`, `deploy/components/` and `deploy/stacks/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
 - What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).
 - Prod is checked by the `page-load` cases against its public URL ([how](PROD.md#looking-at-it)); the cases that need the test broker stay on nonprod.
 - Prod comes back from a server reboot with no command ([what it loses](PROD.md#a-reboot)).
