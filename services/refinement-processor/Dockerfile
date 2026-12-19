@@ -133,8 +133,9 @@ COPY shared/observability/python/src/service_observability /app/service_observab
 # integration tests) writes into the image, so the directory has to belong to the pod's uid.
 RUN mkdir -p /var/lib/refinement-processor \
     && chown 10001:10001 /var/lib/refinement-processor
-# The driver's memory SPIKE-06 passed on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md); the JVM is
-# started from this variable before any session setting is read, and the spike set no JVM flag.
-ENV PYSPARK_SUBMIT_ARGS="--driver-memory 640m pyspark-shell"
+# The JVM is started from this variable before any session setting is read. The driver's memory is
+# the one SPIKE-06 passed on (docs/spikes/SPIKE-06-pyspark-live-cleaning.md). Avro's fast reader is
+# off because Avro never frees one and Spark builds one per task, which fills the heap (AVRO-4253).
+ENV PYSPARK_SUBMIT_ARGS="--driver-memory 640m --driver-java-options -Dorg.apache.avro.fastread=false pyspark-shell"
 USER 10001:10001
 CMD ["python", "-m", "refinement_processor"]
