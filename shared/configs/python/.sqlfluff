@@ -1,0 +1,20 @@
+# sqlfluff over every .sql file of the repository. The gate step sql-files (scripts/checks/gate.fish)
+# passes this file by --config: a bare `sqlfluff lint` does not find it and refuses for lack of a
+# dialect.
+[sqlfluff]
+dialect = sparksql
+templater = placeholder
+max_line_length = 100
+# No size limit: by default a file over 20,000 bytes is skipped with a warning and exit 0.
+large_file_skip_byte_limit = 0
+# RF03: `record.event_time` is a struct field, which the rule reads as a table qualifier.
+# RF04: some column names fixed by the schema and Kafka are keywords.
+# ST06: column order is the output schema, not style.
+exclude_rules = RF03, RF04, ST06
+
+[sqlfluff:templater:placeholder]
+# Spark's two placeholders: a named parameter (:name) and a DataFrame ({name}).
+param_regex = (?:(?<![\w:]):|\{)(?P<param_name>[A-Za-z_]\w*)\}?
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper

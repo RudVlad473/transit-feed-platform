@@ -109,9 +109,9 @@ and what it asks, after the "Which side" table of
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory) and
   `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place
   `spark.sql` is called).
-- From the shared `event_log_client` (`shared/event-log/python`): the registered schema and the
+- From the shared `event_log_client` (`shared/libs/event-log/python`): the registered schema and the
   header of Confluent's wire format, and the lookup of a topic's latest registered schema.
-- From the shared `service_observability` (`shared/observability/python`): `health_server` answers
+- From the shared `service_observability` (`shared/libs/observability/python`): `health_server` answers
   the probes and the scrape; `__main__` hands it this service's `HealthState` (`health.py`).
 - `application/ports/inbound.py` holds `CleanPositions` and `ArchiveRecords` (the use cases'
   signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
@@ -125,7 +125,7 @@ The preset is `hexagonal/README.md` and `hexagonal/python.md` under
 - `health.py` and `log.py` sit outside the layers, beside `settings.py`: the health state and the
   log event names are process-wide, used by adapters and by `__main__`. The layers contract in
   `pyproject.toml` names them in `exhaustive_ignores`. `log.py` holds only the `LogEvent` names;
-  `service_observability.log_line.log_event` (`shared/observability/python`) writes each line.
+  `service_observability.log_line.log_event` (`shared/libs/observability/python`) writes each line.
 - There is no `parsing` package: the input is decoded by Spark's `from_avro` in
   `adapters/inbound/decode_positions.sql`, which `adapters/inbound/confluent_avro.py` runs and
   which hands the use case plain columns.

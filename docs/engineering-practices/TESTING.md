@@ -29,7 +29,7 @@ The class and method order seed of console-server and of `:event-log-client` is 
 | Python, one case         | `uv run --project services/hfp-feed-ingest pytest services/hfp-feed-ingest/src/hfp_feed_ingest/application/tests/unit/test_record.py::<case>`     |
 | Python, one file         | the same command with the file path alone                                                                                                         |
 | Python, the suite        | `uv --directory services/hfp-feed-ingest run pytest`                                                                                              |
-| Python, a shared library | `uv --directory shared/observability/python run pytest`                                                                                           |
+| Python, a shared library | `uv --directory shared/libs/observability/python run pytest`                                                                                           |
 | Java, one case or class  | `shared/configs/java/gradlew -p shared/configs/java :console-server:test --tests '<class>.<method>'`, or `--tests '<class>'`                      |
 | Java, the suite          | `shared/configs/java/gradlew -p shared/configs/java :console-server:test`                                                                         |
 | Java library, one class  | `shared/configs/java/gradlew -p shared/configs/java :event-log-client:test --tests '<class>'`                                                     |

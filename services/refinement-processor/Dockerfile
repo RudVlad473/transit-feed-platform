@@ -71,9 +71,9 @@ COPY pyproject.toml uv.lock ./
 # uv reads every workspace member's pyproject.toml, so the other members' are copied too.
 COPY services/hfp-feed-ingest/pyproject.toml services/hfp-feed-ingest/pyproject.toml
 COPY services/refinement-processor/pyproject.toml services/refinement-processor/pyproject.toml
-COPY shared/container-fixtures/python/pyproject.toml shared/container-fixtures/python/pyproject.toml
-COPY shared/event-log/python/pyproject.toml shared/event-log/python/pyproject.toml
-COPY shared/observability/python/pyproject.toml shared/observability/python/pyproject.toml
+COPY shared/libs/container-fixtures/python/pyproject.toml shared/libs/container-fixtures/python/pyproject.toml
+COPY shared/libs/event-log/python/pyproject.toml shared/libs/event-log/python/pyproject.toml
+COPY shared/libs/observability/python/pyproject.toml shared/libs/observability/python/pyproject.toml
 # uv's cache stays in the builder between builds, so a changed lock rebuilds only what changed
 # (pyspark's sdist build alone took minutes); uv.lock still decides every version and hash.
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --package refinement-processor
@@ -127,8 +127,8 @@ COPY --from=jars /jars/ ./
 WORKDIR /app
 COPY project.toml /app/project.toml
 COPY services/refinement-processor/src/refinement_processor /app/refinement_processor
-COPY shared/event-log/python/src/event_log_client /app/event_log_client
-COPY shared/observability/python/src/service_observability /app/service_observability
+COPY shared/libs/event-log/python/src/event_log_client /app/event_log_client
+COPY shared/libs/observability/python/src/service_observability /app/service_observability
 # The checkpoint directory. The pod mounts a volume over it; a container started without one (the
 # integration tests) writes into the image, so the directory has to belong to the pod's uid.
 RUN mkdir -p /var/lib/refinement-processor \

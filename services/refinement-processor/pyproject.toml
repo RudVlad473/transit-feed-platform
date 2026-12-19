@@ -7,7 +7,7 @@
 name = "refinement-processor"
 version = "0.0.0"
 description = "Reads the raw event log, removes duplicates and impossible jumps, and writes the Clean event log."
-# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
+# Mirrors target-version in shared/configs/python/ruff.toml; the gate step python-floor holds the mirror.
 requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",
@@ -56,9 +56,9 @@ testpaths = ["src"]
 # shared packages the same way.
 pythonpath = [
     "src",
-    "../../shared/event-log/python/src",
-    "../../shared/observability/python/src",
-    "../../shared/container-fixtures/python/src",
+    "../../shared/libs/event-log/python/src",
+    "../../shared/libs/observability/python/src",
+    "../../shared/libs/container-fixtures/python/src",
 ]
 
 [tool.importlinter]
@@ -132,7 +132,7 @@ source_modules = ["refinement_processor.domain"]
 forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka", "event_log_client"]
 
 [tool.mypy]
-mypy_path = "src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src"
+mypy_path = "src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src:../../shared/libs/container-fixtures/python/src"
 strict = true
 plugins = ["pydantic.mypy"]
 python_version = "3.13"

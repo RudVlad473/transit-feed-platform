@@ -1,0 +1,17 @@
+// basedpyright's settings, read through `extends` from the root pyproject.toml; paths are resolved from
+// this file's folder.
+{
+    // Editor intelligence only; the gate type-checks with mypy. The environment is named here because
+    // an editor otherwise picks an interpreter of its own, which has none of the services' packages.
+    "venvPath": "../../..",
+    "venv": ".venv",
+    // The mode Zed uses without this file; with it, basedpyright's own default is far stricter.
+    "typeCheckingMode": "standard",
+    "extraPaths": [
+        "../../../services/hfp-feed-ingest/src",
+        "../../../services/refinement-processor/src",
+        "../../../shared/libs/container-fixtures/python/src",
+        "../../../shared/libs/event-log/python/src",
+        "../../../shared/libs/observability/python/src"
+    ]
+}

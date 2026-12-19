@@ -51,9 +51,9 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.
 - Code and settings that several build units use sit in `shared/`: a folder for the one thing it knows about, never for its kind, with the language below it where it holds code.
-- The Python workspace members are `shared/event-log/python`, `shared/observability/python` and `shared/container-fixtures/python`; the Java project `shared/event-log/java` is `:event-log-client`.
+- The Python workspace members are `shared/libs/event-log/python`, `shared/libs/observability/python` and `shared/libs/container-fixtures/python`; the Java project `shared/libs/event-log/java` is `:event-log-client`.
 - A Python member is virtual (`package = false`): a service depends on it and puts its `src` on each of its import paths (`pythonpath`, `mypy_path`, `PYTHONPATH`) and its package into its image.
-- `shared/schema-registry/python/schema_registry.py` registers and checks the subjects. It is no workspace member but a script run by path: by the gate, nonprod's deploy, the test fixtures and, inside the ingest's image, prod's Job `schema-registration`.
+- `shared/libs/schema-registry/python/schema_registry.py` registers and checks the subjects. It is no workspace member but a script run by path: by the gate, nonprod's deploy, the test fixtures and, inside the ingest's image, prod's Job `schema-registration`.
 - `shared/typescript-config/` holds the options the client and `tests/browser` share.
 - `shared/configs/java/buildSrc/` holds the Java convention plugin, and `shared/configs/java/checkstyle.xml` is the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
 
@@ -90,7 +90,7 @@ uv --directory services/hfp-feed-ingest run pytest
 uv --directory services/hfp-feed-ingest run pytest -m integration
 uv --directory services/refinement-processor run pytest
 uv --directory services/refinement-processor run pytest -m integration
-uv --directory shared/observability/python run pytest
+uv --directory shared/libs/observability/python run pytest
 shared/configs/java/gradlew -p shared/configs/java check
 pnpm --dir services/console-client run test
 uv run pytest scripts/feed/tests
@@ -134,7 +134,7 @@ mise run browser:building-tiles
 ### Setup
 
 - The ingest's integration tests need the `mosquitto:dev` image; the processor's need the `refinement-processor:dev` image and about 2.5 GB of free memory.
-- Container fixtures that both Python services use live in `shared/container-fixtures/python` (`transit_testing`); each `integration/conftest.py` imports them by name.
+- Container fixtures that both Python services use live in `shared/libs/container-fixtures/python` (`transit_testing`); each `integration/conftest.py` imports them by name.
 - A browser spec belongs to a Playwright project by its folder under `tests/browser/specs/`; one outside these folders runs in none.
 - `mise run browser:<project>` runs one project (`playwright test --project=<project>` through `cluster.fish run --`).
 - Browser specs are run by hand, and by `mise run gate:browser` for the files it names, never by CI.
@@ -176,14 +176,14 @@ mise run browser:building-tiles
 ```bash
 ruff check . && ruff format --check .
 ast-grep scan
-uv run sqlfluff lint $(git ls-files '*.sql')
+uv run sqlfluff lint --config shared/configs/python/.sqlfluff $(git ls-files '*.sql')
 uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
 uv --directory services/refinement-processor run mypy src/refinement_processor
-uv --directory shared/container-fixtures/python run mypy src/transit_testing
-uv --directory shared/event-log/python run mypy src/event_log_client
-uv --directory shared/observability/python run mypy src/service_observability
-uv --directory services/hfp-feed-ingest run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
-uv --directory services/refinement-processor run env PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src:../../shared/container-fixtures/python/src lint-imports --no-cache
+uv --directory shared/libs/container-fixtures/python run mypy src/transit_testing
+uv --directory shared/libs/event-log/python run mypy src/event_log_client
+uv --directory shared/libs/observability/python run mypy src/service_observability
+uv --directory services/hfp-feed-ingest run env PYTHONPATH=src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src:../../shared/libs/container-fixtures/python/src lint-imports --no-cache
+uv --directory services/refinement-processor run env PYTHONPATH=src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src:../../shared/libs/container-fixtures/python/src lint-imports --no-cache
 shared/configs/java/gradlew -p shared/configs/java checkstyleMain checkstyleTest compileJava
 pnpm --dir services/console-client exec tsc --noEmit
 pnpm --dir services/console-client exec steiger ./src --fail-on-warnings

@@ -29,7 +29,7 @@ RYUK_IMAGE = (
 )
 KAFKA_ALIAS_ADDRESS = "kafka:19092"
 TIMEOUT_SECONDS = 60
-REPO_ROOT = Path(__file__).resolve().parents[5]
+REPO_ROOT = Path(__file__).resolve().parents[6]
 
 
 def free_port() -> int:
@@ -163,10 +163,11 @@ def registry_url(container_network: Network, kafka_bootstrap: str, topics: objec
     )
     with registry:
         url = f"http://{registry.get_container_host_ip()}:{registry.get_exposed_port(8081)}"
+        script = REPO_ROOT / "shared" / "libs" / "schema-registry" / "python" / "schema_registry.py"
         subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
             [
                 sys.executable,
-                str(REPO_ROOT / "shared" / "schema-registry" / "python" / "schema_registry.py"),
+                str(script),
                 "register-all",
                 "--registry-url",
                 url,

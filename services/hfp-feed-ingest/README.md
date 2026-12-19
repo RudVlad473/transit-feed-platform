@@ -41,7 +41,7 @@ broker, and a Schema Registry that already holds the subjects `<VEHICLE_POSITION
 `<STOP_EVENT_TOPIC>-value`: the service never registers a schema.
 
 ```bash
-PYTHONPATH=services/hfp-feed-ingest/src:shared/event-log/python/src:shared/observability/python/src \
+PYTHONPATH=services/hfp-feed-ingest/src:shared/libs/event-log/python/src:shared/libs/observability/python/src \
 KAFKA_BOOTSTRAP_SERVERS=<host:port> \
 SCHEMA_REGISTRY_URL=<url> \
 uv run --project services/hfp-feed-ingest python -m hfp_feed_ingest
@@ -100,7 +100,7 @@ Import direction (gate step `import-linter`):
 
 ```bash
 uv --directory services/hfp-feed-ingest run env \
-    PYTHONPATH=src:../../shared/event-log/python/src:../../shared/observability/python/src \
+    PYTHONPATH=src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src \
     lint-imports --no-cache
 ```
 
@@ -131,13 +131,13 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `generated/`                      | the Avro models generated from `schemas/`                         |
 
 Each log line is written by `service_observability.log_line.log_event`
-(`shared/observability/python`); `log.py` holds the event names the ingest passes to it. The health
+(`shared/libs/observability/python`); `log.py` holds the event names the ingest passes to it. The health
 paths and `/metrics` are served by `service_observability.health_server`, which `__main__` hands
 this service's `HealthState` (`health.py`).
 
 The `event_log` adapter picks the topic by the record's type, writes the headers and logs what is
 dropped. The Kafka client's configuration, the one retry on a full queue and the value serializers
-come from `event_log_client.producer` (`shared/event-log/python`): `__main__` builds them and hands
+come from `event_log_client.producer` (`shared/libs/event-log/python`): `__main__` builds them and hands
 the adapter a `KeyedProducer` and one `AvroTopic` per record type.
 
 The shape is hexagonal (`docs/reference/architecture-presets/hexagonal/python.md` in

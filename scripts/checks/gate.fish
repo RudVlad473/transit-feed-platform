@@ -206,12 +206,12 @@ function check_typescript_pins
 end
 
 # Every requires-python, of a pyproject.toml and of a PEP 723 block, mirrors target-version of
-# [tool.ruff]. Not checked: a dependency's specifier form, or that a pyproject.toml with
-# dependencies has a lock.
+# shared/configs/python/ruff.toml. Not checked: a dependency's specifier form, or that a
+# pyproject.toml with dependencies has a lock.
 function check_python_floor
-    set -l target (yq -p toml -oy -r '.tool.ruff."target-version"' pyproject.toml); or return 1
+    set -l target (yq -p toml -oy -r '."target-version"' shared/configs/python/ruff.toml); or return 1
     if not string match -qr '^py3[0-9]+$' -- "$target"
-        echo "check_python_floor: pyproject.toml tool.ruff target-version $target is not of the form py3NN" >&2
+        echo "check_python_floor: shared/configs/python/ruff.toml target-version $target is not of the form py3NN" >&2
         return 1
     end
     set -l floor ">=3."(string replace py3 '' -- $target)
@@ -510,14 +510,14 @@ end
 # The service is not installed, so src/ goes on the import path. The contracts are in its
 # pyproject.toml.
 function check_imports
-    set -l paths src ../../shared/event-log/python/src ../../shared/observability/python/src \
-        ../../shared/container-fixtures/python/src
+    set -l paths src ../../shared/libs/event-log/python/src ../../shared/libs/observability/python/src \
+        ../../shared/libs/container-fixtures/python/src
     uv --directory services/hfp-feed-ingest run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
 function check_processor_imports
-    set -l paths src ../../shared/event-log/python/src ../../shared/observability/python/src \
-        ../../shared/container-fixtures/python/src
+    set -l paths src ../../shared/libs/event-log/python/src ../../shared/libs/observability/python/src \
+        ../../shared/libs/container-fixtures/python/src
     uv --directory services/refinement-processor run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
 end
 
@@ -697,7 +697,7 @@ function check_ast_grep_rules
     ast-grep scan
 end
 
-# sqlfluff ([tool.sqlfluff] of pyproject.toml) over every .sql file. sqlfluff exits 0 when it is
+# sqlfluff (shared/configs/python/.sqlfluff) over every .sql file. sqlfluff exits 0 when it is
 # given nothing to lint, so a run that found no .sql file is a failure here.
 function check_sql_files
     set -l files (git ls-files --cached --others --exclude-standard -- '*.sql')
@@ -705,7 +705,7 @@ function check_sql_files
         echo "check_sql_files: no .sql file found, so nothing was checked" >&2
         return 2
     end
-    uv run sqlfluff lint $files
+    uv run sqlfluff lint --config shared/configs/python/.sqlfluff $files
 end
 
 function build_client
@@ -825,9 +825,9 @@ if test $mode = fast; or contains -- other $parts
     step sql-files check_sql_files
     step mypy check_types
     step mypy-refinement-processor check_processor_types
-    step mypy-transit-testing uv --directory shared/container-fixtures/python run mypy src/transit_testing
-    step mypy-event-log-client uv --directory shared/event-log/python run mypy src/event_log_client
-    step mypy-service-observability uv --directory shared/observability/python run mypy src/service_observability
+    step mypy-transit-testing uv --directory shared/libs/container-fixtures/python run mypy src/transit_testing
+    step mypy-event-log-client uv --directory shared/libs/event-log/python run mypy src/event_log_client
+    step mypy-service-observability uv --directory shared/libs/observability/python run mypy src/service_observability
     step import-linter check_imports
     step import-linter-refinement-processor check_processor_imports
     step tsc pnpm --dir services/console-client exec tsc --noEmit
@@ -873,7 +873,7 @@ end
 if contains -- other $parts
     step pytest-hfp-feed-ingest uv --directory services/hfp-feed-ingest run pytest
     step pytest-refinement-processor uv --directory services/refinement-processor run pytest
-    step pytest-service-observability uv --directory shared/observability/python run pytest
+    step pytest-service-observability uv --directory shared/libs/observability/python run pytest
     # The ingest's integration tests run the patched broker.
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration

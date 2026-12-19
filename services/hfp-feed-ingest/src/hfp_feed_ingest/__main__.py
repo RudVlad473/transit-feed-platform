@@ -52,9 +52,9 @@ def main() -> None:
     health = HealthState(utc_now)
 
     # The subject `<topic>-value` of each Avro topic must already be registered
-    # (shared/schema-registry/python/schema_registry.py): a producer cannot register an unreviewed
-    # schema. Fetching them here stops the process at start if a subject is missing or the
-    # registry unreachable; the cached version then survives a later registry restart.
+    # (shared/libs/schema-registry/python/schema_registry.py): a producer cannot register an
+    # unreviewed schema. Fetching them here stops the process at start if a subject is missing or
+    # the registry unreachable; the cached version then survives a later registry restart.
     schema_registry = SchemaRegistryClient({"url": settings.schema_registry_url})
     schema_registry.get_latest_version(f"{settings.vehicle_position_topic}-value")
     stop_event_subject = schema_registry.get_latest_version(f"{settings.stop_event_topic}-value")

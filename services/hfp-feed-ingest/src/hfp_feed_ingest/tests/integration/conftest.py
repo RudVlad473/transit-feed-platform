@@ -39,8 +39,8 @@ __all__ = ["container_network", "kafka_bootstrap", "reaper", "registry_url"]
 
 SOURCE_ROOTS = (
     REPO_ROOT / "services" / "hfp-feed-ingest" / "src",
-    REPO_ROOT / "shared" / "event-log" / "python" / "src",
-    REPO_ROOT / "shared" / "observability" / "python" / "src",
+    REPO_ROOT / "shared" / "libs" / "event-log" / "python" / "src",
+    REPO_ROOT / "shared" / "libs" / "observability" / "python" / "src",
 )
 
 

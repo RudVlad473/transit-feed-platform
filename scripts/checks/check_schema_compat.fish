@@ -1,6 +1,6 @@
 #!/usr/bin/env fish
 # Schema compatibility gate: register every recorded subject twice in a throwaway registry and check
-# its compatibility with shared/schema-registry/python/schema_registry.py.
+# its compatibility with shared/libs/schema-registry/python/schema_registry.py.
 #
 # Exit 0 clean, 1 on a violation, 2 when nothing could be checked (no docker or uv, or the
 # containers did not become healthy). The baseline is the schema at SCHEMA_BASELINE_REF (else HEAD),
@@ -35,7 +35,7 @@ function check_registry
         echo "check_schema_compat: no host port for the registry, so nothing was checked" >&2
         return 2
     end
-    set -l registry_script uv run shared/schema-registry/python/schema_registry.py
+    set -l registry_script uv run shared/libs/schema-registry/python/schema_registry.py
     set -l registry --registry-url http://$address
 
     # The cluster start runs register-all on every start, so a second run must answer the same ids.

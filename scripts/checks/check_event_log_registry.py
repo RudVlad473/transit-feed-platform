@@ -11,9 +11,9 @@ A topic cannot be added or changed without a recorded decision.
 Why this script stays (2026-12-09; conftest v0.71.1 read from its docs and `yq` considered,
 neither run): the comparisons of topic manifests with the record fit yq queries or a Rego policy,
 but these do not: the partitioner string in the dict literals of
-`shared/event-log/python/src/event_log_client/producer.py` (Python source), the schema file of each
-subject existing (a file lookup) and the exit 2 on an input with no KafkaTopic. A replacement would
-leave those for another mechanism and add a second language.
+`shared/libs/event-log/python/src/event_log_client/producer.py` (Python source), the schema file of
+each subject existing (a file lookup) and the exit 2 on an input with no KafkaTopic. A replacement
+would leave those for another mechanism and add a second language.
 """
 
 import argparse
@@ -221,7 +221,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--ingest-record",
         type=Path,
-        default=Path("shared/event-log/python/src/event_log_client/producer.py"),
+        default=Path("shared/libs/event-log/python/src/event_log_client/producer.py"),
     )
     parser.add_argument("--repo-root", type=Path, default=Path())
     arguments = parser.parse_args(argv)

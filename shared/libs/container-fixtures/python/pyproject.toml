@@ -5,7 +5,7 @@
 name = "transit-testing"
 version = "0.0.0"
 description = "The containers, pytest marks and stepped clock the Python services' tests share."
-# Mirrors [tool.ruff] target-version in the root pyproject.toml; the gate step python-floor holds the mirror.
+# Mirrors target-version in shared/configs/python/ruff.toml; the gate step python-floor holds the mirror.
 requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",

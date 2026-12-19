@@ -572,7 +572,7 @@ wheels = [
 [[package]]
 name = "event-log-client"
 version = "0.0.0"
-source = { virtual = "shared/event-log/python" }
+source = { virtual = "shared/libs/event-log/python" }
 dependencies = [
     { name = "confluent-kafka", extra = ["avro"] },
 ]
@@ -734,7 +734,7 @@ dev = [
 requires-dist = [
     { name = "confluent-kafka", extras = ["avro"], specifier = "==2.16.2" },
     { name = "dataclasses-avroschema", specifier = "==0.71.3" },
-    { name = "event-log-client", virtual = "shared/event-log/python" },
+    { name = "event-log-client", virtual = "shared/libs/event-log/python" },
     { name = "fastavro", specifier = "==1.13.1" },
     { name = "openfeature-provider-ofrep", specifier = "==0.3.0" },
     { name = "openfeature-sdk", specifier = "==0.11.0" },
@@ -742,7 +742,7 @@ requires-dist = [
     { name = "prometheus-client", specifier = "==0.26.0" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.3" },
-    { name = "service-observability", virtual = "shared/observability/python" },
+    { name = "service-observability", virtual = "shared/libs/observability/python" },
 ]
 
 [package.metadata.requires-dev]
@@ -755,7 +755,7 @@ dev = [
     { name = "pytest-socket", specifier = "==0.8.1" },
     { name = "pytest-timeout", specifier = "==2.4.0" },
     { name = "testcontainers", specifier = "==4.15.0" },
-    { name = "transit-testing", virtual = "shared/container-fixtures/python" },
+    { name = "transit-testing", virtual = "shared/libs/container-fixtures/python" },
 ]
 
 [[package]]
@@ -1764,7 +1764,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "confluent-kafka", extras = ["avro"], specifier = "==2.16.2" },
-    { name = "event-log-client", virtual = "shared/event-log/python" },
+    { name = "event-log-client", virtual = "shared/libs/event-log/python" },
     { name = "pandas", specifier = "==2.3.3" },
     { name = "prometheus-client", specifier = "==0.26.0" },
     { name = "protobuf", specifier = "==6.33.5" },
@@ -1772,7 +1772,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.3" },
     { name = "pyspark", specifier = "==4.1.3" },
-    { name = "service-observability", virtual = "shared/observability/python" },
+    { name = "service-observability", virtual = "shared/libs/observability/python" },
 ]
 
 [package.metadata.requires-dev]
@@ -1784,7 +1784,7 @@ dev = [
     { name = "pytest-socket", specifier = "==0.8.1" },
     { name = "pytest-timeout", specifier = "==2.4.0" },
     { name = "testcontainers", specifier = "==4.15.0" },
-    { name = "transit-testing", virtual = "shared/container-fixtures/python" },
+    { name = "transit-testing", virtual = "shared/libs/container-fixtures/python" },
 ]
 
 [[package]]
@@ -1906,7 +1906,7 @@ wheels = [
 [[package]]
 name = "service-observability"
 version = "0.0.0"
-source = { virtual = "shared/observability/python" }
+source = { virtual = "shared/libs/observability/python" }
 dependencies = [
     { name = "prometheus-client" },
 ]
@@ -2034,7 +2034,7 @@ dev = [
 [[package]]
 name = "transit-testing"
 version = "0.0.0"
-source = { virtual = "shared/container-fixtures/python" }
+source = { virtual = "shared/libs/container-fixtures/python" }
 dependencies = [
     { name = "confluent-kafka", extra = ["avro"] },
     { name = "pytest" },
