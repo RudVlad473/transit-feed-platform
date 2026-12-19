@@ -22,7 +22,7 @@ Helsinki Regional Transport (HSL) publishes the position of every bus, tram, tra
 | The feed sends `stop` as an integer though HSL's page says String; strict parsing rejected 42% of real messages | One normalised record: `stop_id` is always text, and a test pins both shapes |
 | A vehicle's reports can land in any order | The record key is `operator_id` plus `vehicle_number`, so one vehicle's reports stay ordered in a partition |
 
-The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`CONTEXT.md`](CONTEXT.md).
+The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`CONTEXT.md`](CONTEXT.md). How a position travels from the feed to the browser is drawn in the [position flow diagram](docs/diagrams/system/position-flow.dfd.md).
 
 ## Design decisions
 
