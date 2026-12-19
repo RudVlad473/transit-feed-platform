@@ -52,7 +52,7 @@ def main() -> None:
     health = HealthState(utc_now)
 
     # The subject `<topic>-value` of each Avro topic must already be registered
-    # (scripts/cluster/deploy/schema_registry.py): a producer cannot register an unreviewed
+    # (shared/schema-registry/python/schema_registry.py): a producer cannot register an unreviewed
     # schema. Fetching them here stops the process at start if a subject is missing or the
     # registry unreachable; the cached version then survives a later registry restart.
     schema_registry = SchemaRegistryClient({"url": settings.schema_registry_url})

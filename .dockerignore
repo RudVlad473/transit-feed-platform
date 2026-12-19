@@ -16,8 +16,6 @@
 **/data
 **/docs
 **/deploy
-# `**/deploy` also matches scripts/cluster/deploy/, and the ingest image holds this one file of it.
-!scripts/cluster/deploy/schema_registry.py
 **/tests
 **/node_modules
 **/build

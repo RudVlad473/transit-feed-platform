@@ -166,7 +166,7 @@ def registry_url(container_network: Network, kafka_bootstrap: str, topics: objec
         subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
             [
                 sys.executable,
-                str(REPO_ROOT / "scripts" / "cluster" / "deploy" / "schema_registry.py"),
+                str(REPO_ROOT / "shared" / "schema-registry" / "python" / "schema_registry.py"),
                 "register-all",
                 "--registry-url",
                 url,

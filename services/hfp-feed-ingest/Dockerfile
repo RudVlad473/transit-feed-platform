@@ -51,8 +51,8 @@ COPY shared/event-log/python/src/event_log_client /app/event_log_client
 COPY shared/observability/python/src/service_observability /app/service_observability
 COPY schemas /app/schemas
 # Prod's Job schema-registration runs this image, which holds no repository, to register these
-# schemas (phase 05.3 D-09).
-COPY scripts/cluster/deploy/schema_registry.py /app/schema_registry.py
+# schemas.
+COPY shared/schema-registry/python/schema_registry.py /app/schema_registry.py
 COPY contracts/event-log.json /app/contracts/event-log.json
 USER 10001:10001
 EXPOSE 8080

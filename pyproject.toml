@@ -133,6 +133,7 @@ max-doc-length = 100
 "**/tests/**" = ["S101"]
 # Run by path, never imported as a package.
 "scripts/**" = ["INP001"]
+"shared/schema-registry/**" = ["INP001"]
 # The service's root conftest sits outside its package.
 "services/hfp-feed-ingest/conftest.py" = ["INP001"]
 

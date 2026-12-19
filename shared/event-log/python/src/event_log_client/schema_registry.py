@@ -8,8 +8,8 @@ from event_log_client.confluent_wire import RegisteredSchema
 def fetch_latest_schema(registry_url: str, topic: str) -> RegisteredSchema:
     """The latest version of the subject `<topic>-value`, asked by a client of its own.
 
-    The subject must already be registered (scripts/cluster/deploy/schema_registry.py): the
-    processor never registers a schema. A missing subject or an unreachable registry raises.
+    The subject must already be registered (shared/schema-registry/python/schema_registry.py):
+    the processor never registers a schema. A missing subject or an unreachable registry raises.
 
     A client keeps the latest version it was first told (confluent-kafka 2.16, with no
     `cache.latest.ttl.sec`), so a shared one would answer a restarted query with that of its

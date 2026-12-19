@@ -53,6 +53,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Code and settings that several build units use sit in `shared/`: a folder for the one thing it knows about, never for its kind, with the language below it where it holds code.
 - The Python workspace members are `shared/event-log/python`, `shared/observability/python` and `shared/container-fixtures/python`; the Java project `shared/event-log/java` is `:event-log-client`.
 - A Python member is virtual (`package = false`): a service depends on it and puts its `src` on each of its import paths (`pythonpath`, `mypy_path`, `PYTHONPATH`) and its package into its image.
+- `shared/schema-registry/python/schema_registry.py` registers and checks the subjects. It is no workspace member but a script run by path: by the gate, nonprod's deploy, the test fixtures and, inside the ingest's image, prod's Job `schema-registration`.
 - `shared/typescript-config/` holds the options the client and `tests/browser` share.
 - `buildSrc/` holds the Java convention plugin and `config/checkstyle/` the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
 
