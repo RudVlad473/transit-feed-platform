@@ -24,7 +24,7 @@ function prod_bootstrap
         exit $status
     end
 
-    set -l config deploy/k3d/cluster-prod.yaml
+    set -l config deploy/server/k3d/cluster-prod.yaml
     set -l started (date +%s)
     source (status dirname)/../deploy/stages.fish; or exit 1
     set -g stage_total 6

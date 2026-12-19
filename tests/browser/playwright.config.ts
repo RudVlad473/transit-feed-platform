@@ -13,7 +13,7 @@ const CHROMIUM = {
 
 /*
  * Every case needs the nonprod cluster, which reads only the test broker, so it runs under
- * `mise run nonprod:run`. The default `baseURL` is the console's port (deploy/k3d/cluster.yaml)
+ * `mise run nonprod:run`. The default `baseURL` is the console's port (deploy/server/k3d/cluster.yaml)
  * through the SSH tunnel. The environment can name another address, such as the public URL, but a
  * case that publishes a scenario still needs the tunnel to the test broker.
  */

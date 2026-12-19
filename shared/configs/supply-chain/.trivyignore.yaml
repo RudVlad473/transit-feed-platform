@@ -8,9 +8,9 @@
 # jar and has no file of its own to replace. Those entries name `refinement-processor` in their
 # statement. A standalone jar is swapped or deleted.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
-# A path such as `nonprod-1-operators.yaml` is an overlay's render, which the gate writes to
-# build/scan/ under the overlay's path below deploy/overlays/, `/` written as `-`. The
-# `1-operators` renders hold the vendored, unedited Strimzi operator manifest.
+# A path such as `nonprod-1-operators.yaml` is the render of an overlay or a stack, which the gate
+# writes to build/scan/ under its path below deploy/overlays/ or deploy/stacks/, `/` written as `-`.
+# The `1-operators` renders hold the vendored, unedited Strimzi operator manifest.
 
 misconfigurations:
   - id: KSV-0036
@@ -114,7 +114,7 @@ misconfigurations:
     paths: ["nonprod-3-services.yaml"]
     statement: >-
       False positive: localhost:5111 is the registry that runs beside the nonprod cluster
-      (deploy/k3d/cluster.yaml), published on the server's loopback only and not in Trivy's default
+      (deploy/server/k3d/cluster.yaml), published on the server's loopback only and not in Trivy's default
       list of trusted registries. The five images it flags are built from this repository by
       skaffold.yaml and pushed there.
     expired_at: 2027-06-08
@@ -132,7 +132,7 @@ misconfigurations:
       False positive: the check flags the keys HEALTH_PORT and MQTT_PORT of hfp-feed-ingest-config as
       sensitive; they are port numbers. The ConfigMap holds no credential, which
       scripts/checks/check_workload_spec.py checks by name. services.yaml is the render of
-      deploy/overlays/services; nonprod-3-services.yaml and prod-4-services.yaml are nonprod's and
+      deploy/stacks/services; nonprod-3-services.yaml and prod-4-services.yaml are nonprod's and
       prod's renders, which hold the same ConfigMap and raise the same false positive.
     expired_at: 2027-05-27
   - id: KSV-0111

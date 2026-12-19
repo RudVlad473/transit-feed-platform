@@ -1,6 +1,6 @@
 # The nonprod k3d cluster on netcup-hsl (ADR 0012), created there by `cluster.fish deploy`.
 #
-# No port is public: the front proxy holds 80 and 443 (deploy/front-proxy/networks.yaml). A change
+# No port is public: the front proxy holds 80 and 443 (deploy/server/front-proxy/networks.yaml). A change
 # to this file takes effect only when the cluster is recreated, except the memory size, which the
 # deploy also applies to a running cluster.
 # The k3s image's Kubernetes minor stays inside kubectl's skew window (mise.toml) and Strimzi's

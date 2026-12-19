@@ -1,7 +1,7 @@
 # `cluster.fish deploy`. Source this file after state.fish and tunnel.fish; it is not run.
 #
 # Run from this machine: open the tunnel, create the nonprod cluster on netcup-hsl
-# (deploy/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
+# (deploy/server/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
 # them, register the schema subjects, create the flag `live-feed`, off, when the flag service has none
 # (an existing flag stays as it is), create the history store's keys and its table bucket `history`
@@ -104,7 +104,7 @@ function cluster_deploy
     tunnel_open; or exit 1
 
     stage 3 "nonprod cluster hsl on $cluster_host"
-    set -l config deploy/k3d/cluster.yaml
+    set -l config deploy/server/k3d/cluster.yaml
     ensure_k3d_cluster hsl $config; or exit 1
     cap_k3d_node_memory hsl $config; or exit 1
     # A node that a create made new is not on the front proxy's network.

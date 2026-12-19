@@ -3,7 +3,7 @@
 #
 # The firewall's input chain accepts SSH only. A port that Docker publishes passes that chain (80 and
 # 443 here): what keeps every other one private is Docker's loopback default (bootstrap.sh) and the
-# explicit addresses of deploy/k3d/cluster.yaml.
+# explicit addresses of deploy/server/k3d/cluster.yaml.
 # Bash, not fish: a fresh server has no fish. Run from the repo root: ssh <host> bash -s < scripts/server/harden.sh
 # Safe to run again. The firewall, its rules file included, reverts by itself unless the caller
 # stops the timer (systemctl stop hsl-firewall-rollback.timer) after proving that a new SSH login works.

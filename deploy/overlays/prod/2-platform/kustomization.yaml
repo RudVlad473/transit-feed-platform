@@ -6,7 +6,7 @@ kind: Kustomization
 # bucket, which nonprod's deploy does by command.
 namespace: hsl-platform
 resources:
-  - ../../platform
+  - ../../../stacks/platform
 components:
   - ../../../components/hardened-workload
 patches:

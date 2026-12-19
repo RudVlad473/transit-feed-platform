@@ -1,7 +1,7 @@
 # The front proxy of netcup-hsl, the one holder of the server's ports 80 and 443.
 #
 # The container hsl-front-proxy runs outside both clusters and picks a cluster by host name
-# (deploy/front-proxy/routes.yaml). It is on the networks of deploy/front-proxy/networks.yaml and on
+# (deploy/server/front-proxy/routes.yaml). It is on the networks of deploy/server/front-proxy/networks.yaml and on
 # neither k3d network, from which it reached nonprod's registry with no credential (read on the
 # server, 2026-12-18). Its functions run under the cluster lock. Source this file after state.fish
 # and tunnel.fish, from the repository root; it is not run.
@@ -21,8 +21,8 @@
 # changed image, a container with no label. Not tried: a failed create, and so the way back, a server
 # reboot, a node made new by a cluster create.
 
-set -g front_networks_file deploy/front-proxy/networks.yaml
-set -g front_routes_file deploy/front-proxy/routes.yaml
+set -g front_networks_file deploy/server/front-proxy/networks.yaml
+set -g front_routes_file deploy/server/front-proxy/routes.yaml
 
 # Usage: ensure_front_proxy, from the repository root.
 function ensure_front_proxy
@@ -201,5 +201,5 @@ end
 
 function print_front_proxy_way_back
     echo "the public URLs may be down. Put back what changed since the front proxy last served" >&2
-    echo "  (deploy/front-proxy/, the Traefik image, front_proxy.fish), then run: mise run prod:bootstrap" >&2
+    echo "  (deploy/server/front-proxy/, the Traefik image, front_proxy.fish), then run: mise run prod:bootstrap" >&2
 end

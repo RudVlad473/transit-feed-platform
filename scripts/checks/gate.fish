@@ -66,7 +66,7 @@ set -g trivy_policy shared/configs/supply-chain/trivy.yaml
 # services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
 # place the lists are written.
-set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/overlays/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/3-jobs deploy/overlays/prod/4-services deploy/overlays/prod/5-front
+set -g real_overlays deploy/overlays/nonprod/1-operators deploy/overlays/nonprod/2-platform deploy/stacks/services deploy/overlays/nonprod/4-front deploy/overlays/prod/0-flux deploy/overlays/prod/1-operators deploy/overlays/prod/2-platform deploy/overlays/prod/3-jobs deploy/overlays/prod/4-services deploy/overlays/prod/5-front
 set -g scan_overlays $real_overlays deploy/overlays/nonprod/3-services
 # The prod stages, every folder under deploy/overlays/prod/, so that the checks of what prod may run
 # cover a stage added later without an edit here.
@@ -304,7 +304,7 @@ end
 
 # Each environment on its own, so that one cannot stand in for the other.
 function check_exposed_services
-    check_environment_exposure deploy/overlays/nonprod/2-platform deploy/overlays/nonprod/4-front deploy/overlays/services deploy/overlays/nonprod/3-services; or return 1
+    check_environment_exposure deploy/overlays/nonprod/2-platform deploy/overlays/nonprod/4-front deploy/stacks/services deploy/overlays/nonprod/3-services; or return 1
     check_environment_exposure deploy/overlays/prod/2-platform deploy/overlays/prod/5-front deploy/overlays/prod/4-services
 end
 
@@ -464,7 +464,7 @@ end
 # sets exactly the two trustedips flags, each the proxyAddress values of networks.yaml. Every
 # proxyprotocol flag is read, so that `insecure`, which believes any sender, fails too.
 function check_front_proxy_trust
-    set -l addresses (yq -e -r '.networks[] | select(has("proxyAddress")) | .proxyAddress + "/32"' deploy/front-proxy/networks.yaml)
+    set -l addresses (yq -e -r '.networks[] | select(has("proxyAddress")) | .proxyAddress + "/32"' deploy/server/front-proxy/networks.yaml)
     or return 1
     set -l trusted (string join , $addresses)
     set -l wanted --entrypoints.web.proxyprotocol.trustedips=$trusted --entrypoints.websecure.proxyprotocol.trustedips=$trusted
@@ -481,7 +481,7 @@ function check_front_proxy_trust
             | .spec.template.spec.containers[].args[] | select(downcase | contains("proxyprotocol"))')
         or return 1
         if test (count $flags) -ne 2; or not contains -- $wanted[1] $flags; or not contains -- $wanted[2] $flags
-            echo "$overlay: Traefik's proxyprotocol flags are [$flags], and deploy/front-proxy/networks.yaml wants [$wanted]"
+            echo "$overlay: Traefik's proxyprotocol flags are [$flags], and deploy/server/front-proxy/networks.yaml wants [$wanted]"
             set differs 1
         end
     end
@@ -531,10 +531,10 @@ function check_secrets
 end
 
 # The file an overlay is rendered to, the path that shared/configs/supply-chain/.trivyignore.yaml
-# names. It is spelled from the whole path below deploy/overlays/, because a prod and a nonprod stage
-# share a directory name.
+# names. It is spelled from the whole path below deploy/overlays/ or deploy/stacks/, because a prod and
+# a nonprod stage share a directory name.
 function build_render_path --argument-names overlay
-    set -l below (string replace -r '^deploy/overlays/' '' -- $overlay)
+    set -l below (string replace -r '^deploy/(overlays|stacks)/' '' -- $overlay)
     echo build/scan/(string replace -a / - -- $below).yaml
 end
 
@@ -852,7 +852,7 @@ if test $mode = fast; or contains -- other $parts
     step image-digests uv run python scripts/checks/check_image_digests.py (repo_files)
     step workload-operators check_overlay deploy/overlays/nonprod/1-operators
     step workload-platform check_overlay deploy/overlays/nonprod/2-platform
-    step workload-services check_overlay deploy/overlays/services
+    step workload-services check_overlay deploy/stacks/services
     step workload-nonprod-services check_overlay deploy/overlays/nonprod/3-services
     step workload-front check_overlay deploy/overlays/nonprod/4-front
     step workload-prod-flux check_overlay deploy/overlays/prod/0-flux
