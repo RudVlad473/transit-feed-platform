@@ -14,6 +14,14 @@ shared/typescript-config". Run it as a quick task after the CI speed-up (`261219
 
 ## Solution
 
+Target layout (user approved, 2026-12-19). It replaces the folder names in the bullets below, so each folder moves
+once:
+
+- `shared/configs/`: `typescript/` (package name unchanged), `java/` (the Gradle build), `python/`, `supply-chain/`.
+- `shared/libs/`: `event-log/`, `observability/`, `container-fixtures/`, `schema-registry/`.
+- `shared/router.md` says what goes where, like `deploy/router.md`.
+- Update the uv and pnpm workspaces, the Dockerfiles, the Gradle settings and the gate; every image has to build.
+
 - Move the whole Gradle build into one folder under `shared/`: the settings file points at
   `services/console-server` and `shared/event-log/java`, and `buildSrc/` stays beside it. Verify with
   `gradle check` and the console-server image build.
