@@ -595,10 +595,9 @@ function remote_images
 end
 
 # `trivy image` over every remote image, by the reference the manifest writes, so the bytes scanned are
-# the bytes pinned. Policy is shared/configs/supply-chain/trivy.yaml and
-# shared/configs/supply-chain/.trivyignore.yaml; no policy flag here beyond --config. Not in
-# --images, which the push workflow runs: an advisory appears against an image nobody touched, and a
-# push must not fail on one.
+# the bytes pinned. No severity or exit-code flag here: the policy file decides. Not in --images,
+# which the push workflow runs: an advisory appears against an image nobody touched, and a push must
+# not fail on one.
 function check_trivy_remote_images
     set -l images (remote_images); or return 1
     set -l failed 0
@@ -649,8 +648,7 @@ function check_osv
     osv-scanner scan source --config shared/configs/supply-chain/osv-scanner.toml $arguments
 end
 
-# Vulnerabilities, secrets and licences over the working tree (policy:
-# shared/configs/supply-chain/trivy.yaml).
+# Vulnerabilities, secrets and licences over the working tree.
 function check_trivy_fs
     trivy fs --config $trivy_policy --scanners vuln,secret,license .
 end

@@ -1,9 +1,11 @@
 # Every ruff setting of the repository, read through `extend` from the root pyproject.toml.
+#
 # ruff 0.16.8 resolves each relative path here from this file's folder, so each repository path starts
-# with `../../../`: without it a per-file ignore or an exclude matches nothing and says so nowhere.
+# with `../../../`. Without it a per-file ignore or an exclude matches nothing, and the gate's ruff
+# step fails on what it was meant to pass over.
 
-# The one statement of the Python floor. Every other mention mirrors it (the inline
-# `requires-python` in scripts/feed/sample_hfp.py and the one of each pyproject.toml).
+# The one statement of the Python floor. Every `requires-python` mirrors it, held by the gate step
+# python-floor.
 target-version = "py313"
 line-length = 100
 # Generated code that no human edits, and build output.

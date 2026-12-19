@@ -1,10 +1,9 @@
 # The one place for Trivy's policy, passed to every trivy command by --config.
-# scripts/checks/gate.fish, which every CI workflow runs, and scripts/cluster/deploy/publish.fish
-# pass it, so the two cannot drift. What each command scans (image, filesystem, config) is chosen by
-# the gate step; what counts as a failure is here. The tool version is pinned in mise.toml. Findings
-# that cannot be fixed are accepted in shared/configs/supply-chain/.trivyignore.yaml, one entry each
-# with a statement and an expiry. Trivy resolves ignorefile from the working directory, the
-# repository root, and not from this file's folder.
+#
+# What each command scans is chosen by its caller; what counts as a failure is here. The tool version
+# is pinned in mise.toml. A finding that cannot be fixed is accepted in
+# shared/configs/supply-chain/.trivyignore.yaml, with a statement and an expiry. Trivy 0.76.2 resolves
+# ignorefile from the working directory, not from this file's folder (observed 2026-12-19).
 
 # Only a finding of these severities fails a run. The misconfiguration step widens this to every
 # severity on its command line, because its LOW checks (a user id at or below 10000) are the ones
