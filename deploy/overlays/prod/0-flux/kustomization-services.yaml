@@ -8,8 +8,7 @@ spec:
     kind: OCIRepository
     name: release
   path: ./4-services
-  # No service starts before the jobs stage of the same release: the producers and consumers need
-  # their schema subjects registered.
+  # Producers and consumers need their schema subjects registered first.
   dependsOn:
     - name: jobs
   prune: true

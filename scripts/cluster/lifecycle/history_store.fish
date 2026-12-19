@@ -1,6 +1,6 @@
 # The history store's keys, the Secret seaweedfs-credentials, which SeaweedFS and its clients read.
-# nonprod's deploy and prod's bootstrap make it, each in its own cluster, before the store starts, so
-# no key is ever in a manifest or a release. Source this file; it is not run.
+# Made before the store starts, so no key is ever in a manifest or a release. Source this file; it is
+# not run.
 #
 # Tried: a create in hsl-prod, and a run over an existing Secret, which left it alone.
 

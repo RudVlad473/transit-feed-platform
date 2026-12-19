@@ -12,7 +12,8 @@ spec:
     - name: operators
   prune: true
   wait: true
-  # nonprod's deploy gives Kafka 900 s after a restart (scripts/cluster/lifecycle/deploy.fish).
+  # Long enough for Kafka to come back after a restart (nonprod's wait is in
+  # scripts/cluster/lifecycle/deploy.fish).
   timeout: 20m
   interval: 10m
   retryInterval: 1m

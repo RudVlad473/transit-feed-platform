@@ -1,6 +1,5 @@
-# Prod's jobs stage (phase 05.3 D-09): what nonprod's deploy does by command before it deploys the
-# services, run by Flux after the platform and before the services. The history table bucket is not
-# here; the history store's pod makes it (../2-platform).
+# Run by Flux after the platform and before the services. The history table bucket is not here; the
+# history store's pod makes it (../2-platform).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform

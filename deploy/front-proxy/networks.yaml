@@ -2,7 +2,7 @@
 #
 # The proxy hsl-front-proxy is the server's one internet-facing container, so it shares a network
 # with nothing else. It publishes its ports and takes its default route through the one it alone
-# joins. Read by scripts/cluster/lifecycle/front_proxy.fish and the gate step front-proxy-trust.
+# joins.
 #
 # The cluster networks are internal, so they give a node no default route: it keeps its k3d gateway,
 # node IP and flannel interface, in whatever order Docker connects its networks after a restart. The

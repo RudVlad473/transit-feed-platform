@@ -80,7 +80,7 @@ jobs:
       packages: write
       # cosign signs each release, keyless, with this job's OIDC token: give it to no other job.
       id-token: write
-    # One release at a time. A release that is waiting may give way to a newer one.
+    # A release still waiting may be dropped for a newer one.
     concurrency:
       group: release
       cancel-in-progress: false

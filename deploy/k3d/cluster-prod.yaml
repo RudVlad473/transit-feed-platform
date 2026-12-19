@@ -1,11 +1,9 @@
 # The prod k3d cluster hsl-prod on netcup-hsl, beside nonprod's hsl (cluster.yaml).
 #
 # `prod.fish bootstrap` creates it, a second cluster so that Kubernetes, operator and Traefik changes
-# are tried on nonprod first. Unlike nonprod's it publishes only its API, on the server's loopback,
-# and has no registry, because Flux and the pods pull from ghcr.io. No trust rests on its subnet,
-# which stays named because the cluster was created with it. A change to this file takes effect only
-# when the cluster is recreated, except the memory size, which the bootstrap also applies to a
-# running one.
+# are tried on nonprod first. No trust rests on its subnet, which stays named because the cluster
+# was created with it. A change to this file takes effect only when the cluster is recreated, except
+# the memory size, which the bootstrap also applies to a running one.
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
@@ -20,8 +18,7 @@ kubeAPI:
 image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
 options:
   runtime:
-    # Provisional: prod's requests with the upkeep job need about 7.1 GiB. The value is set from a
-    # measurement on the live feed (phase 05.3 D-03).
+    # TODO: .planning/phases/05.3-prod-environment/05.3-09-PLAN.md - set from the live-feed measurement
     serversMemory: 8g
   kubeconfig:
     # The server's own kubeconfig. This machine's context hsl-prod is written by

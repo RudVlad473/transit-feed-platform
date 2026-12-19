@@ -1,6 +1,5 @@
-# The public front of nonprod: the shared front and nonprod's routes. Applied by `cluster.fish deploy`
-# after the services. No component is listed here: this stage adds no workload, and a second pass of
-# hardened-workload would undo the fsGroup patch of the shared front.
+# No component is listed here: this stage adds no workload, and a second pass of hardened-workload
+# would undo the fsGroup patch of the shared front.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-front

@@ -1,13 +1,11 @@
 # `prod.fish bootstrap`. Source this file after state.fish, tunnel.fish, k3d_cluster.fish,
 # history_store.fish and front_proxy.fish; it is not run.
 #
-# Run from this machine: open the tunnel, create the prod cluster hsl-prod on netcup-hsl
-# (deploy/k3d/cluster-prod.yaml, set up first by scripts/server/bootstrap.sh) or start it, write the
-# kubeconfig context hsl-prod here, make or repair the server's front proxy on ports 80 and 443 and
-# its networks (front_proxy.fish), make the namespace hsl-platform and the history store's keys in it,
-# and install Flux (deploy/overlays/prod/0-flux), which from then on applies the releases on ghcr.io.
-# Each step reads the current state and changes only what differs, so it is safe to run again. It holds the cluster lock, since it touches the server nonprod shares, and
-# refuses, with status 1, while that is taken.
+# Run from this machine, to bring the prod cluster hsl-prod on netcup-hsl up to the point where Flux
+# applies the releases on ghcr.io. scripts/server/bootstrap.sh sets the server up first. Each step
+# reads the current state and changes only what differs, so it is safe to run again. It holds the
+# cluster lock, since it touches the server nonprod shares, and refuses, with status 1, while that is
+# taken.
 #
 # The API server refuses an OCIRepository or a Kustomization until its CustomResourceDefinition is
 # Established, so on an empty cluster one apply of the whole stage fails: the definitions go first.

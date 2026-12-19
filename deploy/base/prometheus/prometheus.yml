@@ -75,7 +75,7 @@ scrape_configs:
         regex: container_cpu_usage_seconds_total|container_cpu_cfs_periods_total|container_cpu_cfs_throttled_periods_total|container_cpu_cfs_throttled_seconds_total|container_spec_cpu_quota|container_spec_cpu_period|container_memory_working_set_bytes|container_memory_rss
         action: keep
       # hsl-platform's series, and the root cgroup's (id="/", no namespace): the node's own working
-      # set, which the cluster's memory cap is sized from (phase 05.3 D-03).
+      # set, which the cluster's memory cap is sized from.
       - source_labels: [namespace, id]
         regex: hsl-platform;.*|;/
         action: keep

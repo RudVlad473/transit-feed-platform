@@ -1,7 +1,6 @@
 # A k3d cluster on the server: create it, cap its node's memory and write this machine's kubeconfig
-# context for it. Each function takes the cluster's name and its config file (deploy/k3d/), so
-# nonprod's deploy and prod's bootstrap share them. Source this file after tunnel.fish, which names
-# $cluster_host; it is not run.
+# context for it. Each function takes the cluster's name and its config file (deploy/k3d/). Source
+# this file after tunnel.fish, which names $cluster_host; it is not run.
 #
 # Tried with hsl-prod: a create, a second run over the running cluster. Not tried: a create that
 # fails halfway, a config whose server URL does not match, a size in m.

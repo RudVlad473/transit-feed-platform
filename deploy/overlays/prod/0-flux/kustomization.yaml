@@ -14,8 +14,8 @@ resources:
 components:
   - ../../../components/hardened-workload
 patches:
-  # The hardened baseline switches token automount off, and both controllers call the API, so each
-  # gets the one token through an explicit volume, the shape of deploy/base/traefik.
+  # The hardened baseline switches token automount off, and the controllers call the API, so each
+  # gets its token through an explicit volume, the shape of deploy/base/traefik.
   - target:
       kind: Deployment
     patch: |-
@@ -45,8 +45,8 @@ patches:
                       fieldRef:
                         apiVersion: v1
                         fieldPath: metadata.namespace
-  # No release may delete these (phase 05.3 D-11): a pruned flux-system removes Flux itself, and a
-  # pruned CustomResourceDefinition every resource of its kind.
+  # No release may delete these: a pruned flux-system removes Flux itself, and a pruned
+  # CustomResourceDefinition every resource of its kind.
   - target:
       kind: CustomResourceDefinition
     patch: |-

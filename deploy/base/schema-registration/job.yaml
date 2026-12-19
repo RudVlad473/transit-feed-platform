@@ -1,8 +1,7 @@
-# schema-registration: registers every subject of contracts/event-log.json and checks each against the
-# registry, which the producers and consumers need before they start. It runs the ingest's image,
-# which holds the script, the record and schemas/. --no-baseline, because the image holds no
-# repository and the registry keeps its subjects (see the script's docstring). A schema that is not
-# compatible with the registered latest fails the Job.
+# Producers and consumers need their subjects registered before they start; a schema incompatible
+# with the latest registered one fails the Job. It runs the ingest's image, which holds the script,
+# the record and schemas/. --no-baseline, because the image holds no repository and the registry
+# keeps its subjects (see the script's docstring).
 apiVersion: batch/v1
 kind: Job
 metadata:

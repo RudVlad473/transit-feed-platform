@@ -14,8 +14,7 @@
 # closes. Not tried: a dropped network, this machine's sleep.
 
 set -g cluster_host netcup-hsl
-# 6550 is nonprod's API (deploy/k3d/cluster.yaml), 6551 prod's (deploy/k3d/cluster-prod.yaml). A
-# tunnel opened before 6551 was forwarded lacks it until it is closed and opened again.
+# 6550 is nonprod's API (deploy/k3d/cluster.yaml), 6551 prod's (deploy/k3d/cluster-prod.yaml).
 set -g cluster_tunnel_ports $cluster_console_port 6550 6551 5111
 set -g cluster_tunnel_socket $cluster_state_dir/tunnel.sock
 

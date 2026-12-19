@@ -1,6 +1,6 @@
 # Prod's services stage: the services stage without test mode, with the first-party images on ghcr.io.
 # The ingest gets no TEST_ENVIRONMENT and no FLAG_SERVICE_URL here, so it reads HSL's broker, and no
-# Mosquitto runs (phase 05.3 D-05). The tags stay `dev` in git: scripts/cluster/deploy/publish.fish sets each
+# Mosquitto runs. The tags stay `dev` in git: scripts/cluster/deploy/publish.fish sets each
 # image's digest in a scratch copy before it renders a release, and the gate's remote image scan takes
 # any other tag for a third-party image.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -67,9 +67,8 @@ patches:
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
-  # No release may delete a claim (phase 05.3 D-11): the processor's archive claim
-  # refinement-processor-archive is on local-path, which deletes the volume with its claim, so a
-  # release that dropped the claim would delete the archive.
+  # No release may delete a claim: local-path deletes the volume with it, which for
+  # refinement-processor-archive is the archive.
   - target:
       kind: PersistentVolumeClaim
     patch: |-

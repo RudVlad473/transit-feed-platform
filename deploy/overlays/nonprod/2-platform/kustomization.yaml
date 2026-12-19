@@ -22,8 +22,8 @@ patches:
           - 0
   # DEV ONLY: Kafka's data lives in the pod's emptyDir, so every Kafka pod restart
   # dumps all messages (and with them the Schema Registry's subjects, which it keeps in Kafka). The
-  # base keeps the 82Gi persistent claim; a prod overlay must NOT carry this patch, and the gate step
-  # no-ephemeral-kafka-in-prod refuses it there (SEED-261130-5em).
+  # base keeps the persistent claim; a prod overlay must NOT carry this patch, and the gate step
+  # no-ephemeral-kafka-in-prod refuses it there.
   - target:
       group: kafka.strimzi.io
       kind: KafkaNodePool

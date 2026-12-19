@@ -1,11 +1,7 @@
 # The front proxy's routes: the host name picks the cluster, and no TLS ends here.
 #
-# The proxy is a Traefik that reads this file (its file provider) and holds ports 80 and 443 of
-# netcup-hsl (scripts/cluster/lifecycle/front_proxy.fish). HTTPS is passed through by its SNI, so
-# each cluster's Traefik keeps its own certificate and limits, and is told the visitor's address by
-# PROXY protocol v2. Plain HTTP goes by Host, and the cluster's Traefik redirects it and answers its
-# HTTP-01 challenge, so nothing here does either. There is no catch-all route. Each server is a
-# cluster's node, at Traefik's node ports (deploy/base/traefik/service.yaml).
+# There is no catch-all route. Each cluster's Traefik keeps the certificate and limits, redirects
+# plain HTTP and answers the HTTP-01 challenge.
 tcp:
   routers:
     prod:

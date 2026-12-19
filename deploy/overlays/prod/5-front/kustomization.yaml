@@ -1,5 +1,4 @@
-# Prod's front stage: the shared front and prod's routes on the bare host name. No component is listed
-# here, for the reason given in deploy/overlays/nonprod/4-front.
+# No component is listed here, for the reason given in deploy/overlays/nonprod/4-front.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-front
