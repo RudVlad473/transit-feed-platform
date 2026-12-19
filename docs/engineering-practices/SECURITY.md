@@ -28,11 +28,11 @@ One exception is for the jars of the `refinement-processor` image only (user dec
 
 The Iceberg runtime jar `iceberg-spark-runtime-4.1_2.13-1.12.0.jar` is under this exception too (user decision 2026-12-12, phase 5 D-14): its guava and jackson are shaded inside it, 1.12.0 was the newest release when it was added, and its entries expire on 2027-03-31. The other Iceberg jar, `iceberg-aws-bundle`, is pinned by SHA-256 and has no accepted finding.
 
-Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image by its digest and with an expiry of 2027-03-31 in `.trivyignore.yaml`. They are in OpenSSL (`libcrypto3`, `libssl3`), BusyBox and `klauspost/compress`, which sits compiled into the `flipt` binary; v2.14.2 is still Flipt's newest release.
+Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image by its digest and with an expiry of 2027-03-31 in `shared/configs/supply-chain/.trivyignore.yaml`. They are in OpenSSL (`libcrypto3`, `libssl3`), BusyBox and `klauspost/compress`, which sits compiled into the `flipt` binary; v2.14.2 is still Flipt's newest release.
 
 The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
-The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31 (user decision 2026-12-18, phase 05.3 D-18).
+The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `shared/configs/supply-chain/.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31 (user decision 2026-12-18, phase 05.3 D-18).
 
 ## Adding a remote image
 
@@ -45,14 +45,14 @@ A remote image is one this repository does not build. In order:
 
 Traefik, SeaweedFS, Flipt and the two Flux controllers were added so; the controllers' [findings](#exceptions-to-fix-never-accept) are accepted until their next release. Traefik's custom resource definitions come with it as a vendored YAML file, `deploy/base/traefik-crds/kubernetes-crd-definition-v1.yml`, fetched from the same tag as the image with the SHA-256 of the upstream file in its header; a Traefik bump replaces that file with the one of the new tag, and it is approved with the image.
 
-A finding with a fix is fixed by bumping the pin, which is a new artifact and needs the approval again. A checker pinned in `mise.toml` for that image is bumped with it when a build of that version exists, otherwise the difference is recorded. A finding with no fix goes in `.trivyignore.yaml` under `vulnerabilities` with a statement, `expired_at` and a narrowing by `paths` or `purls` to that image. A bump that would move a version a locked ADR names goes to a new ADR first.
+A finding with a fix is fixed by bumping the pin, which is a new artifact and needs the approval again. A checker pinned in `mise.toml` for that image is bumped with it when a build of that version exists, otherwise the difference is recorded. A finding with no fix goes in `shared/configs/supply-chain/.trivyignore.yaml` under `vulnerabilities` with a statement, `expired_at` and a narrowing by `paths` or `purls` to that image. A bump that would move a version a locked ADR names goes to a new ADR first.
 
 ## Images the remote scan does not see
 
 Not seen by the remote image scan, and not covered:
 
 - The images the Strimzi operator launches from its own environment defaults for a component the Kafka resource does not enable. Only the topic operator's image is read, from `STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE`; enabling Cruise Control, the Kafka exporter or a user operator adds an image the scan does not see until its variable is read too.
-- The k3s node image and the registry image (`registry:3.1.3`, by digest) named in `deploy/k3d/cluster.yaml`, which is not a Kustomize overlay. Both are scanned by hand. The registry image's fixable HIGH findings are a second accepted exception, the user's decision in `04.1-01-SUMMARY.md`, with no `.trivyignore.yaml` expiry to bring it back for review.
+- The k3s node image and the registry image (`registry:3.1.3`, by digest) named in `deploy/k3d/cluster.yaml`, which is not a Kustomize overlay. Both are scanned by hand. The registry image's fixable HIGH findings are a second accepted exception, the user's decision in `04.1-01-SUMMARY.md`, with no `shared/configs/supply-chain/.trivyignore.yaml` expiry to bring it back for review.
 - The images k3s pulls for itself in `kube-system` (`kubectl --context hsl-nonprod -n kube-system get pods -o jsonpath='{..image}'` lists them).
 - The test and compose images, which no overlay renders: those the services' integration tests start and those of `scripts/checks/schema-compat.compose.yaml`.
 
@@ -65,9 +65,9 @@ Not seen by the remote image scan, and not covered:
 
 Why Prometheus and Fluent Bit need their exceptions is written in their manifests (`deploy/base/prometheus/`, `deploy/base/fluent-bit/`).
 
-Traefik is the third workload that mounts a service account token, through an explicit projected volume, because it reads its routes from the Kubernetes API. Its Role is namespaced to `hsl-front`, it has no ClusterRole, and `traefik` cannot list a Secret in `hsl-platform`. Its accepted Trivy findings (`KSV-0036`, `KSV-0113`, `KSV-0108`, `KSV-0125`) are in `.trivyignore.yaml` with their reasons and an expiry.
+Traefik is the third workload that mounts a service account token, through an explicit projected volume, because it reads its routes from the Kubernetes API. Its Role is namespaced to `hsl-front`, it has no ClusterRole, and `traefik` cannot list a Secret in `hsl-platform`. Its accepted Trivy findings (`KSV-0036`, `KSV-0113`, `KSV-0108`, `KSV-0125`) are in `shared/configs/supply-chain/.trivyignore.yaml` with their reasons and an expiry.
 
-In `hsl-prod`, Flux's `source-controller` and `kustomize-controller` mount their own token the same way. `kustomize-controller` is bound to `cluster-admin` by the standard install, the one workload that is (user decision 2026-12-18, phase 05.3 D-13): whoever can publish a release already decides what runs in prod, RBAC objects included, since the releases carry ClusterRoles. The accepted findings of `prod-0-flux.yaml` (`KSV-0111`, `KSV-0036`, `KSV-0041`, `KSV-0046`, `KSV-0049`, `KSV-0125`) are in `.trivyignore.yaml`.
+In `hsl-prod`, Flux's `source-controller` and `kustomize-controller` mount their own token the same way. `kustomize-controller` is bound to `cluster-admin` by the standard install, the one workload that is (user decision 2026-12-18, phase 05.3 D-13): whoever can publish a release already decides what runs in prod, RBAC objects included, since the releases carry ClusterRoles. The accepted findings of `prod-0-flux.yaml` (`KSV-0111`, `KSV-0036`, `KSV-0041`, `KSV-0046`, `KSV-0049`, `KSV-0125`) are in `shared/configs/supply-chain/.trivyignore.yaml`.
 
 ## Public packages
 

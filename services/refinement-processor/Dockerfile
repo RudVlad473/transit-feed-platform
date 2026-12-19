@@ -13,7 +13,7 @@
 # `ADD --checksum` (BuildKit), taken from Maven Central and checked against Central's .sha1; a
 # URL's file arrives as mode 600, hence --chmod=644 for the pod's uid.
 # The shaded jars inside spark-core and the Hadoop client cannot be swapped; their findings are
-# accepted in .trivyignore.yaml.
+# accepted in shared/configs/supply-chain/.trivyignore.yaml.
 
 FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8f78c951c843024647e965eaf5 AS jre
 

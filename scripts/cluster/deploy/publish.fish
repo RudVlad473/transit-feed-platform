@@ -8,7 +8,7 @@
 #
 # An image is tagged with Skaffold's digest of its build inputs (skaffold.yaml). A tag the registry
 # already holds is reused, so a release restarts no pod whose image inputs did not change; any other
-# is built, scanned (trivy.yaml) and only then pushed.
+# is built, scanned (shared/configs/supply-chain/trivy.yaml) and only then pushed.
 #
 # It reads GITHUB_SHA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF,
 # ACTIONS_ID_TOKEN_REQUEST_URL and ACTIONS_ID_TOKEN_REQUEST_TOKEN, expects `docker login ghcr.io` to
@@ -88,7 +88,7 @@ for image in $images
     if test $status -ne 0
         set outcome built
         fish scripts/cluster/deploy/build_images.fish $image; or exit 1
-        trivy image --quiet --scanners vuln,secret $image:dev; or exit 1
+        trivy image --config shared/configs/supply-chain/trivy.yaml --quiet --scanners vuln,secret $image:dev; or exit 1
         docker tag $image:dev $reference:$tag; or exit 1
         docker push --quiet $reference:$tag; or exit 1
         set digest (fetch_registry_digest $reference:$tag); or exit 1

@@ -30,7 +30,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `deploy/` holds the Kustomize base, overlays and components, the k3d cluster files under `deploy/k3d/` and the front proxy's routes and networks in `deploy/front-proxy/`.
 - Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/overlays/platform/` and `deploy/overlays/front/`.
 - `scripts/cluster/prod.fish` sets prod's cluster up, and `scripts/cluster/deploy/publish.fish` publishes its releases.
-- Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [docs](../router.md)).
+- Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [shared](../../shared/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
 - `scripts/feed/measure_stage_age.py` and `measure_ingest_threads.py` stay for open question PQ-12.
 - Data from outside the process enters through one boundary class or package, is parsed over its whole shape into the project's own types, and only those types flow inward.
@@ -50,11 +50,11 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.
-- Code and settings that several build units use sit in `shared/`: a folder for the one thing it knows about, never for its kind, with the language below it where it holds code.
+- Code and settings that several build units use sit in `shared/`, split into `configs/` and `libs/` as its [router](../../shared/router.md) says.
 - The Python workspace members are `shared/libs/event-log/python`, `shared/libs/observability/python` and `shared/libs/container-fixtures/python`; the Java project `shared/libs/event-log/java` is `:event-log-client`.
 - A Python member is virtual (`package = false`): a service depends on it and puts its `src` on each of its import paths (`pythonpath`, `mypy_path`, `PYTHONPATH`) and its package into its image.
 - `shared/libs/schema-registry/python/schema_registry.py` registers and checks the subjects. It is no workspace member but a script run by path: by the gate, nonprod's deploy, the test fixtures and, inside the ingest's image, prod's Job `schema-registration`.
-- `shared/typescript-config/` holds the options the client and `tests/browser` share.
+- `shared/configs/typescript/` holds the options the client and `tests/browser` share.
 - `shared/configs/java/buildSrc/` holds the Java convention plugin, and `shared/configs/java/checkstyle.xml` is the one Checkstyle file. Every Java project applies the plugin: one without it is compiled with none of the checks.
 
 ### Seams
@@ -192,7 +192,7 @@ pnpm --dir services/console-client run format:check
 pnpm --dir tests/browser run lint
 pnpm --dir tests/browser run format:check
 pnpm --dir tests/browser exec tsc6 --noEmit
-pnpm --dir shared/typescript-config exec tsc6 --noEmit
+pnpm --dir shared/configs/typescript exec tsc6 --noEmit
 ```
 
 ### Choices
@@ -202,7 +202,7 @@ pnpm --dir shared/typescript-config exec tsc6 --noEmit
 - A new library console-server's core must not see is added to `ArchitectureTest`.
 - PySpark code writes set-based reshaping in `.sql` files beside the adapter that runs them, run through `adapters/sql_query.py`.
 - The `ast-grep` rules in `sgconfig.yml` refuse SQL text in a Python string; what they do not see is listed in that file's header, and a review reads for it.
-- `shared/typescript-config/` is the private workspace package `@transit-feed/config`, which the two TypeScript packages import by name (`workspace:*`, `tsconfig.base.json` by `extends`), adding only what is their own.
+- `shared/configs/typescript/` is the private workspace package `@transit-feed/config`, which the two TypeScript packages import by name (`workspace:*`, `tsconfig.base.json` by `extends`), adding only what is their own.
 - The frontend uses no `innerHTML` and no `dangerouslySetInnerHTML`.
 - The console reads its store through the bound hook (`useVehicleStore`).
 - The frame loop reads the store outside React with `getState` and `subscribe`, which the zustand rules do not see, so a review reads those calls.
@@ -227,7 +227,7 @@ pnpm --dir shared/typescript-config exec tsc6 --noEmit
 **Command:**
 
 ```bash
-gitleaks git . --no-banner --redact && gitleaks dir . --no-banner --redact
+gitleaks git . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml && gitleaks dir . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml
 mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image scan and the remote image scan
 ```
 
@@ -250,8 +250,8 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 ### Findings
 
-- Policy lives in `trivy.yaml` and `osv-scanner.toml`, read by the gate and every workflow. Do not repeat a setting in a script or a workflow.
-- An accepted finding goes in `.trivyignore.yaml` (or `osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`.
+- Policy lives in `shared/configs/supply-chain/trivy.yaml` and `shared/configs/supply-chain/osv-scanner.toml`, which every command is passed by `--config`. Do not repeat a setting in a script or a workflow.
+- An accepted finding goes in `shared/configs/supply-chain/.trivyignore.yaml` (or `shared/configs/supply-chain/osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`.
 - A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept): shaded jars of the processor image (the Iceberg runtime jar among them), the Flipt image, and the registry image.
 - Kafka's custom resource is outside Trivy's Kubernetes checks.
 - `trivy image` reads no OS and no package list from `console-client:dev` (its final stage is `busybox`), so its pass says nothing about vulnerabilities in that image.
@@ -264,7 +264,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - Every overlay lists `deploy/components/hardened-workload/`, and a workload states only what differs: its own `ServiceAccount`, a writable `emptyDir`.
 - Two exceptions: `deploy/overlays/platform/` is never rendered alone, so its includers list the component; a front stage takes it from `deploy/overlays/front/` and adds routes only.
 - A workload with init containers also states the annotation `hardening.local/init-containers: "true"`.
-- No workload mounts a service account token except the Strimzi operator, Prometheus, Traefik and prod's two Flux controllers. Their accepted Trivy findings are in `.trivyignore.yaml`.
+- No workload mounts a service account token except the Strimzi operator, Prometheus, Traefik and prod's two Flux controllers. Their accepted Trivy findings are in `shared/configs/supply-chain/.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`, with one exception: prod's Flux `kustomize-controller` ([why](../adr/tech/0022-gitops-flux-oci-releases.md)).
 - Only the job `publish` of `gate.yml` has `id-token: write`: its token [signs the releases](SECURITY.md#signed-releases) prod admits.
 - The server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past its input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup.
@@ -378,7 +378,7 @@ Run `rushmore update` when one of these happens:
 
 - A service with no code yet gets its first file (`live-processor`, `drill-processor`): add its tests and checks to the Commands of Sections 2 and 3 and to the gate, and its column to the Router.
 - The Java formatter is chosen: write it into Section 3's Command and its rules, and drop the "not chosen" statement.
-- A folder is added under `shared/`: update Sections 1 to 3, and add a Python member to the gate and each consumer's import paths, or a Gradle project to `shared/configs/java/settings.gradle.kts` with the convention plugin.
+- A folder is added under `shared/`: place it by `shared/router.md`, update Sections 1 to 3, and add a Python member to the gate and each consumer's import paths, or a Gradle project to `shared/configs/java/settings.gradle.kts` with the convention plugin.
 - A hook, workflow or gate mode is added or changed: update Section 5, and for a gate mode its `gate:` task in `mise.toml`.
 - A script a person runs is added, renamed or deleted: add, rename or delete its task in `mise.toml` in the same change.
 - A test kind, a property-testing library or the way a run prints its seed is added or changed: update Section 2 and, where a test name departs, the Router.

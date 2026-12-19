@@ -1,4 +1,5 @@
-# Accepted Trivy findings (policy is in trivy.yaml).
+# Accepted Trivy findings. The policy, shared/configs/supply-chain/trivy.yaml, is passed to Trivy by
+# --config and names this file.
 #
 # An entry is for a finding that cannot be fixed here; a finding that can be fixed is fixed. Each
 # entry states why and expires: after `expired_at` the gate fails on the finding again.

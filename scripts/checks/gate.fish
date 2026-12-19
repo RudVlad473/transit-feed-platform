@@ -58,6 +58,10 @@ end
 
 set -g gate_failed
 
+# Trivy's policy, passed to every trivy command by --config: without it a command runs Trivy's
+# defaults, whose exit code is 0, so a finding would pass.
+set -g trivy_policy shared/configs/supply-chain/trivy.yaml
+
 # The real overlays, nonprod's and prod's, which must never carry test mode, and with them nonprod's
 # services stage, which carries it on purpose and so is a test overlay.
 # `trivy config` and the remote image scan both read their render (build/scan/), so this is the one
@@ -522,12 +526,13 @@ function check_processor_imports
 end
 
 function check_secrets
-    gitleaks git . --no-banner --redact; or return 1
-    gitleaks dir . --no-banner --redact
+    gitleaks git . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml; or return 1
+    gitleaks dir . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml
 end
 
-# The file an overlay is rendered to, the path .trivyignore.yaml names. It is spelled from the whole
-# path below deploy/overlays/, because a prod and a nonprod stage share a directory name.
+# The file an overlay is rendered to, the path that shared/configs/supply-chain/.trivyignore.yaml
+# names. It is spelled from the whole path below deploy/overlays/, because a prod and a nonprod stage
+# share a directory name.
 function build_render_path --argument-names overlay
     set -l below (string replace -r '^deploy/overlays/' '' -- $overlay)
     echo build/scan/(string replace -a / - -- $below).yaml
@@ -590,17 +595,18 @@ function remote_images
 end
 
 # `trivy image` over every remote image, by the reference the manifest writes, so the bytes scanned are
-# the bytes pinned. Policy is trivy.yaml and .trivyignore.yaml; no policy flag here. Not in --images,
-# which the push workflow runs: an advisory appears against an image nobody touched, and a push must
-# not fail on one.
+# the bytes pinned. Policy is shared/configs/supply-chain/trivy.yaml and
+# shared/configs/supply-chain/.trivyignore.yaml; no policy flag here beyond --config. Not in
+# --images, which the push workflow runs: an advisory appears against an image nobody touched, and a
+# push must not fail on one.
 function check_trivy_remote_images
     set -l images (remote_images); or return 1
     set -l failed 0
     for image in $images
         echo "trivy-remote-images: remote image $image" >&2
-        trivy image --quiet --scanners vuln,secret $image; or set failed 1
+        trivy image --config $trivy_policy --quiet --scanners vuln,secret $image; or set failed 1
     end
-    echo "trivy-remote-images: scanned "(count $images)" remote images" >&2
+    echo "trivy-remote-images:scanned "(count $images)" remote images" >&2
     test $failed -eq 0
 end
 
@@ -619,8 +625,8 @@ function check_trivy_config
         end
     end
     set -l failed 0
-    trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL build/scan; or set failed 1
-    trivy config --quiet --severity LOW,MEDIUM,HIGH,CRITICAL services; or set failed 1
+    trivy config --config $trivy_policy --quiet --severity LOW,MEDIUM,HIGH,CRITICAL build/scan; or set failed 1
+    trivy config --config $trivy_policy --quiet --severity LOW,MEDIUM,HIGH,CRITICAL services; or set failed 1
     test $failed -eq 0
 end
 
@@ -640,12 +646,13 @@ function check_osv
     for file in $files
         set -a arguments -L $file
     end
-    osv-scanner scan source --config osv-scanner.toml $arguments
+    osv-scanner scan source --config shared/configs/supply-chain/osv-scanner.toml $arguments
 end
 
-# Vulnerabilities, secrets and licences over the working tree (policy: trivy.yaml).
+# Vulnerabilities, secrets and licences over the working tree (policy:
+# shared/configs/supply-chain/trivy.yaml).
 function check_trivy_fs
-    trivy fs --scanners vuln,secret,license .
+    trivy fs --config $trivy_policy --scanners vuln,secret,license .
 end
 
 # Trivy reads an npm package's licence from the installed modules. When they are missing or skipped it
@@ -654,11 +661,11 @@ end
 function check_trivy_licences
     set -l report build/trivy-licences.json
     mkdir -p build; or return 1
-    trivy fs --quiet --scanners license --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 0 \
+    trivy fs --config $trivy_policy --quiet --scanners license --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 0 \
         --format json --output $report .; or return 1
     set -l read (yq -p json -oy '[.Results[] | select(.Class == "license" and .Target == "pnpm-lock.yaml") | .Licenses[]] | length' $report); or return 1
     if test "$read" = 0
-        echo "check_trivy_licences: trivy read no licence for pnpm-lock.yaml, so no JavaScript licence was checked (run pnpm install; see the skip-dirs of trivy.yaml)" >&2
+        echo "check_trivy_licences: trivy read no licence for pnpm-lock.yaml, so no JavaScript licence was checked (run pnpm install; see the skip-dirs of $trivy_policy)" >&2
         return 1
     end
     echo "trivy-licences: $read licences read from pnpm-lock.yaml" >&2
@@ -675,7 +682,7 @@ function check_trivy_images
     set -l failed 0
     for file in $files
         set -l image (path basename (path dirname $file)):dev
-        trivy image --quiet --scanners vuln,secret $image; or set failed 1
+        trivy image --config $trivy_policy --quiet --scanners vuln,secret $image; or set failed 1
     end
     test $failed -eq 0
 end
@@ -837,7 +844,7 @@ if test $mode = fast; or contains -- other $parts
     step eslint-browser pnpm --dir tests/browser run lint
     step prettier-browser pnpm --dir tests/browser run format:check
     step tsc-browser pnpm --dir tests/browser exec tsc6 --noEmit
-    step tsc-typescript-config pnpm --dir shared/typescript-config exec tsc6 --noEmit
+    step tsc-typescript-config pnpm --dir shared/configs/typescript exec tsc6 --noEmit
     step typescript-pins check_typescript_pins
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check

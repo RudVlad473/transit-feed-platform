@@ -25,7 +25,7 @@ Flipt v2.14.2, pinned by digest, runs in `hsl-platform` with its flags on the cl
 
 Flipt's page is private (D-10). It has no node port and no route on the public front: a person reaches it through the SSH tunnel, which `mise run nonprod:open` forwards to `127.0.0.1:18080`.
 
-The user accepted the licence line on 2026-12-12 with the answer "approved" to Q4's option 1, and Flipt v2.14.2's image findings by D-14, recorded in `.trivyignore.yaml` and in [SECURITY.md](../../engineering-practices/SECURITY.md) with an expiry of 2027-03-31.
+The user accepted the licence line on 2026-12-12 with the answer "approved" to Q4's option 1, and Flipt v2.14.2's image findings by D-14, recorded in `shared/configs/supply-chain/.trivyignore.yaml` and in [SECURITY.md](../../engineering-practices/SECURITY.md) with an expiry of 2027-03-31.
 
 ## Consequences
 

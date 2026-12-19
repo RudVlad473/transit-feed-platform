@@ -37,7 +37,7 @@ Prod is a second k3d cluster, `hsl-prod`, beside nonprod's on netcup-hsl. Nonpro
 
 **`cluster-admin` (D-13).** `kustomize-controller` keeps the `cluster-admin` binding of Flux's standard install, the one exception to the rule that no workload is bound to it. The user's reasoning: whoever can publish a release already decides what runs in prod. The releases carry ClusterRoles (Strimzi, Prometheus), so a narrower role would need `bind` and `escalate` and would be close to admin, with a list to keep; applying cluster-wide objects by a setup script would take operator and CRD upgrades out of the pipeline.
 
-**Scanner findings (D-18).** The HIGH findings of Flux's two images are accepted in `.trivyignore.yaml` until 2027-01-31, and `KSV-0125` for ghcr.io until the dates there.
+**Scanner findings (D-18).** The HIGH findings of Flux's two images are accepted in `shared/configs/supply-chain/.trivyignore.yaml` until 2027-01-31, and `KSV-0125` for ghcr.io until the dates there.
 
 **Rollback** is `git revert` and a push: an ordinary release, one gate run later, about 30 to 45 minutes. Rollback was **not exercised** in this phase. A revert is an ordinary release, which every release of this phase exercised, but no release that undid an earlier one ran, so watch the first one through the `Kustomizations`' conditions. A faster path, retagging an older artifact with a higher version, is not built. Its trigger: a bad release that cannot wait one gate run.
 

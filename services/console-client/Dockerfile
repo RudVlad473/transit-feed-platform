@@ -10,7 +10,7 @@ FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1
 RUN corepack enable
 WORKDIR /workspace
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-COPY shared/typescript-config/ shared/typescript-config/
+COPY shared/configs/typescript/ shared/configs/typescript/
 COPY services/console-client/package.json services/console-client/
 # The filter takes the console and the workspace packages it depends on; tests/browser is not in
 # the build context (.dockerignore).
