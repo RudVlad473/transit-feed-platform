@@ -87,9 +87,7 @@ set -g browser_report $root/build/browser/report.json
 
 # Seconds each file of the processor's integration suite took, which balance the shards of --shard.
 # Measured in CI run 50500779998 (d3afe79, 2026-12-19) between the timestamps of pytest's per-file
-# lines; upkeep ran first there, so its value also holds that run's first image pulls. A file not
-# listed counts as 120 s, about the mean of 1046 s over 10 files, rounded up.
-set -g processor_integration_unlisted_seconds 120
+# lines; upkeep ran first there, so its value also holds that run's first image pulls.
 set -g processor_integration_seconds \
     src/refinement_processor/tests/integration/test_history_upkeep_integration.py=351 \
     src/refinement_processor/tests/integration/test_history_coupling_integration.py=191 \
@@ -101,6 +99,8 @@ set -g processor_integration_seconds \
     src/refinement_processor/tests/integration/test_newer_schema_integration.py=30 \
     src/refinement_processor/tests/integration/test_session_heap_integration.py=8 \
     src/refinement_processor/tests/integration/test_session_secrets_integration.py=6
+# What a file the list lacks counts as: about the mean of that run, 1046 s over 10 files, rounded up.
+set -g processor_integration_unlisted_seconds 120
 
 # step NAME COMMAND [ARG...]: run the command, print its result line, remember a failure.
 function step --argument-names name
@@ -712,9 +712,8 @@ function build_client
     pnpm --dir services/console-client run build
 end
 
-# Shard K of N of the processor's integration suite. Each file pytest collects goes, longest first, to
-# the shard with the fewest seconds so far, the lowest number on a tie, so the N shards share no file
-# and together hold them all.
+# Run shard K of N of the processor's integration suite, balanced by processor_integration_seconds.
+# The N shards share no file and together hold every file pytest collects.
 function run_processor_integration --argument-names shard shard_count
     set -l pytest_run uv --directory services/refinement-processor run pytest -m integration
     set -l collected ($pytest_run --collect-only -q)
@@ -896,13 +895,10 @@ if contains -- processor-integration $parts
     step pytest-refinement-processor-integration run_processor_integration $shard
 end
 
-# The scans are the same commands wherever they run: --full takes the lockfiles and the tree,
-# --images the images it has just built, --scan all three for the scheduled workflow. Trivy reads a
-# Gradle licence from the Gradle cache, so in --full the tree scan is part of java, after gradle-check
-# has filled it.
+# The same scan commands wherever they run. Trivy reads a Gradle licence from the Gradle cache, so in
+# --full the tree scan belongs to the java part, after gradle-check has filled it.
 if contains -- java $parts; or test $mode = scan
-    # trivy-licences reads node_modules. The other part installs the workspace; without it, in
-    # --scan and in --part java alone, the run may start from a checkout.
+    # trivy-licences reads node_modules, and a run without the other part may start from a checkout.
     if not contains -- other $parts
         step pnpm-install pnpm install --frozen-lockfile
     end

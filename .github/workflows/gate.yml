@@ -2,10 +2,9 @@ name: gate
 
 # Gate every push, and publish a signed release from a push to main.
 #
-# The gate is Constitution Section 5's and the image build and scan, run side by side: each job runs one
-# gate.fish command a developer can run locally (a part of --full, a shard of the processor's
-# integration suite, or --images). A plain --full runs every part. publish waits for all of the jobs,
-# and Flux in the prod cluster verifies a release before it applies it.
+# The gate is Constitution Section 5's and the image build and scan, split into jobs that each run one
+# gate.fish command a developer can run locally. Flux in the prod cluster verifies a release before
+# it applies it.
 # Do not rename this file: run_number restarts, so later releases sort below earlier ones and are
 # never applied, and the signature's subject names the file, so prod would refuse them.
 
@@ -22,8 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
-      # One failing job does not cancel the others, so a run reports every failure, as gate.fish
-      # reports every failing step.
+      # One run reports every failure, so a failing job must not cancel the others.
       fail-fast: false
       matrix:
         include:
