@@ -203,17 +203,14 @@ def test_one_upkeep_run_compacts_the_seven_days_up_to_its_date_and_tidies_both_t
 ) -> None:
     tables = (POSITIONS, STOP_EVENTS)
     archived_days.platform.create_snapshots(tables, SNAPSHOTS_PAST_RETENTION)
-    files_before = {
-        table: data_files_of_day(archived_days, table, "2026-12-20") for table in tables
-    }
     for table in tables:
+        assert data_files_of_day(archived_days, table, "2026-12-20") > 1
         assert snapshots_of(archived_days, table) > 100
         assert fetch_manifest_count(archived_days, table) > 1
 
     upkeep_output = archived_days.platform.run_upkeep("2026-12-20")
 
     for table in tables:
-        assert files_before[table] > 1
         assert records_per_day(archived_days, table) == {
             "2026-12-14": 10,
             "2026-12-15": 10,
@@ -253,8 +250,10 @@ def records_of(days: ArchivedDays, table: str) -> set[tuple[str, int, int]]:
     }
 
 
+@pytest.mark.parametrize("run_date", ["2026-12-20", "2026-12-18"])
 def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_first_run_left(
     archived_days: ArchivedDays,
+    run_date: str,
 ) -> None:
     archived_days.platform.run_upkeep("2026-12-20")
     first = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
@@ -264,10 +263,10 @@ def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_firs
         STOP_EVENTS: 70,
     }
 
-    for run_date in ("2026-12-20", "2026-12-18"):
-        archived_days.platform.run_upkeep(run_date)
-        again = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
-        assert again == first, run_date
+    archived_days.platform.run_upkeep(run_date)
+
+    again = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
+    assert again == first
 
 
 def test_a_batch_replayed_after_an_upkeep_run_adds_no_row(
@@ -296,6 +295,7 @@ def test_a_batch_replayed_after_an_upkeep_run_adds_no_row(
         processor.get_wrapped_container().stop(timeout=60)
         remove_newest_commit(checkpoints)
         platform.run_upkeep("2026-12-20")
+
         processor.get_wrapped_container().start()
         third = platform.publish_frames(
             frames(registry_url, RAW_SCHEMA, "08013", 100), timestamps_ms=[noon_ms(20)] * 100
