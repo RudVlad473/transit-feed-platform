@@ -102,7 +102,8 @@ After a deletion of the Kafka pod, live events were back in 46 s with no command
 
 None of these is fixed.
 
-- Nothing alerts anybody when prod is unhealthy (C-045 of `docs/stack/DEFERRED.md`).
+- Nothing alerts anybody when prod is unhealthy (C-045 of `docs/stack/DEFERRED.md`). The host-clock alerts of
+  [TIME_SYNC.md](TIME_SYNC.md) show on Prometheus only.
 - One server and one front proxy carry both environments.
 - The release's version tag is not signed, so whoever can write the package can have an older signed release applied ([SECURITY.md](SECURITY.md#signed-releases)).
 - After a reboot the processor's live checkpoint, on an `emptyDir`, is gone, and the live query starts at the newest offset. The archive's checkpoints are on a claim, and at that reboot history had no missing offset.

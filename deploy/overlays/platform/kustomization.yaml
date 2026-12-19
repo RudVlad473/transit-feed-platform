@@ -8,5 +8,6 @@ resources:
   - ../../base/kafka
   - ../../base/schema-registry
   - ../../base/prometheus
+  - ../../base/node-exporter
   - ../../base/fluent-bit
   - ../../base/seaweedfs

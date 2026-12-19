@@ -67,6 +67,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Metrics go through Micrometer in Java and the Prometheus client in Python (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Logs are structured lines to standard output; console-server writes one Elastic Common Schema JSON object per line (`logging.structured.format.console: ecs`), message in `message`, level in `log.level`.
 - console-server's metrics are on management port 8081, never on the published NodePort.
+- An alert is a Prometheus rule in `deploy/base/prometheus/rules.yml` with a case in `rules_test.yml` and a mitigation row in a note of this folder ([TIME_SYNC.md](TIME_SYNC.md)). Nothing delivers alerts yet.
 - The SLI reads `ingest_to_console_seconds`, which uses one clock, and never an age from Event time, most of which is clamped to 0 on this host.
 - Settings are read once, in a settings model per service, never through a bare environment read elsewhere. The ingest's start-up broker is one of them, `TEST_ENVIRONMENT`; the flag `live-feed` takes over while it runs (Section 6).
 - A switch that changes while a service runs is a flag in Flipt, read through OpenFeature, never a setting that needs a restart.

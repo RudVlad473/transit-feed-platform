@@ -458,7 +458,8 @@ end
 # only, because later scrape jobs name credentials_file and ca_file paths that exist only in the pod.
 function check_prometheus
     promtool check config --syntax-only deploy/base/prometheus/prometheus.yml; or return 1
-    promtool check rules deploy/base/prometheus/rules.yml
+    promtool check rules deploy/base/prometheus/rules.yml; or return 1
+    promtool test rules deploy/base/prometheus/rules_test.yml
 end
 
 # mypy reads its configuration from the working directory, so it runs inside the service.

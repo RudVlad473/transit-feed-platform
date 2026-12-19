@@ -10,3 +10,37 @@ groups:
         expr: |
           sum(rate(ingest_to_console_seconds_bucket{le="5.0"}[1h]))
           / sum(rate(ingest_to_console_seconds_count[1h]))
+
+  # What to do when one fires: docs/engineering-practices/TIME_SYNC.md.
+  - name: host-clock
+    rules:
+      - alert: HostClockNotSynchronized
+        expr: node_timex_sync_status == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: The kernel reports the host clock as not synchronized.
+      # maxerror grows by 0.5 s every 1000 s without an update from the time daemon, long before the kernel drops the
+      # synchronized flag at 16 s.
+      - alert: HostClockSyncStale
+        expr: node_timex_maxerror_seconds > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: The time daemon has not updated the host clock for over two hours.
+      - alert: HostClockOffsetHigh
+        expr: abs(node_timex_offset_seconds) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: The host clock is more than 0.5 s from its time source.
+      - alert: HostClockUnobserved
+        expr: absent(node_timex_sync_status)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: No reading of the host clock, so the other host-clock alerts cannot fire.

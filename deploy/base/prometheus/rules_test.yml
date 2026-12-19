@@ -1,0 +1,52 @@
+# promtool unit tests of rules.yml, run by the gate step promtool.
+rule_files:
+  - rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a healthy clock raises nothing
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "1x20"}
+      - {series: node_timex_maxerror_seconds, values: "0.7x20"}
+      - {series: node_timex_offset_seconds, values: "0.00002x20"}
+    alert_rule_test:
+      - {eval_time: 20m, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - {eval_time: 20m, alertname: HostClockSyncStale, exp_alerts: []}
+      - {eval_time: 20m, alertname: HostClockOffsetHigh, exp_alerts: []}
+      - {eval_time: 20m, alertname: HostClockUnobserved, exp_alerts: []}
+
+  - name: an unsynchronized, stale clock that is behind raises each alert after ten minutes
+    interval: 1m
+    input_series:
+      - {series: node_timex_sync_status, values: "0x20"}
+      - {series: node_timex_maxerror_seconds, values: "6x20"}
+      - {series: node_timex_offset_seconds, values: "-0.8x20"}
+    alert_rule_test:
+      - {eval_time: 9m, alertname: HostClockNotSynchronized, exp_alerts: []}
+      - eval_time: 11m
+        alertname: HostClockNotSynchronized
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The kernel reports the host clock as not synchronized.}
+      - eval_time: 11m
+        alertname: HostClockSyncStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The time daemon has not updated the host clock for over two hours.}
+      - eval_time: 11m
+        alertname: HostClockOffsetHigh
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: The host clock is more than 0.5 s from its time source.}
+
+  - name: a missing reading is itself an alert
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: HostClockUnobserved
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "No reading of the host clock, so the other host-clock alerts cannot fire."}
