@@ -347,7 +347,7 @@ function render_prod_stage --argument-names overlay
 end
 
 # Prod's Kafka keeps its data on a claim. nonprod's platform stage replaces the storage with
-# `ephemeral`, which loses every message at a pod restart (SEED-261130-5em, phase 05.3 D-11).
+# `ephemeral`, which loses every message at a pod restart.
 function check_no_ephemeral_kafka_in_prod
     set -l pools
     set -l found
@@ -369,9 +369,8 @@ function check_no_ephemeral_kafka_in_prod
     end
 end
 
-# Prod has no flag service (phase 05.3 D-05): no object named or labelled flipt, no flipt image
-# whatever its registry and tag, and no FLAG_SERVICE_URL in a ConfigMap or an env entry, compared as
-# check_test_mode compares TEST_ENVIRONMENT.
+# Prod has no flag service: no object named or labelled flipt, no flipt image whatever its registry
+# and tag, and no FLAG_SERVICE_URL, in any letter case, in a ConfigMap or an env entry.
 function check_no_flag_service_in_prod
     set -l found
     for overlay in $prod_overlays
@@ -395,8 +394,8 @@ function check_no_flag_service_in_prod
 end
 
 # A release deletes what it no longer names, so everything in prod that holds data, or whose deletion
-# takes data with it, is marked prune: disabled (phase 05.3 D-11): local-path deletes a volume with
-# its claim, and a pruned Namespace everything in it, the claims Strimzi makes included.
+# takes data with it, is marked prune: disabled: local-path deletes a volume with its claim, and a
+# pruned Namespace everything in it, the claims Strimzi makes included.
 function check_no_prunable_data_in_prod
     set -l kinds
     set -l found
@@ -492,7 +491,7 @@ end
 
 # The file an overlay is rendered to, the path .trivyignore.yaml names. It is spelled from the whole
 # path below deploy/overlays/, because a prod and a nonprod stage share a directory name.
-function scan_render_file --argument-names overlay
+function build_render_path --argument-names overlay
     set -l below (string replace -r '^deploy/overlays/' '' -- $overlay)
     echo build/scan/(string replace -a / - -- $below).yaml
 end
@@ -503,7 +502,7 @@ function render_scan_overlays
     mkdir -p build/scan; or return 1
     set -l renders
     for overlay in $scan_overlays
-        set -a renders (scan_render_file $overlay)
+        set -a renders (build_render_path $overlay)
     end
     for file in build/scan/*
         contains -- $file $renders; and continue
@@ -515,7 +514,7 @@ function render_scan_overlays
         end
     end
     for overlay in $scan_overlays
-        kustomize build $overlay >(scan_render_file $overlay); or return 1
+        kustomize build $overlay >(build_render_path $overlay); or return 1
     end
 end
 
@@ -532,7 +531,7 @@ function remote_images
     render_scan_overlays; or return 1
     set -l files
     for overlay in $scan_overlays
-        set -l file (scan_render_file $overlay)
+        set -l file (build_render_path $overlay)
         if not test -s $file
             echo "remote_images: $file is missing or empty, so the list could not be read" >&2
             return 1
@@ -577,7 +576,7 @@ end
 function check_trivy_config
     render_scan_overlays; or return 1
     for overlay in $scan_overlays
-        if not test -s (scan_render_file $overlay)
+        if not test -s (build_render_path $overlay)
             echo "check_trivy_config: $overlay rendered nothing" >&2
             return 1
         end

@@ -1,11 +1,8 @@
 #!/usr/bin/env fish
-# Publish one release of prod: publish the first-party images the stages under deploy/overlays/prod/
-# name, render every stage into a directory of its own with those images by digest, and push the
-# renders as one OCI artifact to ghcr.io, which Flux in hsl-prod pulls
-# (deploy/overlays/prod/0-flux/ocirepository.yaml). The artifact is pushed under the tag `candidate`,
-# signed by digest with cosign, keyless (phase 05.3 D-17), its signature is read back, and only then
-# does that digest get the version as its tag. It refuses, before anything is built or pushed, a
-# deploy/overlays/prod/0-flux that would let Flux apply an unsigned release.
+# Publish one release of prod, the OCI artifact on ghcr.io that Flux in hsl-prod pulls.
+#
+# A version tag goes only to a signed release, and a deploy/overlays/prod/0-flux that would let Flux
+# apply an unsigned one (its ocirepository.yaml) is refused.
 #
 #   fish scripts/cluster/deploy/publish.fish <version>
 #
@@ -21,8 +18,8 @@
 # failure.
 #
 # No mise task: only the job publish of .github/workflows/gate.yml runs it. A release published from a
-# person's machine would ship something no gate run passed (phase 05.3 D-08), and the Constitution
-# gives a task to what a person runs and none to the rest of scripts/.
+# person's machine would ship something no gate run passed, and the Constitution gives a task to what
+# a person runs and none to the rest of scripts/.
 #
 # Why a script: `flux push artifact` alone pushes one directory and renders nothing; `skaffold render`
 # writes one combined file for one overlay path; `run:` lines of a workflow can be run only in CI.
@@ -54,7 +51,7 @@ end
 
 # The digest the registry holds for a tag; status 1 when the read fails. Through `json`: buildx 0.30.1
 # answers `{{.Manifest.Digest}}` with its whole text report.
-function registry_digest --argument-names tagged
+function fetch_registry_digest --argument-names tagged
     set -l manifest (docker buildx imagetools inspect $tagged --format '{{json .Manifest}}'); or return 1
     printf '%s\n' $manifest | yq -p json -oy -r '.digest'
 end
@@ -87,14 +84,14 @@ for image in $images
     set -l reference $repository/$image
     set -l outcome reused
     # A tag the registry does not hold, and any other failed read, builds the image.
-    set -l digest (registry_digest $reference:$tag)
+    set -l digest (fetch_registry_digest $reference:$tag)
     if test $status -ne 0
         set outcome built
         fish scripts/cluster/deploy/build_images.fish $image; or exit 1
         trivy image --quiet --scanners vuln,secret $image:dev; or exit 1
         docker tag $image:dev $reference:$tag; or exit 1
         docker push --quiet $reference:$tag; or exit 1
-        set digest (registry_digest $reference:$tag); or exit 1
+        set digest (fetch_registry_digest $reference:$tag); or exit 1
     end
     if not string match -qr '^sha256:[0-9a-f]{64}$' -- "$digest"
         echo "publish.fish: the registry named no digest for $reference:$tag: $digest" >&2
@@ -122,7 +119,7 @@ for stage in $stages
 end
 set -l renders $release_scratch/release/*/manifests.yaml
 
-# The artifact becomes public (phase 05.3 D-14), so no Secret may be in it.
+# The artifact becomes public, so no Secret may be in it.
 set -l secrets (yq -N -r 'select(.kind == "Secret") | filename + ": " + .metadata.name' $renders)
 or exit 1
 if test (count $secrets) -gt 0

@@ -108,6 +108,7 @@ A function's name starts with one. A Java record accessor takes no `get`; `main`
 | `handle` / `observe`                     | take an incoming event / read without changing                  |
 | `validate` / `resolve`                   | raise if wrong / pick from several sources                      |
 | `create` / `build` / `init`              | make a value / assemble a key / set up at start                 |
+| `ensure` / `cap` / `write`               | make it exist as wanted / limit a resource / store in a file    |
 | `remove` / `calculate` / `apply`         | return a smaller value / derive a number / old state to new     |
 | `select` / `receive`                     | read a store / put arrivals in a store                          |
 | `format` / `compare`                     | value to text / order two values                                |

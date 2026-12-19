@@ -3,9 +3,8 @@
 # The container hsl-front-proxy runs outside both clusters and picks a cluster by host name
 # (deploy/front-proxy/routes.yaml). It is on the networks of deploy/front-proxy/networks.yaml and on
 # neither k3d network, from which it reached nonprod's registry with no credential (read on the
-# server, 2026-12-18). `prod.fish bootstrap` calls ensure_front_proxy and nonprod's deploy
-# ensure_front_network, both under the cluster lock. Source this file after state.fish and
-# tunnel.fish, from the repository root; it is not run.
+# server, 2026-12-18). Its functions run under the cluster lock. Source this file after state.fish
+# and tunnel.fish, from the repository root; it is not run.
 #
 # The routes file is mounted with its directory and watched, so a change to it needs no new container.
 # The container is made again only when its image or run arguments change: their sha256 is its label
@@ -15,18 +14,15 @@
 # but compose is not on netcup-hsl, and adding it is a new pinned package in
 # scripts/server/bootstrap.sh, so a new approval, for one container whose decision the label makes.
 #
-# A new serverlb of nonprod has no public port (deploy/k3d/cluster.yaml). One made before the front
-# proxy still publishes 80 and 443, and they are released here.
-#
-# Tried on the server (all 2026-12-18): the release of the ports from a serverlb that held both and
-# the first create; the networks made and the nodes connected; the proxy made again on them,
-# for changed run arguments; a second bootstrap and a nonprod deploy, which left it all alone; and,
-# against a wrong copy of the networks file, a network that differs, one the file lacks, a missing node
-# and a wrong member. With ssh stubbed only: a stopped container, a changed image, a container with no
-# label. Not tried: a failed release or create, and so the way back, a server reboot, a node made new
-# by a cluster create.
+# Tried on the server (all 2026-12-18): the first create; the networks made and the nodes connected;
+# the proxy made again on them, for changed run arguments; a second bootstrap and a nonprod deploy,
+# which left it all alone; and, against a wrong copy of the networks file, a network that differs, one
+# the file lacks, a missing node and a wrong member. With ssh stubbed only: a stopped container, a
+# changed image, a container with no label. Not tried: a failed create, and so the way back, a server
+# reboot, a node made new by a cluster create.
 
 set -g front_networks_file deploy/front-proxy/networks.yaml
+set -g front_routes_file deploy/front-proxy/routes.yaml
 
 # Usage: ensure_front_proxy, from the repository root.
 function ensure_front_proxy
@@ -34,15 +30,14 @@ function ensure_front_proxy
     # The image of the clusters' Traefik: one pin.
     set -l image (yq -e -r '.spec.template.spec.containers[] | select(.name == "traefik") | .image' $manifest)
     or return 1
-    # Before any port is released, so a failed pull leaves the public URL as it was.
+    # Pulled before the proxy is removed, so a failed pull leaves the public URL as it was.
     ssh $cluster_host "docker image inspect $image >/dev/null 2>&1 || docker pull -q $image >/dev/null"
     or return 1
-    install_front_proxy_routes deploy/front-proxy/routes.yaml; or return 1
+    install_front_proxy_routes $front_routes_file; or return 1
     set -l networks (yq -e -r '.networks[].name' $front_networks_file); or return 1
     for network in $networks
         ensure_front_network $network; or return 1
     end
-    release_serverlb_public_ports; or return 1
     run_front_proxy $image; and wait_for_front_proxy
     or begin
         print_front_proxy_way_back
@@ -136,29 +131,6 @@ function install_front_proxy_routes --argument-names routes
     ssh $cluster_host "install -d -m 0755 $directory && cat >$file.new && chmod 0644 $file.new && mv $file.new $file" <$routes
 end
 
-# k3d replaces the serverlb container to change its ports, so nonprod's API drops for a moment. The
-# new one starts from k3d's stock template, which is enough: the front proxy reaches the node itself,
-# not through the serverlb.
-function release_serverlb_public_ports
-    set -l bindings (ssh $cluster_host "docker inspect -f '{{json .HostConfig.PortBindings}}' k3d-hsl-serverlb")
-    or return 1
-    set -l published (printf '%s\n' $bindings | yq -p json -oy -r '.[][].HostPort'); or return 1
-    set -l released
-    contains -- 80 $published; and set -a released --port-delete 0.0.0.0:80:30180
-    contains -- 443 $published; and set -a released --port-delete 0.0.0.0:443:30443
-    test (count $released) -gt 0; or return 0
-    echo "      releasing the public ports of nonprod's serverlb"
-    ssh $cluster_host "k3d node edit k3d-hsl-serverlb $released"; or return 1
-    set -l deadline (math (date +%s) + 120)
-    while test (date +%s) -lt $deadline
-        kubectl --context $cluster_context get --raw /readyz --request-timeout=5s >/dev/null 2>&1; and return 0
-        sleep 2
-    end
-    echo "nonprod's Kubernetes API did not answer in 120 s; look at: ssh $cluster_host docker logs k3d-hsl-serverlb" >&2
-    print_front_proxy_way_back
-    return 1
-end
-
 function run_front_proxy --argument-names image
     # 0.0.0.0 written out: the daemon binds a published port to loopback otherwise
     # (scripts/server/bootstrap.sh). No --api and no certificate resolver.
@@ -208,7 +180,13 @@ end
 # A handshake curl accepts is nonprod's Traefik answering with its certificate, through the public
 # port. Its status does not matter here.
 function wait_for_front_proxy
-    set -l url https://nonprod.hsl-rudvlad473.duckdns.org/
+    set -l rule (yq -e -r '.http.routers.nonprod.rule' $front_routes_file); or return 1
+    set -l host (string replace -rf '^Host\(`([^`]+)`\)$' '$1' -- $rule)
+    if test -z "$host"
+        echo "$front_routes_file: the rule of the http router nonprod is not one Host(...): $rule" >&2
+        return 1
+    end
+    set -l url https://$host/
     set -l deadline (math (date +%s) + 60)
     while test (date +%s) -lt $deadline
         if curl -s -o /dev/null --max-time 5 $url
@@ -222,9 +200,6 @@ function wait_for_front_proxy
 end
 
 function print_front_proxy_way_back
-    echo "to put the front proxy back on the k3d networks, check out the commit before the one that added" >&2
-    echo "  $front_networks_file and run: mise run prod:bootstrap" >&2
-    echo "to give nonprod its public ports back, on a server whose serverlb published them before the front proxy:" >&2
-    echo "  ssh $cluster_host 'docker rm -f hsl-front-proxy; k3d node edit k3d-hsl-serverlb --port-add 0.0.0.0:80:30180 --port-add 0.0.0.0:443:30443'" >&2
-    echo "  then check out the commit before the one that added deploy/front-proxy/ and run: mise run nonprod:deploy" >&2
+    echo "the public URLs may be down. Put back what changed since the front proxy last served" >&2
+    echo "  (deploy/front-proxy/, the Traefik image, front_proxy.fish), then run: mise run prod:bootstrap" >&2
 end
