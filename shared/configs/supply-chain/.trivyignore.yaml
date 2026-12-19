@@ -1,12 +1,7 @@
 # Accepted Trivy findings; the policy, shared/configs/supply-chain/trivy.yaml, names this file.
 #
-# An entry is for a finding that cannot be fixed here; a finding that can be fixed is fixed. Each
-# entry states why and expires: after `expired_at` the gate fails on the finding again.
-# The exceptions are recorded in docs/engineering-practices/SECURITY.md. One (user decision
-# 2026-12-06): the jars of the refinement-processor image. A finding with a fix that sits in a shaded
-# jar of pyspark, or of the Iceberg runtime, is accepted, because the library is compiled into that
-# jar and has no file of its own to replace. Those entries name `refinement-processor` in their
-# statement. A standalone jar is swapped or deleted.
+# An entry is for a finding that cannot be fixed here or that `SECURITY.md` records as an exception.
+# Each states why and expires: after `expired_at` the gate fails on it again.
 # `paths` keeps an entry from hiding the same finding in a file of ours.
 # A path such as `nonprod-1-operators.yaml` is the render of an overlay or a stack, which the gate
 # writes to build/scan/ under its path below deploy/overlays/ or deploy/stacks/, `/` written as `-`.
@@ -897,6 +892,47 @@ vulnerabilities:
     statement: >-
       Flux kustomize-controller golang.org/x/net v0.61.0 (fixed in 0.62.0), compiled into the
       binary. No release of the controller holds the fix. Narrowed by `paths` to that binary.
+    expired_at: 2027-01-31
+  # node-exporter v1.13.1 (user decision 2026-12-19, after its release): Go findings fixed upstream,
+  # while 1.13.1 was its newest release on that day.
+  - id: CVE-2026-97044
+    paths: &node_exporter_binary
+      - "bin/node_exporter"
+    statement: >-
+      node-exporter image golang.org/x/net v0.62.0 (fixed in 0.64.0) and Go stdlib v1.27.4 (fixed
+      in 1.27.5), compiled into the binary. No release of node-exporter holds the fix. Narrowed by
+      `paths` to that binary.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97047
+    paths: *node_exporter_binary
+    statement: >-
+      node-exporter image golang.org/x/net v0.62.0 (fixed in 0.64.0) and Go stdlib v1.27.4 (fixed
+      in 1.27.5), compiled into the binary. No release of node-exporter holds the fix. Narrowed to
+      the binary.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97048
+    paths: *node_exporter_binary
+    statement: >-
+      node-exporter image Go stdlib v1.27.4 (fixed in 1.27.5), compiled into the binary. No release
+      of node-exporter holds the fix. Narrowed to the binary.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97049
+    paths: *node_exporter_binary
+    statement: >-
+      node-exporter image Go stdlib v1.27.4 (fixed in 1.27.5), compiled into the binary. No release
+      of node-exporter holds the fix. Narrowed to the binary.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97050
+    paths: *node_exporter_binary
+    statement: >-
+      node-exporter image Go stdlib v1.27.4 (fixed in 1.27.5), compiled into the binary. No release
+      of node-exporter holds the fix. Narrowed to the binary.
+    expired_at: 2027-01-31
+  - id: CVE-2026-97053
+    paths: *node_exporter_binary
+    statement: >-
+      node-exporter image Go stdlib v1.27.4 (fixed in 1.27.5), compiled into the binary. No release
+      of node-exporter holds the fix. Narrowed to the binary.
     expired_at: 2027-01-31
 
 # Licenses of dependencies, from the Gradle lockfile. The repository publishes nothing, so a

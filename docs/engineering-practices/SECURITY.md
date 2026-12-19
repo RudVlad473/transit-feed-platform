@@ -34,6 +34,8 @@ The last is the registry image, listed under [images the remote scan does not se
 
 The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `shared/configs/supply-chain/.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31 (user decision 2026-12-18, phase 05.3 D-18).
 
+The `node-exporter` v1.13.1 image was released before it was approved: it was added without the approval of the [remote image steps](#adding-a-remote-image) and reached `main` with no accepted finding. The user approved it afterwards, on 2026-12-19, and accepted `CVE-2026-97044`, `97047`, `97048`, `97049`, `97050` and `97053`, narrowed to its binary `bin/node_exporter` in `shared/configs/supply-chain/.trivyignore.yaml`, until 2027-01-31. They are in the Go standard library and `golang.org/x/net`, fixed in Go 1.27.5 and `x/net` 0.64.0; 1.13.1 was the newest `node-exporter` release on that day.
+
 ## Adding a remote image
 
 A remote image is one this repository does not build. In order:

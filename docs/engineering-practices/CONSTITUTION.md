@@ -252,7 +252,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 
 - Policy lives in `shared/configs/supply-chain/trivy.yaml` and `shared/configs/supply-chain/osv-scanner.toml`, which every command is passed by `--config`. Do not repeat a setting in a script or a workflow.
 - An accepted finding goes in `shared/configs/supply-chain/.trivyignore.yaml` (or `shared/configs/supply-chain/osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`.
-- A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept): shaded jars of the processor image (the Iceberg runtime jar among them), the Flipt image, and the registry image.
+- A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept): shaded jars of the processor image (the Iceberg runtime jar among them), the Flipt image, the Flux controller images, the `node-exporter` image, and the registry image.
 - Kafka's custom resource is outside Trivy's Kubernetes checks.
 - `trivy image` reads no OS and no package list from `console-client:dev` (its final stage is `busybox`), so its pass says nothing about vulnerabilities in that image.
 - Some images are [not seen by the remote image scan](SECURITY.md#images-the-remote-scan-does-not-see) and are not covered.
@@ -345,7 +345,7 @@ No check enforces these naming and grouping agreements.
 - Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
 - A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream>`.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
-- No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`.
+- No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`. The one exception is `shared/libs/`, which only groups the shared libraries, each in a folder named for the one thing it knows about ([router](../../shared/router.md)).
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.
