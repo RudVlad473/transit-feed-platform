@@ -19,7 +19,10 @@ shared/typescript-config". Run it as a quick task after the CI speed-up (`261219
   `gradle check` and the console-server image build.
 - Move `trivy.yaml`, `.trivyignore.yaml`, `osv-scanner.toml` and `.gitleaks.toml` to `shared/supply-chain/`, each
   passed to its tool by flag.
-- Folder name open: recommended is by concern, as `typescript-config` is (`shared/java-config/`), not by tool
-  (`shared/pnpm/`, `shared/uv/`). Not yet confirmed by the user.
+- Folders are named by concern, as `typescript-config` is, not by tool (user approved, 2026-12-19): the Gradle build
+  goes to `shared/java-config/`, the scanner configs to `shared/supply-chain/`.
+- Python gets `shared/python-config/` too, even if it holds only lint settings (user, 2026-12-19). Move what each
+  tool can read from there (ruff by `extend`, sqlfluff and basedpyright if their config can point there, to be
+  checked); the root `pyproject.toml` keeps the uv workspace. Verify that each tool still applies the same rules.
 - Not asked for yet: `sgconfig.yml`, `skaffold.yaml`, `schemas/` into `contracts/`, `project.toml`. The `schemas/`
   question overlaps `2026-12-18-regroup-folders-after-phase-05-3.md`.
