@@ -622,6 +622,7 @@ Recent decisions affecting current work:
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261219-mqp | Speed up the gate workflow with parallel jobs and processor test shards (not pushed) | 2026-12-19 | e9a1f39 | .planning/quick/261219-mqp-speed-up-gate-workflow-by-parallelizatio |
 | 261129-tin | Show a little history on load so trails are visible at once (vehicle-backlog SSE frame) | 2026-11-29 | cbf3d3c | [261129-tin-show-a-little-history-on-load-so-trails-](./quick/261129-tin-show-a-little-history-on-load-so-trails-/) |
 | 261202-so5 | calling createVehicleStore in useState is a bad pattern | 2026-12-02 | d5a1273 | .planning/quick/261202-so5-calling-createvehiclestore-in-usestate-is-a-bad-pattern |
 | 261202-so6 | i believe assigning source inside useEffect is too | 2026-12-02 | 2ef2e58 | .planning/quick/261202-so6-i-believe-assigning-source-inside-useeffect-is-too |
