@@ -3,7 +3,8 @@ phase: quick-261219-p0z
 plan: 01
 subsystem: structure
 tags: [gradle, ruff, sqlfluff, basedpyright, trivy, gitleaks, pnpm, uv]
-status: incomplete
+status: complete
+closed_after: "the orchestrator added shared/ to CLAUDE.md's router list, under the user's approval of shared/router.md"
 
 requires:
   - quick-261219-mqp (the parallel gate in the same gate.fish)

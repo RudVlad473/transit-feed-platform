@@ -16,7 +16,7 @@ A rule that a lint or check enforces mechanically does not go in the Constitutio
 
 ## Where a new file goes
 
-Before adding a file under a folder that holds a `router.md` (`scripts/`, `deploy/`, `docs/`), place it by that file.
+Before adding a file under a folder that holds a `router.md` (`scripts/`, `deploy/`, `shared/`, `docs/`), place it by that file.
 
 ## Nonprod cluster
 
