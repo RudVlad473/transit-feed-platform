@@ -19,7 +19,10 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 5. The gate is `scri
   - the render checks of `nonprod/3-services`, which carries test mode on purpose, beside the real ones;
   - `trivy config` over the rendered overlays and the Dockerfiles; each render is written to `build/scan/` under its overlay's path below `deploy/overlays/` (the path `.trivyignore.yaml` names), and any other file there is removed first;
   - the `promtool` step: `promtool check config --syntax-only` over `prometheus.yml` and `promtool check rules` over `rules.yml`, with no rule test because no unit test has a YAML file as its subject. `promtool` is pinned in `mise.toml` and, for now, is one minor version behind the Prometheus image whose files it checks, because no build matching the image exists to pin.
-- `--full`: `--fast`; the `gradle-check` step, `./gradlew check` over every Gradle project, the shared library `:event-log-client` included; the test suites with each service's integration tests, for which it builds `mosquitto:dev` and `refinement-processor:dev`; the `schema-compat` step, which registers every subject twice on a throwaway compose Kafka and registry, expects the same ids and checks compatibility against the schema at `SCHEMA_BASELINE_REF`, else `HEAD`; then OSV-Scanner, `trivy fs` and the `trivy-licences` step, which fails when Trivy reads no licence for `pnpm-lock.yaml`.
+- `--full`: `--fast`; the `gradle-check` step, `./gradlew check` over every Gradle project, the shared library `:event-log-client` included; the test suites with each service's integration tests, for which it builds `mosquitto:dev` and `refinement-processor:dev`; the `schema-compat` step, which registers every subject twice on a throwaway compose Kafka and registry, expects the same ids and checks compatibility against the schema at `SCHEMA_BASELINE_REF`, else `HEAD`; then OSV-Scanner, `trivy fs` and the `trivy-licences` step, which fails when Trivy reads no licence for `pnpm-lock.yaml`. A plain `--full` runs all three of its parts, with the processor's integration suite unsharded; `--full --part <part>` runs one (`mise run gate:full --part java` passes its arguments through to the script):
+  - `--part other`: the `--fast` checks and every suite except the two below, with the console build and the schema checks;
+  - `--part java`: `gradle-check`, then the lockfile and tree scans, which read the Gradle cache it fills, installing the workspace first because `other` did not run;
+  - `--part processor-integration`: builds `refinement-processor:dev` and runs the processor's integration suite, or with `--shard K/N` the files of shard K of N. Every file pytest collects with `-m integration` is assigned, longest first by the seconds in `processor_integration_seconds` of `gate.fish` (measured from CI run 50500779998), to the shard with the fewest seconds so far. A file the list lacks still runs, counted as 120 s, and is named in the output; a shard with no file fails. When a file is added, or a shard's time drifts from the others' by more than a minute, read the per-file times off a CI log (the timestamps of pytest's per-file lines) and update the list.
 - `--images`: build the images, then `trivy image` over each.
 - `--scan`: `pnpm install`, OSV-Scanner, `trivy fs`, `trivy-licences`, the image build, `trivy image`, and the remote image scan.
 - `--remote-images`: the third-party image scan alone; needs kustomize, yq, trivy and network.
@@ -29,10 +32,14 @@ The remote image scan is on the timer and not in `--images`, because an advisory
 
 ## CI and nonprod
 
-CI never deploys to nonprod (phase 04.1 CONTEXT). The job `publish` of `gate.yml`, which runs after `gate` on a push to `main` and releases to prod, is no gate mode; what it refuses is in [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md). No workflow runs the browser specs, which need the nonprod cluster (user decision 2026-12-07).
+The job `gate` of `gate.yml` is six jobs run side by side, one failing job not cancelling the others: the parts `other` and `java`, `--images`, and the shards 1/3, 2/3 and 3/3 of the part `processor-integration`.
+
+CI never deploys to nonprod (phase 04.1 CONTEXT). The job `publish` of `gate.yml`, which runs on a push to `main` once every job of `gate` has passed and releases to prod, is no gate mode; what it refuses is in [ADR-tech-0022](../adr/tech/0022-gitops-flux-oci-releases.md). No workflow runs the browser specs, which need the nonprod cluster (user decision 2026-12-07).
 
 ## Existing tool before script
 
 User decision 2026-12-06: "instead of writing custom scripts we should consider using existing solutions to not create legacy and bloat we have to sustain".
 
 The existing means a plan names before writing a script: a built-in check of a pinned tool, a `git`, `yq` or `jq` query, a Dockerfile or build-tool feature, a framework or build plugin, a mise task.
+
+pytest-split was not taken for the shards of `--shard`: it is a new dependency, and a short assignment in `gate.fish` does the job (user brief 2026-12-19).

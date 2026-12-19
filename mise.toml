@@ -88,7 +88,7 @@ description = "Static checks of the repository: lint, types, pins, manifests, se
 run = "fish scripts/checks/gate.fish --fast"
 
 [tasks."gate:full"]
-description = "gate:fast plus the test suites, the builds, the schema regen and compatibility checks, and the lockfile and tree scans (scripts/checks/gate.fish --full)"
+description = "gate:fast plus the test suites, the builds, the schema regen and compatibility checks, and the lockfile and tree scans (scripts/checks/gate.fish --full); --part other|java|processor-integration [--shard K/N] runs one CI job's share"
 run = "fish scripts/checks/gate.fish --full"
 
 [tasks."gate:images"]

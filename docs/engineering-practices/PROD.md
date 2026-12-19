@@ -21,7 +21,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## How a change reaches it
 
 1. A push to `main`.
-2. The workflow `gate`: the job `gate`, then the job `publish`, which builds only the images whose inputs changed, renders the stages, signs the release and pushes it to ghcr.io as `manifests:0.<run number>.0`.
+2. The workflow `gate`: the jobs of `gate`, run side by side, then, once all of them have passed, the job `publish`, which builds only the images whose inputs changed, renders the stages, signs the release and pushes it to ghcr.io as `manifests:0.<run number>.0`.
 3. Flux in `hsl-prod` looks every minute, verifies the signature of the newest version and applies the stages in order: `operators`, `platform`, `jobs` (the schema registration), `services`, `front`. `release` keeps Flux's own install.
 
 Every push to `main` that passes is a release, documentation-only ones included. Nothing deploys the working tree to prod. A change to `deploy/base/` or `deploy/components/` changes both environments: try it on nonprod before pushing it.

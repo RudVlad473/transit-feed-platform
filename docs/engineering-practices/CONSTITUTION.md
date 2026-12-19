@@ -297,6 +297,7 @@ What each gate mode runs: [GATE.md](GATE.md).
 - The gate runs once at the end of a run of plans that execute one after another, and once per plan only when plans run alone.
 - `--fast` holds no test suite, so its pass says nothing about a change that only touches code under test.
 - `gate.fish` names each shared Python member by hand (its mypy step, its tests, its path for the import contracts), so a new member is added there.
+- The matrix of `gate.yml` lists the parts of `--full` by hand and no check compares them, so a part added to `gate.fish` is added to the matrix in the same change.
 - The gate is `scripts/checks/gate.fish`; each mode is also a `gate:` mise task, and the hook and the workflows call the script itself.
 - CI never deploys to nonprod. No workflow runs the browser specs, so the path from the feed to the map is held only by a run by hand.
 - After `gate` passes on `main`, CI publishes a release, which prod applies by itself: what is not meant for prod is not pushed to `main`.
