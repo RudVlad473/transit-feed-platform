@@ -1,7 +1,6 @@
 # The Python workspace root: the uv workspace, the pytest settings of the root suite and the one
 # uv.lock. Python services join as `[tool.uv.workspace]` members when they exist. The ruff, sqlfluff
-# and basedpyright settings are in shared/configs/python/. Constitution Section 3 runs ruff as
-# `ruff check . && ruff format --check .`.
+# and basedpyright settings are in shared/configs/python/.
 
 [project]
 name = "transit-feed-platform"

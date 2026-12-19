@@ -1,12 +1,46 @@
-"""Decoding Avro in the image's session keeps nothing per task.
+"""What only a running session of the image shows about `create_session`.
 
-Avro 1.12.1 never frees the fast readers it builds (AVRO-4253), and Spark's `from_avro` builds one
-in every task, so a streaming query fills the driver's heap after a few thousand batches.
+The built image starts one against addresses nobody listens on: a catalog is not reached until it is
+used.
 """
+
+import pytest
 
 from refinement_processor.tests.integration.image_script import run_in_image
 
+# So that Ryuk removes a script's container if this process is killed.
+pytestmark = pytest.mark.usefixtures("reaper")
+
+ENVIRONMENT = {
+    "KAFKA_BOOTSTRAP_SERVERS": "unused:9092",
+    "SCHEMA_REGISTRY_URL": "http://unused:8081",
+}
+CATALOG_ENVIRONMENT = ENVIRONMENT | {
+    "CATALOG_URI": "http://127.0.0.1:1",
+    "S3_ENDPOINT": "http://127.0.0.1:2",
+    "AWS_ACCESS_KEY_ID": "marker-access-key-id",
+    "AWS_SECRET_ACCESS_KEY": "marker-secret-access-key",
+}
+
+# Run inside the image: prints the command line of the session's JVM. PySpark hands each option of
+# the session builder to the JVM as a `--conf` argument, and every process can read a command line.
+PRINT_JVM_COMMAND_LINE = r"""
+from pathlib import Path
+
+from refinement_processor.adapters.spark_session import create_session
+from refinement_processor.settings import Settings
+
+spark = create_session(Settings())
+for process in Path("/proc").glob("[0-9]*"):
+    arguments = (process / "cmdline").read_bytes().split(b"\0")
+    if arguments[0].endswith(b"/java"):
+        print(b" ".join(arguments).decode())
+spark.stop()
+"""
+
 # Run inside the image: decodes in 200 tasks, then prints how many fast readers outlive a full GC.
+# Avro 1.12.1 never frees the fast readers it builds (AVRO-4253), and Spark's `from_avro` builds one
+# in every task, so a streaming query fills the driver's heap after a few thousand batches.
 PRINT_LIVE_FAST_READERS = r"""
 from pyspark.sql import functions
 from pyspark.sql.avro.functions import from_avro
@@ -51,10 +85,14 @@ print("live fast readers", sum(readers))
 spark.stop()
 """
 
-ENVIRONMENT = {
-    "KAFKA_BOOTSTRAP_SERVERS": "unused:9092",
-    "SCHEMA_REGISTRY_URL": "http://unused:8081",
-}
+
+def test_the_session_keeps_the_store_keys_off_the_jvm_command_line() -> None:
+    command_line = run_in_image(PRINT_JVM_COMMAND_LINE, CATALOG_ENVIRONMENT)
+
+    # The catalog's options did reach this command line, so the absences below say something.
+    assert "spark.sql.catalog.lake.uri=http://127.0.0.1:1" in command_line
+    assert "marker-access-key-id" not in command_line
+    assert "marker-secret-access-key" not in command_line
 
 
 def test_decoding_avro_leaves_no_reader_behind_per_task() -> None:

@@ -3,7 +3,7 @@
 # What each command scans is chosen by its caller; what counts as a failure is here. The tool version
 # is pinned in mise.toml. A finding that cannot be fixed is accepted in
 # shared/configs/supply-chain/.trivyignore.yaml, with a statement and an expiry. Trivy 0.76.2 resolves
-# ignorefile from the working directory, not from this file's folder (observed 2026-12-19).
+# ignorefile from the working directory, not from this file's folder (observed 2026-12-19; prose only).
 
 # Only a finding of these severities fails a run. The misconfiguration step widens this to every
 # severity on its command line, because its LOW checks (a user id at or below 10000) are the ones
@@ -15,10 +15,8 @@ exit-code: 1
 ignorefile: shared/configs/supply-chain/.trivyignore.yaml
 
 scan:
-  # data/ is sampled feed files that gitleaks scans; the rest is tool state or build output (the
-  # Gradle build keeps its own under shared/configs/java/), and .claude/ holds the other worktrees of
-  # this repository. node_modules is scanned: Trivy reads the licences of pnpm-lock.yaml from it, and
-  # the gate step trivy-licences fails when it reads none.
+  # Recordings, tool state and build output are skipped. `node_modules` is scanned: Trivy reads the
+  # licences of `pnpm-lock.yaml` from it, and the gate step `trivy-licences` fails when it reads none.
   skip-dirs:
     - data
     - .planning

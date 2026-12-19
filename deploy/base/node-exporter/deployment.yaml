@@ -16,6 +16,7 @@ spec:
       labels:
         app.kubernetes.io/name: node-exporter
     spec:
+      serviceAccountName: node-exporter
       enableServiceLinks: false
       containers:
         - name: node-exporter

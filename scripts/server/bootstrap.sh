@@ -37,8 +37,8 @@ cmp -s "$scratch/daemon.json" /etc/docker/daemon.json ||
     install -m 0644 "$scratch/daemon.json" /etc/docker/daemon.json
 
 # Debian allows each user 128 inotify instances, and one cluster's node already takes about 55 of
-# root's (read on the server, 2026-12-18), so a second cluster would run out: "too many open files"
-# in unrelated pods of either one.
+# root's (read on the server, 2026-12-18; prose only), so a second cluster would run out: "too many
+# open files" in unrelated pods of either one.
 printf 'fs.inotify.max_user_instances = 512\n' >"$scratch/inotify.conf"
 cmp -s "$scratch/inotify.conf" /etc/sysctl.d/90-hsl-inotify.conf ||
     install -m 0644 "$scratch/inotify.conf" /etc/sysctl.d/90-hsl-inotify.conf

@@ -33,6 +33,7 @@ end
 # Not $version: fish keeps its own version there, read-only, and the release would carry that.
 set -l release_version $argv[1]
 cd (path resolve (status dirname)/../../..); or exit 1
+source scripts/checks/trivy_policy.fish; or exit 1
 
 # The release carries 0-flux, so publishing one without the check would switch it off in prod.
 set -l flux_stage (kustomize build deploy/overlays/prod/0-flux); or exit 1
@@ -88,7 +89,7 @@ for image in $images
     if test $status -ne 0
         set outcome built
         fish scripts/cluster/deploy/build_images.fish $image; or exit 1
-        trivy image --config shared/configs/supply-chain/trivy.yaml --quiet --scanners vuln,secret $image:dev; or exit 1
+        trivy image --config $trivy_policy --quiet --scanners vuln,secret $image:dev; or exit 1
         docker tag $image:dev $reference:$tag; or exit 1
         docker push --quiet $reference:$tag; or exit 1
         set digest (fetch_registry_digest $reference:$tag); or exit 1

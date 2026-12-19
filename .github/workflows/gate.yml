@@ -2,9 +2,7 @@ name: gate
 
 # Gate every push, and publish a signed release from a push to main.
 #
-# The gate is Constitution Section 5's and the image build and scan, split into jobs that each run one
-# gate.fish command a developer can run locally. Flux in the prod cluster verifies a release before
-# it applies it.
+# Flux in the prod cluster verifies a release before it applies it.
 # Do not rename this file: run_number restarts, so later releases sort below earlier ones and are
 # never applied, and the signature's subject names the file, so prod would refuse them.
 

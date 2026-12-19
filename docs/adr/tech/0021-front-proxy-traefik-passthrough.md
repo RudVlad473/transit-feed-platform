@@ -36,7 +36,7 @@ The container `hsl-front-proxy` on netcup-hsl is the one publisher on the public
 - A PROXY line sent by a client fails the connection, and a header sent from the server itself is ignored by both Traefiks (read on 2026-12-18, `05.3-05-SUMMARY.md` and `05.3-11-SUMMARY.md`; prose only, no test re-checks either). The gate holds the flags, not the behaviour.
 - Whoever takes the proxy over still reaches both nodes' ports and can claim any visitor address. The list is in [SECURITY.md](../../engineering-practices/SECURITY.md#published-ports).
 - Unwind trigger: prod moves to a server of its own, so nothing is left to route by host name, or the proxy's outages, which take both environments down at once, stop being acceptable.
-- Exit cost: one container, two files and one script. Without it one cluster's serverlb publishes 80 and 443 again (`scripts/cluster/lifecycle/front_proxy.fish` prints the commands), and the other cluster has no public URL until it has an address of its own. Estimated hours.
+- Exit cost: one container, two files and one script. Without it one cluster's serverlb publishes 80 and 443 again, and the other cluster has no public URL until it has an address of its own. For nonprod, on the server: `docker rm -f hsl-front-proxy`, then `k3d node edit k3d-hsl-serverlb --port-add 0.0.0.0:80:30180 --port-add 0.0.0.0:443:30443`. That serverlb passes no PROXY protocol, so Traefik would count its limits by the serverlb's address, not the visitor's. Estimated hours.
 
 Sources:
 - `.planning/phases/05.3-prod-environment/05.3-RESEARCH.md`, "Alternatives Considered" and "Pattern 1" (this repository).

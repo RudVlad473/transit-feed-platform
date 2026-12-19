@@ -58,9 +58,7 @@ end
 
 set -g gate_failed
 
-# Trivy's policy, passed to every trivy command by --config: without it a command runs Trivy's
-# defaults, whose exit code is 0, so a finding would pass.
-set -g trivy_policy shared/configs/supply-chain/trivy.yaml
+source scripts/checks/trivy_policy.fish; or exit 1
 
 # The real overlays, nonprod's and prod's, which must never carry test mode, and with them nonprod's
 # services stage, which carries it on purpose and so is a test overlay.
@@ -101,8 +99,7 @@ set -g processor_integration_seconds \
     src/refinement_processor/tests/integration/test_cleaning_integration.py=55 \
     src/refinement_processor/tests/integration/test_drop_metrics_integration.py=32 \
     src/refinement_processor/tests/integration/test_newer_schema_integration.py=30 \
-    src/refinement_processor/tests/integration/test_session_heap_integration.py=8 \
-    src/refinement_processor/tests/integration/test_session_secrets_integration.py=6
+    src/refinement_processor/tests/integration/test_spark_session_integration.py=14
 # What a file the list lacks counts as: about the mean of that run, 1046 s over 10 files, rounded up.
 set -g processor_integration_unlisted_seconds 120
 
@@ -526,8 +523,9 @@ function check_processor_imports
 end
 
 function check_secrets
-    gitleaks git . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml; or return 1
-    gitleaks dir . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml
+    set -l config shared/configs/supply-chain/.gitleaks.toml
+    gitleaks git . --no-banner --redact --config $config; or return 1
+    gitleaks dir . --no-banner --redact --config $config
 end
 
 # The file an overlay is rendered to, the path that shared/configs/supply-chain/.trivyignore.yaml

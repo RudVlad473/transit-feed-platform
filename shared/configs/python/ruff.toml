@@ -31,8 +31,7 @@ select = [
     "BLE",
     "S",
     "ASYNC",
-    # VER-02 names these four by id; the families above already cover them, and the explicit
-    # entries keep them selected if a family list is ever trimmed.
+    # Named by id as well as by family, so they stay selected if a family is ever trimmed.
     "RUF013",
     "BLE001",
     "S110",
