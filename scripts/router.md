@@ -7,7 +7,7 @@
 | `checks/` | the repository's own rules, run by the gate |
 | `cluster/` | what runs on the k3d clusters and how it gets there ([router](cluster/router.md)) |
 | `server/` | the rented machine itself, run over SSH, in bash because a fresh server has no fish |
-| `feed/` | the HSL feed: scenarios, publishing, sampling, measuring |
+| `feed/` | the HSL feed: scenarios, publishing, measuring |
 | `generate/` | code generated from `schemas/` |
 | `dev/` | tools a session runs around one command; no gate step or deploy runs them |
 

@@ -7,7 +7,7 @@ Closed 2026-11-25. Requirements SPIKE-01 and PLAT-06 (the Python client pin).
 
 ## Question
 
-From `docs/stack/SPIKES.md`: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` as the starting point. Pass observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
+From `docs/stack/SPIKES.md`: subscribe to the live feed with `paho-mqtt` 2.x and produce Avro through the chosen registry's client with `confluent-kafka`, using `scripts/sample_hfp.py` (since replaced by `mise run feed:sample`) as the starting point. Pass observation: the callback API and the Avro serializer behave as recalled, with no message loss over a 10-minute run at the measured rate; if either library fails, name the replacement.
 
 Neither library failed, so no replacement is named.
 

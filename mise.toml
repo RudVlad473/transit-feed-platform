@@ -152,8 +152,8 @@ description = "Publish a scenario to nonprod's test broker: mise run feed:publis
 run = "fish scripts/cluster/cluster.fish run -- uv run --script scripts/feed/publish_scenario.py"
 
 [tasks."feed:sample"]
-description = "Print messages from HSL's public HFP feed: mise run feed:sample [-t vp] [-n 5] [-s 10] [-o file.jsonl] (scripts/feed/sample_hfp.py)"
-run = "uv run --script scripts/feed/sample_hfp.py"
+description = "Print messages from HSL's public HFP feed, one JSON line each (arrival tst, topic, payload): mise run feed:sample '/hfp/v2/journey/ongoing/vp/#' [-C <messages>] [-W <seconds>] (mosquitto_sub from the image mosquitto:dev, mise run image:build mosquitto; 5 messages or 20 s by default, exit 27 when the seconds end it)"
+run = "docker run --rm mosquitto:dev mosquitto_sub -h mqtt.hsl.fi -F %J -C 5 -W 20 -t"
 
 [tasks."feed:measure-stage-age"]
 description = "Subscribe to HSL's public HFP feed directly and print, per window, the Stage age of its reports at this process's callback: mise run feed:measure-stage-age <total seconds> [window seconds] (scripts/feed/measure_stage_age.py)"

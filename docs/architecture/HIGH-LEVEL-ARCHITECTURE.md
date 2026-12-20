@@ -114,7 +114,7 @@ Capability surfaces (no invented order):
 
 # Provenance
 
-- `budget_notes` "~810 Position reports/s average" — `assumption`: counted from this session's live samples (Position reports per second over 12 s and 20 s, `scripts/sample_hfp.py`, 2026-11-23 evening); not a daytime figure; see Open Questions item 1.
+- `budget_notes` "~810 Position reports/s average" — `assumption`: counted from this session's live samples (Position reports per second over 12 s and 20 s, `scripts/sample_hfp.py`, since replaced by `mise run feed:sample`, 2026-11-23 evening); not a daytime figure; see Open Questions item 1.
 - `budget_notes` "~1.2K/s peak" — `botec.py --dau 70e6 --actions 1 --peak 1.5 --obj-bytes 300 --media-frac 1.0 --retention-days 7 --server-qps 10000 --json` → `qps_peak: 1215`; the 1.5 peak factor is `assumption`.
 - `budget_notes` "about 21GB/day raw" and "147GB over 7 days" — same `botec.py` run → `storage_per_day_bytes: 21000000000`, `storage_total_bytes: 147000000000`; the 7-day retention is `assumption`.
 - Cross-cutting → Budget "~300 B each" — `assumption`, taken from the earlier spec's one measurement (163,486 B/s at 542 msg/s), not re-measured.
@@ -141,11 +141,11 @@ Confirm `qps_avg: 810`, `qps_peak: 1215`, `storage_per_day_bytes: 21000000000`, 
 Re-measure the Feed rate and the repeat share yourself:
 
 ```bash
-scripts/sample_hfp.py -t vp -n 0 -s 20 > /tmp/vp.jsonl 2>/tmp/vp.err   # summary on stderr: counts seen by type
-duckdb -c "select count(*) from read_json('/tmp/vp.jsonl')"            # divide by the seconds
+mise run feed:sample '/hfp/v2/journey/ongoing/vp/#' -C 1000000 -W 20 > /tmp/vp.jsonl   # exit 27: the 20 s ended it
+duckdb -c "select count(*) from read_json('/tmp/vp.jsonl')"                              # divide by the seconds
 ```
 
-The 5,313 extra copies come from counting repeated (payload.oper, payload.veh, payload.tst) in that file. The Vehicle key is the topic's `operator_id`, not the payload's `oper` (ADR 0001), so the count should be repeated on the topic's operator.
+The 5,313 extra copies come from counting repeated (payload.VP.oper, payload.VP.veh, payload.VP.tst) in that file. The Vehicle key is the topic's `operator_id`, not the payload's `oper` (ADR 0001), so the count should be repeated on the topic's operator.
 
 # Domain Coverage
 
