@@ -40,6 +40,12 @@ spec:
           image: console-server:dev
           imagePullPolicy: Never
           env:
+            # The serial collector, the first compiler tier only and two glibc arenas: the pod held about
+            # 100 MiB less (nonprod's test feed at rest, 2026-12-20; not measured under load).
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             - name: PLATFORM_KAFKA_BOOTSTRAP_SERVERS
               value: hsl-kafka-bootstrap:9092
             - name: PLATFORM_KAFKA_SCHEMA_REGISTRY_URL

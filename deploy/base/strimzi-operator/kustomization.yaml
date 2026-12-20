@@ -3,7 +3,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - strimzi-cluster-operator-1.3.1.yaml
-# Two fixes to the vendored operator manifest.
+# Two fixes and a memory setting for the vendored operator manifest.
+#
+# The operator's Java uses the serial collector and the first compiler tier only, and glibc gets two
+# allocation arenas: it held about 80 MiB less (nonprod's test feed at rest, 2026-12-20).
 #
 # Kustomize 5.8.3 leaves the ServiceAccount subjects of the (Cluster)RoleBindings on the sample
 # namespace `myproject`, so the operator would have no rights; the replacements below fix them.
@@ -22,6 +25,16 @@ patches:
             port: http
           periodSeconds: 10
           failureThreshold: 30
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: JAVA_TOOL_OPTIONS
+          value: -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: MALLOC_ARENA_MAX
+          value: "2"
   # The two ClusterRoleBindings below give the operator cluster-wide rights to read Nodes (rack
   # awareness) and to hand a Kafka client the same. This platform sets no `rack` and has no Connect
   # or MirrorMaker, so neither is used; the operator's own namespaced and watched bindings stay.
