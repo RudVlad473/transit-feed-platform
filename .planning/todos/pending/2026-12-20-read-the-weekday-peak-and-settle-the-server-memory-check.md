@@ -1,0 +1,29 @@
+---
+created: 2026-12-20T16:00:00Z
+title: Read Monday's weekday peak and settle the server memory check
+area: cluster
+severity: major
+files:
+  - .planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md
+  - deploy/server/k3d/cluster-prod.yaml
+---
+
+## Problem
+
+Phase 05.3 cannot be marked complete: its verification is `gaps_found` on one point. With both nodes
+live, their highest readings plus the host's own use were 14,868 MiB, 92.9% of the server, against plan
+09's limit of 90% (T-05.3-29). The user decides: accept it (override text in `05.3-VERIFICATION.md`),
+shrink a node's use, or take a bigger server.
+
+The weekday peak is also unread (user's decision of 2026-12-19: close on Sunday, the peak follows).
+
+## Solution
+
+After 2026-12-21 07:05 UTC, and before any reboot of netcup-hsl (the timers are transient):
+
+- Take the switch times from `ssh netcup-hsl cat /root/05.3-flag/flag.log` into `05.3-MEASUREMENTS.md`,
+  then delete `/root/05.3-flag` and `build/05.3-flag`. With no `set=true` line, the peak did not qualify.
+- Read both nodes' peak working sets; raise a cap if plan 09's rule asks. The week is a school holiday,
+  so it understates a normal weekday.
+- Put the server check to the user with those figures, record the answer, then close the phase with
+  `/gsd-execute-phase 05.3`.

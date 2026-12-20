@@ -42,12 +42,17 @@
       "number": "7",
       "name": "Measurement and acceptance",
       "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Punctuality layer with Airflow and dbt",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 10 of 12 · 50% · executing"
+    "reason": "Phase 10 of 13 · 46% · executing"
   },
-  "updated_at": "2026-12-18T22:41:31.831Z"
+  "updated_at": "2026-12-20T14:03:02.329Z"
 }

@@ -609,6 +609,10 @@ Recent decisions affecting current work:
 - [2026-12-19] [testing] Find why the upkeep run test failed once under gate --full — [todo file](.planning/todos/pending/2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md)
 - [2026-12-20] [tooling] Audit scripts/ and cut the code we maintain ourselves — [todo file](.planning/todos/pending/2026-12-20-audit-scripts-and-cut-the-code-we-maintain-ourselves.md)
 - [2026-12-20] [tooling] Speed up the full gate on this machine — [todo file](.planning/todos/pending/2026-12-20-speed-up-the-full-gate-on-this-machine.md)
+- [2026-12-20] [cluster] Read Monday's weekday peak and settle the server memory check — [todo file](.planning/todos/pending/2026-12-20-read-the-weekday-peak-and-settle-the-server-memory-check.md)
+- [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
+- [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
+- [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
 
 ### Blockers/Concerns
 
