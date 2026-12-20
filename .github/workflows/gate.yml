@@ -30,11 +30,21 @@ jobs:
           - label: images
             args: --images
           - label: processor-integration 1/3
-            args: --full --part processor-integration --shard 1/3
+            args: --full --part processor-integration $SHARD_1
           - label: processor-integration 2/3
-            args: --full --part processor-integration --shard 2/3
+            args: --full --part processor-integration $SHARD_2
+          # Every file the other two do not name, so a new test file runs here.
           - label: processor-integration 3/3
-            args: --full --part processor-integration --shard 3/3
+            args: --full --part processor-integration --except $SHARD_1 $SHARD_2
+    # The processor's integration test files, as paths from services/refinement-processor, split so
+    # that the three shards take about the same time.
+    env:
+      SHARD_1: src/refinement_processor/tests/integration/test_history_upkeep_integration.py
+      SHARD_2: >-
+        src/refinement_processor/tests/integration/test_history_coupling_integration.py
+        src/refinement_processor/tests/integration/test_history_restart_integration.py
+        src/refinement_processor/tests/integration/test_drop_metrics_integration.py
+        src/refinement_processor/tests/integration/test_spark_session_integration.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
