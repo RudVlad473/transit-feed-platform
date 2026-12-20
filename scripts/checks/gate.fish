@@ -798,7 +798,6 @@ if contains -- other $parts
     step vitest pnpm --dir services/console-client run test
     step vite-build pnpm --dir services/console-client run build
     step schema-regen fish scripts/checks/check_schema_regen.fish
-    step schema-compat fish scripts/checks/check_schema_compat.fish
 end
 
 if contains -- java $parts

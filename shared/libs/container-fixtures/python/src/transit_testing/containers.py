@@ -83,6 +83,31 @@ def register_with_ryuk() -> socket.socket:
     pytest.fail("Ryuk did not acknowledge the session's label", pytrace=False)
 
 
+def run_schema_registry(command: str, registry_url: str) -> str:
+    """Run a command of the repository's registry script; answers what it printed.
+
+    A non-zero exit raises, with the script's reason on standard error.
+    """
+    script = REPO_ROOT / "shared" / "libs" / "schema-registry" / "python" / "schema_registry.py"
+    return subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
+        [
+            sys.executable,
+            str(script),
+            command,
+            "--registry-url",
+            registry_url,
+            "--event-log",
+            str(REPO_ROOT / "contracts" / "event-log.json"),
+            "--repo-root",
+            str(REPO_ROOT),
+        ],
+        check=True,
+        timeout=TIMEOUT_SECONDS,
+        stdout=subprocess.PIPE,
+        text=True,
+    ).stdout
+
+
 def create_topic(kafka_bootstrap: str, name: str) -> str:
     """A topic of one partition, as in the event-log record; answers its name."""
     admin = AdminClient({"bootstrap.servers": kafka_bootstrap})
@@ -163,20 +188,5 @@ def registry_url(container_network: Network, kafka_bootstrap: str, topics: objec
     )
     with registry:
         url = f"http://{registry.get_container_host_ip()}:{registry.get_exposed_port(8081)}"
-        script = REPO_ROOT / "shared" / "libs" / "schema-registry" / "python" / "schema_registry.py"
-        subprocess.run(  # noqa: S603  # this interpreter and a script of this repository
-            [
-                sys.executable,
-                str(script),
-                "register-all",
-                "--registry-url",
-                url,
-                "--event-log",
-                str(REPO_ROOT / "contracts" / "event-log.json"),
-                "--repo-root",
-                str(REPO_ROOT),
-            ],
-            check=True,
-            timeout=TIMEOUT_SECONDS,
-        )
+        run_schema_registry("register-all", url)
         yield url

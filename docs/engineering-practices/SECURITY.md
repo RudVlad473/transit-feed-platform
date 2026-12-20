@@ -56,7 +56,7 @@ Not seen by the remote image scan, and not covered:
 - The images the Strimzi operator launches from its own environment defaults for a component the Kafka resource does not enable. Only the topic operator's image is read, from `STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE`; enabling Cruise Control, the Kafka exporter or a user operator adds an image the scan does not see until its variable is read too.
 - The k3s node image and the registry image (`registry:3.1.3`, by digest) named in `deploy/server/k3d/cluster.yaml`, which is not a Kustomize overlay. Both are scanned by hand. The registry image's fixable HIGH findings are a second accepted exception, the user's decision in `04.1-01-SUMMARY.md`, with no `shared/configs/supply-chain/.trivyignore.yaml` expiry to bring it back for review.
 - The images k3s pulls for itself in `kube-system` (`kubectl --context hsl-nonprod -n kube-system get pods -o jsonpath='{..image}'` lists them).
-- The test and compose images, which no overlay renders: those the services' integration tests start and those of `scripts/checks/schema-compat.compose.yaml`.
+- The test images, which no overlay renders: those the services' integration tests start.
 
 ## Images that keep a package installer
 

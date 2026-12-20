@@ -57,7 +57,7 @@ The vocabulary (Feed, Position report, Operating day, Vehicle) is defined in [`C
 | Layer | Choice | Why this one |
 | --- | --- | --- |
 | Event log | Kafka 4.3.2, KRaft, Strimzi 1.3.1 | One node on an 8 GB host; key and partition count are fixed once and recorded |
-| Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; the gate's `schema-compat` step checks it on a throwaway registry |
+| Contract | Avro + Confluent Schema Registry | Compatibility is set per subject; an integration test of the ingest checks it on a throwaway registry |
 | Ingest | Python, `paho-mqtt`, `confluent-kafka` | Plain client libraries; every dependency pinned as `name==version` |
 | Gateway | Spring Boot 4.2.0, `SseEmitter` on virtual threads | One-way push to browsers with a bounded pool and heartbeats |
 | Console | React, MapLibre GL JS, deck.gl | A tilted map over 3D buildings that deck.gl draws from OpenFreeMap's vector tiles, with a fading trail of the last 180 s behind each vehicle, coloured by mode, drawn with deck.gl and running 3 s behind the newest report; the browser talks only to the gateway |
