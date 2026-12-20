@@ -42,6 +42,9 @@ spec:
                 - configMapRef:
                     name: refinement-processor-config
               env:
+                # As on the processor (deployment.yaml); the upkeep's saving has not been measured.
+                - name: MALLOC_ARENA_MAX
+                  value: "2"
                 # The keys of the history store's catalog and S3; the deploy creates the Secret.
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:

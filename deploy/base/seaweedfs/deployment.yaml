@@ -40,6 +40,10 @@ spec:
             - -master.volumeSizeLimitMB=1024
             - -volume.max=0
           env:
+            # Go's soft memory limit, below the container's: without it the collector does not know the
+            # container ends at 768Mi, and the pod was OOM killed twice in prod (2026-12-19, 2026-12-20).
+            - name: GOMEMLIMIT
+              value: 600MiB
             # The admin identity of both APIs. The deploy creates the Secret; none is committed.
             - name: AWS_ACCESS_KEY_ID
               valueFrom:

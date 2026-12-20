@@ -30,6 +30,10 @@ spec:
             - configMapRef:
                 name: refinement-processor-config
           env:
+            # Caps glibc's allocation arenas, which fragment under the JVM's threads: the pod held about
+            # 200 MiB less with it (nonprod on the live feed, one 5-minute run per setting, 2026-12-20).
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             # The keys of the history store's catalog and S3; the deploy creates the Secret.
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
