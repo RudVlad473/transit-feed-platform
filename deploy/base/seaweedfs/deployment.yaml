@@ -76,6 +76,28 @@ spec:
               mountPath: /data
             - name: tmp
               mountPath: /tmp
+          # The table bucket `history`. A hook in this pod and not a Job, because `weed shell` needs
+          # the master and the filer, which listen on 127.0.0.1 only. The S3 Tables call from another pod
+          # would work, but makes a bucket owned by account `admin`, not by 000000000000 as `weed shell`
+          # does (SeaweedFS 4.57, probed on nonprod 2026-12-18; prose only).
+          # Only a listing that names the bucket ends the hook well: creating an existing one fails. The pod
+          # is not ready until then, so no later stage starts without the bucket.
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - |-
+                    history_shell() { echo "$1 -account 000000000000" | timeout 20 weed shell -master=127.0.0.1:9333 2>&1; }
+                    deadline=$(($(date +%s) + 300))
+                    while [ "$(date +%s)" -lt "$deadline" ]; do
+                      history_shell "s3tables.bucket -list" | grep -qx "Name: history" && exit 0
+                      answer=$(history_shell "s3tables.bucket -create -name history")
+                      sleep 2
+                    done
+                    echo "no table bucket history after 300 s; the last create answered: $answer" >&2
+                    exit 1
       volumes:
         - name: data
           persistentVolumeClaim:

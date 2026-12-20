@@ -4,8 +4,8 @@
 # (deploy/server/k3d/cluster.yaml, set up first by scripts/server/bootstrap.sh) or start it, and write the
 # kubeconfig context hsl-nonprod here. Then apply the Strimzi operator and the platform, wait for
 # them, register the schema subjects, create the flag `live-feed`, off, when the flag service has none
-# (an existing flag stays as it is), create the history store's keys and its table bucket `history`
-# when they are absent, and let Skaffold (skaffold.yaml) build the services and the test
+# (an existing flag stays as it is), create the history store's keys when they are absent (its pod
+# creates the table bucket `history`), and let Skaffold (skaffold.yaml) build the services and the test
 # broker from the working tree on the server's Docker, push them and deploy them. Then apply the public
 # front, Traefik and its routes. The server's public ports are not the cluster's: the front proxy holds
 # them, which `mise run prod:bootstrap` sets up (front_proxy.fish). The deploy connects the node to the
@@ -18,25 +18,11 @@
 # cluster and imports images instead of pushing them.
 #
 # Tried: no cluster, a running cluster, a stopped one, a held cluster lock, a deploy with `live-feed`
-# off and one with it on, the history keys and bucket created and then left
-# alone by the next deploy, a new memory size on a running cluster (the node stopped once, Kafka came
+# off and one with it on, the history keys created and then left alone by the next deploy, a new memory size on a running cluster (the node stopped once, Kafka came
 # back empty, and that deploy failed its status check on the ingest; the next one passed), and stage 3
 # through k3d_cluster.fish over the running cluster. Not tried: a server reboot, a create that fails
 # halfway, creating this cluster through k3d_cluster.fish (prod's was), a build that fails, an ingest
-# that names another broker than the flag asks for, no vehicle position at the end of a deploy, a
-# bucket list or create that fails.
-
-# SeaweedFS 4.57: `weed server` creates no table bucket, and creating an existing one fails.
-function create_history_bucket --argument-names namespace
-    set -l weed_shell kubectl --context $cluster_context -n $namespace exec -i deploy/seaweedfs -- weed shell -master=127.0.0.1:9333
-    set -l account -account 000000000000
-    set -l buckets (echo "s3tables.bucket -list $account" | $weed_shell); or return 1
-    if contains -- 'Name: history' $buckets
-        echo "      the table bucket history exists"
-        return 0
-    end
-    echo "s3tables.bucket -create -name history $account" | $weed_shell
-end
+# that names another broker than the flag asks for, no vehicle position at the end of a deploy.
 
 # The ingest logs a broker_selected line at the start and at each switch, so only the newest one says
 # which broker it reads now. An image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's
@@ -79,7 +65,7 @@ function cluster_deploy
     source (status dirname)/k3d_cluster.fish; or exit 1
     source (status dirname)/history_store.fish; or exit 1
     source (status dirname)/front_proxy.fish; or exit 1
-    set -g stage_total 13
+    set -g stage_total 12
 
     stage 1 "preflight"
     ssh -o BatchMode=yes $cluster_host true; or begin
@@ -126,25 +112,19 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/flipt --timeout=300s
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/seaweedfs --timeout=300s
 
-    stage 7 "history bucket"
-    create_history_bucket $namespace; or begin
-        echo "history bucket stage failed" >&2
-        exit 1
-    end
-
-    stage 8 "schema registry subjects"
+    stage 7 "schema registry subjects"
     register_subjects $namespace; or begin
         echo "schema registry stage failed" >&2
         exit 1
     end
 
-    stage 9 "live-feed flag"
+    stage 8 "live-feed flag"
     seed_live_feed_flag; or begin
         echo "live-feed flag stage failed" >&2
         exit 1
     end
 
-    stage 10 "services: build on $cluster_host, push, deploy"
+    stage 9 "services: build on $cluster_host, push, deploy"
     # DOCKER_HOST on this command only: everything else on this machine keeps its own Docker.
     env DOCKER_HOST=ssh://$cluster_host skaffold run --kube-context $cluster_context --label skaffold.dev/run-id=nonprod
     or begin
@@ -152,17 +132,17 @@ function cluster_deploy
         exit 1
     end
 
-    stage 11 "public front"
+    stage 10 "public front"
     apply_stage "public front" deploy/overlays/nonprod/4-front
     wait_or_dump hsl-front kubectl --context $cluster_context -n hsl-front rollout status deploy/traefik --timeout=300s
 
-    stage 12 "broker"
+    stage 11 "broker"
     set -l flag (read_live_feed_flag); or exit 1
     ingest_names_broker $flag; or exit 1
     # Readiness does not prove the subscription exists. With live-feed on, HSL's own reports pass the probe.
     wait_healthy; or exit 1
 
-    stage 13 "state"
+    stage 12 "state"
     kubectl --context $cluster_context get node; or exit 1
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     kubectl --context $cluster_context -n hsl-front get pods; or exit 1

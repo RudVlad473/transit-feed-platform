@@ -1,5 +1,5 @@
 # Run by Flux after the platform and before the services. The history table bucket is not here; the
-# history store's pod makes it (../2-platform).
+# history store's pod makes it (deploy/base/seaweedfs).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hsl-platform
