@@ -53,7 +53,11 @@ end
 set -l parts
 if test $mode = full
     set parts other java processor-integration
-    set -q _flag_part; and set parts $_flag_part
+    # An `if`, not `set -q ...; and`: a false condition would leave status 1, which `set` keeps and the
+    # `source ... ; or exit 1` below would take for a failure of the file.
+    if set -q _flag_part
+        set parts $_flag_part
+    end
 end
 
 set -g gate_failed
