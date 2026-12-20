@@ -597,25 +597,6 @@ function check_trivy_config
     test $failed -eq 0
 end
 
-# Every tracked lockfile of a known ecosystem, so a lockfile added later is scanned without an edit
-# here; a run that found none is a failure, not a pass.
-function lockfiles
-    git ls-files --cached --others --exclude-standard -- '*uv.lock' '*pnpm-lock.yaml' '*package-lock.json' '*yarn.lock' '*gradle.lockfile' '*poetry.lock' '*Cargo.lock' '*go.sum' '*pom.xml' '*requirements*.txt'
-end
-
-function check_osv
-    set -l files (lockfiles)
-    if test (count $files) -eq 0
-        echo "check_osv: no lockfile found, so nothing was checked" >&2
-        return 1
-    end
-    set -l arguments
-    for file in $files
-        set -a arguments -L $file
-    end
-    osv-scanner scan source --config shared/configs/supply-chain/osv-scanner.toml $arguments
-end
-
 # Vulnerabilities, secrets and licences over the working tree.
 function check_trivy_fs
     trivy fs --config $trivy_policy --scanners vuln,secret,license .
@@ -837,7 +818,8 @@ if contains -- java $parts; or test $mode = scan
     if not contains -- other $parts
         step pnpm-install pnpm install --frozen-lockfile
     end
-    step osv-scanner check_osv
+    # -r finds every lockfile git does not ignore; with none it exits 128, so an empty scan fails.
+    step osv-scanner osv-scanner scan source --config shared/configs/supply-chain/osv-scanner.toml -r .
     step trivy-fs check_trivy_fs
     step trivy-licences check_trivy_licences
 end
