@@ -29,3 +29,8 @@ Measure each part locally first. Options, none tried:
   `gate --full` (`2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md`).
 - Do not run `--full` locally at a phase's close and rely on the run on GitHub, which would change the
   "Closing a phase" row in `CLAUDE.md` (the user's decision).
+
+## Result, 2026-12-20
+
+Measured 33.2 min; pytest-xdist and side-by-side parts both failed tests and were reverted
+(`.planning/quick/261220-gate-speed/SUMMARY.md`). What is left is the second option, the user's to decide.
