@@ -146,26 +146,14 @@ function check_no_ignored_source
     end
 end
 
-function lint_dockerfiles
-    set -l files (dockerfiles)
-    if test (count $files) -eq 0
-        echo "lint_dockerfiles: no Dockerfile found, so nothing was checked" >&2
-        return 1
-    end
-    hadolint $files
-end
-
-function workflow_files
-    git ls-files --cached --others --exclude-standard -- '.github/workflows/*.yml'
-end
-
+# actionlint finds the workflows itself, and exits 0 when there is none.
 function lint_workflows
-    set -l files (workflow_files)
+    set -l files .github/workflows/*.{yml,yaml}
     if test (count $files) -eq 0
         echo "lint_workflows: no workflow file found, so nothing was checked" >&2
         return 1
     end
-    actionlint $files
+    actionlint
 end
 
 # A render is held as a list of lines, never through `string collect` or `string split0`: on fish
@@ -811,7 +799,8 @@ if test $mode = fast; or contains -- other $parts
     step no-prunable-data-in-prod check_no_prunable_data_in_prod
     step event-log-registry check_event_log
     step promtool check_prometheus
-    step hadolint lint_dockerfiles
+    # hadolint given no file exits 1, so an empty list fails here.
+    step hadolint hadolint (dockerfiles)
     step actionlint lint_workflows
     step trivy-config check_trivy_config
 end
