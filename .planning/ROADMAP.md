@@ -6,13 +6,13 @@ The platform turns Helsinki Regional Transport's public live feed of vehicle rep
 
 The scope was narrowed on 2026-11-27 by the user: the live processor, Delay computation, Trip matching, summary marts, the heatmap and the other planner screens, Drills, Replay and the health panel are left out and can return if the project grows. Their requirements stay in REQUIREMENTS.md, marked Descoped. The history store is SeaweedFS (MinIO is sunset).
 
-The build starts with a tracer bullet, the thinnest path that runs end to end on a one-command Kubernetes cluster (feed, schema registry, event log, console server, map), and fixes the one-way doors on the way: the Vehicle key, the Avro schemas, topic and subject names and the partition count. It then hardens the live map, captures the history, lets a user query it from the console, and ends with a measurement and acceptance phase.
+The build starts with a tracer bullet, the thinnest path that runs end to end on a one-command Kubernetes cluster (feed, schema registry, event log, console server, map), and fixes the one-way doors on the way: the Vehicle key, the Avro schemas, topic and subject names and the partition count. It then hardens the live map, captures the history, lets a user query it from the console, runs a measurement and acceptance phase, and then adds daily punctuality summaries (Phase 8, user 2026-12-20).
 
 The phase boundaries of the original roadmap came from the ingest set; phases 2 to 5 were rewritten with the user on 2026-11-27.
 
 ## Milestones
 
-- **v1.0: Live map and history** - Phases 1-7 (in progress; ends with the acceptance test)
+- **v1.0: Live map and history** - Phases 1-8 (in progress; the acceptance test is Phase 7, punctuality Phase 8)
 
 Phases 2 to 7 were re-planned with the user on 2026-12-03 (`.planning/v1.0-replan-design.md`), following `docs/diagrams/system/position-flow.dfd.md`.
 
@@ -38,6 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
+- [ ] **Phase 8: Punctuality layer with Airflow and dbt** - A selected vehicle's delay is compared with what is usual, from daily summaries of the history
 
 ## Phase Details
 
@@ -797,6 +798,22 @@ Plans:
   6. Grafana runs with a baseline set of dashboards over the metrics Prometheus already keeps (user, 2026-12-19: "in phase 7 we should setup grafana and some baseline of dashboards"). C-032 and OBS-02 already name Grafana; its memory is counted in criterion 2's budget. Which dashboards form the baseline, and whether Grafana also delivers the alerts (nothing does today), are decided in this phase.
 **Plans**: TBD
 
+### Phase 8: Punctuality layer with Airflow and dbt
+
+**Goal**: A user selects a vehicle and sees whether its delay is usual for that stop and hour, from daily summaries that outlive the 7 days of raw history.
+**Depends on**: Phase 7
+**Requirements**: TBD (the starting list is MART-02 to MART-04 and SCHED-01 in REQUIREMENTS.md, now Descoped)
+**Success Criteria** (what must be TRUE):
+
+  1. Airflow runs the history upkeep, then a dbt build of punctuality by route and hour and by stop and hour from the stored stop events, with duplicates removed and dbt tests; a build can be rerun for a past date whose raw data still exists.
+  2. The summaries are kept in PostgreSQL and `console-server` serves them; it still never reads the lake.
+  3. Clicking or tapping a vehicle opens a card that stays open and follows it: its delay now against the usual range at the last stop it passed, in words as well as colour, and "Not enough history yet" where there are too few past trips (user, 2026-12-20).
+  4. The page says through which date the punctuality data runs, and warns when the daily build fails.
+  5. The memory of Airflow and PostgreSQL is measured and fits the server, since Phase 7's benchmark runs before this layer exists.
+
+**Plans**: TBD
+**UI hint**: yes
+
 ## Not scheduled
 
 Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Deferred" and are not phases: alerting and the Controller persona, bunching, the Segment and Bottleneck map (terms still undefined), other event types, alert delivery outside the console, and the cloud footprint (trigger: the platform runs end to end locally). GitOps delivery left this list: Phase 05.3 built it (`docs/adr/tech/0022-gitops-flux-oci-releases.md`). The descoped work (live processor, Delay and Trip matching, summary marts, planner screens, Drills, Replay, health panel) is listed in REQUIREMENTS.md under "Descoped".
@@ -804,7 +821,7 @@ Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Def
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7. Phase 1 is closed before Phase 2 is executed.
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 → 6 → 7 → 8. Phase 1 is closed before Phase 2 is executed.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -816,3 +833,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 6 → 7.
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History in the UI | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
+| 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |

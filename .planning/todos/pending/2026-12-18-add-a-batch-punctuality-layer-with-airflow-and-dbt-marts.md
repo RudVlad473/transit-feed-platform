@@ -1,8 +1,9 @@
 ---
 created: 2026-12-18T15:32:07.079Z
-title: Add a batch punctuality layer with Airflow and dbt marts (candidate new phase before Phase 7)
+title: Add a batch punctuality layer with Airflow and dbt marts (Phase 8)
 area: analytics
 severity: feature
+resolves_phase: 8
 files:
   - .planning/PROJECT.md
   - docs/adr/tech/0006-summary-build-dbt-core-duckdb.md
@@ -75,3 +76,21 @@ Suggested: insert before Phase 7, so Phase 7's capacity benchmark and acceptance
 batch layer too; that measurement is also what settles the memory question. The alternative is
 after Phase 7, which finishes the current scope sooner but leaves the batch layer unmeasured. To
 promote: `/gsd-phase` (insert) once the user picks a slot.
+
+## Decided 2026-12-20: Phase 8
+
+The user put this after Phase 7, so Phase 7's benchmark does not cover it and Phase 8 measures its own
+memory. Where these notes differ from the proposal above, they are newer. Goal and success criteria are
+in `ROADMAP.md`.
+
+- `StopEvent` already carries route, direction, stop, scheduled time and delay, so punctuality needs no
+  Trip matching. The timetable is needed only for route and stop names.
+- No cleaned (Silver) table from the streaming job is needed: the processor only archives stop events, so
+  removing duplicates in dbt copies no existing rule (seen in `__main__.py`; the whole processor was not
+  read).
+- UI: a card opened by click or tap, following the vehicle: delay now against the usual range at the last
+  stop passed for that hour, in words as well as colour; "Not enough history yet" when there are too few
+  trips. The vehicle and its trail are highlighted. No hover card and no separate dashboard page. Stops
+  coloured by usual delay in the flat tactical view is a later option.
+- Check first: Airflow's and PostgreSQL's memory on nonprod, whether `dbt-duckdb` reads the Iceberg
+  tables as stored, and how the server learns the last stop a vehicle passed.
