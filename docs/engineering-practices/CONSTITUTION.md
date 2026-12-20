@@ -350,7 +350,7 @@ No check enforces these naming and grouping agreements.
 - A task has a `description` that says what it does and, when it changes something outside the repository, that it does. The task calls the script and the logic stays there.
 - A sourced file and a gate step get no task.
 - A script that only a workflow runs gets no task and says why in its header: `scripts/cluster/deploy/publish.fish`, since a release from a person's machine would skip the gate.
-- A person, the Zed tasks (`.zed/tasks.json`) and the docs name the task.
+- A person and the docs name the task.
 
 ### Cautions
 
