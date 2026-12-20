@@ -817,8 +817,6 @@ if test $mode = fast; or contains -- other $parts
     step typescript-pins check_typescript_pins
     step gitleaks check_secrets
     step uv-lock-workspace uv lock --check
-    step uv-lock-hfp-feed-ingest uv lock --check --project services/hfp-feed-ingest
-    step uv-lock-refinement-processor uv lock --check --project services/refinement-processor
     step python-floor check_python_floor
     step image-digests uv run python scripts/checks/check_image_digests.py (repo_files)
     step workload-operators check_overlay deploy/overlays/nonprod/1-operators
