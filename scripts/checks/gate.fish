@@ -504,29 +504,6 @@ function check_prometheus
     promtool test rules deploy/base/prometheus/rules_test.yml
 end
 
-# mypy reads its configuration from the working directory, so it runs inside the service.
-function check_types
-    uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
-end
-
-function check_processor_types
-    uv --directory services/refinement-processor run mypy src/refinement_processor
-end
-
-# The service is not installed, so src/ goes on the import path. The contracts are in its
-# pyproject.toml.
-function check_imports
-    set -l paths src ../../shared/libs/event-log/python/src ../../shared/libs/observability/python/src \
-        ../../shared/libs/container-fixtures/python/src
-    uv --directory services/hfp-feed-ingest run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
-end
-
-function check_processor_imports
-    set -l paths src ../../shared/libs/event-log/python/src ../../shared/libs/observability/python/src \
-        ../../shared/libs/container-fixtures/python/src
-    uv --directory services/refinement-processor run env PYTHONPATH=(string join : $paths) lint-imports --no-cache
-end
-
 function check_secrets
     set -l config shared/configs/supply-chain/.gitleaks.toml
     gitleaks git . --no-banner --redact --config $config; or return 1
@@ -716,10 +693,6 @@ function check_sql_files
     uv run sqlfluff lint --config shared/configs/python/.sqlfluff $files
 end
 
-function build_client
-    pnpm --dir services/console-client run build
-end
-
 # Run shard K of N of the processor's integration suite, balanced by processor_integration_seconds.
 # The N shards share no file and together hold every file pytest collects.
 function run_processor_integration --argument-names shard shard_count
@@ -777,11 +750,6 @@ function run_processor_integration --argument-names shard shard_count
     $pytest_run $chosen
 end
 
-# Deploy the working tree to nonprod.
-function deploy_browser_cluster
-    mise exec -- fish scripts/cluster/cluster.fish deploy
-end
-
 function run_browser_specs
     mkdir -p (path dirname $browser_report); or return 1
     # A report left by an earlier run would pass the check after a run that wrote none; an empty one
@@ -799,13 +767,17 @@ if test $mode = fast; or contains -- other $parts
     step ruff check_style
     step ast-grep check_ast_grep_rules
     step sql-files check_sql_files
-    step mypy check_types
-    step mypy-refinement-processor check_processor_types
+    # mypy reads its configuration from the working directory, so it runs inside each member.
+    step mypy uv --directory services/hfp-feed-ingest run mypy src/hfp_feed_ingest
+    step mypy-refinement-processor uv --directory services/refinement-processor run mypy src/refinement_processor
     step mypy-transit-testing uv --directory shared/libs/container-fixtures/python run mypy src/transit_testing
     step mypy-event-log-client uv --directory shared/libs/event-log/python run mypy src/event_log_client
     step mypy-service-observability uv --directory shared/libs/observability/python run mypy src/service_observability
-    step import-linter check_imports
-    step import-linter-refinement-processor check_processor_imports
+    # No service is installed, so its src/ and the shared libraries' go on the import path. The
+    # contracts are in each service's pyproject.toml.
+    set -l import_path src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src:../../shared/libs/container-fixtures/python/src
+    step import-linter uv --directory services/hfp-feed-ingest run env PYTHONPATH=$import_path lint-imports --no-cache
+    step import-linter-refinement-processor uv --directory services/refinement-processor run env PYTHONPATH=$import_path lint-imports --no-cache
     step tsc pnpm --dir services/console-client exec tsc --noEmit
     step steiger pnpm --dir services/console-client exec steiger ./src --fail-on-warnings
     step eslint pnpm --dir services/console-client run lint
@@ -854,7 +826,7 @@ if contains -- other $parts
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm install --frozen-lockfile
     step vitest pnpm --dir services/console-client run test
-    step vite-build build_client
+    step vite-build pnpm --dir services/console-client run build
     step schema-regen fish scripts/checks/check_schema_regen.fish
     step schema-compat fish scripts/checks/check_schema_compat.fish
 end
@@ -891,7 +863,7 @@ if test $mode = scan -o $mode = remote-images
 end
 
 if test $mode = browser
-    step browser-cluster deploy_browser_cluster
+    step browser-cluster mise exec -- fish scripts/cluster/cluster.fish deploy
     step browser-specs run_browser_specs
     step browser-report fish scripts/checks/check_browser_report.fish $browser_report $browser_required_titles
 end
