@@ -17,6 +17,14 @@ shrink a node's use, or take a bigger server.
 
 The weekday peak is also unread (user's decision of 2026-12-19: close on Sunday, the peak follows).
 
+## Processor memory trial, 2026-12-20
+
+Nonprod on the live feed, a fresh refinement-processor pod per variant, 4 minutes of warm-up, 10 samples over 5
+minutes. Median anonymous memory of the pod, MiB: current settings 1,621 and 1,549; `MALLOC_ARENA_MAX=2` 1,385;
+RocksDB bounded at 128 MB 1,573. So the arena setting saves about 160 to 240 MiB and the RocksDB bound nothing
+beyond the noise. One run each; latency and the upkeep job were not measured. Raw files:
+`netcup-hsl:/root/mem-trial/`.
+
 ## Solution
 
 After 2026-12-21 07:05 UTC, and before any reboot of netcup-hsl (the timers are transient):
