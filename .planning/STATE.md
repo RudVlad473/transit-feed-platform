@@ -5,17 +5,17 @@ milestone_name: Live map and history (In Progress)
 current_phase: "05.3"
 current_phase_name: Prod environment
 status: executing
-stopped_at: Completed 05.3-08-PLAN.md
-last_updated: "2026-12-18T22:41:58.103Z"
-last_activity: 2026-12-18
+stopped_at: Completed 05.3-09-PLAN.md
+last_updated: "2026-12-20T14:03:21.246Z"
+last_activity: 2026-12-20
 last_activity_desc: Phase 05.3 execution started
-state_head: c0a8d41563279ff9cbc12f94dc6e68c2123ad74f
+state_head: 15e85a3b8f3e7eade2fdf04bf0f4a87451767bbc
 progress:
-  total_phases: 12
+  total_phases: 13
   completed_phases: 6
   total_plans: 202
-  completed_plans: 201
-  percent: 50
+  completed_plans: 202
+  percent: 46
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Ready to execute
-Last activity: 2026-12-18 — Phase 05.3 execution started
+Last activity: 2026-12-20 — Phase 05.3 execution started
 
-Progress: [█████░░░░░] 50%
+Progress: [█████░░░░░] 46%
 
 ## Performance Metrics
 
@@ -245,6 +245,7 @@ Progress: [█████░░░░░] 50%
 | Phase 05.3 P11 | 72min | 3 tasks | 15 files |
 | Phase 05.3 P07 | 52min | 2 tasks | 6 files |
 | Phase 05.3 P08 | 17min | 3 tasks | 21 files |
+| Phase 05.3 P09 | 25 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -578,6 +579,8 @@ Recent decisions affecting current work:
 - [Phase 05.3]: A reboot drains each k3d node, so only claims survive it; Docker cuts the drain at 10 s (todo of 2026-12-18)
 - [Phase 05.3]: Plan 08: the infrastructure is a deployment diagram beside position-flow.dfd.md, not inside it
 - [Phase 05.3]: Plan 08: a renamed gate.yml needs a higher release version scheme as well as a new signing identity (PROD.md)
+- [Phase 05.3]: Prod's node cap is 8448 MiB: its highest working set since live, 7.366 GiB, over 0.9; no weekday peak is in it
+- [Phase 05.3]: Nonprod's cap stays 8 GiB: the server check fails with nonprod live (92.9% against 90%), which is the user's decision
 
 ### Pending Todos
 
@@ -652,6 +655,7 @@ Recent decisions affecting current work:
 - 2026-12-03: phases 2-5 re-planned as 2-7 (feed emulator and test restructure, refinement processor, then hardening, history, history UI, acceptance); see `.planning/v1.0-replan-design.md`. Phase numbers in older entries are the old ones.
 - Phase 4.2 inserted after Phase 4: Refactoring and shared TypeScript config
 - Phase 05.1 inserted after Phase 5: Shared Kafka and Schema Registry library for Java and Python
+- Phase 8 added (2026-12-20): punctuality layer with Airflow and dbt, after the acceptance phase (user)
 
 ## Deferred Items
 
@@ -664,6 +668,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-18T22:41:53.278Z
-Stopped at: Completed 05.3-08-PLAN.md
+Last session: 2026-12-20T14:03:17.508Z
+Stopped at: Completed 05.3-09-PLAN.md
 Resume file: None

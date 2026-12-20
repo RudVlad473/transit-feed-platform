@@ -1,5 +1,9 @@
 ## Deferred Items
 
+- `prod:bootstrap` on a just-restarted cluster applies the working tree's Flux stage to prod
+  status: open
+  **What:** seen by plan 09 on 2026-12-20: the bootstrap stopped and started `hsl-prod` to resize it, then found the Kustomization `release` not Ready and applied `deploy/overlays/prod/0-flux` from the working tree with `--force-conflicts`. That tree matched `origin/main` under `deploy/overlays`, so nothing differed. With an uncommitted change there, it would have reached prod until the next reconcile.
+
 - SeaweedFS in prod is OOM killed at its container limit of 768 MiB
   status: open
   **What:** found by plan 09 on 2026-12-20: killed at 2026-12-19 21:11:21 and 2026-12-20 04:20:42 UTC (`05.3-MEASUREMENTS.md`, "OOM kills, read again"). The node's cap has no part in it. It held 738 MiB at the upkeep of 2026-12-20. Raising the limit changes `deploy/`, so it needs a push, and it adds to the node's working set the cap was sized from. What the killed writes lost was not checked.
