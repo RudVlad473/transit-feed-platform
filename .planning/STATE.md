@@ -602,10 +602,12 @@ Recent decisions affecting current work:
 - [2026-12-12] [refinement-processor] Simplify the refinement processor, staying hexagonal like the other services (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-simplify-the-refinement-processor-within-hexagonal.md)
 - [2026-12-16] [console-server] The console consumer does not sleep its retry waits after a stop and start — [todo file](.planning/todos/pending/2026-12-16-consumer-does-not-wait-after-a-stop-and-start.md)
 - [2026-12-17] [tests] Bring the test files to one per source file (X-08, Phase 7) — [todo file](.planning/todos/pending/2026-12-17-bring-test-files-to-one-per-source-file.md)
-- [2026-12-18] [analytics] Add a batch punctuality layer with Airflow and dbt marts (candidate new phase before Phase 7) — [todo file](.planning/todos/pending/2026-12-18-add-a-batch-punctuality-layer-with-airflow-and-dbt-marts.md)
+- [2026-12-18] [analytics] Add a batch punctuality layer with Airflow and dbt marts (Phase 8) — [todo file](.planning/todos/pending/2026-12-18-add-a-batch-punctuality-layer-with-airflow-and-dbt-marts.md)
 - [2026-12-18] [security] Fix the failing weekly scan of third-party images — [todo file](.planning/todos/pending/2026-12-18-fix-the-failing-weekly-image-scan.md)
 - [2026-12-18] [cluster] Give the cluster nodes time to finish their drain at shutdown — [todo file](.planning/todos/pending/2026-12-18-give-the-cluster-nodes-time-to-finish-their-drain-at-shutdown.md)
 - [2026-12-18] [structure] Regroup folders so each is split by one question — [todo file](.planning/todos/pending/2026-12-18-regroup-folders-after-phase-05-3.md) — Needs Move, then update the matching `router.md`.
+- [2026-12-19] [testing] Find why the upkeep run test failed once under gate --full — [todo file](.planning/todos/pending/2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md)
+- [2026-12-20] [tooling] Audit scripts/ and cut the code we maintain ourselves — [todo file](.planning/todos/pending/2026-12-20-audit-scripts-and-cut-the-code-we-maintain-ourselves.md)
 
 ### Blockers/Concerns
 
