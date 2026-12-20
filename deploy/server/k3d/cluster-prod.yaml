@@ -18,8 +18,10 @@ kubeAPI:
 image: rancher/k3s:v1.35.5-k3s1@sha256:2074403abe1bded11ef3dde09d457e13be8e0b64c218b1c4f8269b4565cfbc65
 options:
   runtime:
-    # TODO: .planning/phases/05.3-prod-environment/05.3-09-PLAN.md - set from the live-feed measurement
-    serversMemory: 8g
+    # The node's highest working set since prod went live, 7,909,277,696 B at the upkeep of 2026-12-19
+    # 02:35 UTC, over 0.9 and rounded up to the next 256 MiB. No weekday peak is in it
+    # (.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md, Memory cap).
+    serversMemory: 8448m
   kubeconfig:
     # The server's own kubeconfig. This machine's context hsl-prod is written by
     # scripts/cluster/lifecycle/k3d_cluster.fish from `k3d kubeconfig get hsl-prod`.
