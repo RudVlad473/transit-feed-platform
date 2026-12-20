@@ -7,7 +7,7 @@
 #   fish scripts/cluster/cluster.fish run-upkeep <YYYY-MM-DD>  run the history upkeep once on nonprod for a past day, print its log
 #   fish scripts/cluster/cluster.fish open                   open the tunnel and Flipt's page, leave both open, print their URLs
 #   fish scripts/cluster/cluster.fish close                    close both
-#   fish scripts/cluster/cluster.fish status                   list the pods, and name those replaced or restarted since the last status
+#   fish scripts/cluster/cluster.fish status                   list the pods with readiness, restarts and UID
 #   fish scripts/cluster/cluster.fish metric <query>           one Prometheus instant query, one line per series
 #   fish scripts/cluster/cluster.fish stream <seconds>         the console's live stream for that many seconds
 #

@@ -428,9 +428,8 @@ no lock (it reads through the API server's service proxy, URL-encodes the query 
 mise run nonprod:metric '<query>'
 ```
 
-`mise run nonprod:status` lists the pods with readiness, restarts and UID and names the pods replaced or restarted since
-the previous `status`, and `mise run nonprod:stream <seconds>` prints the console's live stream for that long and counts
-its events; neither takes the cluster lock.
+`mise run nonprod:status` lists the pods with readiness, restarts and UID, and
+`mise run nonprod:stream <seconds>` prints the console's live stream for that long; neither takes the cluster lock.
 
 Each query below returned a series on 2026-12-01 against the then-local cluster; the two processor rows returned theirs on 2026-12-06 (23:33 UTC).
 

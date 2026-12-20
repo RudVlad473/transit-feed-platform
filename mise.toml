@@ -67,7 +67,7 @@ description = "End the port-forward to Flipt's page and close the SSH tunnel to 
 run = "fish scripts/cluster/cluster.fish close"
 
 [tasks."nonprod:status"]
-description = "List nonprod's pods with readiness, restarts and UID, and what was replaced or restarted since the last status (scripts/cluster/cluster.fish status)"
+description = "List nonprod's pods with readiness, restarts and UID (scripts/cluster/cluster.fish status)"
 run = "fish scripts/cluster/cluster.fish status"
 
 [tasks."nonprod:metric"]
