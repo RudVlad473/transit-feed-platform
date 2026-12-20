@@ -57,30 +57,18 @@ function ingest_names_broker --argument-names flag
     echo "      live-feed is $flag: $selected[-1]"
 end
 
-# Readiness does not prove the subscription exists, so publish until a report reaches the console
-# stream. The limit is the health limit, because a deploy may have just restarted the processor.
-# With live-feed on the ingest does not read the warm-up, and HSL's own reports pass the probe.
-function wait_for_test_ingest
-    set -l deadline (math (date +%s) + $cluster_health_limit)
-    while test (date +%s) -lt $deadline
-        if cluster_stream_carries_position
-            echo "      a vehicle position reached the console stream"
-            return 0
-        end
-        sleep 2
+# Build one stage's overlay and apply it; exit 1 when either fails. Usage: apply_stage <name> <overlay>
+function apply_stage --argument-names name overlay
+    kustomize build $overlay | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
+    set -l result $pipestatus
+    if test "$result" != "0 0"
+        echo "$name stage failed (kustomize, kubectl exit codes: $result)" >&2
+        exit 1
     end
-    echo "no vehicle position reached the console stream in $cluster_health_limit s" >&2
-    echo "look at: kubectl --context $cluster_context -n $cluster_namespace get pods, then deploy again" >&2
-    return 1
 end
 
 function cluster_deploy
-    # fish cannot hold a lock itself, so the run restarts under flock.
-    if not set -q HSL_DEPLOY_HOLDS_CLUSTER_LOCK
-        set -lx HSL_DEPLOY_HOLDS_CLUSTER_LOCK 1
-        run_holding_cluster_lock $cluster_cli deploy
-        exit $status
-    end
+    hold_cluster_lock $cluster_cli deploy
 
     set -l namespace $cluster_namespace
     set -l started (date +%s)
@@ -94,7 +82,6 @@ function cluster_deploy
     set -g stage_total 13
 
     stage 1 "preflight"
-    require_tools kubectl kustomize skaffold docker uv yq ssh curl ss openssl trash-put
     ssh -o BatchMode=yes $cluster_host true; or begin
         echo "cannot log in to $cluster_host with a key; check ~/.ssh/config" >&2
         exit 1
@@ -113,12 +100,7 @@ function cluster_deploy
     kubectl --context $cluster_context wait --for=condition=Ready node --all --timeout=120s; or exit 1
 
     stage 4 "Strimzi operator"
-    kustomize build deploy/overlays/nonprod/1-operators | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
-    set -l stage $pipestatus
-    if test "$stage" != "0 0"
-        echo "operator stage failed (kustomize, kubectl exit codes: $stage)" >&2
-        exit 1
-    end
+    apply_stage operator deploy/overlays/nonprod/1-operators
     for crd in kafkas.kafka.strimzi.io kafkanodepools.kafka.strimzi.io kafkatopics.kafka.strimzi.io ingressroutes.traefik.io middlewares.traefik.io
         kubectl --context $cluster_context wait --for=condition=Established crd/$crd --timeout=120s; or exit 1
     end
@@ -130,12 +112,7 @@ function cluster_deploy
         echo "could not create the Secret seaweedfs-credentials" >&2
         exit 1
     end
-    kustomize build deploy/overlays/nonprod/2-platform | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
-    set stage $pipestatus
-    if test "$stage" != "0 0"
-        echo "platform stage failed (kustomize, kubectl exit codes: $stage)" >&2
-        exit 1
-    end
+    apply_stage platform deploy/overlays/nonprod/2-platform
 
     stage 6 "waiting for Kafka, the Schema Registry, Prometheus, Fluent Bit, Flipt and SeaweedFS"
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace wait kafka/hsl --for=condition=Ready --timeout=900s
@@ -176,24 +153,19 @@ function cluster_deploy
     end
 
     stage 11 "public front"
-    kustomize build deploy/overlays/nonprod/4-front | kubectl --context $cluster_context apply --server-side --force-conflicts -f -
-    set stage $pipestatus
-    if test "$stage" != "0 0"
-        echo "public front stage failed (kustomize, kubectl exit codes: $stage)" >&2
-        exit 1
-    end
+    apply_stage "public front" deploy/overlays/nonprod/4-front
     wait_or_dump hsl-front kubectl --context $cluster_context -n hsl-front rollout status deploy/traefik --timeout=300s
 
     stage 12 "broker"
     set -l flag (read_live_feed_flag); or exit 1
     ingest_names_broker $flag; or exit 1
-    wait_for_test_ingest; or exit 1
+    # Readiness does not prove the subscription exists. With live-feed on, HSL's own reports pass the probe.
+    wait_healthy; or exit 1
 
     stage 13 "state"
     kubectl --context $cluster_context get node; or exit 1
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     kubectl --context $cluster_context -n hsl-front get pods; or exit 1
-    finish_stages
-    echo "deployed in "(math (date +%s) - $started)" s"
+    echo "deployed in"(math (date +%s) - $started)" s"
     echo "console: $cluster_console_url"
 end

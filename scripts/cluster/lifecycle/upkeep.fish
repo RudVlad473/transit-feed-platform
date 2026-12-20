@@ -86,13 +86,7 @@ function cluster_run_upkeep
     set -l day $argv[1]
     check_upkeep_date $day; or exit $status
 
-    # fish cannot hold a lock itself, so the run restarts under flock.
-    if not set -q HSL_RUN_HOLDS_CLUSTER_LOCK
-        set -lx HSL_RUN_HOLDS_CLUSTER_LOCK 1
-        run_holding_cluster_lock $cluster_cli run-upkeep $day
-        exit $status
-    end
-    set -e HSL_RUN_HOLDS_CLUSTER_LOCK
+    hold_cluster_lock $cluster_cli run-upkeep $day
 
     tunnel_open >&2; or exit 1
 

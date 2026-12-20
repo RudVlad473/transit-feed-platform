@@ -1,4 +1,4 @@
-# Run only through `fish scripts/cluster/cluster.fish deploy`, which
+# Run only through `mise run nonprod:deploy` (scripts/cluster/cluster.fish deploy), which
 #   sets DOCKER_HOST on this one command: images build on the server, and the Testcontainers of
 #   `gate.fish --full` keep this machine's Docker;
 #   names the context hsl-nonprod: for a k3d-* context Skaffold imports images instead of pushing;

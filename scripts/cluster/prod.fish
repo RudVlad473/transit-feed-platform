@@ -20,7 +20,6 @@ set -e argv[1]
 switch "$subcommand"
     case bootstrap
         require_no_arguments "prod.fish bootstrap" $argv
-        ensure_tools $prod_cli kubectl kustomize yq -- $subcommand
         cd $repo_root; or exit 1
     case '*'
         usage_error "prod.fish bootstrap"

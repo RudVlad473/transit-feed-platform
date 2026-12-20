@@ -21,7 +21,7 @@ set -g cluster_project_file (path resolve (status dirname)/../../../project.toml
 
 # A port of project.toml's [nonprod] table. Usage: read_nonprod_port <key>
 function read_nonprod_port --argument-names key
-    set -l port (yq -p toml ".nonprod.$key" $cluster_project_file 2>/dev/null)
+    set -l port (yq -p toml -oy ".nonprod.$key" $cluster_project_file)
     if not string match -qr '^[0-9]+$' -- $port
         echo "$cluster_project_file has no [nonprod] $key port" >&2
         return 1
@@ -42,6 +42,19 @@ end
 set -g cluster_state_dir $git_dir/hsl-cluster
 set -g cluster_lock $cluster_state_dir/cluster.lock
 mkdir -p $cluster_state_dir; or return 1
+
+# fish cannot hold a lock itself, so a command that needs it starts its entry point again under flock:
+# the first call runs it and exits with its status, and the call inside the locked run returns.
+# Usage: hold_cluster_lock <entry point> <its arguments>...
+function hold_cluster_lock --argument-names script
+    if not set -q HSL_HOLDS_CLUSTER_LOCK
+        set -lx HSL_HOLDS_CLUSTER_LOCK 1
+        run_holding_cluster_lock $script $argv[2..-1]
+        exit $status
+    end
+    # Not passed on: a `cluster.fish run` started by the command takes the lock like any other.
+    set -e HSL_HOLDS_CLUSTER_LOCK
+end
 
 # Run a fish script holding the cluster lock exclusively and return its status; 1 when the lock is
 # taken, and then the script is not run. flock ignores INT and TERM, so the lock is held until the

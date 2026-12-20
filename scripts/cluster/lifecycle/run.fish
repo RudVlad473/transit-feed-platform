@@ -72,14 +72,7 @@ function cluster_run
         usage_error "cluster.fish run -- <command> [args...]"
     end
 
-    # fish cannot hold a lock itself, so the run restarts under flock.
-    if not set -q HSL_RUN_HOLDS_CLUSTER_LOCK
-        set -lx HSL_RUN_HOLDS_CLUSTER_LOCK 1
-        run_holding_cluster_lock $cluster_cli run $argv
-        exit $status
-    end
-    # Not passed on: a `cluster.fish run` started by the command takes the lock like any other.
-    set -e HSL_RUN_HOLDS_CLUSTER_LOCK
+    hold_cluster_lock $cluster_cli run $argv
 
     tunnel_open >&2; or exit 1
     check_clock >&2; or exit 1
@@ -122,7 +115,7 @@ function cluster_run
             echo "the command exited $result; deployment logs are in $logs/" >&2
         end
     else
-        echo "the port-forward to the test broker did not listen on $port; the command was not run. Deploy again with: fish scripts/cluster/cluster.fish deploy" >&2
+        echo "the port-forward to the test broker did not listen on $port; the command was not run. Deploy again with: mise run nonprod:deploy" >&2
     end
 
     kill $forward_pid 2>/dev/null

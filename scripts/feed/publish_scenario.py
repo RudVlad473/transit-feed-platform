@@ -10,7 +10,7 @@
     scripts/feed/publish_scenario.py --schema                  # the scenario's JSON Schema
 
 The test broker is the nonprod cluster's, reached through
-`fish scripts/cluster/cluster.fish run -- <this command>` on the `test_broker_port` that
+`mise run nonprod:run -- <this command>` on the `test_broker_port` that
 `project.toml` records under `[nonprod]`. The format is
 `contracts/scenario.schema.json`. Event times count back from the moment the publishing starts, once
 the broker has accepted the connection.

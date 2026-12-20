@@ -70,6 +70,6 @@ function wait_healthy
     echo "cluster hsl is not healthy after $cluster_health_limit s (console answered: $console, its stream: $stream)" >&2
     timeout 30 kubectl --context $cluster_context get pods -A -o wide >&2
     timeout 30 kubectl --context $cluster_context get events -A --field-selector type=Warning --sort-by=.lastTimestamp >&2
-    echo "deploy again with: fish scripts/cluster/cluster.fish deploy" >&2
+    echo "deploy again with: mise run nonprod:deploy" >&2
     return 1
 end

@@ -17,12 +17,7 @@
 # a release had made. Not tried: a stopped cluster, a server reboot, a namespace it has to make.
 
 function prod_bootstrap
-    # fish cannot hold a lock itself, so the run restarts under flock.
-    if not set -q HSL_BOOTSTRAP_HOLDS_CLUSTER_LOCK
-        set -lx HSL_BOOTSTRAP_HOLDS_CLUSTER_LOCK 1
-        run_holding_cluster_lock $prod_cli bootstrap
-        exit $status
-    end
+    hold_cluster_lock $prod_cli bootstrap
 
     set -l config deploy/server/k3d/cluster-prod.yaml
     set -l started (date +%s)
@@ -30,7 +25,6 @@ function prod_bootstrap
     set -g stage_total 6
 
     stage 1 "preflight"
-    require_tools kubectl kustomize yq ssh ss openssl curl trash-put
     ssh -o BatchMode=yes $cluster_host true; or begin
         echo "cannot log in to $cluster_host with a key; check ~/.ssh/config" >&2
         exit 1
@@ -62,7 +56,6 @@ function prod_bootstrap
     stage 6 "Flux"
     install_flux; or exit 1
 
-    finish_stages
     echo "bootstrapped in "(math (date +%s) - $started)" s"
 end
 

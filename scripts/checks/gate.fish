@@ -779,7 +779,7 @@ end
 
 # Deploy the working tree to nonprod.
 function deploy_browser_cluster
-    fish scripts/cluster/cluster.fish deploy
+    mise exec -- fish scripts/cluster/cluster.fish deploy
 end
 
 # The kernel's stall time since boot in microseconds, one line each: CPU, some tasks waiting; disk, some
@@ -814,7 +814,7 @@ function run_browser_specs
     set -l only (string join '|' (string escape --style=regex -- $browser_required_titles))
     set -l totals (read_stall_totals)
     set -l started (date +%s)
-    fish scripts/cluster/cluster.fish run -- \
+    mise exec -- fish scripts/cluster/cluster.fish run -- \
         env PLAYWRIGHT_JSON_OUTPUT_NAME=$browser_report \
         pnpm --dir tests/browser exec playwright test $browser_spec_files --grep $only --retries=0 --reporter=list,json
     set -l result $status
