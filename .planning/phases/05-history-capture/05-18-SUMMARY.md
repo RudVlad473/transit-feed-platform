@@ -144,7 +144,7 @@ The precondition held (05-06's SUMMARY records the 200 and the visitor's address
 
 ## Task 2: readings through the public URL
 
-This machine is `45.134.212.101` and netcup-hsl is `62.83.180.214` in Traefik's access log.
+This machine is `<this machine's address>` and netcup-hsl is `62.83.180.214` in Traefik's access log.
 
 ### Streams of one visitor (13:24)
 
@@ -171,7 +171,7 @@ None reached the stream without its caps. `curl --path-as-is` was used.
 
 ### Request rate (13:25 to 13:27)
 
-- Burst: `seq 1 500 | xargs -P 20 -I{} curl ... https://H/` from 13:25:42 to 13:26:02 gave 246 of 200 and 254 of 429. The access log's 254 429 lines all carry `45.134.212.101`, the first at 13:25:44.
+- Burst: `seq 1 500 | xargs -P 20 -I{} curl ... https://H/` from 13:25:42 to 13:26:02 gave 246 of 200 and 254 of 429. The access log's 254 429 lines all carry `<this machine's address>`, the first at 13:25:44.
 - One request from netcup-hsl at 13:25:48, inside the burst, got 200. An earlier run (193 and 307) is not counted for this: the netcup-hsl request came one second before the first 429.
 - Per route: `curl --parallel --parallel-max 40 "https://H/?n=[1-100]"` used up the burst (41 of 200, 59 of 429); at once, `curl --parallel --parallel-max 4 -X OPTIONS "URL?n=[1-30]"` got 30 of 200, and 30 more requests for `/` got 10 of 200 and 20 of 429.
 - The plan's verify command (`seq 1 200 | xargs -P 100 ...`) counted 112 answers of 429.

@@ -219,14 +219,14 @@ The k3d network is `172.18.0.0/16`, inside the trusted `172.16.0.0/12`.
 
 ### The visitor's address (D-16)
 
-netcup-hsl sees this machine as `45.134.212.101` (`SSH_CONNECTION`).
+netcup-hsl sees this machine as `<this machine's address>` (`SSH_CONNECTION`).
 
 | Reading | When | `ClientHost` in Traefik's access log |
 | --- | --- | --- |
 | First, stock serverlb | 13:01:16 | `172.18.0.2`, the serverlb |
-| Second, `proxy_protocol on` for 30180 and 30443 | 13:03:15 | `45.134.212.101`, this machine |
+| Second, `proxy_protocol on` for 30180 and 30443 | 13:03:15 | `<this machine's address>`, this machine |
 
-With the template in place, a hand-sent `PROXY TCP4 1.2.3.4 ...` line on port 80 answered 400, and a request with `X-Forwarded-For: 1.2.3.4` was still logged as `45.134.212.101`.
+With the template in place, a hand-sent `PROXY TCP4 1.2.3.4 ...` line on port 80 answered 400, and a request with `X-Forwarded-For: 1.2.3.4` was still logged as `<this machine's address>`.
 
 ### The public front
 

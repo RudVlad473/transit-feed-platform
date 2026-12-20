@@ -24,6 +24,10 @@ The cluster `hsl` runs on netcup-hsl (SSH alias), always on and capped at 8 GiB.
 
 When `deploy` or `run` refuses (a local port held, the server unreachable, the clock off, unhealthy, the lock held), do what its message says, then rerun it.
 
+## Prod cluster
+
+`hsl-prod` on the same server is live on HSL's feed. Every push to `main` that passes `gate` releases to it, documentation included, so never push without the user's word. `docs/engineering-practices/PROD.md` says how to look at it and roll it back.
+
 ## GSD planning
 
 `/gsd-plan-phase` runs the plan-checker once and sends its findings to the planner for at most one revision, then accepts the plans and lists what the checker left open. Do not re-run the checker after the revision: the workflow's own cap of 3 rounds is hardcoded in the shipped `plan-phase.md` (step 12) and has no config key, so this line is the project's setting. `workflow.plan_check` in `.planning/config.json` is the only switch, and it turns the checker off entirely.

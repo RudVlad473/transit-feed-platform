@@ -23,6 +23,12 @@ Each needs the user:
 - `CLAUDE.md` says nothing about prod; `05.3-08-SUMMARY.md` has a section that could be added.
 - `docs/diagrams/system/infrastructure.deployment.md` has not been seen by the user.
 
+## Result, 2026-12-20
+
+Settled by the user: the scanner findings (AR-05.3-08) and the signing limit (AR-05.3-09) accepted; the two
+client addresses removed from five SUMMARY files (still in git history); `CLAUDE.md` now has a "Prod cluster"
+section. Left: the user has not looked at `docs/diagrams/system/infrastructure.deployment.md`.
+
 ## Solution
 
 Put each to the user and record the answer.
