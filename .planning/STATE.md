@@ -608,6 +608,7 @@ Recent decisions affecting current work:
 - [2026-12-18] [structure] Regroup folders so each is split by one question — [todo file](.planning/todos/pending/2026-12-18-regroup-folders-after-phase-05-3.md) — Needs Move, then update the matching `router.md`.
 - [2026-12-19] [testing] Find why the upkeep run test failed once under gate --full — [todo file](.planning/todos/pending/2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md)
 - [2026-12-20] [tooling] Audit scripts/ and cut the code we maintain ourselves — [todo file](.planning/todos/pending/2026-12-20-audit-scripts-and-cut-the-code-we-maintain-ourselves.md)
+- [2026-12-20] [tooling] Speed up the full gate on this machine — [todo file](.planning/todos/pending/2026-12-20-speed-up-the-full-gate-on-this-machine.md)
 
 ### Blockers/Concerns
 
