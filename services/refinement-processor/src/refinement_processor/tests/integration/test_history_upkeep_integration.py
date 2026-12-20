@@ -250,10 +250,8 @@ def records_of(days: ArchivedDays, table: str) -> Counter[tuple[str, int, int]]:
     )
 
 
-@pytest.mark.parametrize("run_date", ["2026-12-20", "2026-12-18"])
-def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_first_run_left(
+def test_the_upkeep_run_again_and_for_an_earlier_date_leaves_the_records_the_first_run_left(
     archived_days: ArchivedDays,
-    run_date: str,
 ) -> None:
     archived_days.platform.run_upkeep("2026-12-20")
     first = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
@@ -263,10 +261,12 @@ def test_the_upkeep_run_again_or_for_an_earlier_date_leaves_the_records_the_firs
         STOP_EVENTS: 70,
     }
 
-    archived_days.platform.run_upkeep(run_date)
+    # One case for both reruns: each would otherwise start the whole system.
+    for run_date in ("2026-12-20", "2026-12-18"):
+        archived_days.platform.run_upkeep(run_date)
 
-    again = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
-    assert again == first
+        again = {table: records_of(archived_days, table) for table in (POSITIONS, STOP_EVENTS)}
+        assert again == first, run_date
 
 
 def test_a_batch_replayed_after_an_upkeep_run_adds_no_row(

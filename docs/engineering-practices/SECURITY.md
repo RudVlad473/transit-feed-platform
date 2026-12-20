@@ -30,7 +30,7 @@ The Iceberg runtime jar `iceberg-spark-runtime-4.1_2.13-1.12.0.jar` is under thi
 
 Another is the Flipt v2.14.2 image (user decision 2026-12-12, phase 5 D-14): its findings are accepted, narrowed to that image by its digest and with an expiry of 2027-03-31 in `shared/configs/supply-chain/.trivyignore.yaml`. They are in OpenSSL (`libcrypto3`, `libssl3`), BusyBox and `klauspost/compress`, which sits compiled into the `flipt` binary; v2.14.2 is still Flipt's newest release.
 
-The last is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
+Another is the registry image, listed under [images the remote scan does not see](#images-the-remote-scan-does-not-see).
 
 The two Flux controller images (v1.10.3 of `source-controller` and `kustomize-controller`, approved 2026-12-18, phase 05.3 D-15) have findings in OpenSSL, BusyBox, SQLite and `golang.org/x/net` that are fixed upstream and in no release of either controller. They are accepted in `shared/configs/supply-chain/.trivyignore.yaml`, narrowed to the two images and their binaries, until 2027-01-31 (user decision 2026-12-18, phase 05.3 D-18).
 

@@ -14,8 +14,8 @@ IMAGE_SCRIPT_TIMEOUT_SECONDS = 120
 def run_in_image(script: str, environment: dict[str, str]) -> str:
     """The script's standard output.
 
-    A timeout ends only the `docker run` client, so the container is then removed here. Ryuk removes
-    it if this process is killed, for a test that requests the `reaper` fixture.
+    Ryuk removes the container if this process is killed, for a test that requests the `reaper`
+    fixture.
     """
     container = f"refinement-script-{uuid.uuid4().hex}"
     command = ["docker", "run", "--rm", "-i", "--pull=never", "--name", container]
@@ -33,6 +33,7 @@ def run_in_image(script: str, environment: dict[str, str]) -> str:
             timeout=IMAGE_SCRIPT_TIMEOUT_SECONDS,
         ).stdout
     except subprocess.TimeoutExpired:
+        # The timeout ends only the `docker run` client, not the container.
         subprocess.run(  # noqa: S603  # a fixed command and a name made above
             ["docker", "rm", "--force", container],  # noqa: S607  # docker is found on PATH
             capture_output=True,

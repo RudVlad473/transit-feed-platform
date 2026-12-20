@@ -93,7 +93,8 @@ set -g browser_report $root/build/browser/report.json
 
 # Seconds each file of the processor's integration suite took, which balance the shards of --shard.
 # Measured in CI run 50500779998 (d3afe79, 2026-12-19) between the timestamps of pytest's per-file
-# lines; upkeep ran first there, so its value also holds that run's first image pulls.
+# lines; upkeep ran first there, so its value also holds that run's first image pulls. The
+# spark_session value is the sum of the two files that were merged into it.
 set -g processor_integration_seconds \
     src/refinement_processor/tests/integration/test_history_upkeep_integration.py=351 \
     src/refinement_processor/tests/integration/test_history_coupling_integration.py=191 \
