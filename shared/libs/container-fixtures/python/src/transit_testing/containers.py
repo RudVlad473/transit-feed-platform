@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from enum import StrEnum
 from pathlib import Path
 
 import pytest
@@ -83,9 +84,19 @@ def register_with_ryuk() -> socket.socket:
     pytest.fail("Ryuk did not acknowledge the session's label", pytrace=False)
 
 
-def run_schema_registry(command: str, registry_url: str) -> str:
+class RegistryCommand(StrEnum):
+    """The registry script's subcommands the tests run; the script is run by path, not imported."""
+
+    REGISTER_ALL = "register-all"
+    CHECK_COMPAT = "check-compat"
+
+
+def run_schema_registry(
+    command: RegistryCommand, registry_url: str, repo_root: Path = REPO_ROOT
+) -> str:
     """Run a command of the repository's registry script; answers what it printed.
 
+    `repo_root` is the repository whose event-log record and schemas the command reads.
     A non-zero exit raises, with the script's reason on standard error.
     """
     script = REPO_ROOT / "shared" / "libs" / "schema-registry" / "python" / "schema_registry.py"
@@ -97,9 +108,9 @@ def run_schema_registry(command: str, registry_url: str) -> str:
             "--registry-url",
             registry_url,
             "--event-log",
-            str(REPO_ROOT / "contracts" / "event-log.json"),
+            str(repo_root / "contracts" / "event-log.json"),
             "--repo-root",
-            str(REPO_ROOT),
+            str(repo_root),
         ],
         check=True,
         timeout=TIMEOUT_SECONDS,
@@ -188,5 +199,5 @@ def registry_url(container_network: Network, kafka_bootstrap: str, topics: objec
     )
     with registry:
         url = f"http://{registry.get_container_host_ip()}:{registry.get_exposed_port(8081)}"
-        run_schema_registry("register-all", url)
+        run_schema_registry(RegistryCommand.REGISTER_ALL, url)
         yield url

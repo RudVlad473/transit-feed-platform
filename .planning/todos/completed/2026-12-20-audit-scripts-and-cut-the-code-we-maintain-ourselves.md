@@ -35,3 +35,16 @@ Then carry out the verdicts. The measure is less code of our own.
 
 A case to include: `gate.fish --full` without `--part` exited 1 silently from commit `ef195df` until it
 was fixed on 2026-12-20, because a failed `set -q` left a status that `set` kept.
+
+## Result, 2026-12-20
+
+Done. Verdicts in `.planning/quick/261220-scripts-audit/AUDIT-run.md` and `AUDIT-checks.md`, what was carried
+out in `DONE-run.md` and `DONE-checks.md`, review and its fixes in `REVIEW.md`. Net of docs, 445 lines went from
+the cluster side and 254 from the checks; `gate.fish` went from 940 to under 780 lines.
+
+Not carried out:
+
+- Rego rules for the manifest checks: the user rejected them on 2026-12-12, so they need the user's approval.
+- The browser report check stays.
+- Front proxy to Compose, `install_flux`, upkeep and kubeconfig: proposed, not done.
+- The measure scripts stay (Constitution PQ-12), and so does `log_command`.

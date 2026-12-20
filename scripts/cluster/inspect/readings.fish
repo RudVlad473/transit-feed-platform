@@ -6,7 +6,7 @@
 
 # Every pod with its readiness, restarts and UID. A pod being deleted still reads Running; DELETED names it.
 function cluster_status
-    timeout 30 kubectl --context $cluster_context get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[*].ready,RESTARTS:.status.containerStatuses[*].restartCount,PHASE:.status.phase,DELETED:.metadata.deletionTimestamp'
+    timeout 30 kubectl --context $cluster_context get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[*].ready,RESTARTS:.status.containerStatuses[*].restartCount,PHASE:.status.phase,DELETED:.metadata.deletionTimestamp'; or return 1
 end
 
 # One Prometheus instant query, through the API server's service proxy (Prometheus has no Service outside
@@ -23,9 +23,16 @@ function cluster_metric --argument-names query
     printf '%s\n' $series
 end
 
-# The console's live stream for the given number of seconds, each line cut at 300 bytes.
+# The console's live stream for the given number of seconds, each line cut short. Status 1 when no
+# event arrived.
 function cluster_stream --argument-names seconds
-    curl -sN --max-time $seconds $cluster_stream_url | cut -b1-300
-    # 28: curl ran the whole time and was ended by --max-time, the normal end of a stream
-    test $pipestatus[1] -eq 28
+    set -l events 0
+    curl -sN --max-time $seconds $cluster_stream_url | while read -l line
+        string sub --length 300 -- $line
+        string match -qr '^event:' -- $line; and set events (math $events + 1)
+    end
+    if test $events -eq 0
+        echo "no event from $cluster_stream_url in $seconds s" >&2
+        return 1
+    end
 end

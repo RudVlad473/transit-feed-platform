@@ -58,7 +58,7 @@ Each commit also passed the pre-commit fast gate.
 `review-comments` ledger script and the `review-tests` ledger and mutation passes were **not** run.
 
 - The new test sits in the ingest's tests but covers `shared/libs/schema-registry`, because the fixtures are there.
-- A breaking schema is shown to fail by hand only; no automated case plants one (as before the change).
+- A breaking schema is refused by an automated case, added after the review (`REVIEW.md`, "After the review").
 
 ## Not verified
 

@@ -607,8 +607,8 @@ Recent decisions affecting current work:
 - [2026-12-18] [cluster] Give the cluster nodes time to finish their drain at shutdown — [todo file](.planning/todos/pending/2026-12-18-give-the-cluster-nodes-time-to-finish-their-drain-at-shutdown.md)
 - [2026-12-18] [structure] Regroup folders so each is split by one question — [todo file](.planning/todos/pending/2026-12-18-regroup-folders-after-phase-05-3.md) — Needs Move, then update the matching `router.md`.
 - [2026-12-19] [testing] Find why the upkeep run test failed once under gate --full — [todo file](.planning/todos/pending/2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md)
-- [2026-12-20] [tooling] Audit scripts/ and cut the code we maintain ourselves — [todo file](.planning/todos/pending/2026-12-20-audit-scripts-and-cut-the-code-we-maintain-ourselves.md)
-- [2026-12-20] [tooling] Speed up the full gate on this machine — [todo file](.planning/todos/pending/2026-12-20-speed-up-the-full-gate-on-this-machine.md)
+- [2026-12-20] [tooling] Speed up the full gate on this machine — [todo file](.planning/todos/pending/2026-12-20-speed-up-the-full-gate-on-this-machine.md) — measured, no safe speedup found; what is left is the user's decision
+- [2026-12-20] [testing] The vehicle stream's unmount test fails under load — [todo file](.planning/todos/pending/2026-12-20-vehicle-stream-unmount-test-fails-under-load.md)
 - [2026-12-20] [cluster] Read Monday's weekday peak and settle the server memory check — [todo file](.planning/todos/pending/2026-12-20-read-the-weekday-peak-and-settle-the-server-memory-check.md)
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
@@ -635,6 +635,8 @@ Recent decisions affecting current work:
 | 261219-mqp | Speed up the gate workflow with parallel jobs and processor test shards (not pushed) | 2026-12-19 | e9a1f39 | .planning/quick/261219-mqp-speed-up-gate-workflow-by-parallelizatio |
 | 261219-p0z | Bundle shared/ into configs and libs, Gradle build out of the root (not pushed) | 2026-12-19 | 32126d6 | .planning/quick/261219-p0z-bundle-shared-into-configs-and-libs |
 | 261219-rej | Tidy deploy/: stacks/ and server/ split from the environment overlays (not pushed) | 2026-12-19 | c36c7bb | .planning/quick/261219-rej-tidy-deploy-layout |
+| 261220-scripts-audit | Audit scripts/ and cut the code we maintain ourselves (not pushed) | 2026-12-20 | d503b40 | .planning/quick/261220-scripts-audit |
+| 261220-gate-speed | Speed up the full gate locally: measured, no safe speedup found | 2026-12-20 | e70b475 | .planning/quick/261220-gate-speed |
 | 261129-tin | Show a little history on load so trails are visible at once (vehicle-backlog SSE frame) | 2026-11-29 | cbf3d3c | [261129-tin-show-a-little-history-on-load-so-trails-](./quick/261129-tin-show-a-little-history-on-load-so-trails-/) |
 | 261202-so5 | calling createVehicleStore in useState is a bad pattern | 2026-12-02 | d5a1273 | .planning/quick/261202-so5-calling-createvehiclestore-in-usestate-is-a-bad-pattern |
 | 261202-so6 | i believe assigning source inside useEffect is too | 2026-12-02 | 2ef2e58 | .planning/quick/261202-so6-i-believe-assigning-source-inside-useeffect-is-too |

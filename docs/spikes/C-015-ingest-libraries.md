@@ -60,7 +60,7 @@ Pass. `hfp-feed-ingest` uses these four, with exactly these versions:
 | Avro serializer   | `confluent_kafka.schema_registry.avro.AvroSerializer` from `confluent-kafka[avro]` 2.16.2            |
 | Avro codec        | `fastavro` 1.13.1 (the serializer imports `schemaless_writer`, `schemaless_reader`, `expand_schema`) |
 
-`scripts/sample_hfp.py` pins `paho-mqtt==2.1.0`; the spike ran 2.2.0 and the service should use 2.2.0.
+`scripts/sample_hfp.py` pinned `paho-mqtt==2.1.0`; the spike ran 2.2.0 and the service should use 2.2.0.
 
 The vehicle key was built from the topic split on `/`, which gives a leading empty string and these zero-based indexes: 5 event type, 6 mode, 7 `operator_id`, 8 `vehicle_number`. The positions were read off live topics (for example `/hfp/v2/journey/ongoing/vp/bus/0018/01063/...` where the payload's `oper` was 6). The digitransit.fi documentation page answered 403 to curl on 2026-11-25 and its web.archive.org copy answered 429, so the page was not re-read in this plan; ADR domain 0001 records the 2026-11-23 reading.
 

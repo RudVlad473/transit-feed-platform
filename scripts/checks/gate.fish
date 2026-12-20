@@ -126,16 +126,6 @@ function check_no_ignored_source
     end
 end
 
-# actionlint finds the workflows itself, and exits 0 when there is none.
-function lint_workflows
-    set -l files .github/workflows/*.{yml,yaml}
-    if test (count $files) -eq 0
-        echo "lint_workflows: no workflow file found, so nothing was checked" >&2
-        return 1
-    end
-    actionlint
-end
-
 # A render is held as a list of lines, never through `string collect` or `string split0`: on fish
 # 4.2.1 either one took over 70 s of CPU to capture a 900 KB render that line splitting takes in 50 ms.
 
@@ -705,7 +695,8 @@ if test $mode = fast; or contains -- other $parts
     step promtool check_prometheus
     # hadolint given no file exits 1, so an empty list fails here.
     step hadolint hadolint (dockerfiles)
-    step actionlint lint_workflows
+    # actionlint finds the workflows itself, and exits 3 when there is none.
+    step actionlint actionlint
     step trivy-config check_trivy_config
 end
 

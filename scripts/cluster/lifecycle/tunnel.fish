@@ -96,6 +96,12 @@ function flag_forward_open
 end
 
 function flag_forward_close
-    systemctl --user is-active -q $cluster_flag_unit; or return 0
+    # With no user bus systemctl prints no state and its reason: the forward may still run.
+    switch "$(systemctl --user is-active $cluster_flag_unit)"
+        case inactive failed unknown
+            return 0
+        case ''
+            return 1
+    end
     systemctl --user stop $cluster_flag_unit
 end

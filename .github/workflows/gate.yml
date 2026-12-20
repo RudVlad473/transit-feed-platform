@@ -37,7 +37,7 @@ jobs:
           - label: processor-integration 3/3
             args: --full --part processor-integration --except $SHARD_1 $SHARD_2
     # The processor's integration test files, as paths from services/refinement-processor, split so
-    # that the three shards take about the same time.
+    # that the shards take about the same time.
     env:
       SHARD_1: src/refinement_processor/tests/integration/test_history_upkeep_integration.py
       SHARD_2: >-
