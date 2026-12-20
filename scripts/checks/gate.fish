@@ -730,8 +730,7 @@ end
 if contains -- processor-integration $parts
     # The processor's integration tests run its own built image against a real Kafka and registry.
     step build-processor-image fish scripts/cluster/deploy/build_images.fish refinement-processor
-    # The named files, else the whole suite; with --except, the suite without the named files. pytest
-    # exits 4 on a name that is no file and 5 when no test is left, so neither can pass.
+    # pytest exits 4 on a name that is no file and 5 when no test is left, so neither can pass.
     set -l suite_files $argv
     if set -q _flag_except
         set suite_files --ignore=$argv

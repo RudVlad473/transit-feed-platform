@@ -10,9 +10,10 @@ from transit_testing.containers import run_schema_registry
 def test_registering_every_subject_again_answers_the_same_ids(registry_url: str) -> None:
     # The cluster start runs register-all on every start.
     first = run_schema_registry("register-all", registry_url)
+    assert first
+
     second = run_schema_registry("register-all", registry_url)
 
-    assert first
     assert second == first
 
 
