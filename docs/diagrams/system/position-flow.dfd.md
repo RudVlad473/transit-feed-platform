@@ -2,7 +2,7 @@
 
 Grey dashed: test only. Blue dashed: schema lookups. Double sides: Kafka topic. Cylinder: other store. `?`: open.
 Message outcomes: [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
-Where these run and how a release gets there: [`infrastructure.deployment.md`](infrastructure.deployment.md).
+Where these run: [`infrastructure.deployment.md`](infrastructure.deployment.md). How a release gets there: [`infrastructure.release.md`](infrastructure.release.md).
 
 ```mermaid
 flowchart TB
