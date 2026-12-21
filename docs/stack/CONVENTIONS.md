@@ -5,8 +5,8 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 ## Versions and pins
 
 - Kafka brokers and every Kafka client (`hfp-feed-ingest`, `live-processor`, `console-server`) use Kafka 4.3.2; `console-server` overrides the `kafka-clients` version that Spring Boot's dependency management would choose, and Kafka 4.3.0 is never used. Enforcement: a Gradle dependency constraint plus a CI task that fails when `kafka-clients` resolves to any other version, and the `version` field of the Strimzi `Kafka` resource.
-- Every Python dependency is pinned exactly as `name==version`, including `pyspark==4.1.3` and `dbt-duckdb==1.11.1`. Enforcement: review-only (`uv lock --check` keeps the lock current, not the specifier form).
-- Spark, PySpark and the Iceberg runtime move together: `pyspark==4.1.3` with `iceberg-spark-runtime-4.1_2.13:1.12.0`. Enforcement: `services/refinement-processor/src/refinement_processor/tests/unit/test_iceberg_pins.py`, which fails when the two version strings disagree.
+- Every Python dependency is pinned exactly as `name==version`, including `pyspark==4.1.4` and `dbt-duckdb==1.11.1`. Enforcement: review-only (`uv lock --check` keeps the lock current, not the specifier form).
+- Spark, PySpark and the Iceberg runtime move together: `pyspark==4.1.4` with `iceberg-spark-runtime-4.1_2.13:1.12.0`. Enforcement: `services/refinement-processor/src/refinement_processor/tests/unit/test_iceberg_pins.py`, which fails when the two version strings disagree.
 - PostgreSQL runs 18.7 or later, pinned by image digest, and a fresh full backup follows its first start. Enforcement: the digest in the manifest, checked by a CI grep for any unpinned `postgres` image reference.
 - Container base images are pinned by digest. Enforcement: a CI check that fails on an image reference without `@sha256:`.
 

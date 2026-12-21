@@ -124,7 +124,7 @@ class QueryProgressLog:
 
     def __init__(self, started: datetime) -> None:
         self._started = started
-        # No lock: Spark 4.1.3 delivers progress events one at a time, from its listener bus.
+        # No lock: Spark 4.1.4 delivers progress events one at a time, from its listener bus.
         self._windows: dict[str, _Window] = {}
 
     def record(self, progress: StreamingQueryProgress) -> None:

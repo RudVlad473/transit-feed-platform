@@ -10,6 +10,7 @@ decided before it.
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from testcontainers.core.container import DockerContainer
 
 from refinement_processor.tests.integration.conftest import T0, Platform, key_of, raw_report
 
@@ -171,3 +172,32 @@ def test_after_a_restart_of_the_processor_a_copy_of_the_last_kept_report_is_stil
     # A micro-batch replayed after the restart may repeat records, so this asserts on the copy.
     records = platform.recorded(vehicle, T0 + timedelta(seconds=12))
     assert 99.0 not in [record["speed_ms"] for record in records]
+
+
+def loopback_socket_states(processor: DockerContainer) -> list[str]:
+    """The state of each TCP socket of the container whose other end is on 127.0.0.1."""
+    code, output = processor.get_wrapped_container().exec_run(
+        ["cat", "/proc/net/tcp", "/proc/net/tcp6"]
+    )
+    assert code == 0, output
+    rows = [line.split() for line in output.decode().splitlines()]
+    # Column 2 is the other end, column 3 the state; 0100007F is 127.0.0.1.
+    return [row[3] for row in rows if row[2].split(":")[0].endswith("0100007F")]
+
+
+def test_micro_batches_leave_no_socket_in_close_wait(
+    platform: Platform, processor: DockerContainer
+) -> None:
+    vehicle = "02008"
+
+    # Each report is waited for before the next, so each is in a micro-batch of its own.
+    for seconds in range(0, 10, 2):
+        report = raw_report(vehicle, seconds, latitude=60.17 + seconds / 10_000)
+        platform.publish(vehicle, report)
+        platform.recorded(vehicle, T0 + timedelta(seconds=seconds))
+
+    states = loopback_socket_states(processor)
+    # An established one (01) shows the reading finds the sockets, so no match is not a pass.
+    assert "01" in states
+    # 08 is CLOSE_WAIT. PySpark 4.1.3 left one per shuffle partition for every batch (SPARK-58932).
+    assert states.count("08") == 0

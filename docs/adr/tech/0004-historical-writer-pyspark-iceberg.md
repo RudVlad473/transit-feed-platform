@@ -1,6 +1,8 @@
-# Use PySpark Structured Streaming 4.1.3 with Iceberg 1.12.0 as the historical writer
+# Use PySpark Structured Streaming 4.1.4 with Iceberg 1.12.0 as the historical writer
 
-Status: accepted 2026-11-23. Source proposition: P-004 (C-004). Release 2.
+Status: accepted 2026-11-23, amended 2026-12-21. Source proposition: P-004 (C-004). Release 2.
+
+Amended 2026-12-21: PySpark was raised from 4.1.3 to 4.1.4 ([ADR-tech-0018](0018-live-cleaning-pyspark.md) says why). The text below names the version that was considered and measured.
 
 ABSENCE: Python has the single absence value `None`; `Optional[T]` annotations are checked only by a type checker such as mypy and are not enforced at runtime.
 

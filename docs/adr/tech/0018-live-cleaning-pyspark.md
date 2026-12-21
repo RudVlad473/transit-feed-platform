@@ -1,6 +1,6 @@
-# Use PySpark Structured Streaming 4.1.3 with `transformWithState` and the RocksDB state store for live cleaning
+# Use PySpark Structured Streaming 4.1.4 with `transformWithState` and the RocksDB state store for live cleaning
 
-Status: accepted 2026-12-06. Phase 3 decisions D-10 to D-12, D-23 to D-25. Spike record: `docs/spikes/SPIKE-06-pyspark-live-cleaning.md`.
+Status: accepted 2026-12-06, amended 2026-12-07 and 2026-12-21. Phase 3 decisions D-10 to D-12, D-23 to D-25. Spike record: `docs/spikes/SPIKE-06-pyspark-live-cleaning.md`.
 
 ABSENCE: Python has the single absence value `None`; `Optional[T]` annotations are checked only by a type checker such as mypy and are not enforced at runtime.
 
@@ -30,6 +30,8 @@ The live cleaning stage reads the raw vehicle-position topic, applies the four c
 PySpark Structured Streaming 4.1.3 (D-24) with `transformWithState` (Row API) and `RocksDBStateStoreProvider` cleans the live stream, in local mode (`local[2]`) with `--driver-memory 640m` and one shuffle partition, in a pod with a 2Gi request and limit. Those are the settings the spike measured and `refinement-processor` starts from.
 
 Amended 2026-12-07: the processor now runs two shuffle partitions, one per core, because with one a batch ran past its 1 s trigger and the live map stuttered. The user accepted the memory this costs (1.62 GB peak) and raised the processor's bar, now 1,800,000,000 bytes (`docs/engineering-practices/PERFORMANCE.md`, "Two shuffle partitions and a higher memory bar"). The 1.5 GB figures below are the spike's bar, not the current one.
+
+Amended 2026-12-21: PySpark was raised from 4.1.3 to 4.1.4. In 4.1.3 the server that `transformWithState` opens for PySpark never closed the connection it accepted ([SPARK-58932](https://issues.apache.org/jira/browse/SPARK-58932)), so the driver gained one socket per shuffle partition with every batch and its batches grew slower until a restart. SPIKE-06's figures were measured on 4.1.3.
 
 ## Consequences
 

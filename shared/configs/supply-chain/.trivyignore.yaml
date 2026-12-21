@@ -540,32 +540,32 @@ vulnerabilities:
       refinement-processor image: com.fasterxml.jackson.core:jackson-core 2.12.7 shaded
       inside hadoop-client-runtime-3.4.2.jar (fixed in 2.15.0). The library is compiled into
       that jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
   - id: CVE-2026-2332
     paths:
       - "app/.venv/lib/python3.13/site-packages/pyspark/jars/hadoop-client-runtime-3.4.2.jar"
-      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-core_2.13-4.1.3.jar"
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-core_2.13-4.1.4.jar"
     statement: >-
       refinement-processor image: org.eclipse.jetty:jetty-http 9.4.57.v20241219 shaded
       inside hadoop-client-runtime-3.4.2.jar (fixed in 12.1.7, 12.0.33, 11.0.29, 10.0.28,
-      9.4.60); org.eclipse.jetty:jetty-http 11.0.26 shaded inside spark-core_2.13-4.1.3.jar
+      9.4.60); org.eclipse.jetty:jetty-http 11.0.26 shaded inside spark-core_2.13-4.1.4.jar
       (fixed in 12.1.7, 12.0.33, 11.0.29, 10.0.28, 9.4.60). The library is compiled into
       that jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
   - id: CVE-2026-10050
     paths:
-      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-core_2.13-4.1.3.jar"
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-core_2.13-4.1.4.jar"
     statement: >-
       refinement-processor image: org.eclipse.jetty:jetty-security 11.0.26 shaded inside
-      spark-core_2.13-4.1.3.jar (fixed in 9.4.63, 10.0.31, 11.0.31, 12.0.36, 12.1.10). The
+      spark-core_2.13-4.1.4.jar (fixed in 9.4.63, 10.0.31, 11.0.31, 12.0.36, 12.1.10). The
       library is compiled into that jar, so it has no jar of its own to swap, and replacing
-      the jar means a different release of pyspark, Hadoop or Parquet than the 4.1.3 set the
+      the jar means a different release of pyspark, Hadoop or Parquet than the 4.1.4 set the
       user approved (D-19, D-24). Accepted under the D-19 exception for shaded jars.
       Narrowed by `paths` to the exact jar.
     expired_at: 2027-05-27
@@ -579,7 +579,7 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-databind 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.18.8, 3.1.4, 2.21.4). The library is compiled into that
       jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -593,7 +593,7 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-databind 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.18.8, 2.21.4, 3.1.4). The library is compiled into that
       jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -604,7 +604,7 @@ vulnerabilities:
       refinement-processor image: org.jline:jline-remote-telnet 3.9.0 shaded inside hadoop-
       client-runtime-3.4.2.jar (fixed in 4.2.1, 4.0.16, 3.30.14). The library is compiled
       into that jar, so it has no jar of its own to swap, and replacing the jar means a
-      different release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved
+      different release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved
       (D-19, D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths`
       to the exact jar.
     expired_at: 2027-05-27
@@ -615,7 +615,7 @@ vulnerabilities:
       refinement-processor image: org.jline:jline-remote-telnet 3.9.0 shaded inside hadoop-
       client-runtime-3.4.2.jar (fixed in 4.2.1, 4.0.16, 3.30.14). The library is compiled
       into that jar, so it has no jar of its own to swap, and replacing the jar means a
-      different release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved
+      different release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved
       (D-19, D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths`
       to the exact jar.
     expired_at: 2027-05-27
@@ -629,7 +629,7 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-core 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.18.8, 2.21.4). The library is compiled into that jar,
       so it has no jar of its own to swap, and replacing the jar means a different release
-      of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19, D-24).
+      of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19, D-24).
       Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the exact
       jar.
     expired_at: 2027-05-27
@@ -640,7 +640,7 @@ vulnerabilities:
       refinement-processor image: com.fasterxml.jackson.core:jackson-databind 2.19.2 shaded
       inside parquet-jackson-1.16.0.jar (fixed in 2.18.10, 2.21.6, 2.22.2). The library is
       compiled into that jar, so it has no jar of its own to swap, and replacing the jar
-      means a different release of pyspark, Hadoop or Parquet than the 4.1.3 set the user
+      means a different release of pyspark, Hadoop or Parquet than the 4.1.4 set the user
       approved (D-19, D-24). Accepted under the D-19 exception for shaded jars. Narrowed by
       `paths` to the exact jar.
     expired_at: 2027-05-27
@@ -651,7 +651,7 @@ vulnerabilities:
       refinement-processor image: org.jline:jline-builtins 3.9.0 shaded inside hadoop-
       client-runtime-3.4.2.jar (fixed in 4.3.1, 3.30.15). The library is compiled into that
       jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -662,7 +662,7 @@ vulnerabilities:
       refinement-processor image: org.jline:jline-builtins 3.9.0 shaded inside hadoop-
       client-runtime-3.4.2.jar (fixed in 3.30.15, 4.3.1). The library is compiled into that
       jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -673,7 +673,7 @@ vulnerabilities:
       refinement-processor image: com.fasterxml.jackson.core:jackson-core 2.19.2 shaded
       inside parquet-jackson-1.16.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). The library is
       compiled into that jar, so it has no jar of its own to swap, and replacing the jar
-      means a different release of pyspark, Hadoop or Parquet than the 4.1.3 set the user
+      means a different release of pyspark, Hadoop or Parquet than the 4.1.4 set the user
       approved (D-19, D-24). Accepted under the D-19 exception for shaded jars. Narrowed by
       `paths` to the exact jar.
     expired_at: 2027-05-27
@@ -687,7 +687,7 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-core 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.21.7, 2.22.3, 2.18.11). The library is compiled into
       that jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -701,7 +701,7 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-databind 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.18.11, 2.21.7, 2.22.3). The library is compiled into
       that jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
@@ -715,20 +715,20 @@ vulnerabilities:
       com.fasterxml.jackson.core:jackson-databind 2.19.2 shaded inside parquet-
       jackson-1.16.0.jar (fixed in 2.21.7, 2.18.11, 2.22.3). The library is compiled into
       that jar, so it has no jar of its own to swap, and replacing the jar means a different
-      release of pyspark, Hadoop or Parquet than the 4.1.3 set the user approved (D-19,
+      release of pyspark, Hadoop or Parquet than the 4.1.4 set the user approved (D-19,
       D-24). Accepted under the D-19 exception for shaded jars. Narrowed by `paths` to the
       exact jar.
     expired_at: 2027-05-27
   - id: CVE-2026-102554
     paths:
       - "app/.venv/lib/python3.13/site-packages/pyspark/jars/hadoop-client-runtime-3.4.2.jar"
-      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-network-common_2.13-4.1.3.jar"
+      - "app/.venv/lib/python3.13/site-packages/pyspark/jars/spark-network-common_2.13-4.1.4.jar"
     statement: >-
       refinement-processor image: com.google.guava:guava 32.0.1-jre shaded inside hadoop-
       client-runtime-3.4.2.jar (fixed in 33.7.2-android); com.google.guava:guava 33.4.8-jre
-      shaded inside spark-network-common_2.13-4.1.3.jar (fixed in 33.7.2-android). The
+      shaded inside spark-network-common_2.13-4.1.4.jar (fixed in 33.7.2-android). The
       library is compiled into that jar, so it has no jar of its own to swap, and replacing
-      the jar means a different release of pyspark, Hadoop or Parquet than the 4.1.3 set the
+      the jar means a different release of pyspark, Hadoop or Parquet than the 4.1.4 set the
       user approved (D-19, D-24). Accepted under the D-19 exception for shaded jars.
       Narrowed by `paths` to the exact jar.
     expired_at: 2027-05-27
