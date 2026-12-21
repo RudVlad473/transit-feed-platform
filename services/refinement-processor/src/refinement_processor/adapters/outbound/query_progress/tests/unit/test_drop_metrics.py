@@ -11,8 +11,8 @@ from prometheus_client import CollectorRegistry
 from pyspark.sql import Row
 from pyspark.sql.streaming.listener import QueryProgressEvent
 
-from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
-from refinement_processor.adapters.outbound.tests.progress_json import progress_json
+from refinement_processor.adapters.outbound.query_progress.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.query_progress.tests.progress_json import progress_json
 from refinement_processor.domain.cleaning_rules import DropReasonEnum
 from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
 

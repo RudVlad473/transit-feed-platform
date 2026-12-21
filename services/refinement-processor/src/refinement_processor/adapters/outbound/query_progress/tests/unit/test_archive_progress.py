@@ -9,11 +9,14 @@ import json
 import pytest
 from pyspark.sql.streaming.listener import QueryProgressEvent
 
-from refinement_processor.adapters.outbound.archive_progress import (
+from refinement_processor.adapters.outbound.query_progress.archive_progress import (
     ArchiveLossListener,
     skipped_offsets,
 )
-from refinement_processor.adapters.outbound.tests.progress_json import progress_json, source_json
+from refinement_processor.adapters.outbound.query_progress.tests.progress_json import (
+    progress_json,
+    source_json,
+)
 
 AT_100 = '{"hfp.vehicle-position.v1":{"0":100}}'
 AT_200 = '{"hfp.vehicle-position.v1":{"0":200}}'

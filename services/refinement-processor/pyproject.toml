@@ -74,22 +74,22 @@ type = "layers"
 containers = ["refinement_processor"]
 layers = ["__main__ | upkeep", "spark_session", "adapters", "application", "domain"]
 exhaustive = true
-# Neither a layer nor part of the core: the settings, the process-wide health state and log, and the tests.
-exhaustive_ignores = ["settings", "health", "log", "tests"]
+# Neither a layer nor part of the core: the settings, the process-wide log, and the tests.
+exhaustive_ignores = ["settings", "log", "tests"]
 
 [[tool.importlinter.contracts]]
 name = "adapters are independent"
 type = "independence"
 modules = [
     "refinement_processor.adapters.inbound.kafka_stream",
-    "refinement_processor.adapters.outbound.archive_progress",
-    "refinement_processor.adapters.outbound.drop_metrics",
-    "refinement_processor.adapters.outbound.history_upkeep",
-    "refinement_processor.adapters.outbound.iceberg_table",
-    "refinement_processor.adapters.outbound.kafka_stream",
-    "refinement_processor.adapters.outbound.query_health",
-    "refinement_processor.adapters.outbound.query_progress",
-    "refinement_processor.adapters.outbound.topic_identity",
+    "refinement_processor.adapters.outbound.iceberg.table",
+    "refinement_processor.adapters.outbound.iceberg.upkeep",
+    "refinement_processor.adapters.outbound.kafka.stream",
+    "refinement_processor.adapters.outbound.kafka.topic_identity",
+    "refinement_processor.adapters.outbound.query_progress.archive_progress",
+    "refinement_processor.adapters.outbound.query_progress.drop_metrics",
+    "refinement_processor.adapters.outbound.query_progress.progress_log",
+    "refinement_processor.adapters.outbound.query_progress.query_health",
 ]
 
 # Inbound is what the service consumes as its work and what it is asked, outbound what it produces

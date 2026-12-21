@@ -15,8 +15,8 @@ from pyspark.sql.streaming.listener import QueryProgressEvent, StreamingQueryPro
 from pyspark.sql.streaming.query import StreamingQuery
 
 from refinement_processor.__main__ import ArchiveState, handle_archive, record_failure
-from refinement_processor.adapters.outbound.iceberg_table import HistoryTableEnum
-from refinement_processor.adapters.outbound.tests.progress_json import progress_json
+from refinement_processor.adapters.outbound.iceberg.table import HistoryTableEnum
+from refinement_processor.adapters.outbound.query_progress.tests.progress_json import progress_json
 
 TOPIC = "hfp.vehicle-position.v1"
 TOPIC_ID = "Xy9+Lm/4TQeR0aBcDeFgHw"

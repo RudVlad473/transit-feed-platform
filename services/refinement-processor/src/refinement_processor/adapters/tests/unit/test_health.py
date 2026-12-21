@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from refinement_processor.health import HealthState
+from refinement_processor.adapters.health import HealthState
 from transit_testing.stepped_clock import SteppedClock
 
 START = datetime(2026, 12, 6, 12, 0, 0, tzinfo=UTC)

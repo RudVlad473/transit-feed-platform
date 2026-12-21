@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from refinement_processor.adapters.outbound.topic_identity import (
+from refinement_processor.adapters.outbound.kafka.topic_identity import (
     build_checkpoint_dir,
     load_earlier_checkpoint,
 )

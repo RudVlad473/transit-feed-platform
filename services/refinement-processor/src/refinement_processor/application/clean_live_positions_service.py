@@ -6,8 +6,9 @@ the checkpoint holds, so it outlives a restart. `decide` is the pure rule; this 
 it.
 
 Every report left out is counted: the observations below put the count per reason in the progress
-event of the micro-batch (`DataFrame.observe`), where `adapters/outbound/drop_metrics.py` reads
-it. The field names of an observation are the `DropReasonEnum` values.
+event of the micro-batch (`DataFrame.observe`), where
+`adapters/outbound/query_progress/drop_metrics.py` reads it. The field names of an observation are
+the `DropReasonEnum` values.
 """
 
 from collections.abc import Iterator

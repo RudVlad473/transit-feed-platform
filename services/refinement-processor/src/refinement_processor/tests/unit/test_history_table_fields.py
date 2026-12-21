@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-STATEMENTS = Path(__file__).parents[2] / "adapters" / "outbound" / "create_history_tables.sql"
+ICEBERG_ADAPTER = Path(__file__).parents[2] / "adapters" / "outbound" / "iceberg"
+STATEMENTS = ICEBERG_ADAPTER / "create_history_tables.sql"
 SCHEMA_DIR = Path(__file__).resolve().parents[6] / "schemas"
 ARCHIVE_COLUMNS = [
     "feed_source",

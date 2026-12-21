@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 from pyspark.sql.streaming.listener import QueryProgressEvent, StreamingQueryProgress
 
-from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
-from refinement_processor.adapters.outbound.tests.progress_json import (
+from refinement_processor.adapters.outbound.query_progress.progress_log import QueryProgressLog
+from refinement_processor.adapters.outbound.query_progress.tests.progress_json import (
     progress_json,
     state_operator_json,
 )

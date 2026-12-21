@@ -14,26 +14,28 @@ from pyspark.sql import SparkSession
 from pyspark.sql.streaming.query import StreamingQuery
 
 from event_log_client.schema_registry import fetch_latest_schema
+from refinement_processor.adapters.health import HealthState
 from refinement_processor.adapters.inbound.kafka_stream import run_archive, run_live
-from refinement_processor.adapters.outbound.archive_progress import ArchiveLossListener
-from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
-from refinement_processor.adapters.outbound.iceberg_table import (
+from refinement_processor.adapters.outbound.iceberg.table import (
     HistoryTableEnum,
     create_history_tables,
     fetch_columns,
     write_history,
 )
-from refinement_processor.adapters.outbound.kafka_stream import write_clean_positions
-from refinement_processor.adapters.outbound.query_health import QueryHealthListener
-from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
-from refinement_processor.adapters.outbound.topic_identity import (
+from refinement_processor.adapters.outbound.kafka.stream import write_clean_positions
+from refinement_processor.adapters.outbound.kafka.topic_identity import (
     build_checkpoint_dir,
     load_earlier_checkpoint,
     topic_id,
 )
+from refinement_processor.adapters.outbound.query_progress.archive_progress import (
+    ArchiveLossListener,
+)
+from refinement_processor.adapters.outbound.query_progress.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.query_progress.progress_log import QueryProgressLog
+from refinement_processor.adapters.outbound.query_progress.query_health import QueryHealthListener
 from refinement_processor.application.archive_raw_records_service import archive_raw_records
 from refinement_processor.application.clean_live_positions_service import clean_live_positions
-from refinement_processor.health import HealthState
 from refinement_processor.log import LogEvent
 from refinement_processor.settings import (
     ARCHIVE_RESTART_BACKOFF,

@@ -17,12 +17,12 @@ from pyspark.sql.streaming.listener import (
     QueryTerminatedEvent,
 )
 
-from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
-from refinement_processor.adapters.outbound.query_health import QueryHealthListener
-from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
-from refinement_processor.adapters.outbound.tests.progress_json import progress_json
+from refinement_processor.adapters.health import HealthState
+from refinement_processor.adapters.outbound.query_progress.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.query_progress.progress_log import QueryProgressLog
+from refinement_processor.adapters.outbound.query_progress.query_health import QueryHealthListener
+from refinement_processor.adapters.outbound.query_progress.tests.progress_json import progress_json
 from refinement_processor.domain.cleaning_rules import DropReasonEnum
-from refinement_processor.health import HealthState
 
 LIVE_ID = "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11"
 ARCHIVE_ID = "b3a1f0d2-7c44-4e9a-8a21-3f5d9c0e7b66"

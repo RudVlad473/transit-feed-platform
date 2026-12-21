@@ -11,8 +11,8 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 
-from refinement_processor.adapters.outbound.history_upkeep import run_upkeep
-from refinement_processor.adapters.outbound.iceberg_table import HistoryTableEnum
+from refinement_processor.adapters.outbound.iceberg.table import HistoryTableEnum
+from refinement_processor.adapters.outbound.iceberg.upkeep import run_upkeep
 from refinement_processor.domain.history_retention import expired_before
 from refinement_processor.settings import Settings
 from refinement_processor.spark_session import create_session

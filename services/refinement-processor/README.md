@@ -80,7 +80,7 @@ change would gain, which keep their bytes either way.
 - A field of the latest schema that the table has no column for is not stored, and a record that
   carries it is otherwise decoded as usual.
 - A new field reaches the table in three steps. Add it to
-  `src/refinement_processor/adapters/outbound/create_history_tables.sql`, in the schema's order and
+  `src/refinement_processor/adapters/outbound/iceberg/create_history_tables.sql`, in the schema's order and
   before the archive columns; the field test
   (`src/refinement_processor/tests/unit/test_history_table_fields.py`) fails until that is done. A table
   that exists is left as it is, so run one `ALTER TABLE lake.history.<table> ADD COLUMN <field>
@@ -104,20 +104,27 @@ and what it asks, after the "Which side" table of
 
 - `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, decodes it with the
   `.sql` files beside it and calls the use case it is given).
-- `adapters/outbound/`: `kafka_stream` (encodes the kept reports with the `.sql` file beside it and
-  starts the query that writes the Clean topic), `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
-  counters), `query_health` (a query listener: for the live query alone it feeds the health state
-  and passes each batch's observed counts to the function `__main__` gives it, that of
-  `drop_metrics`; it hands every query's progress to that of `query_progress`), `query_progress`
-  (logs each query's batch times and state once a minute), `archive_progress` (the other query
-  listener: logs the offsets an archive query skipped) and `topic_identity` (a topic's id, and the
-  checkpoint directory kept under it).
-- Directly in `adapters/`, what both sides use: `sql_query.py` (runs the SQL kept in a `.sql` file
-  beside the module that asks, the one place `spark.sql` is called).
+- `adapters/outbound/`, grouped by what forces a file to change, each `.sql` file beside the module
+  that runs it:
+  - `iceberg/`, the history tables: `table` (creates them and appends to them) and `upkeep` (deletes
+    the expired days, compacts a day and expires the old snapshots).
+  - `kafka/`: `stream` (encodes the kept reports with the `.sql` file beside it and starts the query
+    that writes the Clean topic) and `topic_identity` (a topic's id, and the checkpoint directory
+    kept under it).
+  - `query_progress/`, what reads Spark's report on a streaming query: `query_health` (a query
+    listener: for the live query alone it feeds the health state and passes each batch's observed
+    counts to the function `__main__` gives it, that of `drop_metrics`; it hands every query's
+    progress to that of `progress_log`), `drop_metrics` (the drop counters), `progress_log` (logs
+    each query's batch times and state once a minute) and `archive_progress` (the other query
+    listener: logs the offsets an archive query skipped).
+- Directly in `adapters/`, outside the two sides: `sql_query.py` (what both sides use: it runs the
+  SQL kept in a `.sql` file beside the module that asks, the one place `spark.sql` is called) and
+  `health.py` (the health state the probes report, which `query_health` feeds).
 - From the shared `event_log_client` (`shared/libs/event-log/python`): the registered schema and the
   header of Confluent's wire format, and the lookup of a topic's latest registered schema.
 - From the shared `service_observability` (`shared/libs/observability/python`): `health_server` answers
-  the probes and the scrape; `__main__` hands it this service's `HealthState` (`health.py`).
+  the probes and the scrape; `__main__` hands it this service's `HealthState`
+  (`adapters/health.py`).
 - `application/ports/inbound.py` holds `CleanLivePositionsPort` and `ArchiveRecordsPort` (the use
   cases' signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
   `WriteCleanPositionsPort` and `WriteHistoryPort`.
@@ -127,9 +134,9 @@ and what it asks, after the "Which side" table of
 The preset is `hexagonal/README.md` and `hexagonal/python.md` under
 `docs/reference/architecture-presets/` in `custom-ai-skills`.
 
-- `health.py` and `log.py` sit outside the layers, beside `settings.py`: the health state and the
-  log event names are process-wide, used by adapters and by `__main__`. The layers contract in
-  `pyproject.toml` names them in `exhaustive_ignores`. `log.py` holds only the `LogEvent` names;
+- `log.py` sits outside the layers, beside `settings.py`: the log event names are process-wide,
+  used by adapters and by `__main__`. The layers contract in `pyproject.toml` names both in
+  `exhaustive_ignores`. `log.py` holds only the `LogEvent` names;
   `service_observability.log_line.log_event` (`shared/libs/observability/python`) writes each line.
 - There is no `parsing` package: the input is decoded by Spark's `from_avro` in
   `adapters/inbound/decode_positions.sql`, which `adapters/inbound/kafka_stream.py` runs, so that
