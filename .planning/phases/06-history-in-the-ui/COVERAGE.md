@@ -1,0 +1,1 @@
+No external API integration: the phase reads the project's own SeaweedFS (its Iceberg REST catalog and S3) inside the cluster and adds an internal HTTP hop from console-server to the history reader; no third-party API is called.

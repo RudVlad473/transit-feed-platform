@@ -779,7 +779,38 @@ Plans:
   2. [SC-3] How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   3. [SC-4] A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   4. [SC-5, server side] The answer for a moment, and the live stream, carry the halts that had already ended within the trail's length.
-**Plans**: TBD
+**Plans**: 14 plans, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer
+
+Plans:
+**Wave 1**
+- [ ] 06-01-PLAN.md — C-046: decision rules first, then the read path measured on nonprod; the packages of D-21 and D-22 checked by the user before any install (SC-3)
+- [ ] 06-02-PLAN.md — processor core reshaped by the folded todo's verdicts 2 to 6 and 8, behaviour unchanged (D-23)
+- [ ] 06-03-PLAN.md — nested types banned in console-server's test code, rule seen red first (D-23)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-04-PLAN.md — ADR-tech-0023 records the hand-off, reach, buffer boundary and numbers from C-046 before any query code; diagram and project.toml (SC-3)
+- [ ] 06-05-PLAN.md — outbound adapters grouped, health into adapters and Port names in both Python services (D-23)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-06-PLAN.md — functions nested in functions banned in all Python, rule seen red first (D-23)
+- [ ] 06-07-PLAN.md — tracer: one past moment from the lake through the history reader and console-server on nonprod's public path (SC-2, SC-3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-08-PLAN.md — console-server keeps the newest moments for the retention, live frame unchanged (D-17)
+- [ ] 06-09-PLAN.md — reader's full rules and halts, held to the live path by an integration test (D-02, D-18, SC-5)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06-10-PLAN.md — ended halts in the buffer and the live backlog frame, today's page unchanged (SC-5)
+- [ ] 06-11-PLAN.md — reader's gaps, history bounds, concurrency bound and measured deploy numbers (D-06)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 06-12-PLAN.md — console-server's history routes: one buffer/reader boundary, Helsinki time, gaps (SC-2)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 06-14-PLAN.md — everything once, memory readings, rushmore update, refactor todos closed, the user decides the push
 
 ### Phase 06.1: History cursor in the console (INSERTED)
 
@@ -851,7 +882,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
-| 6. History read path | v1.0 | 0/TBD | Not started | - |
+| 6. History read path | v1.0 | 0/14 | Planned | - |
 | 06.1. History cursor in the console | v1.0 | 0/TBD | Not started | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
