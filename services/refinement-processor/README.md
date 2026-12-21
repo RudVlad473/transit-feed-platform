@@ -201,10 +201,12 @@ name, so a slow-down with uptime can be read from the stored logs. No metric or 
   `max_trigger_execution_ms` is the slowest batch.
 - The `state_*` and `rocksdb_*` fields are there for a query with state only. Rows, memory and
   sizes are those of the window's last batch.
+- Every `state_*` and `rocksdb_*` value is summed over the state partitions. The times among them are
+  therefore not wall time, and `state_commit_ms` can exceed `add_batch_ms`, which contains the commits.
 - `uptime_seconds` counts from the processor's start to the window's start.
 - A quantity no batch of the window reported is left out of the line.
-- A window is written with the first batch at least a minute after its start, so an idle query's
-  last window waits for its next batch, and the window open at a stop is not written.
+- A window holds one clock minute's batches and is written with the first batch of a later minute, so
+  an idle query's last window waits for its next batch, and the window open at a stop is not written.
 
 ## Test
 

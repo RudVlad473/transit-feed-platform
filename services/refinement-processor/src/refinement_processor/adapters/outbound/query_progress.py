@@ -1,22 +1,20 @@
 """Each streaming query's progress, logged once a minute as where its batches' time went.
 
-A window opens at a batch's trigger time and is written when the query's first batch at least a
-minute later arrives, so an idle query's last window waits for its next batch and the window open
-at a stop is not written. The line holds the mean per batch of each phase Spark times and, for a
-query with state, what its store does and holds: a slow-down with uptime is read from which of
-them grows.
+A window holds the batches triggered in one clock minute and is written when the query's first
+batch of a later minute arrives, so an idle query's last window waits for its next batch and the
+window open at a stop is not written. The line holds the mean per batch of each phase Spark times
+and, for a query with state, what its store does and holds: a slow-down with uptime is read from
+which of them grows.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from pyspark.sql.streaming.listener import StateOperatorProgress, StreamingQueryProgress
 
 from refinement_processor.log import LogEvent
 from service_observability.log_line import log_event
-
-_WINDOW = timedelta(minutes=1)
 
 _TRIGGER_EXECUTION = "triggerExecution"
 _PHASES = {
@@ -52,6 +50,10 @@ def _sum_reported(operators: Sequence[StateOperatorProgress], metric: str) -> in
         if metric in operator.customMetrics
     ]
     return sum(reported) if reported else None
+
+
+def _minute(moment: datetime) -> datetime:
+    return moment.replace(second=0, microsecond=0)
 
 
 @dataclass
@@ -129,7 +131,9 @@ class QueryProgressLog:
         query = str(progress.name)
         triggered_at = datetime.fromisoformat(progress.timestamp)
         window = self._windows.get(query)
-        if window is not None and triggered_at - window.started_at >= _WINDOW:
+        # Not a span of 60 s: the archive queries trigger once a minute, so a few milliseconds
+        # would decide whether a window held one batch or two.
+        if window is not None and _minute(triggered_at) > _minute(window.started_at):
             log_event(LogEvent.QUERY_PROGRESS, query=query, **window.fields(self._started))
             window = None
         if window is None:

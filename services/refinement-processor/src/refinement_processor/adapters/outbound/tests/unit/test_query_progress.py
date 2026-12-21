@@ -64,6 +64,17 @@ class TestQueryProgressLogWindows:
         line = json.loads(capsys.readouterr().out)
         assert (line["batches"], line["first_batch"], line["last_batch"]) == ("1", "7", "7")
 
+    def test_a_window_is_written_when_the_clock_minute_turns_however_late_it_opened(
+        self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # The archive queries trigger once a minute, a few milliseconds either side of 60 s apart.
+        progress_log.record(progress("2026-12-21T12:10:00.500Z", batch_id=7))
+
+        progress_log.record(progress("2026-12-21T12:11:00.499Z", batch_id=8))
+
+        line = json.loads(capsys.readouterr().out)
+        assert (line["batches"], line["first_batch"]) == ("1", "7")
+
     def test_the_batch_that_closes_a_window_opens_the_next_one(
         self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -190,6 +201,37 @@ class TestQueryProgressLogLine:
             "rocksdb_sst_file_bytes": "520000",
             "rocksdb_pinned_blocks_bytes": "72000",
         }
+
+    def test_sizes_are_the_last_batchs_and_the_maximum_is_the_slowest_batchs(
+        self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        for timestamp, trigger_ms, rows, sst_bytes in (
+            ("2026-12-21T12:10:00.000Z", 4300, 1600, 520000),
+            ("2026-12-21T12:10:30.000Z", 3200, 1500, 500000),
+        ):
+            operator = state_operator_json(
+                commit_ms=1,
+                rows=rows,
+                memory_bytes=rows,
+                custom_metrics={"rocksdbSstFileSize": sst_bytes},
+            )
+            progress_log.record(
+                progress(
+                    timestamp,
+                    duration_ms={"triggerExecution": trigger_ms},
+                    state_operators=[operator],
+                )
+            )
+
+        progress_log.record(progress("2026-12-21T12:11:00.000Z"))
+
+        line = json.loads(capsys.readouterr().out)
+        assert (
+            line["max_trigger_execution_ms"],
+            line["state_rows"],
+            line["state_memory_bytes"],
+            line["rocksdb_sst_file_bytes"],
+        ) == ("4300", "1500", "1500", "500000")
 
     def test_a_line_of_a_query_without_state_holds_no_state_field(
         self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
