@@ -15,7 +15,7 @@ from paho.mqtt.enums import CallbackAPIVersion
 from paho.mqtt.properties import Properties
 from paho.mqtt.reasoncodes import ReasonCode
 
-from hfp_feed_ingest.application.ports.inbound import IngestMessage
+from hfp_feed_ingest.application.ports.inbound import IngestMessagePort
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.settings import (
     ONGOING_JOURNEY_PREFIX,
@@ -36,7 +36,7 @@ class MqttFeedConsumer:
         broker: BrokerSettings,
         on_connected: Callable[[str], None],
         on_disconnected: Callable[[str], None],
-        on_message: IngestMessage,
+        on_message: IngestMessagePort,
     ) -> None:
         """`on_connected` and `on_disconnected` get the client's reason as text, `on_message` the
         topic, the payload and whether the topic was UTF-8; if not, each invalid byte is a

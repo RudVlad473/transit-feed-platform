@@ -120,12 +120,12 @@ Everything below is under `src/hfp_feed_ingest/`.
 | `application/normalize.py`        | the `normalize` stage                                             |
 | `application/record.py`           | the `record` stage: the record's key and its send                 |
 | `application/dead_letter.py`      | the dead-letter record of a Rejected message                      |
-| `application/ports/inbound.py`    | `IngestMessage`: what the use case offers its callers             |
+| `application/ports/inbound.py`    | `IngestMessagePort`: what the use case offers its callers         |
 | `application/ports/outbound.py`   | the outbound ports, as function types                             |
 | `application/parsing/`            | the topic and the payload, parsed into pydantic models            |
 | `adapters/inbound/`               | `mqtt_feed`                                                       |
 | `adapters/outbound/`              | `event_log` (its `drop_reason` beside it) and `ingest_metrics`    |
-| `health.py`                       | the health state the probes report                                |
+| `adapters/health.py`              | the health state the probes report                                |
 | `settings.py`                     | the environment settings and the fixed tunables                   |
 | `log.py`                          | the `LogEvent` names, and nothing else                            |
 | `generated/`                      | the Avro models generated from `schemas/`                         |
@@ -133,7 +133,7 @@ Everything below is under `src/hfp_feed_ingest/`.
 Each log line is written by `service_observability.log_line.log_event`
 (`shared/libs/observability/python`); `log.py` holds the event names the ingest passes to it. The health
 paths and `/metrics` are served by `service_observability.health_server`, which `__main__` hands
-this service's `HealthState` (`health.py`).
+this service's `HealthState` (`adapters/health.py`).
 
 The `event_log` adapter picks the topic by the record's type, writes the headers and logs what is
 dropped. The Kafka client's configuration, the one retry on a full queue and the value serializers
@@ -142,8 +142,8 @@ the adapter a `KeyedProducer` and one `AvroTopic` per record type.
 
 The shape is hexagonal (`docs/reference/architecture-presets/hexagonal/python.md` in
 `custom-ai-skills`): `__main__` builds the adapters and hands them to the use case, which receives
-what it needs from outside as arguments (`Clock`, `Send`, `SendStopEvent`, `Reject`,
-`CountRejected`, `Ignore`). `MqttFeedConsumer` takes the Consumer role
+what it needs from outside as arguments (`GetTimePort`, `SendPositionPort`, `SendStopEventPort`,
+`SendDeadLetterPort`, `RecordRejectedPort`, `RecordIgnoredPort`). `MqttFeedConsumer` takes the Consumer role
 word; its module is named for the system it talks to, as are the other adapters.
 
 Inbound is what the service consumes as its work and what it is asked, outbound what it produces and
@@ -151,18 +151,19 @@ what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`; the core folder
 stays `application`.
 
-Dependency direction, held by six `lint-imports` contracts in `pyproject.toml`:
+Dependency direction, held by seven `lint-imports` contracts in `pyproject.toml`:
 
 - `layers`: `__main__`, then `adapters`, then `application`, then `domain`; each imports only what is
   below it, and a module in the package that is no layer fails (`exhaustive`). `settings`, `log`,
-  `health`, `generated` and `tests` are listed in `exhaustive_ignores`.
+  `generated` and `tests` are listed in `exhaustive_ignores`.
 - `independence`: no adapter module imports another.
 - `forbidden`: nothing in `adapters/inbound` imports from `adapters/outbound`.
 - `forbidden`: nothing in `adapters/outbound` imports from `adapters/inbound`.
 - `forbidden`: `application` and `domain` import none of `paho`, `confluent_kafka`,
   `prometheus_client`, `event_log_client` and `service_observability.health_server`. The two shared
   packages are root packages of the contracts, so their own imports are followed too.
-- `forbidden`: `health`, `log` and `settings`, which are no layer, import no adapter.
+- `forbidden`: `log` and `settings`, which are no layer, import no adapter.
+- `forbidden`: `adapters/health.py` imports nothing from `adapters/inbound` or `adapters/outbound`.
 
 The contracts see static imports only: `importlib`, `__import__` or an object handed in at run time
 passes. The tests under `application/` are held by them too, so a test that needs an adapter,
@@ -180,10 +181,10 @@ regenerates it and fails on a difference. Do not edit it.
 The reference is `docs/reference/architecture-presets/hexagonal/python.md` in `custom-ai-skills`,
 and `general-python.md` for everything it does not state.
 
-- **`log.py`, `health.py` and `settings.py` stay at the package root, outside the layers:** event
-  names and the health state are none of the outside systems the `adapters/` rule names, and the
-  settings are read once and handed down. They are `exhaustive_ignores` of the `layers` contract.
-  `log.py` holds only the `LogEvent` names, so it imports nothing from the project.
+- **`log.py` and `settings.py` stay at the package root, outside the layers:** event names are none
+  of the outside systems the `adapters/` rule names, and the settings are read once and handed down.
+  They are `exhaustive_ignores` of the `layers` contract. `log.py` holds only the `LogEvent` names,
+  so it imports nothing from the project.
 - **`application/` imports `log` and `settings`, which are outside the layers:** the use case writes
   a log line for a message it does not record, and the parsing, normalizing and dead-letter steps
   read their fixed values. Both modules are in the `exhaustive_ignores` of the `layers` contract, where

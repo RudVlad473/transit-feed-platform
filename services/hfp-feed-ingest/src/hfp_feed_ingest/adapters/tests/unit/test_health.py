@@ -6,8 +6,8 @@ from http import HTTPStatus
 
 import pytest
 
+from hfp_feed_ingest.adapters.health import HealthState
 from hfp_feed_ingest.domain.feed_source import FeedSourceEnum
-from hfp_feed_ingest.health import HealthState
 from service_observability.health_server import health_response
 from transit_testing.stepped_clock import SteppedClock
 

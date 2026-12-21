@@ -12,12 +12,12 @@ from hfp_feed_ingest.application.accept import (
 from hfp_feed_ingest.application.dead_letter import dead_letter
 from hfp_feed_ingest.application.normalize import normalize, normalize_stop
 from hfp_feed_ingest.application.ports.outbound import (
-    Clock,
-    CountRejected,
-    Ignore,
-    Reject,
-    Send,
-    SendStopEvent,
+    GetTimePort,
+    RecordIgnoredPort,
+    RecordRejectedPort,
+    SendDeadLetterPort,
+    SendPositionPort,
+    SendStopEventPort,
 )
 from hfp_feed_ingest.application.record import record, record_stop
 from hfp_feed_ingest.domain.mode import IgnoredMode
@@ -31,12 +31,12 @@ def ingest_message(
     payload: bytes,
     *,
     topic_is_utf8: bool = True,
-    clock: Clock,
-    send: Send,
-    send_stop_event: SendStopEvent,
-    reject: Reject,
-    count_rejected: CountRejected,
-    ignore: Ignore,
+    clock: GetTimePort,
+    send: SendPositionPort,
+    send_stop_event: SendStopEventPort,
+    reject: SendDeadLetterPort,
+    count_rejected: RecordRejectedPort,
+    ignore: RecordIgnoredPort,
 ) -> None:
     """`topic_is_utf8` is false when `topic` is the escaped text of bytes that were not UTF-8.
 

@@ -2,6 +2,6 @@
 
 from collections.abc import Callable
 
-IngestMessage = Callable[[str, bytes, bool], None]
+IngestMessagePort = Callable[[str, bytes, bool], None]
 """What the use case offers its callers: takes a feed message's topic, its payload and whether the
 topic was UTF-8."""

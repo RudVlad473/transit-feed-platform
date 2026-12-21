@@ -82,9 +82,9 @@ type = "layers"
 containers = ["hfp_feed_ingest"]
 layers = ["__main__", "adapters", "application", "domain"]
 exhaustive = true
-# Neither a layer nor part of the core: the settings, the log line, the health state, the generated
-# Avro models and the tests. The leaf modules are kept off the adapters by the last contract.
-exhaustive_ignores = ["settings", "log", "health", "generated", "tests"]
+# Neither a layer nor part of the core: the settings, the log line, the generated Avro models and
+# the tests. The contract "the leaf modules import no adapter" keeps the first two off the adapters.
+exhaustive_ignores = ["settings", "log", "generated", "tests"]
 
 [[tool.importlinter.contracts]]
 name = "adapters are independent"
@@ -126,11 +126,17 @@ forbidden_modules = [
 name = "the leaf modules import no adapter"
 type = "forbidden"
 source_modules = [
-    "hfp_feed_ingest.health",
     "hfp_feed_ingest.log",
     "hfp_feed_ingest.settings",
 ]
 forbidden_modules = ["hfp_feed_ingest.adapters"]
+
+# The health state is an adapter both sides' wiring feeds, so it takes neither side with it.
+[[tool.importlinter.contracts]]
+name = "the health state imports no adapter side"
+type = "forbidden"
+source_modules = ["hfp_feed_ingest.adapters.health"]
+forbidden_modules = ["hfp_feed_ingest.adapters.inbound", "hfp_feed_ingest.adapters.outbound"]
 
 [[tool.mypy.overrides]]
 # Boundary data is parsed over its whole shape, so no expression in application/parsing/, in the

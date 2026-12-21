@@ -7,14 +7,14 @@ from datetime import UTC
 from typing import assert_never
 
 from hfp_feed_ingest.application.accept import Accepted, AcceptedStopEvent
-from hfp_feed_ingest.application.ports.outbound import Clock
+from hfp_feed_ingest.application.ports.outbound import GetTimePort
 from hfp_feed_ingest.domain.event_type import EventType
 from hfp_feed_ingest.domain.raw_direction import RawDirection
 from hfp_feed_ingest.generated.events import StopEvent, VehiclePosition
 from hfp_feed_ingest.settings import MAX_ABS_DELAY_SECONDS
 
 
-def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
+def normalize(accepted: Accepted, clock: GetTimePort) -> VehiclePosition:
     """Merge the topic descriptors and the payload into one VehiclePosition.
 
     The Vehicle identity comes from the topic only, never from the payload's `oper` (ADR 0001).
@@ -44,7 +44,7 @@ def normalize(accepted: Accepted, clock: Clock) -> VehiclePosition:
     )
 
 
-def normalize_stop(accepted: AcceptedStopEvent, clock: Clock) -> StopEvent:
+def normalize_stop(accepted: AcceptedStopEvent, clock: GetTimePort) -> StopEvent:
     """Normalize a stop report; a Departure is scheduled by the departure's time, the
     others by the arrival's."""
     descriptors = accepted.descriptors
