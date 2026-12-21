@@ -35,7 +35,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 04.2: Refactoring and shared TypeScript config** (completed 2026-12-12)
 - [x] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor` (completed 2026-12-16)
 - [x] **Phase 05.1: Shared Kafka and Schema Registry library** (INSERTED) - The Java and Python services share their Kafka and Schema Registry code, without pass-through methods (completed 2026-12-17)
-- [ ] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call
+- [x] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call (completed 2026-12-21)
 - [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 - [ ] **Phase 8: Punctuality layer with Airflow and dbt** - A selected vehicle's delay is compared with what is usual, from daily summaries of the history
@@ -736,7 +736,7 @@ Plans:
   2. Prod reads HSL's live feed, has no test broker and no feed flag, and keeps history, metrics and logs as nonprod does.
   3. A push to `main` that passes `gate` reaches prod with no manual step: GitHub builds and publishes, Flux in the prod cluster applies, and GitHub holds no key to the server. Nonprod's deploy by command is unchanged.
   4. After a real reboot of the server, prod comes back healthy with its Kafka data and history, with no command from the user.
-**Plans**: 11/11 plans executed, run one after another; plans name the criteria they serve as SC-1 to SC-4
+**Plans**: 11/11 plans complete, run one after another; plans name the criteria they serve as SC-1 to SC-4
 
 Plans:
 **Wave 1**
@@ -779,7 +779,7 @@ Plans:
   4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   5. Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it"). When a halt ends, its ring's fade-out ends in the past halt point rather than in nothing (user, 2026-12-10: "this gradual fade out should fade into the historical halt ring").
   6. A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
-  7. The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). Open for this phase: there is no prod environment yet; the API stays on the server behind the public URL of phase 5; whether the browser calls it cross-origin or through a Vercel rewrite (which changes the address the per-visitor rate limit sees); and how much memory the move frees (not measured).
+  7. The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). Open for this phase: prod exists since Phase 05.3, so the prod deployment calls prod; the API stays on the server behind the public URL of phase 5; whether the browser calls it cross-origin or through a Vercel rewrite (which changes the address the per-visitor rate limit sees); and how much memory the move frees (not measured).
 **Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up. Its "gap in the recording" state needs the server to say where the gaps are, which the criteria above do not ask for: decide that when planning.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
 **Plans**: TBD

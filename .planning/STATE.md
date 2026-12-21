@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: "05.3"
-current_phase_name: Prod environment
-status: executing
-stopped_at: Completed 05.3-09-PLAN.md
-last_updated: "2026-12-20T14:03:21.246Z"
-last_activity: 2026-12-20
-last_activity_desc: Phase 05.3 execution started
-state_head: 15e85a3b8f3e7eade2fdf04bf0f4a87451767bbc
+current_phase: 06
+current_phase_name: History in the UI
+status: planning
+stopped_at: Phase 05.3 complete, ready to plan Phase 06
+last_updated: "2026-12-21T16:27:38.313Z"
+last_activity: 2026-12-21
+last_activity_desc: Phase 05.3 complete, transitioned to Phase 06
+state_head: 3179c0698fabc17b3dfb2ee47ee7a4f3747f09bf
 progress:
   total_phases: 13
   completed_phases: 6
@@ -25,21 +25,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 05.3 — Prod environment
+**Current focus:** Phase 06 — History in the UI
 
 ## Current Position
 
-Phase: 05.3 (Prod environment) — EXECUTING
-Plan: 10 of 11
-Status: Ready to execute
-Last activity: 2026-12-20 — Phase 05.3 execution started
+Phase: 06 — History in the UI
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-21 — Phase 05.3 complete, transitioned to Phase 06
 
 Progress: [█████░░░░░] 46%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 192
+- Total plans completed: 203
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -56,6 +56,7 @@ Progress: [█████░░░░░] 46%
 | 04.2 | 34 | - | - |
 | 05 | 18 | - | - |
 | 05.1 | 18 | - | - |
+| 05.3 | 11 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -609,7 +610,7 @@ Recent decisions affecting current work:
 - [2026-12-19] [testing] Find why the upkeep run test failed once under gate --full — [todo file](.planning/todos/pending/2026-12-19-find-why-the-upkeep-run-test-failed-once-under-gate-full.md)
 - [2026-12-20] [tooling] Speed up the full gate on this machine — [todo file](.planning/todos/pending/2026-12-20-speed-up-the-full-gate-on-this-machine.md) — measured, no safe speedup found; what is left is the user's decision
 - [2026-12-20] [testing] The vehicle stream's unmount test fails under load — [todo file](.planning/todos/pending/2026-12-20-vehicle-stream-unmount-test-fails-under-load.md)
-- [2026-12-20] [cluster] Read Monday's weekday peak and settle the server memory check — [todo file](.planning/todos/pending/2026-12-20-read-the-weekday-peak-and-settle-the-server-memory-check.md)
+- [2026-12-21] [pipeline] Prod's processor falls behind the feed; fixed in 0.32.0, the all-day reading is still to come — [todo file](.planning/todos/pending/2026-12-21-prod-processor-falls-behind-the-feed-on-a-weekday.md)
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
@@ -681,5 +682,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-20T14:03:17.508Z
-Stopped at: Completed 05.3-09-PLAN.md
+Stopped at: Phase 05.3 complete, ready to plan Phase 06
 Resume file: None
