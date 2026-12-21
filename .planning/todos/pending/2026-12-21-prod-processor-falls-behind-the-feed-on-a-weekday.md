@@ -1,0 +1,30 @@
+---
+created: 2026-12-21T12:25:00Z
+title: Prod's processor falls behind the feed, so the live map is minutes old
+area: pipeline
+severity: major
+files:
+  - services/refinement-processor/src/refinement_processor/settings.py
+  - deploy/base/refinement-processor/deployment.yaml
+---
+
+## Problem
+
+Read on prod, 2026-12-21 12:15 to 12:17 UTC:
+
+- The feed put 96,139 records on `hfp.vehicle-position.v1` in 68 s (about 1,414/s).
+- The live query took 90,000 (about 1,324/s): 10,000 per batch (`MICRO_BATCH.max_offsets`), median batch
+  8.3 s against a 1 s trigger.
+- It was 906,000 records behind, and `/api/v1/vehicle-positions/stream` carried reports about 11 minutes old.
+- The processor used about 2 cores with `master="local[2]"`.
+
+`hsl:report_reached_console_within_5s:ratio_1h` on prod fell to 0 by 07:00. It did the same on both clusters on
+2026-12-20 (0 at 13:00), before `MALLOC_ARENA_MAX` and the Java settings were deployed, so those did not start it;
+whether they add to it is not measured. Today nonprod, on the live feed 04:55 to 07:05 with the same code, held
+0.86 to 0.93 while prod fell to 0; why they differ is not known.
+
+## Solution
+
+Measure on nonprod on the live feed, one change at a time: more task slots (`local[4]` with matching shuffle
+partitions, which needs a fresh checkpoint), a larger `max_offsets`, and the arena cap on and off. Deleting
+prod's processor pod makes it current again for a while and loses what it had not processed.
