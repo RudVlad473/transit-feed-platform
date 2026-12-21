@@ -103,9 +103,12 @@ and what it asks, after the "Which side" table of
   and the writer it is given and starts the query) and `confluent_avro` (decodes).
 - `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
   `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
-  counters), `query_health` (the one query listener: it feeds the health state and passes each
-  batch's observed counts to the function `__main__` gives it, that of `drop_metrics`, both for the
-  live query only) and `topic_identity` (a topic's id, and the checkpoint directory kept under it).
+  counters), `query_health` (a query listener: for the live query alone it feeds the health state
+  and passes each batch's observed counts to the function `__main__` gives it, that of
+  `drop_metrics`; it hands every query's progress to that of `query_progress`), `query_progress`
+  (logs each query's batch times and state once a minute), `archive_progress` (the other query
+  listener: logs the offsets an archive query skipped) and `topic_identity` (a topic's id, and the
+  checkpoint directory kept under it).
 - Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory) and
   `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place
   `spark.sql` is called).
@@ -188,6 +191,20 @@ it while the JVM starts:
   `duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported
   at 0 from the start. A report is counted under exactly one reason; no dropped report is kept anywhere
   else. Prometheus scrapes it as the job `refinement-processor`.
+
+## Batch progress log
+
+About once a minute for each streaming query, the processor logs `query_progress` with the query's
+name, so a slow-down with uptime can be read from the stored logs. No metric or alert reads it.
+
+- The `*_ms` fields, the files copied and the bytes copied are means per batch over the window.
+  `max_trigger_execution_ms` is the slowest batch.
+- The `state_*` and `rocksdb_*` fields are there for a query with state only. Rows, memory and
+  sizes are those of the window's last batch.
+- `uptime_seconds` counts from the processor's start to the window's start.
+- A quantity no batch of the window reported is left out of the line.
+- A window is written with the first batch at least a minute after its start, so an idle query's
+  last window waits for its next batch, and the window open at a stop is not written.
 
 ## Test
 

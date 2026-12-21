@@ -28,6 +28,7 @@ from refinement_processor.adapters.outbound.iceberg_table import (
 )
 from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
+from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
 from refinement_processor.adapters.outbound.topic_identity import (
     build_checkpoint_dir,
     load_earlier_checkpoint,
@@ -171,7 +172,11 @@ def main() -> None:
     raw = fetch_latest_schema(settings.schema_registry_url, settings.vehicle_position_topic)
     clean_schema = fetch_latest_schema(settings.schema_registry_url, settings.clean_topic)
     spark = create_session(settings)
-    spark.streams.addListener(QueryHealthListener(health, DropMetrics(registry).record))
+    spark.streams.addListener(
+        QueryHealthListener(
+            health, DropMetrics(registry).record, QueryProgressLog(utc_now()).record
+        )
+    )
     spark.streams.addListener(
         ArchiveLossListener({archive_query_name(table): table for table in HistoryTableEnum})
     )

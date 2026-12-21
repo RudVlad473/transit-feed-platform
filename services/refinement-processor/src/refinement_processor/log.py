@@ -4,6 +4,7 @@ from enum import StrEnum
 class LogEvent(StrEnum):
     PROCESSOR_STARTED = "processor_started"
     QUERY_STARTED = "query_started"
+    QUERY_PROGRESS = "query_progress"
     QUERY_TERMINATED = "query_terminated"
     ARCHIVE_QUERY_FAILED = "archive_query_failed"
     TOPIC_RECREATED = "topic_recreated"

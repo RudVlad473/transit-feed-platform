@@ -90,6 +90,7 @@ modules = [
     "refinement_processor.adapters.outbound.iceberg_table",
     "refinement_processor.adapters.outbound.kafka_stream",
     "refinement_processor.adapters.outbound.query_health",
+    "refinement_processor.adapters.outbound.query_progress",
     "refinement_processor.adapters.outbound.topic_identity",
     "refinement_processor.adapters.spark_session",
 ]

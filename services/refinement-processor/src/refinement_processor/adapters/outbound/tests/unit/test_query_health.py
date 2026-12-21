@@ -19,6 +19,7 @@ from pyspark.sql.streaming.listener import (
 
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
+from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
 from refinement_processor.adapters.outbound.tests.progress_json import progress_json
 from refinement_processor.domain.drop_reason import DropReason
 from refinement_processor.health import HealthState
@@ -36,9 +37,14 @@ def started(query_id: str, name: str) -> QueryStartedEvent:
 
 
 def progress(
-    query_id: str = LIVE_ID, name: str = "live-cleaning", **observed: Mapping[str, int]
+    query_id: str = LIVE_ID,
+    name: str = "live-cleaning",
+    timestamp: str = TIMESTAMP,
+    **observed: Mapping[str, int],
 ) -> QueryProgressEvent:
-    return QueryProgressEvent.fromJson(progress_json(id=query_id, name=name, observed=observed))
+    return QueryProgressEvent.fromJson(
+        progress_json(id=query_id, name=name, timestamp=timestamp, observed=observed)
+    )
 
 
 def idle(query_id: str) -> QueryIdleEvent:
@@ -64,7 +70,8 @@ def health() -> HealthState:
 @pytest.fixture
 def listener(registry: CollectorRegistry, health: HealthState) -> QueryHealthListener:
     """A listener told that the live query and one archive query have started."""
-    listener = QueryHealthListener(health, DropMetrics(registry).record)
+    progress_log = QueryProgressLog(datetime(2026, 12, 6, 11, 0, tzinfo=UTC))
+    listener = QueryHealthListener(health, DropMetrics(registry).record, progress_log.record)
     listener.onQueryStarted(started(LIVE_ID, "live-cleaning"))
     listener.onQueryStarted(started(ARCHIVE_ID, "archive-positions"))
     return listener
@@ -102,6 +109,14 @@ class TestQueryHealthListenerLiveQuery:
 
         assert health.is_ready()
 
+    def test_a_progress_the_log_cannot_read_leaves_the_processor_ready(
+        self, listener: QueryHealthListener, health: HealthState
+    ) -> None:
+        with pytest.raises(ValueError, match="not a time"):
+            listener.onQueryProgress(progress(timestamp="not a time"))
+
+        assert health.is_ready()
+
     def test_a_query_that_ends_stops_health_and_is_logged_with_its_exception(
         self,
         listener: QueryHealthListener,
@@ -135,6 +150,19 @@ class TestQueryHealthListenerArchiveQuery:
             "position_reports_dropped_total", {"reason": "duplicate"}
         )
         assert counted == 0.0
+
+    def test_its_progress_reaches_the_progress_log(
+        self, listener: QueryHealthListener, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        listener.onQueryProgress(progress(ARCHIVE_ID, "archive-positions"))
+        capsys.readouterr()
+
+        listener.onQueryProgress(
+            progress(ARCHIVE_ID, "archive-positions", "2026-12-06T12:01:00.000Z")
+        )
+
+        line = json.loads(capsys.readouterr().out)
+        assert (line["event"], line["query"]) == ("query_progress", "archive-positions")
 
     def test_its_idle_event_is_no_sign_of_life(
         self, listener: QueryHealthListener, health: HealthState
