@@ -632,6 +632,7 @@ Recent decisions affecting current work:
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261221-jj8 | Log the processor's garbage collections (not pushed) | 2026-12-21 | 704dbfe | .planning/quick/261221-jj8-gc-logging-for-processor |
 | 261219-mqp | Speed up the gate workflow with parallel jobs and processor test shards (not pushed) | 2026-12-19 | e9a1f39 | .planning/quick/261219-mqp-speed-up-gate-workflow-by-parallelizatio |
 | 261219-p0z | Bundle shared/ into configs and libs, Gradle build out of the root (not pushed) | 2026-12-19 | 32126d6 | .planning/quick/261219-p0z-bundle-shared-into-configs-and-libs |
 | 261219-rej | Tidy deploy/: stacks/ and server/ split from the environment overlays (not pushed) | 2026-12-19 | c36c7bb | .planning/quick/261219-rej-tidy-deploy-layout |
