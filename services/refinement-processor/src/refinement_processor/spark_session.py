@@ -1,4 +1,7 @@
-"""The Spark session: local mode in one JVM, as SPIKE-06 sized it."""
+"""The Spark session: local mode in one JVM, as SPIKE-06 sized it.
+
+Wiring of the entry layer, for both entry points: `__main__` and `upkeep`.
+"""
 
 from pyspark.sql import SparkSession
 

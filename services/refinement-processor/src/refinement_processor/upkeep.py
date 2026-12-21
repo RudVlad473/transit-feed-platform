@@ -13,9 +13,9 @@ from datetime import UTC, date, datetime, timedelta
 
 from refinement_processor.adapters.outbound.history_upkeep import run_upkeep
 from refinement_processor.adapters.outbound.iceberg_table import HistoryTableEnum
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.domain.history_retention import expired_before
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 
 def parse_run_date(arguments: Sequence[str], today: date) -> date:

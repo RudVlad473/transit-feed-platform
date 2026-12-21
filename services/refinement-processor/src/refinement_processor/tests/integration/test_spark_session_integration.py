@@ -27,8 +27,8 @@ CATALOG_ENVIRONMENT = ENVIRONMENT | {
 PRINT_JVM_COMMAND_LINE = r"""
 from pathlib import Path
 
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 spark = create_session(Settings())
 for process in Path("/proc").glob("[0-9]*"):
@@ -45,8 +45,8 @@ PRINT_LIVE_FAST_READERS = r"""
 from pyspark.sql import functions
 from pyspark.sql.avro.functions import from_avro
 
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 spark = create_session(Settings())
 schema = '{"type":"record","name":"Probe","fields":[{"name":"value","type":"long"}]}'

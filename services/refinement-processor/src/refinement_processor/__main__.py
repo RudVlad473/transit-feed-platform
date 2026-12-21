@@ -14,10 +14,8 @@ from pyspark.sql import SparkSession
 from pyspark.sql.streaming.query import StreamingQuery
 
 from event_log_client.schema_registry import fetch_latest_schema
-from refinement_processor.adapters.inbound.confluent_avro import decode_history, decode_positions
-from refinement_processor.adapters.inbound.kafka_stream import run, run_archive
+from refinement_processor.adapters.inbound.kafka_stream import run_archive, run_live
 from refinement_processor.adapters.outbound.archive_progress import ArchiveLossListener
-from refinement_processor.adapters.outbound.confluent_avro import encode_clean_records
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.iceberg_table import (
     HistoryTableEnum,
@@ -25,7 +23,7 @@ from refinement_processor.adapters.outbound.iceberg_table import (
     fetch_columns,
     write_history,
 )
-from refinement_processor.adapters.outbound.kafka_stream import write_clean_records
+from refinement_processor.adapters.outbound.kafka_stream import write_clean_positions
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
 from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
 from refinement_processor.adapters.outbound.topic_identity import (
@@ -33,7 +31,6 @@ from refinement_processor.adapters.outbound.topic_identity import (
     load_earlier_checkpoint,
     topic_id,
 )
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.application.archive_raw_records_service import archive_raw_records
 from refinement_processor.application.clean_live_positions_service import clean_live_positions
 from refinement_processor.health import HealthState
@@ -44,6 +41,7 @@ from refinement_processor.settings import (
     TOPIC_ID_CHECK_SECONDS,
     Settings,
 )
+from refinement_processor.spark_session import create_session
 from service_observability.health_server import health_response, serve_health
 from service_observability.log_line import log_event
 
@@ -84,7 +82,8 @@ def _start_archive(
         spark,
         settings,
         topic,
-        partial(decode_history, raw=raw, topic_id=current_id),
+        raw,
+        current_id,
         partial(
             archive_raw_records,
             columns=fetch_columns(spark, table),
@@ -182,15 +181,15 @@ def main() -> None:
         ArchiveLossListener({archive_query_name(table): table for table in HistoryTableEnum})
     )
 
-    query = run(
+    query = run_live(
         spark,
         settings,
-        partial(decode_positions, raw=raw),
+        raw,
         partial(
             clean_live_positions,
             thresholds=thresholds,
-            write=lambda kept: write_clean_records(
-                encode_clean_records(kept, raw, clean_schema), settings
+            write=partial(
+                write_clean_positions, settings=settings, raw=raw, clean_schema=clean_schema
             ),
         ),
     )

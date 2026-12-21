@@ -2,7 +2,7 @@
 
 What can happen to one message between HSL's feed and the Clean event log? Two diagrams: what the ingest does with a message, then what cleaning does with a position report. Read each from the top: the checks run in this order, and the first exit is final. Red is Rejected, white is Ignored, amber is Dropped and green is Accepted or Kept.
 
-Read from the code at commit `359a8c2`. The ingest part is `application/accept.py`, `application/parsing/topic.py`, `application/parsing/feed_payload.py` and `application/normalize.py` of `hfp-feed-ingest`. The cleaning part is `domain/cleaning_rules.py`, `domain/drop_reason.py` and `adapters/inbound/confluent_avro.py` of `refinement-processor`. The thresholds of 5 s, 180 s, 3 s, 10 s and 60 m/s are in `project.toml`; 8,192 bytes and 7,200 s are in the ingest's `settings.py`.
+Read from the code at commit `359a8c2`. The ingest part is `application/accept.py`, `application/parsing/topic.py`, `application/parsing/feed_payload.py` and `application/normalize.py` of `hfp-feed-ingest`. The cleaning part is `domain/cleaning_rules.py` and `adapters/inbound/kafka_stream.py` of `refinement-processor`, which since plan 06-02 hold the drop reasons and the decoding that were in files of their own. The thresholds of 5 s, 180 s, 3 s, 10 s and 60 m/s are in `project.toml`; 8,192 bytes and 7,200 s are in the ingest's `settings.py`.
 
 ## Ingest
 

@@ -11,8 +11,8 @@ import traceback
 
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 
 def serve_rows() -> None:

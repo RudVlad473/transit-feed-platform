@@ -72,7 +72,7 @@ include_external_packages = true
 name = "hexagonal layers"
 type = "layers"
 containers = ["refinement_processor"]
-layers = ["__main__ | upkeep", "adapters", "application", "domain"]
+layers = ["__main__ | upkeep", "spark_session", "adapters", "application", "domain"]
 exhaustive = true
 # Neither a layer nor part of the core: the settings, the process-wide health state and log, and the tests.
 exhaustive_ignores = ["settings", "health", "log", "tests"]
@@ -81,10 +81,8 @@ exhaustive_ignores = ["settings", "health", "log", "tests"]
 name = "adapters are independent"
 type = "independence"
 modules = [
-    "refinement_processor.adapters.inbound.confluent_avro",
     "refinement_processor.adapters.inbound.kafka_stream",
     "refinement_processor.adapters.outbound.archive_progress",
-    "refinement_processor.adapters.outbound.confluent_avro",
     "refinement_processor.adapters.outbound.drop_metrics",
     "refinement_processor.adapters.outbound.history_upkeep",
     "refinement_processor.adapters.outbound.iceberg_table",
@@ -92,7 +90,6 @@ modules = [
     "refinement_processor.adapters.outbound.query_health",
     "refinement_processor.adapters.outbound.query_progress",
     "refinement_processor.adapters.outbound.topic_identity",
-    "refinement_processor.adapters.spark_session",
 ]
 
 # Inbound is what the service consumes as its work and what it is asked, outbound what it produces

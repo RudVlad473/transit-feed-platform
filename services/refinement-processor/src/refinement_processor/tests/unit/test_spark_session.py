@@ -1,7 +1,7 @@
 import pytest
 
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 CATALOG_ENVIRONMENT = {
     "CATALOG_URI": "http://store:8181",

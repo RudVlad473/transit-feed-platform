@@ -91,34 +91,36 @@ change would gain, which keep their bytes either way.
 ## Layout
 
 The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop
-reasons), `application` (the use case, the stateful operator it runs and its ports) and `adapters`.
-Dependencies point inward. `__main__.py` builds the use case, the decoder and the writer and hands
-them to `adapters/inbound/kafka_stream`, which drives the use case.
+reasons), `application` (the use cases, the live one with the stateful operator it runs, and their
+ports) and `adapters`. Dependencies point inward. `__main__.py` binds the live use case to its
+thresholds and its write port and hands it to `adapters/inbound/kafka_stream`, which reads the raw
+topic, decodes it and calls the use case with the frame. The use case hands its result to the write
+port and returns the query that port started. The Spark session is wiring at the entry layer:
+`spark_session.py`, which `__main__.py` and `upkeep.py` both import.
 
 Inbound is what the processor consumes as its work and what it is asked, outbound what it produces
 and what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
-- `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, calls the use case
-  and the writer it is given and starts the query) and `confluent_avro` (decodes).
-- `adapters/outbound/`: `kafka_stream` (writes the Clean topic), `confluent_avro` (encodes),
-  `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
+- `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, decodes it with the
+  `.sql` files beside it and calls the use case it is given).
+- `adapters/outbound/`: `kafka_stream` (encodes the kept reports with the `.sql` file beside it and
+  starts the query that writes the Clean topic), `iceberg_table` (creates the history tables and appends to them), `drop_metrics` (the drop
   counters), `query_health` (a query listener: for the live query alone it feeds the health state
   and passes each batch's observed counts to the function `__main__` gives it, that of
   `drop_metrics`; it hands every query's progress to that of `query_progress`), `query_progress`
   (logs each query's batch times and state once a minute), `archive_progress` (the other query
   listener: logs the offsets an archive query skipped) and `topic_identity` (a topic's id, and the
   checkpoint directory kept under it).
-- Directly in `adapters/`, what both sides use: `spark_session.py` (the session factory) and
-  `sql_query.py` (runs the SQL kept in a `.sql` file beside the module that asks, the one place
-  `spark.sql` is called).
+- Directly in `adapters/`, what both sides use: `sql_query.py` (runs the SQL kept in a `.sql` file
+  beside the module that asks, the one place `spark.sql` is called).
 - From the shared `event_log_client` (`shared/libs/event-log/python`): the registered schema and the
   header of Confluent's wire format, and the lookup of a topic's latest registered schema.
 - From the shared `service_observability` (`shared/libs/observability/python`): `health_server` answers
   the probes and the scrape; `__main__` hands it this service's `HealthState` (`health.py`).
-- `application/ports/inbound.py` holds `CleanPositions` and `ArchiveRecords` (the use cases'
-  signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
-  `WritePositions` and `WriteHistory`.
+- `application/ports/inbound.py` holds `CleanLivePositionsPort` and `ArchiveRecordsPort` (the use
+  cases' signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
+  `WriteCleanPositionsPort` and `WriteHistoryPort`.
 
 ### Departures from the preset
 
@@ -130,10 +132,10 @@ The preset is `hexagonal/README.md` and `hexagonal/python.md` under
   `pyproject.toml` names them in `exhaustive_ignores`. `log.py` holds only the `LogEvent` names;
   `service_observability.log_line.log_event` (`shared/libs/observability/python`) writes each line.
 - There is no `parsing` package: the input is decoded by Spark's `from_avro` in
-  `adapters/inbound/decode_positions.sql`, which `adapters/inbound/confluent_avro.py` runs and
-  which hands the use case plain columns.
-- `application/` imports PySpark, because the use case builds the DataFrame query and holds the
-  stateful operator Spark runs per Vehicle. `domain/` imports neither Spark nor the schema
+  `adapters/inbound/decode_positions.sql`, which `adapters/inbound/kafka_stream.py` runs, so that
+  the use case is handed plain columns.
+- `application/` imports PySpark, because the use cases build the DataFrame query and the live one
+  holds the stateful operator Spark runs per Vehicle. `domain/` imports neither Spark nor the schema
   registry's client, and an import contract holds that. Reading and writing a stream stay in the
   adapters.
 
@@ -187,7 +189,7 @@ it while the JVM starts:
 - `/healthz/live` answers 200 while the live query's last progress or idle event is at most 120 s
   old (`LIVENESS_TIMEOUT`) and it has not stopped. It never needs data: an integration case
   reads a processor that has been published nothing and finds it ready and live.
-- `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReason` (`too_old`,
+- `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReasonEnum` (`too_old`,
   `duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported
   at 0 from the start. A report is counted under exactly one reason; no dropped report is kept anywhere
   else. Prometheus scrapes it as the job `refinement-processor`.

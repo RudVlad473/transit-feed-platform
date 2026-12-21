@@ -44,9 +44,9 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Python keeps its package under `src/<package>/` with `domain`, `application` and `adapters`: role words are class suffixes, modules are named by concept (a use case module ends in `_service`) and there are no kind folders.
 - Python splits `adapters/` into `inbound/` and `outbound/`, and keeps its ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. These direction folders are not kind folders.
 - Inbound is what a service consumes as its work and what it is asked (reading Kafka, a health probe). Outbound is what it produces and what it asks (writing Kafka, a schema registry lookup).
-- Setup shared by both sides sits directly in `adapters/` (`spark_session.py`).
+- Setup shared by both adapter sides sits directly in `adapters/` (`sql_query.py`). `refinement-processor`'s Spark session is wiring at the entry layer (`spark_session.py`), since both of its entry points build one.
 - `refinement-processor`'s `application` may use DataFrame operations and import PySpark, deliberately. Kafka and storage input and output stay in `adapters/inbound` and `adapters/outbound`.
-- `refinement-processor`'s Kafka adapter in `adapters/inbound` drives the use case, as an inbound adapter is given the inbound port (check: `ast-grep` rule `use-case-starts-no-query`).
+- `refinement-processor`'s Kafka adapter in `adapters/inbound` reads and decodes, and calls the use case it is given with the frame. The use case hands its result to the write port it is given and starts no query itself (check: `ast-grep` rule `use-case-starts-no-query`).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.

@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 
-from refinement_processor.adapters.spark_session import create_session
 from refinement_processor.settings import Settings
+from refinement_processor.spark_session import create_session
 
 APPENDED_TIME = datetime(2026, 12, 1, 12, tzinfo=UTC)
 # No case publishes to a topic of this id, so no case counts these rows as its own.
