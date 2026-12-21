@@ -11,7 +11,7 @@ import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
-import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -47,7 +47,7 @@ class VehicleStreamControllerTest {
         try (SseTestClient client = SseTestClient.open(port)) {
 
             positions.handle(SamplePositionFactory.report(), OriginEnum.LIVE);
-            Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
+            SseFrameRecord frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
             assertThat(frame.event()).isEqualTo("vehicle-position");
             assertThat(PushContractValidator.violations(frame.data())).isEmpty();
@@ -67,7 +67,7 @@ class VehicleStreamControllerTest {
         try (SseTestClient client = SseTestClient.open(port)) {
 
             positions.handle(withoutDelay, OriginEnum.LIVE);
-            Frame frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
+            SseFrameRecord frame = client.awaitFrame(candidate -> candidate.event().equals("vehicle-position"), WAIT);
 
             assertThat(PushContractValidator.violations(frame.data())).isEmpty();
             JsonNode delay = JSON.readTree(frame.data()).get("delay_seconds");

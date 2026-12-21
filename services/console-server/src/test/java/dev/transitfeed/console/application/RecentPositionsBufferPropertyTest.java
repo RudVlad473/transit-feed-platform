@@ -1,5 +1,6 @@
 package dev.transitfeed.console.application;
 
+import dev.transitfeed.console.application.records.BufferStepRecord;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
@@ -78,22 +79,19 @@ class RecentPositionsBufferPropertyTest {
         return positions.snapshot();
     }
 
-    /** One report relative to the one before it: how far the clock moves, and its Stage age at ingest receipt (Ingest time minus Event time). */
-    private record Step(VehicleIdRecord vehicleId, int advanceSeconds, int stageAgeSeconds) {}
-
     /**
      * Lists whose clock mostly moves forward, so trails grow past the cap, and sometimes stands still
      * or steps back, so equal and out-of-order times occur.
      */
     private static Generator<List<PositionReportRecord>> reportLists(int leastStageAgeSeconds, int mostStageAgeSeconds) {
-        Generator<Step> step = Generator.from(data -> new Step(
+        Generator<BufferStepRecord> step = Generator.from(data -> new BufferStepRecord(
                 data.generate(VEHICLES),
                 data.generate(Generator.integers(-1, 3)),
                 data.generate(Generator.integers(leastStageAgeSeconds, mostStageAgeSeconds))));
         return Generator.listsOf(IntDistribution.uniform(0, LONGEST_LIST), step).map(steps -> {
             List<PositionReportRecord> reports = new ArrayList<>(steps.size());
             Instant eventTime = BASE;
-            for (Step next : steps) {
+            for (BufferStepRecord next : steps) {
                 eventTime = eventTime.plusSeconds(next.advanceSeconds());
                 reports.add(new PositionReportRecord(
                         next.vehicleId(), "bus", null, null, null, null, null, null,

@@ -1,5 +1,6 @@
 package dev.transitfeed.console.testsupport;
 
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,12 +23,6 @@ public final class SseTestClient implements AutoCloseable {
 
     /** How long a stream test waits for a frame, or for the broadcaster's subscribers to change. */
     public static final Duration WAIT = Duration.ofSeconds(5);
-
-    /**
-     * One SSE frame: the last event, data and comment field it carried. As the SSE specification
-     * says, an absent event is "message"; an absent data or comment field is the empty string.
-     */
-    public record Frame(String event, String data, String comment) {}
 
     private static final String END_OF_STREAM = "\0end of stream";
 
@@ -60,7 +55,7 @@ public final class SseTestClient implements AutoCloseable {
     }
 
     /** The next frame, failing the test when none completes within the timeout. */
-    public Frame nextFrame(Duration timeout) throws InterruptedException {
+    public SseFrameRecord nextFrame(Duration timeout) throws InterruptedException {
         long deadline = System.nanoTime() + timeout.toNanos();
         String event = "message";
         String comment = "";
@@ -78,7 +73,7 @@ public final class SseTestClient implements AutoCloseable {
             }
             if (line.isEmpty()) {
                 if (started) {
-                    return new Frame(event, data.toString(), comment);
+                    return new SseFrameRecord(event, data.toString(), comment);
                 }
                 continue;
             }
@@ -103,11 +98,11 @@ public final class SseTestClient implements AutoCloseable {
     }
 
     /** The first frame within the timeout that satisfies the predicate; earlier frames are discarded. */
-    public Frame awaitFrame(Predicate<Frame> wanted, Duration timeout) throws InterruptedException {
+    public SseFrameRecord awaitFrame(Predicate<SseFrameRecord> wanted, Duration timeout) throws InterruptedException {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (true) {
             Duration remaining = Duration.ofNanos(deadline - System.nanoTime());
-            Frame frame = nextFrame(remaining.isNegative() ? Duration.ZERO : remaining);
+            SseFrameRecord frame = nextFrame(remaining.isNegative() ? Duration.ZERO : remaining);
             if (wanted.test(frame)) {
                 return frame;
             }

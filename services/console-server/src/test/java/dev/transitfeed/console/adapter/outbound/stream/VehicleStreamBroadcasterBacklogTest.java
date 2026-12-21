@@ -16,7 +16,7 @@ import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
-import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -54,7 +54,7 @@ class VehicleStreamBroadcasterBacklogTest {
 
     @Autowired private HandlePositionReportPort positions;
 
-    private static boolean isPosition(Frame frame) {
+    private static boolean isPosition(SseFrameRecord frame) {
         return frame.event().equals("vehicle-position");
     }
 
@@ -73,7 +73,7 @@ class VehicleStreamBroadcasterBacklogTest {
         positions.handle(SamplePositionFactory.report("BL001", TEN.plusSeconds(1), 60.2, 25.0), OriginEnum.LIVE);
 
         try (SseTestClient client = SseTestClient.open(port)) {
-            Frame first = client.nextFrame(WAIT);
+            SseFrameRecord first = client.nextFrame(WAIT);
 
             assertThat(first.event()).isEqualTo("vehicle-backlog");
             assertThat(PushContractValidator.backlogViolations(first.data())).isEmpty();
@@ -89,7 +89,7 @@ class VehicleStreamBroadcasterBacklogTest {
         positions.handle(SamplePositionFactory.report("RM003", TEN, 60.3, 25.3), OriginEnum.HISTORY);
 
         try (SseTestClient client = SseTestClient.open(port)) {
-            Frame first = client.nextFrame(WAIT);
+            SseFrameRecord first = client.nextFrame(WAIT);
 
             assertThat(first.event()).isEqualTo("vehicle-backlog");
             assertThat(vehicleOf(JSON.readTree(first.data()), "RM003").get("points").toString())
@@ -104,7 +104,7 @@ class VehicleStreamBroadcasterBacklogTest {
 
             positions.handle(SamplePositionFactory.report("RM001", TEN, 60.1, 24.9), OriginEnum.HISTORY);
             positions.handle(SamplePositionFactory.report("RM002", TEN, 60.2, 25.0), OriginEnum.LIVE);
-            Frame live = client.awaitFrame(VehicleStreamBroadcasterBacklogTest::isPosition, WAIT);
+            SseFrameRecord live = client.awaitFrame(VehicleStreamBroadcasterBacklogTest::isPosition, WAIT);
 
             assertThat(JSON.readTree(live.data()).get("vehicle_number").asText()).isEqualTo("RM002");
         }
@@ -137,7 +137,7 @@ class VehicleStreamBroadcasterBacklogTest {
 
             for (int connection = 0; connection < CONNECTIONS; connection++) {
                 try (SseTestClient client = SseTestClient.open(port)) {
-                    Frame first = client.nextFrame(WAIT);
+                    SseFrameRecord first = client.nextFrame(WAIT);
                     assertThat(first.event()).as("connection %d", connection).isEqualTo("vehicle-backlog");
                     JsonNode backlog = JSON.readTree(first.data());
                     Map<String, Long> expectedNext = new HashMap<>();
@@ -204,7 +204,7 @@ class VehicleStreamBroadcasterBacklogTest {
             budgetPositions.handle(SamplePositionFactory.report("BG002", TEN.plusSeconds(2), 60.3, 25.1), OriginEnum.LIVE);
 
             try (SseTestClient first = SseTestClient.open(budgetPort)) {
-                Frame backlog = first.nextFrame(WAIT);
+                SseFrameRecord backlog = first.nextFrame(WAIT);
 
                 assertThat(backlog.event()).isEqualTo("vehicle-backlog");
                 // The first connection stays open: what frees its points is the end of the send, not the disconnect.
@@ -254,7 +254,7 @@ class VehicleStreamBroadcasterBacklogTest {
         @Test
         void connect_nothingWasPublished_firstEventIsAnEmptyBacklog() throws Exception {
             try (SseTestClient client = SseTestClient.open(emptyPort)) {
-                Frame first = client.nextFrame(WAIT);
+                SseFrameRecord first = client.nextFrame(WAIT);
 
                 assertThat(first.event()).isEqualTo("vehicle-backlog");
                 assertThat(first.data()).isEqualTo("{\"vehicles\":[],\"halts\":[]}");

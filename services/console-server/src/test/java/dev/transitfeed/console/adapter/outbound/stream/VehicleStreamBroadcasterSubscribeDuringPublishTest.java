@@ -9,7 +9,7 @@ import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
-import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -110,7 +110,7 @@ class VehicleStreamBroadcasterSubscribeDuringPublishTest {
         for (int connection = 0; connection < CONNECTIONS_PER_VIEWER; connection++) {
             String who = "viewer " + viewer + ", connection " + connection;
             try (SseTestClient client = SseTestClient.open(port)) {
-                Frame first = client.nextFrame(RACE_WAIT);
+                SseFrameRecord first = client.nextFrame(RACE_WAIT);
                 if (!first.event().equals("vehicle-backlog")) {
                     problems.add(who + ": the first event was " + first.event());
                     return checked;

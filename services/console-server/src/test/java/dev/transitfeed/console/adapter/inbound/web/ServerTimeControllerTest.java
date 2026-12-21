@@ -8,31 +8,15 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(ServerTimeControllerTest.StoppedClockConfig.class)
+@Import(StoppedClockConfig.class)
 class ServerTimeControllerTest {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class StoppedClockConfig {
-
-        @Bean
-        @Primary
-        Clock clockStoppedAtSix() {
-            return Clock.fixed(Instant.parse("2026-12-07T18:00:00.123Z"), ZoneOffset.UTC);
-        }
-    }
 
     @LocalServerPort private int port;
 

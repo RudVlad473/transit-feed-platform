@@ -14,7 +14,7 @@ import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SseTestClient;
-import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -68,10 +68,10 @@ class VehicleStreamBroadcasterTest {
 
             // The first heartbeat opens the stream at once; the scheduled ones follow every 300 ms,
             // the first of them at any point within that interval.
-            Frame opening = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
-            Frame scheduled = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, Duration.ofSeconds(1));
+            SseFrameRecord opening = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
+            SseFrameRecord scheduled = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, Duration.ofSeconds(1));
             long scheduledAt = System.nanoTime();
-            Frame following = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, Duration.ofSeconds(1));
+            SseFrameRecord following = client.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, Duration.ofSeconds(1));
             Duration interval = Duration.ofNanos(System.nanoTime() - scheduledAt);
 
             assertThat(opening.comment()).isEqualTo("heartbeat");
@@ -92,7 +92,7 @@ class VehicleStreamBroadcasterTest {
 
             publishUntilTheStalledClientsSendBlocks();
             positions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
-            Frame marker =
+            SseFrameRecord marker =
                     reader.awaitFrame(
                             frame -> frame.data().contains("\"vehicle_number\":\"MARKER\""), Duration.ofSeconds(2));
 
@@ -250,7 +250,7 @@ class VehicleStreamBroadcasterTest {
                 watchdogPositions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
 
                 // The send timeout is 1 s; without the watchdog the one permit stays held until Tomcat's 120 s.
-                Frame marker =
+                SseFrameRecord marker =
                         reader.awaitFrame(
                                 frame -> frame.data().contains("\"vehicle_number\":\"MARKER\""),
                                 Duration.ofSeconds(15));
@@ -287,7 +287,7 @@ class VehicleStreamBroadcasterTest {
                 haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
                 for (SseTestClient client : List.of(first, second)) {
-                    List<Frame> halts = haltFramesBeforeTheSentinel(client);
+                    List<SseFrameRecord> halts = haltFramesBeforeTheSentinel(client);
                     assertThat(halts).hasSize(1);
                     assertThat(PushContractValidator.haltViolations(halts.get(0).data())).isEmpty();
                     assertThat(JSON.readTree(halts.get(0).data()))
@@ -311,7 +311,7 @@ class VehicleStreamBroadcasterTest {
                         OriginEnum.LIVE);
                 haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
-                List<Frame> halts = haltFramesBeforeTheSentinel(client);
+                List<SseFrameRecord> halts = haltFramesBeforeTheSentinel(client);
 
                 assertThat(halts).hasSize(2);
                 assertThat(PushContractValidator.haltViolations(halts.get(1).data())).isEmpty();
@@ -331,7 +331,7 @@ class VehicleStreamBroadcasterTest {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
                 haltPositions.handle(SamplePositionFactory.report("SENTINEL", SIX, 60.1, 24.9), OriginEnum.LIVE);
 
-                List<Frame> halts = haltFramesBeforeTheSentinel(client);
+                List<SseFrameRecord> halts = haltFramesBeforeTheSentinel(client);
 
                 assertThat(halts).extracting(halt -> haltedOf(halt)).containsExactly(false);
             }
@@ -402,9 +402,9 @@ class VehicleStreamBroadcasterTest {
         }
 
         /** The frames come in the order published, so no halt frame can still follow the sentinel's. */
-        private static List<Frame> haltFramesBeforeTheSentinel(SseTestClient client) throws InterruptedException {
-            List<Frame> halts = new ArrayList<>();
-            Frame frame = client.nextFrame(WAIT);
+        private static List<SseFrameRecord> haltFramesBeforeTheSentinel(SseTestClient client) throws InterruptedException {
+            List<SseFrameRecord> halts = new ArrayList<>();
+            SseFrameRecord frame = client.nextFrame(WAIT);
             while (!frame.data().contains("\"vehicle_number\":\"SENTINEL\"")) {
                 if (frame.event().equals("vehicle-halt")) {
                     halts.add(frame);
@@ -414,12 +414,12 @@ class VehicleStreamBroadcasterTest {
             return halts;
         }
 
-        private static boolean haltedOf(Frame halt) {
+        private static boolean haltedOf(SseFrameRecord halt) {
             return halt.data().contains("\"halted\":true");
         }
     }
 
-    private static boolean isHeartbeat(Frame frame) {
+    private static boolean isHeartbeat(SseFrameRecord frame) {
         return frame.comment().equals("heartbeat");
     }
 

@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.testsupport.SseTestClient;
-import dev.transitfeed.console.testsupport.SseTestClient.Frame;
+import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import dev.transitfeed.events.CleanVehiclePosition;
 import dev.transitfeed.events.StopEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -48,7 +48,7 @@ class VehicleReportHandlerDispatchTest {
 
                 handler.handle(record(10L, "70002"), false);
 
-                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                SseFrameRecord first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
                 assertThat(first.data()).contains("\"vehicle_number\":\"70002\"");
             }
         }
@@ -60,7 +60,7 @@ class VehicleReportHandlerDispatchTest {
 
                 handler.handle(record(11L, "70005"), false);
 
-                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                SseFrameRecord first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
                 assertThat(first.data()).contains("\"vehicle_number\":\"70005\"");
             }
         }
@@ -72,7 +72,7 @@ class VehicleReportHandlerDispatchTest {
 
                 handler.handle(record(11L, "70007"), false);
 
-                Frame first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
+                SseFrameRecord first = client.awaitFrame(VehicleReportHandlerDispatchTest::isPosition, WAIT);
                 assertThat(first.data()).contains("\"vehicle_number\":\"70007\"");
             }
         }
@@ -86,7 +86,7 @@ class VehicleReportHandlerDispatchTest {
             handler.handle(record(9L, "70003"), true);
 
             try (SseTestClient client = SseTestClient.open(port)) {
-                Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+                SseFrameRecord backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
                 assertThat(backlog.data()).contains("\"vehicle_number\":\"70003\"");
             }
         }
@@ -98,7 +98,7 @@ class VehicleReportHandlerDispatchTest {
             handler.handle(record(9L, "70009"), true);
 
             try (SseTestClient client = SseTestClient.open(port)) {
-                Frame backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
+                SseFrameRecord backlog = client.awaitFrame(frame -> frame.event().equals("vehicle-backlog"), WAIT);
                 assertThat(backlog.data()).contains("\"vehicle_number\":\"70009\"").doesNotContain("70008");
             }
         }
@@ -137,7 +137,7 @@ class VehicleReportHandlerDispatchTest {
         return new ConsumerRecord<>(STOP_TOPIC, 0, 9L, "0055/" + vehicleNumber, value);
     }
 
-    private static boolean isPosition(Frame frame) {
+    private static boolean isPosition(SseFrameRecord frame) {
         return frame.event().equals("vehicle-position");
     }
 

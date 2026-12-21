@@ -13,25 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "platform.csp.extra-origins=https://tiles.example.test")
-@Import(SecurityHeadersFilterTest.ErrorProbeController.class)
+@Import(ErrorProbeController.class)
 class SecurityHeadersFilterTest {
 
     @LocalServerPort private int port;
-
-    @RestController
-    static class ErrorProbeController {
-
-        @GetMapping("/test-support/boom")
-        String boom() {
-            throw new IllegalStateException("secret-detail");
-        }
-    }
 
     @Test
     void readinessProbe_answers200WithTheSecurityHeaders() throws Exception {
