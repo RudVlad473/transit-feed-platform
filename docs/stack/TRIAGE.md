@@ -52,3 +52,4 @@ how consequential the slot is, and Phase 2 only has to confirm it is still curre
 | C-043 | Path reconciliation job (Live path against Historical path)              | Defer        | needs both paths; Release 2                                                                              |
 | C-044 | History upkeep: compaction and snapshot expiry                           | Defer        | needs the history store; Release 2                                                                       |
 | C-045 | Alerting, bunching and the alert delivery channel                        | Defer        | outside the first release; the terms are not in the language yet                                         |
+| C-046 | History read path: hand-off, reach and the reader's limits               | Decide→spike | D-17 to D-20 chose the shape; whether it holds on this server, and its numbers, are measured ([record](../spikes/C-046-history-read-path.md)) |
