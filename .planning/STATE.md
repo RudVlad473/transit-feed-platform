@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 6
+current_phase: 06
 current_phase_name: History read path
 status: executing
 stopped_at: Phase 05.3 complete, ready to plan Phase 06
-last_updated: "2026-12-21T18:09:56.222Z"
+last_updated: "2026-12-21T18:11:45.216Z"
 last_activity: 2026-12-21
-last_activity_desc: Phase 05.3 complete, transitioned to Phase 06
-state_head: d1b25db5132cdece0b27a497f4af5cf0dfacbff9
+last_activity_desc: Phase 06 execution started
+state_head: 11a7f30176a5bf942205794b7f149820a4406cb7
 progress:
   total_phases: 15
   completed_phases: 6
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 06 — History in the UI
+**Current focus:** Phase 06 — History read path
 
 ## Current Position
 
-Phase: 6 (History read path) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-21 — Phase 05.3 complete, transitioned to Phase 06
+Phase: 06 (History read path) — EXECUTING
+Plan: 1 of 14
+Status: Executing Phase 06
+Last activity: 2026-12-21 — Phase 06 execution started
 
 Progress: [████░░░░░░] 40%
 
