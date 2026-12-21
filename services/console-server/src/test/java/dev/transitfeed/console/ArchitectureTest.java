@@ -34,6 +34,10 @@ class ArchitectureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages(ROOT);
 
+    private static final JavaClasses TEST_CLASSES = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.ONLY_INCLUDE_TESTS)
+            .importPackages(ROOT);
+
     /** For the conventions the event-log library keeps too; the layer rules are this service's alone. */
     private static final JavaClasses SERVICE_AND_LIBRARY_CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -186,9 +190,25 @@ class ArchitectureTest {
                         .areNotAnonymousClasses()
                         .should()
                         .beNestedClasses()
-                        .because("main code declares every type at the top level; tests and anonymous classes are exempt");
+                        .because("main code declares every type at the top level; anonymous classes are exempt");
 
         rule.check(SERVICE_AND_LIBRARY_CLASSES);
+    }
+
+    @Test
+    void nestedType_inTestCode_failsTheBuild() {
+        ArchRule rule =
+                noClasses()
+                        .that()
+                        .areNotAnonymousClasses()
+                        .and()
+                        .areNotAnnotatedWith("org.junit.jupiter.api.Nested")
+                        .should()
+                        .beNestedClasses()
+                        .because("test code declares every type at the top level; JUnit's @Nested groups (X-08)"
+                                + " and anonymous classes are the only nested types");
+
+        rule.check(TEST_CLASSES);
     }
 
     @Test
