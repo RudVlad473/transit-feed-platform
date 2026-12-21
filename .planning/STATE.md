@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 06
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-03-PLAN.md (06-01 still paused at its checkpoint)
-last_updated: "2026-12-21T19:15:28.884Z"
+stopped_at: Completed 06-05-PLAN.md (06-01 still paused at its checkpoint)
+last_updated: "2026-12-21T19:59:01.108Z"
 last_activity: 2026-12-21
 last_activity_desc: Phase 06 execution started
-state_head: b98dbd3f935f4244d96ebc70cb658d8265c98f94
+state_head: 1a791f729d149b151a05b12c1436bdb2c58dd115
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 216
-  completed_plans: 204
+  completed_plans: 205
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06 (History read path) — EXECUTING
-Plan: 3 of 14
+Plan: 4 of 14
 Status: Ready to execute
 Last activity: 2026-12-21 — Phase 06 execution started
 
@@ -249,6 +249,7 @@ Progress: [████░░░░░░] 40%
 | Phase 05.3 P09 | 25 min | 2 tasks | 6 files |
 | Phase 06 P02 | 37min | 2 tasks | 34 files |
 | Phase 06 P03 | 9 min | 2 tasks | 16 files |
+| Phase 06 P05 | 41min | 2 tasks | 53 files |
 
 ## Accumulated Context
 
@@ -587,6 +588,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-02: the processor's Spark session is wiring in spark_session.py at the entry layer, not in __main__ (todo verdict 2 adjusted without the user: upkeep.py builds one too and the two entry points may not import each other)
 - [Phase 06]: 06-02: a processor use case takes its write port and returns its query; the ast-grep rule use-case-starts-no-query refuses only start and awaitTermination calls under application/
 - [Phase 06]: 06-03: a top-level Spring class in a test source set carries @TestComponent or @TestConfiguration and is @Imported by its test; without it a test controller is scanned into every test context
+- [Phase 06]: 06-05: the ingest's health state, now adapters/health.py, has an import contract of its own (no inbound or outbound adapter), since the leaf-module contract named its old path (taken without the user)
+- [Phase 06]: 06-05: application/ingest_message.py keeps its name although the router gives a use case module the _service ending; left for the user
 
 ### Pending Todos
 
@@ -686,6 +689,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-21T19:15:25.478Z
-Stopped at: Completed 06-03-PLAN.md (06-01 still paused at its checkpoint)
+Last session: 2026-12-21T19:58:57.929Z
+Stopped at: Completed 06-05-PLAN.md (06-01 still paused at its checkpoint)
 Resume file: None

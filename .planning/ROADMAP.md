@@ -779,7 +779,7 @@ Plans:
   2. [SC-3] How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   3. [SC-4] A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   4. [SC-5, server side] The answer for a moment, and the live stream, carry the halts that had already ended within the trail's length.
-**Plans**: 2/14 plans executed, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer
+**Plans**: 3/14 plans executed, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer
 
 Plans:
 **Wave 1**
@@ -789,7 +789,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 06-04-PLAN.md — ADR-tech-0023 records the hand-off, reach, buffer boundary and numbers from C-046 before any query code; diagram and project.toml (SC-3)
-- [ ] 06-05-PLAN.md — outbound adapters grouped, health into adapters and Port names in both Python services (D-23)
+- [x] 06-05-PLAN.md — outbound adapters grouped, health into adapters and Port names in both Python services (D-23)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 06-06-PLAN.md — functions nested in functions banned in all Python, rule seen red first (D-23)
@@ -884,7 +884,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
-| 6. History read path | v1.0 | 2/14 | In Progress | - |
+| 6. History read path | v1.0 | 3/14 | In Progress | - |
 | 06.1. History cursor in the console | v1.0 | 0/TBD | Not started | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
