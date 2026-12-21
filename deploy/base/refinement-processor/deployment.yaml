@@ -34,6 +34,11 @@ spec:
             # 200 MiB less with it (nonprod on the live feed, one 5-minute run per setting, 2026-12-20).
             - name: MALLOC_ARENA_MAX
               value: "2"
+            # Logs each collection with its pause and the heap before and after, so memory pressure and
+            # pauses can be read against the JVM's uptime in the pod's stored logs. On stderr, because
+            # Spark's launcher reads its JVM's stdout as the driver's command line.
+            - name: JAVA_TOOL_OPTIONS
+              value: -Xlog:gc:stderr
             # The keys of the history store's catalog and S3; the deploy creates the Secret.
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
