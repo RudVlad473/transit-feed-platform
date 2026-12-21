@@ -537,17 +537,28 @@ Per task: the touched file, then the service suite and `mise run gate:fast` befo
 | A8 | Init container requests do not add to a running pod | Memory figure differs |
 | A9 | A read-only store identity is possible in SeaweedFS | Security note only |
 
-## Open Questions (for the user, before planning)
+## Open Questions (for the user, before planning) (RESOLVED)
+
+Each was answered by the user on 2026-12-21 (06-CONTEXT.md D-17 to D-23) and recorded in ADR-tech-0023 by plan 06-04.
 
 1. **What should the cursor show for the newest minute, which the lake does not hold yet?**
+   RESOLVED by D-17: none of the three options below; `console-server`'s buffer of cleaned positions is kept longer and
+   answers the newest moments, the lake the older ones, at one boundary.
    1. Jump to the newest recorded moment and say so; `recorded_until` drives it (recommended: smallest, and true to "from the history"). Cost: "−10 s" from live moves back up to about a minute.
    2. The reader also reads the raw topic for the recent tail. Exact steps; a second read path with Avro decoding, unmeasured.
    3. Shorter archive trigger. Fewer seconds of lag, many more files and commits on a store that has been OOM-killed.
 2. **Is about 0.5 GB per environment for a reader acceptable?** The alternative is option 2 (inside the live processor, about 6 s, shares its CPU and its fate).
+   RESOLVED by D-18: the reader runs in `refinement-processor`'s image as its own Deployment, without Spark; its memory
+   limit comes from C-046 rule 3 and its fit on each node from rules 5 and 6 (plan 06-01).
 3. **Lake or a 7-day Clean topic (option 3)?** Recommendation: keep the lake, as decided on 2026-12-12. Option 3 is cheaper to build and exact, but reverses that decision.
+   RESOLVED by D-20: history comes from the lake; no cleaned history is stored.
 4. **Approve the new artifacts** in "Standard Stack" (and DuckDB over pyiceberg).
+   RESOLVED by D-21 (the Standard Stack, each pinned to a release at least 7 days old; DuckDB, not pyiceberg) and D-22
+   (`fastapi` 0.168.0, `uvicorn` 0.56.0, `httpx` 0.29.0, the FastAPI of D-19); plan 06-01 Task 2 is the legitimacy check.
 
 Smaller, can be settled during planning: what the old server URL does after the move (redirect or 404); whether coverage reporting and Stryker are taken up (module; recommendation: defer both); the two screens the mocks lack (history unavailable, busy).
+RESOLVED by D-23: all three belong to Phase 06.1 (coverage, Stryker, the two screens) and Phase 06.2 (the old URL), not
+to Phase 6.
 
 ## Sources
 

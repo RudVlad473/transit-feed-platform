@@ -793,24 +793,26 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 06-06-PLAN.md — functions nested in functions banned in all Python, rule seen red first (D-23)
-- [ ] 06-07-PLAN.md — tracer: one past moment from the lake through the history reader and console-server on nonprod's public path (SC-2, SC-3)
 
-**Wave 4** *(blocked on Wave 3 completion)*
+**Wave 4** *(blocked on Wave 3 completion: the tracer's Python must pass 06-06's rule)*
+- [ ] 06-07-PLAN.md — tracer: one past moment from the lake through the history reader (proven in the cluster first) and console-server on nonprod's public path (SC-2, SC-3)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 06-08-PLAN.md — console-server keeps the newest moments for the retention, live frame unchanged (D-17)
 - [ ] 06-09-PLAN.md — reader's full rules and halts, held to the live path by an integration test (D-02, D-18, SC-5)
 
-**Wave 5** *(blocked on Wave 4 completion)*
+**Wave 6** *(blocked on Wave 5 completion; only 06-10 deploys nonprod)*
 - [ ] 06-10-PLAN.md — ended halts in the buffer and the live backlog frame, today's page unchanged (SC-5)
 - [ ] 06-11-PLAN.md — reader's gaps, history bounds, concurrency bound and measured deploy numbers (D-06)
 
-**Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 06-12-PLAN.md — console-server's history routes: one buffer/reader boundary, Helsinki time, gaps (SC-2)
-
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
+- [ ] 06-12-PLAN.md — console-server's history routes: one buffer/reader boundary with no unanswerable band, Helsinki time, gaps (SC-2)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 06-14-PLAN.md — everything once, memory readings, rushmore update, refactor todos closed, the user decides the push
+- [ ] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 06-14-PLAN.md — everything once, memory readings, rushmore update, refactor todos closed, the user decides the push and the halt restart limit
 
 ### Phase 06.1: History cursor in the console (INSERTED)
 
