@@ -7,7 +7,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 ## What it is
 
 - The cluster `hsl-prod` is a second k3d cluster on the server netcup-hsl, beside nonprod's `hsl` ([NONPROD.md](NONPROD.md)). Both share the server's memory, CPU and reboots.
-- One server node, capped at 8448 MiB of memory and swap (`deploy/server/k3d/cluster-prod.yaml`): its highest working set on the live feed, 7.366 GiB on 2026-12-19, over 0.9, with no weekday peak read yet. With nonprod's 8 GiB the two caps are more than the server's 15.6 GiB, and with both nodes live their highest readings plus the host's own use are 92.9% of it ([05.3-MEASUREMENTS.md](../../.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md), Memory cap).
+- One server node, capped at 8448 MiB of memory and swap (`deploy/server/k3d/cluster-prod.yaml`): its highest working set on the live feed, 7.366 GiB on 2026-12-19, over 0.9. The one weekday peak read, 2026-12-21 in a school holiday, was 6,031 MiB. With nonprod's 8 GiB the two caps are more than the server's 15.6 GiB, and with both nodes live their highest readings plus the host's own use are 92.9% of it ([05.3-MEASUREMENTS.md](../../.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md), Memory cap).
 - It reads HSL's live feed only: no test broker and no flag service. Otherwise it runs what nonprod runs, with 7 days of history, its upkeep job, metrics and logs.
 - It publishes one thing: its Kubernetes API, on the server's loopback port 6551. It has no registry; its nodes pull from ghcr.io.
 - Its node is on the k3d network `k3d-hsl-prod` and, with the front proxy, on `hsl-front-prod`.
