@@ -13,7 +13,7 @@ from pyspark.sql.streaming.listener import QueryProgressEvent
 
 from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.tests.progress_json import progress_json
-from refinement_processor.domain.drop_reason import DropReason
+from refinement_processor.domain.cleaning_rules import DropReasonEnum
 from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
 
 
@@ -47,13 +47,13 @@ def test_the_observed_counts_of_both_observations_are_added_per_reason(
 ) -> None:
     metrics.record(
         observed_rows(
-            decoding={DropReason.UNDECODABLE: 3},
+            decoding={DropReasonEnum.UNDECODABLE: 3},
             rules={
-                DropReason.TOO_OLD: 6,
-                DropReason.DUPLICATE: 1,
-                DropReason.NOT_NEWER: 2,
-                DropReason.SAME_POSITION: 4,
-                DropReason.IMPOSSIBLE_JUMP: 5,
+                DropReasonEnum.TOO_OLD: 6,
+                DropReasonEnum.DUPLICATE: 1,
+                DropReasonEnum.NOT_NEWER: 2,
+                DropReasonEnum.SAME_POSITION: 4,
+                DropReasonEnum.IMPOSSIBLE_JUMP: 5,
             },
         )
     )
@@ -71,9 +71,9 @@ def test_the_observed_counts_of_both_observations_are_added_per_reason(
 def test_counts_of_later_batches_are_added_to_the_earlier_ones(
     registry: CollectorRegistry, metrics: DropMetrics
 ) -> None:
-    metrics.record(observed_rows(rules={DropReason.DUPLICATE: 2}))
+    metrics.record(observed_rows(rules={DropReasonEnum.DUPLICATE: 2}))
 
-    metrics.record(observed_rows(rules={DropReason.DUPLICATE: 3}))
+    metrics.record(observed_rows(rules={DropReasonEnum.DUPLICATE: 3}))
 
     assert count_of(registry, "duplicate") == 5.0
 

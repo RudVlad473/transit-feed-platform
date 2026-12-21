@@ -4,12 +4,12 @@ from refinement_processor.domain.cleaning_rules import (
     RULE_VERSION,
     CleaningThresholds,
     Decision,
+    DropReasonEnum,
     LastKeptReport,
     ReportedPosition,
     cap_event_ms,
     decide,
 )
-from refinement_processor.domain.drop_reason import DropReason
 
 THRESHOLDS = CleaningThresholds(
     max_event_ahead_seconds=5,
@@ -59,10 +59,10 @@ def test_the_rule_version_is_two() -> None:
 
 @pytest.mark.parametrize(
     ("ingest_ms", "expected"),
-    [(1_180_000, None), (1_180_001, DropReason.TOO_OLD)],
+    [(1_180_000, None), (1_180_001, DropReasonEnum.TOO_OLD)],
 )
 def test_a_report_ingested_over_180_seconds_after_its_event_time_is_too_old(
-    ingest_ms: int, expected: DropReason | None
+    ingest_ms: int, expected: DropReasonEnum | None
 ) -> None:
     decision = decide(None, report(1_000_000, ingest_ms=ingest_ms), THRESHOLDS)
 
@@ -80,7 +80,7 @@ def test_a_newer_report_that_is_too_old_leaves_the_state_unchanged() -> None:
 
     decision = decide(last, report(1_001_000, latitude=60.1700, ingest_ms=1_181_001), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.TOO_OLD
+    assert decision.drop_reason == DropReasonEnum.TOO_OLD
     assert decision.time_ms == 1_001_000
     assert decision.state == last
 
@@ -88,7 +88,7 @@ def test_a_newer_report_that_is_too_old_leaves_the_state_unchanged() -> None:
 def test_a_copy_of_the_last_kept_report_that_is_too_old_counts_as_too_old() -> None:
     decision = decide(last_kept(), report(1_000_000, ingest_ms=1_180_001), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.TOO_OLD
+    assert decision.drop_reason == DropReasonEnum.TOO_OLD
 
 
 def test_the_first_report_of_a_vehicle_is_kept_and_becomes_its_state() -> None:
@@ -112,7 +112,7 @@ def test_a_report_with_the_last_raw_event_time_is_a_duplicate_at_another_positio
 
     decision = decide(last, report(1_000_000, latitude=60.18), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.DUPLICATE
+    assert decision.drop_reason == DropReasonEnum.DUPLICATE
     assert decision.state == last
 
 
@@ -121,7 +121,7 @@ def test_a_report_with_an_earlier_capped_time_is_not_newer() -> None:
 
     decision = decide(last, report(999_000), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.NOT_NEWER
+    assert decision.drop_reason == DropReasonEnum.NOT_NEWER
     assert decision.time_ms == 999_000
     assert decision.state == last
 
@@ -131,7 +131,7 @@ def test_a_report_whose_different_raw_time_caps_to_the_same_time_is_not_newer() 
 
     decision = decide(last, report(1_009_000, ingest_ms=1_000_000), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.NOT_NEWER
+    assert decision.drop_reason == DropReasonEnum.NOT_NEWER
     assert decision.time_ms == 1_005_000
 
 
@@ -140,7 +140,7 @@ def test_the_second_copy_from_a_fast_clock_is_a_duplicate_though_it_caps_to_a_la
 
     decision = decide(last, report(1_100_000, ingest_ms=1_001_000), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.DUPLICATE
+    assert decision.drop_reason == DropReasonEnum.DUPLICATE
     assert decision.time_ms == 1_006_000
 
 
@@ -180,10 +180,10 @@ def test_the_event_time_is_capped_at_ingest_time_plus_five_seconds(
 
 @pytest.mark.parametrize(
     ("later_ms", "expected"),
-    [(1_003_000, DropReason.SAME_POSITION), (1_003_001, None)],
+    [(1_003_000, DropReasonEnum.SAME_POSITION), (1_003_001, None)],
 )
 def test_the_same_position_is_dropped_within_three_seconds_inclusive(
-    later_ms: int, expected: DropReason | None
+    later_ms: int, expected: DropReasonEnum | None
 ) -> None:
     decision = decide(last_kept(), report(later_ms), THRESHOLDS)
 
@@ -208,10 +208,10 @@ def test_a_move_of_exactly_sixty_metres_a_second_is_kept() -> None:
 
 @pytest.mark.parametrize(
     ("latitude", "expected"),
-    [(60.17044, DropReason.IMPOSSIBLE_JUMP), (60.17043, None)],
+    [(60.17044, DropReasonEnum.IMPOSSIBLE_JUMP), (60.17043, None)],
 )
 def test_a_move_over_sixty_metres_a_second_is_an_impossible_jump(
-    latitude: float, expected: DropReason | None
+    latitude: float, expected: DropReasonEnum | None
 ) -> None:
     last = last_kept(latitude=60.1699, longitude=24.9384)
 
@@ -222,10 +222,10 @@ def test_a_move_over_sixty_metres_a_second_is_an_impossible_jump(
 
 @pytest.mark.parametrize(
     ("later_ms", "expected"),
-    [(1_010_000, DropReason.IMPOSSIBLE_JUMP), (1_010_001, None)],
+    [(1_010_000, DropReasonEnum.IMPOSSIBLE_JUMP), (1_010_001, None)],
 )
 def test_an_over_speed_move_is_checked_for_ten_seconds_inclusive(
-    later_ms: int, expected: DropReason | None
+    later_ms: int, expected: DropReasonEnum | None
 ) -> None:
     decision = decide(last_kept(), report(later_ms, latitude=60.2699), THRESHOLDS)
 
@@ -243,10 +243,10 @@ def test_a_dropped_jump_leaves_the_state_unchanged() -> None:
 
 @pytest.mark.parametrize(
     ("longitude", "expected"),
-    [(24.001080, DropReason.IMPOSSIBLE_JUMP), (24.001079, None)],
+    [(24.001080, DropReasonEnum.IMPOSSIBLE_JUMP), (24.001079, None)],
 )
 def test_an_eastward_move_over_sixty_metres_a_second_is_an_impossible_jump(
-    longitude: float, expected: DropReason | None
+    longitude: float, expected: DropReasonEnum | None
 ) -> None:
     last = last_kept(latitude=60.0, longitude=24.0)
 
@@ -297,7 +297,7 @@ def test_a_jump_after_a_report_without_coordinates_is_measured_from_the_last_pos
 
     decision = decide(last, report(1_002_000, latitude=60.2699), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.IMPOSSIBLE_JUMP
+    assert decision.drop_reason == DropReasonEnum.IMPOSSIBLE_JUMP
 
 
 def test_a_repeat_after_a_report_without_coordinates_is_measured_from_the_last_position() -> None:
@@ -305,7 +305,7 @@ def test_a_repeat_after_a_report_without_coordinates_is_measured_from_the_last_p
 
     decision = decide(last, report(1_003_000), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.SAME_POSITION
+    assert decision.drop_reason == DropReasonEnum.SAME_POSITION
 
 
 def test_the_ten_seconds_count_from_the_last_position_not_from_a_report_without_one() -> None:
@@ -313,7 +313,7 @@ def test_the_ten_seconds_count_from_the_last_position_not_from_a_report_without_
 
     decision = decide(last, report(1_010_000, latitude=60.2699), THRESHOLDS)
 
-    assert decision.drop_reason == DropReason.IMPOSSIBLE_JUMP
+    assert decision.drop_reason == DropReasonEnum.IMPOSSIBLE_JUMP
 
 
 def test_a_burst_keeps_each_report_once_and_never_the_jump() -> None:

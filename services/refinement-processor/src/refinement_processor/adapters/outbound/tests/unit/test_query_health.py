@@ -21,7 +21,7 @@ from refinement_processor.adapters.outbound.drop_metrics import DropMetrics
 from refinement_processor.adapters.outbound.query_health import QueryHealthListener
 from refinement_processor.adapters.outbound.query_progress import QueryProgressLog
 from refinement_processor.adapters.outbound.tests.progress_json import progress_json
-from refinement_processor.domain.drop_reason import DropReason
+from refinement_processor.domain.cleaning_rules import DropReasonEnum
 from refinement_processor.health import HealthState
 
 LIVE_ID = "6f0c1a2e-1b7d-4d3a-9c55-0e6f2b8a4d11"
@@ -81,7 +81,7 @@ class TestQueryHealthListenerLiveQuery:
     def test_a_progress_event_hands_its_observed_rows_to_the_drop_counters(
         self, registry: CollectorRegistry, listener: QueryHealthListener
     ) -> None:
-        listener.onQueryProgress(progress(rules={DropReason.DUPLICATE: 2}))
+        listener.onQueryProgress(progress(rules={DropReasonEnum.DUPLICATE: 2}))
 
         counted = registry.get_sample_value(
             "position_reports_dropped_total", {"reason": "duplicate"}
@@ -90,7 +90,7 @@ class TestQueryHealthListenerLiveQuery:
 
     @pytest.mark.parametrize(
         "batch",
-        [progress(rules={DropReason.DUPLICATE: 0}), progress()],
+        [progress(rules={DropReasonEnum.DUPLICATE: 0}), progress()],
         ids=["a batch with observed rows", "a batch that observed nothing"],
     )
     def test_a_progress_event_makes_the_processor_ready(
@@ -142,7 +142,7 @@ class TestQueryHealthListenerArchiveQuery:
         self, registry: CollectorRegistry, listener: QueryHealthListener, health: HealthState
     ) -> None:
         listener.onQueryProgress(
-            progress(ARCHIVE_ID, "archive-positions", rules={DropReason.DUPLICATE: 2})
+            progress(ARCHIVE_ID, "archive-positions", rules={DropReasonEnum.DUPLICATE: 2})
         )
 
         assert not health.is_ready()

@@ -4,7 +4,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
-from refinement_processor.settings import Settings, load_cleaning_thresholds, load_history_days
+from refinement_processor.settings import Settings
 
 PROJECT_TOML = """\
 [trail]
@@ -31,7 +31,7 @@ class TestLoadCleaningThresholds:
         path = tmp_path / "project.toml"
         path.write_text(PROJECT_TOML, encoding="utf-8")
 
-        thresholds = load_cleaning_thresholds(path)
+        thresholds = settings(project_settings_path=str(path)).load_cleaning_thresholds()
 
         assert thresholds == CleaningThresholds(
             max_event_ahead_seconds=7,
@@ -56,7 +56,7 @@ class TestLoadCleaningThresholds:
         path.write_text(PROJECT_TOML.replace(line, replacement), encoding="utf-8")
 
         with pytest.raises(ValidationError, match=key):
-            load_cleaning_thresholds(path)
+            settings(project_settings_path=str(path)).load_cleaning_thresholds()
 
 
 class TestLoadHistoryDays:
@@ -64,7 +64,7 @@ class TestLoadHistoryDays:
         path = tmp_path / "project.toml"
         path.write_text("[history]\ndays = 7\n", encoding="utf-8")
 
-        assert load_history_days(path) == 7
+        assert settings(project_settings_path=str(path)).load_history_days() == 7
 
     @pytest.mark.parametrize(
         "document",
@@ -78,7 +78,7 @@ class TestLoadHistoryDays:
         path.write_text(document, encoding="utf-8")
 
         with pytest.raises(ValidationError, match="history"):
-            load_history_days(path)
+            settings(project_settings_path=str(path)).load_history_days()
 
 
 class TestSettings:

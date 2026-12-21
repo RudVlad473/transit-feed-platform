@@ -144,7 +144,6 @@ python_version = "3.13"
 # A module name here that matches nothing passes silently.
 module = [
     "refinement_processor.domain.cleaning_rules",
-    "refinement_processor.domain.drop_reason",
     "refinement_processor.domain.history_retention",
     "refinement_processor.settings",
 ]

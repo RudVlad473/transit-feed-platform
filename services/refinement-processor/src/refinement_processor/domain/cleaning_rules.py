@@ -7,14 +7,24 @@ back the Vehicle's later reports.
 
 import math
 from dataclasses import dataclass
-
-from refinement_processor.domain.drop_reason import DropReason
+from enum import StrEnum
 
 RULE_VERSION = 2
 
 MILLISECONDS_PER_SECOND = 1000
 # Metres per degree for the equirectangular approximation: the mean Earth radius times pi over 180.
 METRES_PER_DEGREE = 111195
+
+
+class DropReasonEnum(StrEnum):
+    """Why the processor leaves a report off the Clean event log."""
+
+    TOO_OLD = "too_old"
+    DUPLICATE = "duplicate"
+    NOT_NEWER = "not_newer"
+    SAME_POSITION = "same_position"
+    IMPOSSIBLE_JUMP = "impossible_jump"
+    UNDECODABLE = "undecodable"
 
 
 @dataclass(frozen=True)
@@ -54,7 +64,7 @@ class LastKeptReport:
 class Decision:
     """`drop_reason` is None for a kept report. A dropped report leaves `state` as it was."""
 
-    drop_reason: DropReason | None
+    drop_reason: DropReasonEnum | None
     time_ms: int
     state: LastKeptReport | None
 
@@ -93,13 +103,13 @@ def _drop_reason_against_position(
     position: _Position,
     time_ms: int,
     thresholds: CleaningThresholds,
-) -> DropReason | None:
+) -> DropReasonEnum | None:
     elapsed_ms = time_ms - position_time_ms
     if (
         position == last_position
         and elapsed_ms <= thresholds.max_repeat_seconds * MILLISECONDS_PER_SECOND
     ):
-        return DropReason.SAME_POSITION
+        return DropReasonEnum.SAME_POSITION
     if elapsed_ms > thresholds.max_gap_seconds * MILLISECONDS_PER_SECOND:
         return None
     # Distance against speed times seconds, so an elapsed time cannot divide.
@@ -107,7 +117,7 @@ def _drop_reason_against_position(
         _distance_metres(last_position, position)
         > thresholds.max_speed_ms * elapsed_ms / MILLISECONDS_PER_SECOND
     ):
-        return DropReason.IMPOSSIBLE_JUMP
+        return DropReasonEnum.IMPOSSIBLE_JUMP
     return None
 
 
@@ -119,13 +129,13 @@ def decide(
 
     behind_ms = report.ingest_ms - report.event_ms
     if behind_ms > thresholds.max_event_behind_seconds * MILLISECONDS_PER_SECOND:
-        return Decision(DropReason.TOO_OLD, time_ms, last)
+        return Decision(DropReasonEnum.TOO_OLD, time_ms, last)
 
     if last is not None:
         if report.event_ms == last.event_ms:
-            return Decision(DropReason.DUPLICATE, time_ms, last)
+            return Decision(DropReasonEnum.DUPLICATE, time_ms, last)
         if time_ms <= last.time_ms:
-            return Decision(DropReason.NOT_NEWER, time_ms, last)
+            return Decision(DropReasonEnum.NOT_NEWER, time_ms, last)
         last_position = _position(last.latitude, last.longitude)
         if position is not None and last_position is not None and last.position_time_ms is not None:
             reason = _drop_reason_against_position(

@@ -1,15 +1,23 @@
-"""The stateful operator that applies the cleaning rules to each Vehicle's reports.
+"""The use case: raw reports in, the reports worth keeping to the write port.
 
-It runs inside Spark's `transformWithState` (Row API): per key, the rows of a micro-batch come in
-one iterator and what was last kept of the Vehicle sits in a value state that the checkpoint
-holds, so it outlives a restart. `decide` is the pure rule; this module only feeds it.
+The cleaning rules run inside Spark's `transformWithState` (Row API): per key, the rows of a
+micro-batch come in one iterator and what was last kept of the Vehicle sits in a value state that
+the checkpoint holds, so it outlives a restart. `decide` is the pure rule; this module only feeds
+it.
+
+Every report left out is counted: the observations below put the count per reason in the progress
+event of the micro-batch (`DataFrame.observe`), where `adapters/outbound/drop_metrics.py` reads
+it. The field names of an observation are the `DropReasonEnum` values.
 """
 
 from collections.abc import Iterator
 from dataclasses import astuple, dataclass
+from enum import StrEnum
 from typing import Any
 
-from pyspark.sql import DataFrame, Row
+from pyspark.sql import Column, DataFrame, Row
+from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
+from pyspark.sql.streaming.query import StreamingQuery
 from pyspark.sql.streaming.stateful_processor import (
     StatefulProcessor,
     StatefulProcessorHandle,
@@ -24,8 +32,10 @@ from pyspark.sql.types import (
     StructType,
 )
 
+from refinement_processor.application.ports.outbound import WriteCleanPositionsPort
 from refinement_processor.domain.cleaning_rules import (
     CleaningThresholds,
+    DropReasonEnum,
     LastKeptReport,
     ReportedPosition,
     decide,
@@ -72,6 +82,13 @@ OUTPUT_SCHEMA = StructType(
         StructField("drop_reason", StringType(), nullable=True),
     ]
 )
+
+
+class ObservationNameEnum(StrEnum):
+    """The observations of a micro-batch, as its progress event names them."""
+
+    DECODING = "decoding"
+    RULES = "rules"
 
 
 class VehicleCleaningProcessor(StatefulProcessor):
@@ -122,3 +139,37 @@ def clean_positions(frame: DataFrame, thresholds: CleaningThresholds) -> DataFra
             timeMode="None",
         )
     )
+
+
+def _count_of(reason: DropReasonEnum, dropped: Column) -> Column:
+    return F.count(F.when(dropped, 1)).alias(reason.value)
+
+
+def _observe_undecodable(frame: DataFrame) -> DataFrame:
+    return frame.observe(
+        ObservationNameEnum.DECODING, _count_of(DropReasonEnum.UNDECODABLE, ~F.col("decodable"))
+    )
+
+
+def _observe_rule_drops(frame: DataFrame) -> DataFrame:
+    return frame.observe(
+        ObservationNameEnum.RULES,
+        *[
+            _count_of(reason, F.col("drop_reason") == reason.value)
+            for reason in DropReasonEnum
+            if reason is not DropReasonEnum.UNDECODABLE
+        ],
+    )
+
+
+def clean_live_positions(
+    frame: DataFrame, thresholds: CleaningThresholds, write: WriteCleanPositionsPort
+) -> StreamingQuery:
+    """Hand `write` the kept reports (`key`, `payload`, `time_ms`) and return its query.
+
+    A record that could not be read never reaches the rules.
+    """
+    readable = _observe_undecodable(frame).filter(F.col("decodable"))
+    decided = _observe_rule_drops(clean_positions(readable, thresholds))
+    kept = decided.filter(F.col("drop_reason").isNull())
+    return write(kept.select("key", "payload", "time_ms"))

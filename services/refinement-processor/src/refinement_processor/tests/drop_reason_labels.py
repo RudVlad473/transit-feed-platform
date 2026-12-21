@@ -1,4 +1,4 @@
-"""The drop counter's `reason` label values, written out so no expectation follows `DropReason`."""
+"""The drop counter's `reason` label values, written out so no expectation follows the enum."""
 
 DROP_REASON_LABELS = (
     "too_old",

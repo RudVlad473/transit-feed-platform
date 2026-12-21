@@ -2,7 +2,7 @@
 
 `Settings` is read once in `__main__` from environment variables, whose names are the upper-case
 field names with no service prefix. The module-level values are fixed in code, and the cleaning
-thresholds are read from project.toml.
+thresholds and the kept days are read from project.toml.
 """
 
 import tomllib
@@ -102,6 +102,25 @@ class Settings(BaseSettings):
     aws_access_key_id: str | None = None
     aws_secret_access_key: SecretStr | None = None
 
+    def load_history_days(self) -> int:
+        """Read `[history] days`, the complete days kept; a missing or mistyped key raises."""
+        with Path(self.project_settings_path).open("rb") as file:
+            document: dict[str, object] = tomllib.load(file)
+        return _HistoryFile.model_validate(document).history.days
+
+    def load_cleaning_thresholds(self) -> CleaningThresholds:
+        """Read `[cleaning]` and `[trail] max_gap_seconds`; a missing or mistyped key raises."""
+        with Path(self.project_settings_path).open("rb") as file:
+            document: dict[str, object] = tomllib.load(file)
+        project = _ProjectFile.model_validate(document)
+        return CleaningThresholds(
+            max_event_ahead_seconds=project.cleaning.max_event_ahead_seconds,
+            max_event_behind_seconds=project.cleaning.max_event_behind_seconds,
+            max_gap_seconds=project.trail.max_gap_seconds,
+            max_speed_ms=project.cleaning.max_speed_ms,
+            max_repeat_seconds=project.cleaning.max_repeat_seconds,
+        )
+
 
 class _CleaningTable(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
@@ -139,24 +158,3 @@ class _HistoryFile(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     history: _HistoryTable
-
-
-def load_history_days(path: Path) -> int:
-    """Read `[history] days`, the complete days kept; a missing or mistyped key raises."""
-    with path.open("rb") as file:
-        document: dict[str, object] = tomllib.load(file)
-    return _HistoryFile.model_validate(document).history.days
-
-
-def load_cleaning_thresholds(path: Path) -> CleaningThresholds:
-    """Read `[cleaning]` and `[trail] max_gap_seconds`; a missing or mistyped key raises."""
-    with path.open("rb") as file:
-        document: dict[str, object] = tomllib.load(file)
-    project = _ProjectFile.model_validate(document)
-    return CleaningThresholds(
-        max_event_ahead_seconds=project.cleaning.max_event_ahead_seconds,
-        max_event_behind_seconds=project.cleaning.max_event_behind_seconds,
-        max_gap_seconds=project.trail.max_gap_seconds,
-        max_speed_ms=project.cleaning.max_speed_ms,
-        max_repeat_seconds=project.cleaning.max_repeat_seconds,
-    )

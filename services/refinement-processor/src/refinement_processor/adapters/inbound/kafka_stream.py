@@ -5,8 +5,10 @@ from collections.abc import Callable
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql.streaming.query import StreamingQuery
 
-from refinement_processor.application.ports.inbound import ArchiveRecords, CleanPositions
-from refinement_processor.application.ports.outbound import WriteHistory, WritePositions
+from refinement_processor.application.ports.inbound import (
+    ArchiveRecordsPort,
+    CleanLivePositionsPort,
+)
 from refinement_processor.settings import ARCHIVE_MICRO_BATCH, MICRO_BATCH, Settings
 
 
@@ -50,23 +52,21 @@ def run_archive(
     settings: Settings,
     topic: str,
     decode: Callable[[DataFrame], DataFrame],
-    archive: ArchiveRecords,
-    write: WriteHistory,
+    archive: ArchiveRecordsPort,
 ) -> StreamingQuery:
-    """Drive the archive use case over one topic and return the query `write` started."""
-    return write(archive(decode(_read_archived_records(spark, settings, topic))))
+    """Drive the archive use case over one topic and return the query it answers with."""
+    return archive(decode(_read_archived_records(spark, settings, topic)))
 
 
 def run(
     spark: SparkSession,
     settings: Settings,
     decode: Callable[[DataFrame], DataFrame],
-    clean: CleanPositions,
-    write: WritePositions,
+    clean: CleanLivePositionsPort,
 ) -> StreamingQuery:
-    """Drive the use case: read the topic, decode it, clean it, write it, and start the one query.
+    """Drive the use case: read the topic, decode it, and hand it the frame.
 
-    `write` starts the query on its writer (Spark starts a streaming query there), so the query it
-    returns is the one returned here.
+    The use case's write port starts the query on its writer (Spark starts a streaming query
+    there), so the query the use case answers with is the one returned here.
     """
-    return write(clean(decode(_read_raw_records(spark, settings))))
+    return clean(decode(_read_raw_records(spark, settings)))

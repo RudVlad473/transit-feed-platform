@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from pathlib import Path
 from threading import Event
 from types import FrameType
 
@@ -35,8 +34,8 @@ from refinement_processor.adapters.outbound.topic_identity import (
     topic_id,
 )
 from refinement_processor.adapters.spark_session import create_session
-from refinement_processor.application.archive_raw_records import archive_raw_records
-from refinement_processor.application.clean_live_positions import clean_live_positions
+from refinement_processor.application.archive_raw_records_service import archive_raw_records
+from refinement_processor.application.clean_live_positions_service import clean_live_positions
 from refinement_processor.health import HealthState
 from refinement_processor.log import LogEvent
 from refinement_processor.settings import (
@@ -44,7 +43,6 @@ from refinement_processor.settings import (
     STOP_POLL_SECONDS,
     TOPIC_ID_CHECK_SECONDS,
     Settings,
-    load_cleaning_thresholds,
 )
 from service_observability.health_server import health_response, serve_health
 from service_observability.log_line import log_event
@@ -87,13 +85,16 @@ def _start_archive(
         settings,
         topic,
         partial(decode_history, raw=raw, topic_id=current_id),
-        partial(archive_raw_records, columns=fetch_columns(spark, table)),
         partial(
-            write_history,
-            settings=settings,
-            table=table,
-            query_name=archive_query_name(table),
-            checkpoint_dir=build_checkpoint_dir(table_dir, current_id),
+            archive_raw_records,
+            columns=fetch_columns(spark, table),
+            write=partial(
+                write_history,
+                settings=settings,
+                table=table,
+                query_name=archive_query_name(table),
+                checkpoint_dir=build_checkpoint_dir(table_dir, current_id),
+            ),
         ),
     )
     return query, current_id
@@ -162,7 +163,7 @@ def record_failure(
 
 def main() -> None:
     settings = Settings()
-    thresholds = load_cleaning_thresholds(Path(settings.project_settings_path))
+    thresholds = settings.load_cleaning_thresholds()
     health = HealthState(utc_now)
     registry = CollectorRegistry()
 
@@ -185,8 +186,13 @@ def main() -> None:
         spark,
         settings,
         partial(decode_positions, raw=raw),
-        partial(clean_live_positions, thresholds=thresholds),
-        lambda kept: write_clean_records(encode_clean_records(kept, raw, clean_schema), settings),
+        partial(
+            clean_live_positions,
+            thresholds=thresholds,
+            write=lambda kept: write_clean_records(
+                encode_clean_records(kept, raw, clean_schema), settings
+            ),
+        ),
     )
     # Started by the loop below, so the live path does not wait for the history store.
     archives = (
