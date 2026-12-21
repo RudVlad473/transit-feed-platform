@@ -445,8 +445,11 @@ Range cleaning with the live rule (the loop that was timed):
 state: dict[tuple[str, str], LastKeptReport | None] = {}
 for row in rows:  # ordered by appended_time, kafka_offset
     key = (row.operator_id, row.vehicle_number)
-    decision = decide(state.get(key), ReportedPosition(row.event_ms, row.ingest_ms,
-                      row.latitude, row.longitude), thresholds)
+    decision = decide(
+        state.get(key),
+        ReportedPosition(row.event_ms, row.ingest_ms, row.latitude, row.longitude),
+        thresholds,
+    )
     state[key] = decision.state
     if decision.drop_reason is None:
         ...  # keep if decision.time_ms <= moment_ms and it has a position
