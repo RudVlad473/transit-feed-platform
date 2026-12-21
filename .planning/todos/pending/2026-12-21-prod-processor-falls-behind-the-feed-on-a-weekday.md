@@ -44,5 +44,6 @@ ingest-to-arrival 1.6 s.
 
 ## Solution
 
-Left: after at least 6 hours of that pod, read its `query_progress` lines. Batch time, `wal_commit_ms` and
-`commit_offsets_ms` should be flat and CLOSE_WAIT still near 0. Then close this todo and UAT item 2.
+Left: at 21:40 UTC on 2026-12-21 or later (at least 6 hours of that pod), read its `query_progress` lines. Batch
+time, `wal_commit_ms` and `commit_offsets_ms` should be flat and CLOSE_WAIT still near 0. Then close this todo.
+Phase 05.3's UAT item 2 was passed ahead of this reading, by the user's acceptance.
