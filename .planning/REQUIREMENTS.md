@@ -445,7 +445,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | MART-05 | Descoped | Descoped |
 | SCHED-01 | Descoped | Descoped |
 | PLAN-01 | Phase 6 | Pending |
-| PLAN-02 | Phase 6 | Pending |
+| PLAN-02 | Phase 06.1 | Pending |
 | PLAN-03 | Descoped | Descoped |
 | PLAN-04 | Descoped | Descoped |
 | PLAN-05 | Phase 6 | Pending |

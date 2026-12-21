@@ -70,6 +70,12 @@ Vitest, Testing Library, Playwright and axe; an existing app with no primitive l
 - **D-21:** The new packages in `06-RESEARCH.md` "Standard Stack" are approved, each pinned to a release at least 7
   days old.
 
+- **D-22:** `fastapi` 0.168.0, `uvicorn` 0.56.0 and `httpx` 0.29.0 (FastAPI's test client) are approved.
+- **D-23:** The phase is split in three. **Phase 6** (history read path): PLAN-01, PLAN-05, the server side of
+  D-02, D-03, D-06, D-17 to D-20 and of past halts, and both refactor todos (processor simplification; the
+  nested-type ban stays in). **Phase 06.1** (cursor in the console): PLAN-02, D-01, D-04, D-05, D-07 to D-13, D-16
+  and the four UI todos. **Phase 06.2** (Vercel): D-14, D-15. The D-21 packages go with the phase that uses them.
+
 ### Claude's Discretion
 - How the server finds gaps, and what counts as one.
 - How vehicle-kind toggles behave, including whether the choice survives a reload.

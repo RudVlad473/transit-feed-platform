@@ -36,7 +36,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor` (completed 2026-12-16)
 - [x] **Phase 05.1: Shared Kafka and Schema Registry library** (INSERTED) - The Java and Python services share their Kafka and Schema Registry code, without pass-through methods (completed 2026-12-17)
 - [x] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call (completed 2026-12-21)
-- [ ] **Phase 6: History in the UI** - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
+- [ ] **Phase 6: History read path** - The server answers where the vehicles were at any moment of the history
+- [ ] **Phase 06.1: History cursor in the console** (INSERTED) - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
+- [ ] **Phase 06.2: Console on Vercel** (INSERTED) - Vercel serves the console for prod and nonprod
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
 - [ ] **Phase 8: Punctuality layer with Airflow and dbt** - A selected vehicle's delay is compared with what is usual, from daily summaries of the history
 
@@ -768,26 +770,44 @@ Plans:
 **Wave 9** *(blocked on Wave 8 completion)*
 - [x] 05.3-09-PLAN.md — waits for a weekday peak and a complete live day's upkeep, then sets prod's memory cap from the readings (SC-1)
 
-### Phase 6: History in the UI
-**Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
+### Phase 6: History read path
+**Goal**: The server side answers where the vehicles were at any moment of the history: the cleaned picture at that moment, where the history starts and where its gaps are. Split from "History in the UI" on 2026-12-21 (06-CONTEXT D-23); the labels SC-1 to SC-7 across Phases 6, 06.1 and 06.2 keep the numbers the criteria had before the split.
 **Depends on**: Phase 5, Phase 05.3
-**Requirements**: PLAN-01, PLAN-02, PLAN-05
+**Requirements**: PLAN-01, PLAN-05
 **Success Criteria** (what must be TRUE):
-  1. The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
-  2. Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
-  3. How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
-  4. A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
-  5. Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it"). When a halt ends, its ring's fade-out ends in the past halt point rather than in nothing (user, 2026-12-10: "this gradual fade out should fade into the historical halt ring").
-  6. A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
-  7. The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). Open for this phase: prod exists since Phase 05.3, so the prod deployment calls prod; the API stays on the server behind the public URL of phase 5; whether the browser calls it cross-origin or through a Vercel rewrite (which changes the address the per-visitor rate limit sees); and how much memory the move frees (not measured).
-**Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up. Its "gap in the recording" state needs the server to say where the gaps are, which the criteria above do not ask for: decide that when planning.
+  1. [SC-2, server side] The history endpoints on nonprod return the vehicles' positions at a past moment from the history, with Helsinki-time input handled by the server.
+  2. [SC-3] How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
+  3. [SC-4] A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
+  4. [SC-5, server side] The answer for a moment, and the live stream, carry the halts that had already ended within the trail's length.
+**Plans**: TBD
+
+### Phase 06.1: History cursor in the console (INSERTED)
+
+**Goal**: A user moves a time cursor back and forth in the console, up to the current state, and the map shows where vehicles were at that moment, drawn from the history. It works like a position on a video: scrub backward, scrub forward, return to now.
+**Depends on**: Phase 6
+**Requirements**: PLAN-02
+**Success Criteria** (what must be TRUE):
+  1. [SC-1] The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable; the exact controls (scrubber, step buttons, playback) are decided in this phase.
+  2. [SC-2] Moving the cursor to a past moment shows the vehicles' positions at that moment from the history, in Helsinki time; at the current state the map is the live map.
+  3. [SC-5] Past halt points show on a vehicle's trail as very small rings that do not clutter the view, drawn only on the trail and removed with it (user, 2026-12-10: "just like a small microring or whatever, in a way that doesnt clutter the view. only displayed on the trail and removed with it"). When a halt ends, its ring's fade-out ends in the past halt point rather than in nothing (user, 2026-12-10: "this gradual fade out should fade into the historical halt ring").
+  4. [SC-6] A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
+**Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 06.2: Console on Vercel (INSERTED)
+
+**Goal**: The console frontend is served by Vercel for both prod and nonprod, each calling its own server, and the server no longer hosts it.
+**Depends on**: Phase 06.1
+**Requirements**: none
+**Success Criteria** (what must be TRUE):
+  1. [SC-7] The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). The browser calls the API cross-origin (06-CONTEXT D-14) and the prod deployment calls prod (D-15); how much memory the move frees is measured.
+**Plans**: TBD
+
 ### Phase 7: Measurement and acceptance
 **Goal**: The platform is measured against the host's memory and disk budget, passes its acceptance test, and its architecture diagrams are a LikeC4 model that anyone can open from a public link.
-**Depends on**: Phase 6
+**Depends on**: Phase 06.2
 **Requirements**: SPIKE-03, SPIKE-04, TUNE-01, ACC-02
 **Success Criteria** (what must be TRUE):
   1. From a clean host, one command starts the whole platform and the acceptance checks pass: the map shows live vehicles and a stale-data banner, and moving the time cursor back shows past positions from the history.
@@ -821,7 +841,7 @@ Deferred items with their own triggers are tracked in REQUIREMENTS.md under "Def
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 → 6 → 7 → 8. Phase 1 is closed before Phase 2 is executed.
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 → 6 → 06.1 → 06.2 → 7 → 8. Phase 1 is closed before Phase 2 is executed.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -831,6 +851,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
-| 6. History in the UI | v1.0 | 0/TBD | Not started | - |
+| 6. History read path | v1.0 | 0/TBD | Not started | - |
+| 06.1. History cursor in the console | v1.0 | 0/TBD | Not started | - |
+| 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |
