@@ -84,3 +84,11 @@ What happened: plan 01-24 put the trails' playhead 3 s behind the newest report 
 What would have caught it: looking at the reports of the vehicles that stagger, per mode, before choosing a fix. A setting chosen from a guess ("so there is a point ahead") is a claim, and its premise could have been read off the data in one pass (`scripts/feed/analyse_report_capture.py`, deleted since; it exists at commit `2005162`).
 
 Where the fix lives: `trail.max_repeat_seconds` in `project.toml` and `withPoint` in `vehicle-state.ts` (`5dc266d`), with four tests, each shown red by flipping one line. The numbers, and the two questions it raised (PQ-12, PQ-13), are in `PERFORMANCE.md`.
+
+### 2026-12-21: the processor got slower the longer it ran, and every short measurement said it was fast enough
+
+What happened: prod's live map fell about 11 minutes behind. PySpark 4.1.3's `transformWithState` state server never closes the socket it accepts (SPARK-58932, observed 2026-12-21), so the processor's JVM gained 2 open sockets per batch. Hadoop's local file system starts `chmod` and `readlink` processes for checkpoint files, and each start costs more the more files the JVM holds open, so a batch grew from about 1.5 s after half an hour to 8 to 10 s after 14 hours. Every restart, deploy and short trial reset it, so a fresh processor always measured well above the feed. A first guess, more task slots, was tried and gained nothing.
+
+What would have caught it: reading batch time against the process's age, not against the feed rate, and counting the JVM's open files and `CLOSE_WAIT` sockets twice, minutes apart. A trial that restarts the process cannot show a fault that grows with uptime. Nothing alerted: prod was stale for hours and was found by reading a metric by hand.
+
+Where the fix lives: PySpark 4.1.4 (`0c73d981`), with an integration test that counts the sockets and fails on 4.1.3. The processor now logs `query_progress` once a minute and each garbage collection, so a growth with uptime shows in the stored logs. The measurements are in `.planning/debug/processor-falls-behind-feed.md`. No alert on freshness exists yet.
