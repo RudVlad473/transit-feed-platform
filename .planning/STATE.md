@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 06
 current_phase_name: History read path
 status: executing
-stopped_at: Phase 05.3 complete, ready to plan Phase 06
-last_updated: "2026-12-21T18:11:45.216Z"
+stopped_at: Completed 06-02-PLAN.md (06-01 still paused at its checkpoint)
+last_updated: "2026-12-21T19:03:38.173Z"
 last_activity: 2026-12-21
 last_activity_desc: Phase 06 execution started
-state_head: 11a7f30176a5bf942205794b7f149820a4406cb7
+state_head: f689429356009222cadd216909d99207ae22f877
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 216
-  completed_plans: 202
+  completed_plans: 203
   percent: 40
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06 (History read path) — EXECUTING
-Plan: 1 of 14
-Status: Executing Phase 06
+Plan: 2 of 14
+Status: Ready to execute
 Last activity: 2026-12-21 — Phase 06 execution started
 
 Progress: [████░░░░░░] 40%
@@ -247,6 +247,7 @@ Progress: [████░░░░░░] 40%
 | Phase 05.3 P07 | 52min | 2 tasks | 6 files |
 | Phase 05.3 P08 | 17min | 3 tasks | 21 files |
 | Phase 05.3 P09 | 25 min | 2 tasks | 6 files |
+| Phase 06 P02 | 37min | 2 tasks | 34 files |
 
 ## Accumulated Context
 
@@ -582,6 +583,8 @@ Recent decisions affecting current work:
 - [Phase 05.3]: Plan 08: a renamed gate.yml needs a higher release version scheme as well as a new signing identity (PROD.md)
 - [Phase 05.3]: Prod's node cap is 8448 MiB: its highest working set since live, 7.366 GiB, over 0.9; no weekday peak is in it
 - [Phase 05.3]: Nonprod's cap stays 8 GiB: the server check fails with nonprod live (92.9% against 90%), which is the user's decision
+- [Phase 06]: 06-02: the processor's Spark session is wiring in spark_session.py at the entry layer, not in __main__ (todo verdict 2 adjusted without the user: upkeep.py builds one too and the two entry points may not import each other)
+- [Phase 06]: 06-02: a processor use case takes its write port and returns its query; the ast-grep rule use-case-starts-no-query refuses only start and awaitTermination calls under application/
 
 ### Pending Todos
 
@@ -681,6 +684,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T14:03:17.508Z
-Stopped at: Phase 05.3 complete, ready to plan Phase 06
+Last session: 2026-12-21T19:03:34.803Z
+Stopped at: Completed 06-02-PLAN.md (06-01 still paused at its checkpoint)
 Resume file: None
