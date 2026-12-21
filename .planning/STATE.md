@@ -632,6 +632,7 @@ Recent decisions affecting current work:
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261221-liy | Raise PySpark to 4.1.4 to stop the processor's socket leak, SPARK-58932 (not pushed) | 2026-12-21 | 0c73d98 | .planning/quick/261221-liy-upgrade-pyspark |
 | 261221-juk | Log a per-minute breakdown of the processor's batches and state (not pushed) | 2026-12-21 | 66a286c | .planning/quick/261221-juk-batch-timing-logging |
 | 261221-jj8 | Log the processor's garbage collections (not pushed) | 2026-12-21 | 704dbfe | .planning/quick/261221-jj8-gc-logging-for-processor |
 | 261219-mqp | Speed up the gate workflow with parallel jobs and processor test shards (not pushed) | 2026-12-19 | e9a1f39 | .planning/quick/261219-mqp-speed-up-gate-workflow-by-parallelizatio |
