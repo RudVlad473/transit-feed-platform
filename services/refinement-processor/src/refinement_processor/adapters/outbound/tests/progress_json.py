@@ -23,9 +23,6 @@ def source_json(*, start: str | None, end: str, rows: int) -> dict[str, Any]:
 def state_operator_json(
     *, commit_ms: int, rows: int, memory_bytes: int, custom_metrics: Mapping[str, int]
 ) -> dict[str, Any]:
-    """A state operator's progress: its commit time, the rows and memory its store holds and the
-    store's own metrics.
-    """
     return {
         "operatorName": "transformWithStateInPySparkExec",
         "numRowsTotal": rows,

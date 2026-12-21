@@ -18,7 +18,6 @@ from service_observability.log_line import log_event
 
 _WINDOW = timedelta(minutes=1)
 
-# Each mapping: Spark's name of a quantity, and the log field it is written to.
 _TRIGGER_EXECUTION = "triggerExecution"
 _PHASES = {
     "latestOffset": "latest_offset_ms",
@@ -119,11 +118,11 @@ class _Window:
 
 
 class QueryProgressLog:
-    """Writes a `query_progress` line per query and window. `started` is what uptime counts from."""
+    """Uptime in each line counts from `started`."""
 
     def __init__(self, started: datetime) -> None:
         self._started = started
-        # By query name. No lock: Spark calls a listener's callbacks one at a time.
+        # No lock: Spark 4.1.3 delivers progress events one at a time, from its listener bus.
         self._windows: dict[str, _Window] = {}
 
     def record(self, progress: StreamingQueryProgress) -> None:
