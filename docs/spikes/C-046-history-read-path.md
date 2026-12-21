@@ -54,6 +54,11 @@ What Task 3 uses, written before any reading.
 
 **Live population for rules 8, 9 and 13.** Nonprod holds no complete UTC day of `live` rows (inventory below), so the source is chosen by the user at plan 06-01 Task 2 and recorded below before these three rules are read.
 
+**The user's replies at Task 2, 2026-12-21.**
+
+- Packages: approved, all four (`duckdb` 1.5.6, `fastapi` 0.168.0, `uvicorn` 0.56.0, `httpx` 0.29.0) and the three DuckDB extensions (`iceberg`, `httpfs`, `avro`).
+- Live day: the complete UTC day 2026-12-21 of prod's lake, read-only through a port-forward, with prod's store keys held in one command's environment and never printed. This replaces the offered choice of a weekend day (12-19 or 12-20); the rules are unchanged. That day's completeness on prod has not been checked yet.
+
 **Day-sized partition.** Built as SPIKE-05 built its day, with the columns the reader reads. Tables `lake.c046.positions` and `lake.c046.stop_events`, made from the definitions of `create_history_tables.sql` with the namespace replaced, written from the developer's machine before the run, compacted before rules 1 to 3 and dropped after the run.
 
 - Positions: the first 3,800,000 rows of `data/hfp-vp-0800.jsonl` (40 minutes of a morning, about 1,583 rows a second), copied 18 times end to end: 68,400,000 rows over 12 hours of the UTC day 2026-11-26, from 00:00:00. SPIKE-05's day was 70,036,260 rows. The rows keep the capture's own rate, about twice the 810 a second read on the feed one evening, so every moment's window is a peak one.
