@@ -54,6 +54,22 @@ Vitest, Testing Library, Playwright and axe; an existing app with no primitive l
 - **D-15:** A prod server is built as its own phase, 05.3, before this one. There are two Vercel deployments: nonprod
   calls nonprod and prod calls prod. Until a prod server exists, the prod deployment calls nonprod.
 
+### Decided while planning (user, 2026-12-21; these override `06-RESEARCH.md` where they differ)
+- **D-16:** No UI-SPEC. `Main.dc.html` and `Phone.dc.html` are the design contract; the vehicle-kind toggles, which
+  they lack, are settled in the plan in the mocks' styling.
+- **D-17:** The newest moments, not yet in the lake, are served from the live side: `console-server`'s in-memory
+  buffer of **cleaned** positions is kept longer (about 270 s instead of 180 s) and answers them; older moments come
+  from the lake, switching at one time boundary. Not the raw topic, no second cleaning, no new Kafka reader. The plan
+  covers the minutes after a `console-server` restart, while the buffer refills. This replaces research's
+  "jump to the newest recorded moment".
+- **D-18:** The history reader lives in the `refinement-processor` service (same code and image, the pure `decide`
+  rule) as its own Deployment, without Spark. It skips unreadable records as the live path does, and a test holds
+  the two paths together.
+- **D-19:** The history endpoint is written with FastAPI (user).
+- **D-20:** History comes from the lake; no cleaned history is stored (the 2026-12-12 decision stands).
+- **D-21:** The new packages in `06-RESEARCH.md` "Standard Stack" are approved, each pinned to a release at least 7
+  days old.
+
 ### Claude's Discretion
 - How the server finds gaps, and what counts as one.
 - How vehicle-kind toggles behave, including whether the choice survives a reload.
