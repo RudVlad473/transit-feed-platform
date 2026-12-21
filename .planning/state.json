@@ -35,7 +35,17 @@
     },
     {
       "number": "6",
-      "name": "History in the UI",
+      "name": "History read path",
+      "status": "in_progress"
+    },
+    {
+      "number": "06.1",
+      "name": "History cursor in the console",
+      "status": "pending"
+    },
+    {
+      "number": "06.2",
+      "name": "Console on Vercel",
       "status": "pending"
     },
     {
@@ -51,8 +61,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 06)",
-    "reason": "Phase 11 of 15 — needs a plan"
+    "label": "Advance to the next step",
+    "reason": "Phase 11 of 15 · 40% · executing"
   },
-  "updated_at": "2026-12-21T17:22:30.775Z"
+  "updated_at": "2026-12-21T18:09:56.254Z"
 }

@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 06
-current_phase_name: History in the UI
-status: planning
+current_phase: 6
+current_phase_name: History read path
+status: executing
 stopped_at: Phase 05.3 complete, ready to plan Phase 06
-last_updated: "2026-12-21T16:27:38.313Z"
+last_updated: "2026-12-21T18:09:56.222Z"
 last_activity: 2026-12-21
 last_activity_desc: Phase 05.3 complete, transitioned to Phase 06
-state_head: 3179c0698fabc17b3dfb2ee47ee7a4f3747f09bf
+state_head: d1b25db5132cdece0b27a497f4af5cf0dfacbff9
 progress:
-  total_phases: 13
+  total_phases: 15
   completed_phases: 6
-  total_plans: 202
+  total_plans: 216
   completed_plans: 202
-  percent: 46
+  percent: 40
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 06 — History in the UI
+Phase: 6 (History read path) — READY TO EXECUTE
 Plan: Not started
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-12-21 — Phase 05.3 complete, transitioned to Phase 06
 
-Progress: [█████░░░░░] 46%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 

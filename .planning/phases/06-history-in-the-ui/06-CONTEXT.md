@@ -26,37 +26,12 @@ follows `frontend-module.md`.
   rows keep their source mark.
 
 ### Design scope
-- **D-04:** The phone layout (390 px prototype) is built.
-- **D-05:** The "Hide interface" button is built.
+D-04, D-05, D-07 to D-13 and D-16 moved to `06.1-CONTEXT.md`, D-14 and D-15 to `06.2-CONTEXT.md` (D-23).
+
 - **D-06:** A moment with no recorded data shows the design's full gap screen, with the last data time and the time
   data resumes. The server has to work out where the gaps are.
 
-### Frontend workflow (`frontend-module.md`)
-- **D-07:** Styling follows the module as closely as possible, even where the existing code must be refactored
-  (user). Token sources are DTCG JSON built by Style Dictionary into a stylesheet that `@theme` imports; the palette
-  is closed; classes are composed with `class-variance-authority`, `clsx` and `tailwind-merge`; class order is
-  formatted by `prettier-plugin-tailwindcss`. — **Reversibility:** costly — every styled component is rewritten to it.
-- **D-08:** The module's stages, gates, handover rubric (starts empty), `DESIGN-SYSTEM-RULES.md` and one decision
-  record per decision apply. A part the phase does not take up is named to the user for a decision.
-- **D-09:** Architecture stays Feature-Sliced Design, checked by Steiger.
-- **D-10:** Primitives are Base UI, wrapped in `shared/ui`.
-- **D-11:** Component tests run through Storybook stories with its Vitest add-on, in a real browser.
-- **D-12:** Visual regression covers shared components only, with Playwright's built-in screenshot comparison.
-- **D-13:** Every component is checked at 1440×900 and 390×844.
-
-Answers to the module's six questions, from the discussion and the repository: design source is a Claude Design
-export (no Figma); the design system is built from scratch; the token source of truth is the code; solo; in place are
-Vitest, Testing Library, Playwright and axe; an existing app with no primitive library.
-
-### Vercel and prod
-- **D-14:** The browser calls the server's API directly, not through a Vercel rewrite. The server allows the Vercel
-  origin; the per-visitor rate limit stays as it is.
-- **D-15:** A prod server is built as its own phase, 05.3, before this one. There are two Vercel deployments: nonprod
-  calls nonprod and prod calls prod. Until a prod server exists, the prod deployment calls nonprod.
-
 ### Decided while planning (user, 2026-12-21; these override `06-RESEARCH.md` where they differ)
-- **D-16:** No UI-SPEC. `Main.dc.html` and `Phone.dc.html` are the design contract; the vehicle-kind toggles, which
-  they lack, are settled in the plan in the mocks' styling.
 - **D-17:** The newest moments, not yet in the lake, are served from the live side: `console-server`'s in-memory
   buffer of **cleaned** positions is kept longer (about 270 s instead of 180 s) and answers them; older moments come
   from the lake, switching at one time boundary. Not the raw topic, no second cleaning, no new Kafka reader. The plan
