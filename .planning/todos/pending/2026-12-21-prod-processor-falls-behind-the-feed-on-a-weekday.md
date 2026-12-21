@@ -23,8 +23,20 @@ Read on prod, 2026-12-21 12:15 to 12:17 UTC:
 whether they add to it is not measured. Today nonprod, on the live feed 04:55 to 07:05 with the same code, held
 0.86 to 0.93 while prod fell to 0; why they differ is not known.
 
+## Tried, 2026-12-21
+
+- Prod's processor pod deleted at 12:20 UTC: the newest report in the stream went from about 11 minutes old to
+  12 s, and was 13 s old at 12:39.
+- Nonprod on the live feed, catch-up after one container stop, checkpoint offsets as the measure. Current code:
+  2,183 records/s over 23 full batches, median batch 3.6 s. `local[4]`, 4 shuffle partitions and `minPartitions`
+  4: 1,894 records/s over 33 batches, 3.7 s, and the pod held about 400 MiB more. Not kept. The server's load
+  average was 15 on 8 cores with both processors on the live feed, so more task slots had no CPU to use.
+- A fresh processor therefore has headroom over the feed, and prod's, 15 hours old, did not: it seems to slow
+  down with uptime (heap pressure, or the archive queries slowing as the tables gain files until the 02:30
+  upkeep; neither is checked).
+
 ## Solution
 
-Measure on nonprod on the live feed, one change at a time: more task slots (`local[4]` with matching shuffle
+First watch prod's batch time against its uptime. Then measure on nonprod on the live feed, one change at a time: more task slots (`local[4]` with matching shuffle
 partitions, which needs a fresh checkpoint), a larger `max_offsets`, and the arena cap on and off. Deleting
 prod's processor pod makes it current again for a while and loses what it had not processed.
