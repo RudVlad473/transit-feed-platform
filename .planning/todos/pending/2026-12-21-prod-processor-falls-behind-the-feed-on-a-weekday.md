@@ -35,8 +35,14 @@ whether they add to it is not measured. Today nonprod, on the live feed 04:55 to
   down with uptime (heap pressure, or the archive queries slowing as the tables gain files until the 02:30
   upkeep; neither is checked).
 
+## Cause and fix
+
+The slow-down was Spark 4.1.3 leaving a socket open per task (SPARK-58932); see
+`.planning/debug/processor-falls-behind-feed.md`. PySpark 4.1.4 went to prod in release 0.32.0 on 2026-12-21.
+Four minutes after it started: 379 open files, 1 socket in CLOSE_WAIT, live batches 1.6 s on average, median
+ingest-to-arrival 1.6 s.
+
 ## Solution
 
-First watch prod's batch time against its uptime. Then measure on nonprod on the live feed, one change at a time: more task slots (`local[4]` with matching shuffle
-partitions, which needs a fresh checkpoint), a larger `max_offsets`, and the arena cap on and off. Deleting
-prod's processor pod makes it current again for a while and loses what it had not processed.
+Left: after at least 6 hours of that pod, read its `query_progress` lines. Batch time, `wal_commit_ms` and
+`commit_offsets_ms` should be flat and CLOSE_WAIT still near 0. Then close this todo and UAT item 2.
