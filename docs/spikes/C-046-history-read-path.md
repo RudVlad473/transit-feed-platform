@@ -233,3 +233,51 @@ Counting any of the first three as an outage leaves rule 9 at 60 s.
 ### Tear-down
 
 Read back after it: no object named `c046` or `measure` in `hsl-platform`, the only NetworkPolicies the platform's three, no object under a `c046/` directory in the `history` bucket, the namespaces of the catalog only `history`, `console-server`'s environment as before rule 11, the tunnel closed. Prod was only read.
+
+## Rework
+
+Written on 2026-12-22, after the Result above and before any reading of the reworked read path on the cluster. It follows the user's decision on rule 1. The rule table is unchanged.
+
+### What changes
+
+1. **Compaction sorts by time.** `rewrite_data_files` with `strategy => 'sort'` on `ingest_time`, the day as one file group, files of 128 MiB, the table property `write.parquet.row-group-size-bytes` at 4 MiB, the sort's shuffle compressed with zstd (`spark.io.compression.codec`). The options are those of Iceberg 1.12's [Spark procedures](https://iceberg.apache.org/docs/latest/spark-procedures/) and [table properties](https://iceberg.apache.org/docs/latest/configuration/), read on 2026-12-22.
+2. **Halt look-back 60 minutes.**
+3. **One cleaning loop** in place of `decide` per report: the same rule written inline, one Vehicle's state in local variables, the rows ordered by Vehicle and then by arrival. The rows come from DuckDB as column arrays (`numpy` 2.5.5, already in `uv.lock` and the processor's image) and become Python objects 20,000 at a time.
+
+The 180 s trail, the 60 s warm-up, the 60 s look-ahead and what the answer holds stay. The order of the Vehicles within an answer changes (by Vehicle, not by first report).
+
+### The loop against `decide`, on captured reports
+
+On this machine, the whole of `data/hfp-vp-0800-full.jsonl` (7,088,130 reports, 1,375 Vehicles). The capture carries no receive time, so both comparisons ran under two ingest times: the day partition's (the later of `tst` and `tsi`, plus 200 ms), which never makes a report late, and one taken from arrival order (the median `tst` of the 1,000 reports around it, plus 200 ms), under which `decide` drops 9,922 reports as too old.
+
+- Every report: the same reports kept, with the same capped times, under both.
+- 138 whole moments (69 under each), and 3,000 streams of random reports: answers byte-identical once the Vehicles are in one order.
+- The reader's own path (its SQL, its fetch, its loop) over a local database: 22 moments identical, with both ways of fetching.
+- The comparison can fail: changing any one of the loop's seven constants by one makes it report a difference.
+
+### What was tried on this machine first
+
+| Tried | Reading | Kept |
+| --- | --- | --- |
+| Old path against new on one window of 470,000 reports: query, fetch and cleaning | 2.40 s to 0.88 to 0.99 s | Yes |
+| Rows ordered by Vehicle and state in local variables, against a dictionary of states in arrival order | Loop 0.56 to 0.28 s, the query's sort 0.11 s dearer | Yes |
+| Columns as arrays, against `fetchall` | 0.48 to 0.31 s for the fetch | Yes, in slices: peak 240 MiB against 290 MiB |
+| `fetchmany` of 20,000 rows, which holds less | Peak 127 MiB, about 0.2 s slower | Not for the rules; read once on nonprod for information |
+| Python's cyclic collector off during a moment | Nothing on the loop, 0.05 s on the fetch | No: it is a switch for the whole process |
+| Sort with file groups of 128 MiB | The groups' time ranges overlap: each took files from all over the day. One window touched 5.5 row groups, 9.8 MiB | No |
+| Sort as one file group | Files with disjoint time ranges. One 300 s window touches 4.5 row groups, 7.9 MiB of the reader's columns, against 187 MiB downloaded on nonprod before | Yes |
+
+The sort was tried in the processor's image under the upkeep's limits (1 CPU, 1.5 GiB), on 15,200,000 positions (356 MB) in a file-system catalog. It took 202 s, reached the memory limit with no OOM kill, and its `/tmp` peaked at 1,087,856,200 bytes. The upkeep's `/tmp` volume is 512 MiB, so the compaction as reworked does not fit the upkeep as deployed.
+
+### What counts as met
+
+- Rules 1, 2, 3 and 14 are read again as written above, with the 60-minute look-back.
+- Rule 6's arithmetic is redone with rule 3's new limit and the prod working set already recorded (7,909,277,696 bytes). Prod is not read again.
+- Rules 4 and 5 are read again only if the reader's CPU limit or concurrency differs from what they were read at (1 CPU, 1 request at a time).
+- Each moment records its position read (query and column arrays), its stop-event read, its cleaning (with the rows' conversion to Python), its response and the server's load average.
+
+Read besides, with no verdict: 10 moments on the day before it is compacted, which is what a moment of the current day reads; one run with `fetchmany`; the sorted compaction's time, `memory.peak` and `/tmp`; and, on nonprod's `live` rows, how many Vehicles a moment's answer holds against how many reported in the 30 s before it. That last one is here because the age limit is measured from the newest Ingest time among the answer's reports, and a late report ingested after the moment can move it.
+
+### Setup of the run
+
+As the first run's, with these differences. The day is built again by the same script. The compaction pod runs the sorted statement with a 12 GiB `/tmp` volume in place of 512 MiB. The reader pod also installs the `numpy` wheel, pinned by the hash in `uv.lock`. Order: the day is written; the replay runs 2 minutes; the 10 uncompacted moments; rule 14 during the compaction; rules 1, 2 and 3; the other readings.
