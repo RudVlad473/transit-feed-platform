@@ -281,3 +281,102 @@ Read besides, with no verdict: 10 moments on the day before it is compacted, whi
 ### Setup of the run
 
 As the first run's, with these differences. The day is built again by the same script. The compaction pod runs the sorted statement with a 12 GiB `/tmp` volume in place of 512 MiB. The reader pod also installs the `numpy` wheel, pinned by the hash in `uv.lock`. Order: the day is written; the replay runs 2 minutes; the 10 uncompacted moments; rule 14 during the compaction; rules 1, 2 and 3; the other readings.
+
+## Rework result
+
+Run on 2026-12-22 on nonprod, times in UTC, after the rules above were committed (c05b1deb). The read path meets rule 1 at a CPU limit of 2, not at 1. Rule 4 read as missed at a limit of 2 and as met at 1, so rules 1 and 4 do not give one CPU limit; that is the user's to decide.
+
+| # | Rule | Reading | Verdict |
+| --- | --- | --- | --- |
+| 1 | p95 moment time at most 5.0 s at a CPU limit of 1, then 2 | p95 6,279 ms at 1 (p50 5,215, max 6,769); 4,335 ms at 2 (p50 3,654, max 4,740). First run: 40,174 and 30,658 ms | **Met** (at 2) |
+| 2 | Two at once: p95 at most 8.0 s | p95 8,260 ms at a CPU limit of 2 (p50 6,781, max 8,784), 20 of 20 answered, no OOM kill | **Missed** |
+| 3 | Reader memory limit at most 1 GiB | Largest `memory.peak` at concurrency 1 548,679,680 bytes, so the limit is 939,524,096 bytes (896 MiB) | **Met** |
+| 4 | Live p95 with requests at most 500 ms above the p95 before | At a CPU limit of 2: 3,881 ms before, 4,983 ms with requests, 1,102 ms higher. Repeat at 1: 5,858 ms before, 5,685 ms with requests, 173 ms lower | **Missed** at 2; met at 1 on the repeat |
+| 5 | Nonprod node working set at most 7,730,941,132 bytes | 6,219,059,200 bytes (6,148,521,984 in the repeat). The largest of the whole run was 6,951,104,512, during the compaction | **Met** |
+| 6 | Rule 3's limit plus prod's largest working set at most 7,972,533,043 bytes | 939,524,096 + 7,909,277,696 = 8,848,801,792 bytes, over by 876,268,749. Prod was not read again | **Missed** |
+| 14 | Reads during upkeep (informational) | p95 15,652 ms over 10 moments (p50 11,621) at a CPU limit of 1, during the sorted compaction of the positions. First run: 28,791 ms with the 60-minute look-back | No verdict |
+
+Rule 2 sets the concurrency to 1, as before. Rule 6 stays with the user's decision of 2026-12-22: no work of this phase is pushed until the reader fits prod's memory. Without any reader prod's recorded peak leaves 60 MiB under the line, so the rework alone cannot settle it.
+
+### Rule 4's two windows
+
+| Window | CPU limit | p50 | p95 | p99 | Records |
+| --- | --- | --- | --- | --- | --- |
+| Before | 2 | 2,175 | 3,881 | 5,118 | 449,510 |
+| With requests | 2 | 2,486 | 4,983 | 7,092 | 451,951 |
+| After | 2 | 2,472 | 5,075 | 6,916 | 448,038 |
+| Before | 1 | 2,729 | 5,858 | 8,025 | 434,714 |
+| With requests | 1 | 2,700 | 5,685 | 8,405 | 448,123 |
+| After | 1 | 2,605 | 5,631 | 7,476 | 441,845 |
+
+The quiet window after the requests at a CPU limit of 2 read higher than the one with them, and the six windows range from 3,881 to 5,858 ms. **Rule 4's reading cannot resolve an effect of 500 ms**, as in the first run: it shows no slowdown that the reader caused and cannot exclude one of up to about 1 s. By the rule as written, a CPU limit of 2 is missed and the repeat at 1 is met; a limit of 1 misses rule 1 by 1.3 s.
+
+### Settings after the rework
+
+| Setting | Value | From |
+| --- | --- | --- |
+| Reader CPU limit | Not set: the user's decision. Rule 1 needs 2, rule 4's repeat points at 1 (request 500m, as measured) | Rules 1 and 4 |
+| Reader concurrency | 1 | Rule 2's "If missed" |
+| Reader memory limit and request | 896 MiB, at either CPU limit | Rule 3 |
+| `console-server` retention | 270 s | Rule 7, not read again |
+| Look-ahead | 60 s | Rule 8 |
+| Gap threshold | 60 s | Rule 9 |
+| Halt look-back | 60 minutes | The user's decision on rule 13 |
+
+### Where a moment's time goes
+
+Medians in milliseconds. The position read is the query and its column arrays; cleaning includes turning those into Python objects, which the first run counted in the position read.
+
+| Run | CPU limit | Moments | p50 | p95 | Position read | Stop events and halts | Cleaning | Response | Server load |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rule 1 | 1 | 20 | 5,215 | 6,279 | 2,116 | 1,397 | 1,457 | 297 | 12.4 to 14.3 |
+| Rule 1 | 2 | 20 | 3,654 | 4,335 | 1,340 | 893 | 1,231 | 245 | 11.7 to 13.4 |
+| Rule 2, two at once | 2 | 20 | 6,781 | 8,260 | 2,686 | 1,400 | 2,537 | 279 | 12.8 to 15.9 |
+| Rule 4's requests | 2 | 60 | 3,942 | 5,097 | 1,526 | 934 | 1,269 | 251 | 10.2 to 14.5 |
+| Rule 4's repeat | 1 | 60 | 4,916 | 6,371 | 1,979 | 1,279 | 1,348 | 265 | 9.0 to 15.6 |
+| Rule 14, during the sort | 1 | 10 | 11,621 | 15,652 | 3,786 | 6,724 | 1,652 | 336 | 16.2 to 18.2 |
+| Before compaction | 1 | 10 | 8,629 | 10,106 | 2,324 | 4,523 | 1,340 | 279 | 12.4 to 16.1 |
+| Before compaction | 2 | 20 | 5,253 | 6,745 | 1,691 | 2,061 | 1,348 | 279 | 13.4 to 16.4 |
+| `fetchmany`, streamed | 2 | 20 | 4,502 | 5,892 | 985 | 990 | 2,296 | 242 | 12.7 to 14.5 |
+
+- **Rule 1's margin is thin.** The 60 moments requested during rule 4's window, at the same CPU limit of 2, read p95 5,097 ms.
+- **The server was busy**, at a one-minute load of 10 to 18 on 8 cores, which is where the first run stood (14 to 19).
+- **One window's position read now downloads 12.2 MiB from 1 data file** in 52 requests, against 187 MiB from 9 files. The compacted day is 12 files of disjoint time ranges with 40 to 44 row groups of about 138,000 rows, and one small file of the 5,489 reports before midnight.
+- **A moment of the current day does not meet 5.0 s.** The upkeep compacts a day after it has ended, so such a moment reads that day's small files. Read on the pre-compaction snapshot (1,441 files a table) p95 was 6,745 ms at a CPU limit of 2. No rule covers this case.
+- Streaming the rows with `fetchmany` peaked at 432,680,960 bytes in place of 528,273,408 to 548,679,680, and was slower.
+
+### The sorted compaction
+
+On the built day, under the upkeep's CPU and memory limits, while the replay ran: positions 1,440 files to 12 in 1,757.8 s (first run, without the sort: 1,329.7 s), stop events 1,440 to 1 in 87.1 s. `memory.peak` 1,611,243,520 bytes, at the 1.5 GiB limit, with no OOM kill. `/tmp` was read at up to 3,465,335,324 bytes during the positions, by samples minutes apart, so the true peak may be higher. **The upkeep's `/tmp` volume is 512 MiB**, so this compaction does not run as deployed.
+
+### The age limit at a past moment
+
+A finding about the planned reader, not about the rework. 06-RESEARCH.md drops a Vehicle whose newest report is more than 30 s behind the newest among all of them. The read window holds reports ingested up to 60 s after the moment, so one late report among them, with an Event time before the moment, moves "the newest" past it, and nearly every Vehicle is dropped. The harness does the same, in both runs.
+
+On nonprod's `live` rows of 2026-12-20, one moment an hour, 14 moments had reports:
+
+| Moment | Vehicles reporting in the 30 s before | Vehicles in the answer | Reports ingested over 30 s after it |
+| --- | --- | --- | --- |
+| 12:07 | 672 | 4 | 129 |
+| 13:07 | 677 | 531 | 0 |
+| 19:07 | 575 | 2 | 142 |
+
+The other 11 answers held 99% or more of the reporting Vehicles. 13:07 lost 146 Vehicles with no report ingested over 30 s late: a shorter delay moves "the newest" too, but which report did it was not checked. The built day has no late report, so the moment times above are of full answers.
+
+### Where the rework run differed from its setup
+
+- Nonprod still ran the images of the first run.
+- Rule 4 missed at a CPU limit of 2, so its repeat ran a second 30-minute window. The readings on the pre-compaction snapshot, with `fetchmany` and of the download and file layout were taken between the two windows.
+- The reading before compaction at a CPU limit of 2 was not in the setup. It reads the compacted day's last appended snapshot.
+- The age-limit reading was taken while the compaction ran.
+- The replay's capture started over at about 20:01, between the two windows.
+
+### What the later plans must change
+
+- **The upkeep's compaction** (no plan of this phase holds it): `compact_day.sql` with the sort as above; `write.parquet.row-group-size-bytes` on both tables, for the existing ones too; zstd shuffle; a `/tmp` volume that holds the spill, about 4.2 GB for prod's 83 million rows by scaling 3.47 GB for 68.4 million, which was not measured. Days compacted before the change stay unsorted until rewritten or deleted.
+- **The reader**: the CPU limit the user decides, 896 MiB, concurrency 1; the one-loop cleaning pass, held to `decide` by a test that compares them, with the rows ordered by Vehicle and then by arrival; `numpy` as the fetch; halts paired in the query, as the harness does (pairing 60 minutes of stop events in Python was not measured); a look-back of 60 minutes.
+- **The age limit**: the reader needs a definition of "the newest" that a late report cannot move, for instance the newest Ingest time at or before the moment. `console-server`'s buffer answer has to be checked against the same case.
+
+### Tear-down
+
+Read back after it: no pod or NetworkPolicy named `c046` or `measure` in any namespace, the only NetworkPolicies of `hsl-platform` the platform's three, no object under a `c046/` directory in the `history` bucket, the catalog's namespaces only `history`, the sampler on the server gone, the tunnel closed, the cluster lock released at 20:40. The replay's rows stay in `lake.history` with `feed_source` `test`. `console-server` was not changed in this run. Prod was not read.
