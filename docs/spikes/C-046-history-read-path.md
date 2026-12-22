@@ -118,4 +118,118 @@ Read-only, DuckDB 1.5.6 on the developer's machine through a port-forward, under
 
 ## Result
 
-Not run yet.
+Run on 2026-12-22, times in UTC. Six rules are Met and four Missed. Three of the misses (1, 3 and 6) were the user's to decide, below.
+
+| # | Rule | Reading | Verdict |
+| --- | --- | --- | --- |
+| 1 | p95 moment time at most 5.0 s at a CPU limit of 1, then 2 | p95 40,174 ms at 1 (p50 27,366, max 43,834); 30,658 ms at 2 (p50 21,530, max 34,233) | **Missed** |
+| 2 | Two at once: p95 at most 8.0 s | No p95: the reader was OOM-killed at its 1 GiB limit (1,073,741,824 bytes) answering the first pair, 0 of 20 answered | **Missed** |
+| 3 | Reader memory limit at most 1 GiB | Largest `memory.peak` 880,316,416 bytes, so the limit is 1,207,959,552 bytes (1,152 MiB) | **Missed** |
+| 4 | Live p95 with requests at most 500 ms above the p95 before | 9,774 ms before, 7,733 ms with requests: 2,041 ms lower | **Met** |
+| 5 | Nonprod node working set at most 7,730,941,132 bytes | 6,417,059,840 bytes | **Met** |
+| 6 | Rule 3's limit plus prod's largest working set at most 7,972,533,043 bytes | 1,207,959,552 + 7,909,277,696 = 9,117,237,248 bytes | **Missed** |
+| 7 | Lake lag p99 at most 180 s | p99 72,595 ms over 180 samples (p50 42,129, p99.9 and max 73,398) | **Met** |
+| 8 | A look-ahead covering 99.9% | 99.951% of 82,840,473 reports within 60 s (30 s covers 99.746%) | **Met** (60 s) |
+| 9 | Gap threshold at most 300 s | Longest stretch without a report 29,994 ms, so 60 s | **Met** (60 s) |
+| 10 | Index scan times 8 at most 300 s | 6,681 ms times 8 is 53,448 ms | **Met** |
+| 11 | Restart refill (informational) | 24.2 s from the container's start to the line; the replay itself 6,906 ms, 203,901 records | No verdict |
+| 12 | Answer size (informational) | 2,927,468 bytes, 589,164 gzipped | No verdict |
+| 13 | Halt look-back | Longest halt 102,104 s (28 h 22 min), so 1,710 minutes | No verdict |
+| 14 | Reads during upkeep (informational) | p95 93,116 ms over 10 moments (p50 21,046) | No verdict |
+
+### Settings
+
+| Setting | Value | From |
+| --- | --- | --- |
+| Reader CPU limit | Not set: the user's decision | Rule 1 |
+| Reader concurrency | 1 | Rule 2's "If missed" |
+| Reader memory limit and request | 1,152 MiB by the rule's arithmetic, over its 1 GiB ceiling: the user's decision | Rule 3 |
+| `console-server` retention | 270 s (180 + 72.6 + 10 = 262.6, rounded up to 30) | Rule 7 |
+| Look-ahead | 60 s | Rule 8 |
+| Gap threshold | 60 s | Rule 9 |
+| Halt look-back | 1,710 minutes by the rule; see "The halt look-back" below | Rule 13 |
+| Gap index | The scan fits the rule, which names no choice between a kept and a per-day index for that case | Rule 10 |
+
+### Decisions on the missed rules
+
+Decided by the user on 2026-12-22.
+
+- Rule 1: the 5 s target stays. The read path is reworked and measured again before the reader is planned: a compaction that sorts, the shorter halt look-back and a faster cleaning pass, which may stop running the processor's `decide` unchanged. The trail stays 180 s.
+- Rule 2: none needed, the rule sets concurrency 1.
+- Rule 3: decided after the rework's memory readings.
+- Rule 6: no work of this phase is pushed until the reader fits prod's memory.
+- Rule 13: the look-back is 60 minutes, not the 1,710 minutes the rule gives. This changes a rule after its reading was seen.
+
+### Where a moment's time goes (rule 1)
+
+Medians in milliseconds. "Rest" is what is not a query: `decide` per Vehicle, the cut at T, thinning, ageing out and the JSON.
+
+| Run | Moments | Position read | Stop-event read and pairing | Rest (median, smallest) |
+| --- | --- | --- | --- | --- |
+| Rule 1, CPU limit 1 | 20 | 9,735 | 9,759 | 7,010, 5,865 |
+| Rule 1, CPU limit 2 | 20 | 6,522 | 6,636 | 6,853, 5,650 |
+| During rule 4's requests, CPU limit 1 | 27 | 7,675 | 6,235 | 6,159, 5,300 |
+
+- A moment reads about 470,000 positions. The part that is not a query was never under 5,300 ms, so faster reads alone do not bring this reader under rule 1's 5 s.
+- The server was busy: its load average was 14 to 19 on 8 cores during these runs, against about 5 before the load, and one `docker stats` sample showed prod's node at 3.8 cores and nonprod's at 3.6. The reader was throttled by its own limit in 11 of 6,009 periods in the run at 1.
+- The compacted day cannot be pruned well by time. `compact_day.sql` names no sort, and its 12 large files each span 1.8 to 10.6 hours of `ingest_time` in one row group of about 5.7 million rows. One 5-minute window read downloaded 187 MiB from 9 of 13 files. Prod's upkeep runs the same statement; prod's file layout was not read.
+
+### The other readings
+
+- Rule 2: the container's state read `OOMKilled`, exit 137; the kernel logged an anonymous resident set of 1,044,652 kB. The node's other pods had no OOM kill in the run.
+- Rule 3: the `memory.peak` of the reader container was 754,679,808 bytes in rule 1's run at 1 CPU, 880,316,416 at 2 CPUs, 727,560,192 in the pod of rule 4's window and 617,398,272 in rule 14's. At a CPU limit of 1 alone the arithmetic gives 1,024 MiB, with 4.3 MiB to spare; the rule names the largest peak at the concurrency, so the run at 2 CPUs counts.
+- Rule 4: 454,995 records before, 442,377 with requests, 410,196 after; p50 4,527, 3,709 and 2,617 ms; p95 9,774, 7,733 and 6,049 ms. The windows differ from each other by more than the 500 ms the rule allows, so the reading shows no slowdown from the reader and could not have resolved one of 500 ms. Moments took over 10 s, so the requests ran back to back: 27 in the 10 minutes, not 60.
+- Rule 5: 5,792,739,328 bytes before the requests and 5,864,976,384 after. The largest of the whole run was 7,196,901,376, during the compaction.
+- Rule 6: prod's Prometheus held 3 days and 23.5 hours of the 7 days (samples from 2026-12-18T15:47:57Z). The peak was at 2026-12-19T02:35:15Z, when the processor held 2,113 MiB and `history-upkeep` 1,239 MiB. Without any reader prod's peak leaves 63,255,347 bytes (60 MiB) under the rule's line, so no limit meets it. Since release 0.32.0 (the 23 hours before the reading) the peak was 7,297,753,088 bytes, which with 1 GiB is still over.
+- Rule 7: retention is 270 s.
+- Rule 10: 4,488 buckets of the 68.4 million rows. Rule 9's live day held 83.0 million.
+- Rule 12: the moment with the largest answer of rule 1's 20 (03:20:40 of the built day): 1,342 vehicles, 63,063 points, 2,875 halts. The built day has a stop event for every 30 positions, so it overstates the halts of a live answer.
+- Rule 14: all 10 moments started between 15:44:52 and 15:50:16, inside the positions rewrite, with the 1,710-minute look-back. With a 60-minute one, 10 moments started between 15:54:04 and 15:57:10, also inside it: p50 19,066 ms, p95 28,791.
+
+### The halt look-back (rule 13)
+
+398,717 arrivals on the live day, 10,555 without a later departure from the same Stop (left out), 388,162 paired. The longest pair, 102,104 s, is not one halt: it is an arrival whose departure was never reported, paired with the departure after a later visit. Of 3,562 pairs over an hour, 3,005 have another arrival at that Stop in between. Pairing only when the Vehicle's next stop event is that departure, a reading the rule does not ask for, gives a longest of 42,556 s (11 h 49 min), a p99.99 of 1,947 s and 12 pairs over an hour out of 377,977.
+
+The rule's value was used in rules 1, 2, 3, 4, 12 and 14. Its cost, read on 10 moments at a CPU limit of 1 on the compacted day under the load: with a 60-minute look-back p50 14,639 ms and p95 21,188, the stop-event read's median 2,528 ms.
+
+### The live day (rules 8, 9 and 13)
+
+UTC day 2026-12-21 of prod's lake, read between 14:58:47 and 15:09:50. It is complete: a report in all 1,440 minutes, 82,974,025 positions, all `live`, and no offset missing in either table from the day's start to 06:00 on 12-22 (95,042,870 positions, 1,934,421 stop events). Prod's SeaweedFS held at most 665,550,848 bytes of anonymous memory during the read, with no restart.
+
+Stretches of 2 s or longer without a report:
+
+| From | Seconds | Cause |
+| --- | --- | --- |
+| 08:21:03 | 30.0 | None looked up, so not counted as an outage |
+| 13:57:03 | 14.9 | None looked up, so not counted as an outage |
+| 15:36:57 | 6.0 | Outage: release 0.32.0 restarted the ingest |
+| 14:02:07 | 3.6 | None looked up, so not counted as an outage |
+
+Counting any of the first three as an outage leaves rule 9 at 60 s.
+
+### The run
+
+| What | When |
+| --- | --- |
+| Day partition written | 15:17:47 to 15:37:05 |
+| Replay | 15:37:17 to 17:12:21, 1,200 reports a second |
+| Compaction | 15:43:28 to 16:06:59 |
+| Rule 1 | moments started 16:09:34 to 16:18:27, then 16:22:26 to 16:29:22 |
+| Rule 2 | 16:30:48 to 16:31:45 |
+| Rules 7, 4 and 5 | 16:34:16 to 17:04:16, requests from 16:44:46 to 16:54:51 |
+| Rules 10, 12 and 11 | 17:06 to 17:08 |
+
+- Day partition: 68,400,000 positions in 1,441 files (1,602,545,402 bytes) and 2,280,024 stop events (92,447,332 bytes); the server had 173 GB free of 314 before. 5,489 positions and 177 stop events carry an `ingest_time` before 00:00, from old reports at the capture's start, and sit in the 11-25 partition.
+- Compaction: positions 1,440 files to 12 in 1,329.7 s, stop events 1,440 to 1 in 80.5 s. The pod's `memory.peak` was at least 1,421,656,064 bytes of its 1.5 GiB.
+- Replay: 6,843,409 reports and 114,056 stop events sent, one capture second stretched to 1.307. The capture started over at about 16:52, inside rule 4's window with requests. The rows stay in `lake.history`.
+
+### Where the run differed from the setup
+
+- Nonprod ran images older than the working tree (from before plan 06-05's move). Their `compact_day.sql` and `create_history_tables.sql` are identical to the tree's.
+- The halts are paired in DuckDB SQL, not in Python: a 1,710-minute look-back is millions of rows. A new arrival replaces a Vehicle's open one.
+- The first write of the day was stopped after one copy by the developer machine's out-of-memory guard. The tables were dropped with `PURGE` and written again.
+- The harness has no web server, so the reader's memory readings do not include one.
+
+### Tear-down
+
+Read back after it: no object named `c046` or `measure` in `hsl-platform`, the only NetworkPolicies the platform's three, no object under a `c046/` directory in the `history` bucket, the namespaces of the catalog only `history`, `console-server`'s environment as before rule 11, the tunnel closed. Prod was only read.
