@@ -323,6 +323,15 @@ The quiet window after the requests at a CPU limit of 2 read higher than the one
 | Gap threshold | 60 s | Rule 9 |
 | Halt look-back | 60 minutes | The user's decision on rule 13 |
 
+### Decisions after the rework
+
+Decided by the user on 2026-12-22.
+
+- Reader CPU limit: 2. Rule 4's miss at 2 is treated as noise; this reads the rule otherwise than it is written. A slowdown of the live path of up to about 1 s is not excluded.
+- The sorted compaction gets its own plan in phase 6.
+- The age limit of a past moment is measured from the newest ingest time at or before the moment. The planner also checks `console-server`'s buffer answer for the same case.
+- A moment of the current day may take longer than 5 s. Nothing is added to compact today's hours.
+
 ### Where a moment's time goes
 
 Medians in milliseconds. The position read is the query and its column arrays; cleaning includes turning those into Python objects, which the first run counted in the position read.

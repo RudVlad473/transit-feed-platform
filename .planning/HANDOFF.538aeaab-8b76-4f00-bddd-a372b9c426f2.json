@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-22T21:00:03.613Z",
+  "session_id": "538aeaab-8b76-4f00-bddd-a372b9c426f2",
+  "role": null,
+  "role_id": null,
+  "phase": "06",
+  "phase_name": "History read path",
+  "phase_dir": ".planning/phases/06-history-in-the-ui",
+  "plan": 1,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "C-046 rules, setup and inventory", "status": "done", "commit": "0a3ae617"},
+    {"id": 2, "name": "Package approval and live-day choice", "status": "done", "commit": "51f0855c"},
+    {"id": 3, "name": "Measure, rework, measure again", "status": "in_progress", "progress": "measured and decided (13ef14bc, c05b1deb, 0e0340ae); 06-01-SUMMARY.md not written"}
+  ],
+  "remaining_tasks": [],
+  "blockers": [
+    {"description": "Prod lacks about 876 MB for the reader (rule 6): phase 6 cannot be pushed", "type": "technical", "workaround": "build and commit locally"}
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {"decision": "Reader CPU limit 2, concurrency 1, memory 896 MiB", "rationale": "meets 5 s; rule 4's miss at 2 CPUs is within noise", "phase": "06"},
+    {"decision": "Sorted compaction gets its own plan", "rationale": "the 5 s result depends on it", "phase": "06"},
+    {"decision": "Age limit measured from the newest ingest time at or before the moment", "rationale": "a late report must not empty the map", "phase": "06"},
+    {"decision": "Current-day moments may exceed 5 s", "rationale": "no new compaction of today's hours", "phase": "06"},
+    {"decision": "Push no phase 6 work until the reader fits prod", "rationale": "a push releases to prod", "phase": "06"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Write 06-01-SUMMARY.md, add the sorted-compaction plan, revise 06-04, 06-07, 06-09, 06-11, 06-14 and check 06-08 before running any further plan",
+  "context_notes": "Read .planning/phases/06-history-in-the-ui/.continue-here.md. uncommitted_files is as of the pause commit, which holds STATE.md, state.json, C-046 and both handoff files."
+}
