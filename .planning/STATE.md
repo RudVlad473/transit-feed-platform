@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-15-PLAN.md
-last_updated: "2026-12-23T16:21:27.736Z"
+stopped_at: Completed 06-06-PLAN.md
+last_updated: "2026-12-23T17:26:40.229Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 6b0df88ea7f04ef776bf6bca11cb7cdee62bc791
+state_head: 3f5e7df0898490f59834dc55eb7dac4eed6938bf
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 208
+  completed_plans: 209
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 6 of 15
+Plan: 7 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -252,6 +252,7 @@ Progress: [████░░░░░░] 40%
 | Phase 06 P05 | 41min | 2 tasks | 53 files |
 | Phase 06 P04 | 11 min | 2 tasks | 5 files |
 | Phase 06 P15 | 140min | 3 tasks | 13 files |
+| Phase 06 P06 | 63 min | 2 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -597,6 +598,8 @@ Recent decisions affecting current work:
 - [Phase 06]: A past picture is not the live one report for report: a 60 s warm-up can keep another repeat of a standing position; the 180 s drop (D-02) holds per report
 - [Phase 06]: history-upkeep's /tmp stays at 12Gi: du read 4,400,652,288 bytes on 83.7M positions; the kubelet's lower figure alone would have given 8Gi
 - [Phase 06]: The kubelet's volume usage is read as a lower bound (PROD.md)
+- [Phase 06]: 06-06: the gate's ast-grep step refuses a function nested in a function in all Python; a callback's state is leading parameters bound with functools.partial
+- [Phase 06]: 06-06: the health server's Handler is top-level and reads from HealthServer; the entity router gained the Python role word Server (not confirmed by the user)
 
 ### Pending Todos
 
@@ -696,6 +699,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T16:21:24.317Z
-Stopped at: Completed 06-15-PLAN.md
+Last session: 2026-12-23T17:26:36.822Z
+Stopped at: Completed 06-06-PLAN.md
 Resume file: None
