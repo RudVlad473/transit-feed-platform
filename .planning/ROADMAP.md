@@ -779,7 +779,7 @@ Plans:
   2. [SC-3] How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   3. [SC-4] A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   4. [SC-5, server side] The answer for a moment, and the live stream, carry the halts that had already ended within the trail's length.
-**Plans**: 4/15 plans executed, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer. Nothing of this phase is pushed until the reader fits prod's memory (user, 2026-12-22; C-046 rule 6)
+**Plans**: 5/15 plans executed, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer. Nothing of this phase is pushed until the reader fits prod's memory (user, 2026-12-22; C-046 rule 6)
 
 Plans:
 **Wave 1**
@@ -788,7 +788,7 @@ Plans:
 - [x] 06-03-PLAN.md — nested types banned in console-server's test code, rule seen red first (D-23)
 
 **Wave 2** *(blocked on Wave 1 completion; only 06-15 deploys nonprod)*
-- [ ] 06-04-PLAN.md — ADR-tech-0023 records the hand-off, reach, buffer boundary, a past moment's age limit and the reworked numbers of C-046 before any query code; diagram and project.toml (SC-3)
+- [x] 06-04-PLAN.md — ADR-tech-0023 records the hand-off, reach, buffer boundary, a past moment's age limit and the reworked numbers of C-046 before any query code; diagram and project.toml (SC-3)
 - [x] 06-05-PLAN.md — outbound adapters grouped, health into adapters and Port names in both Python services (D-23)
 - [ ] 06-15-PLAN.md — the nightly compaction sorts the day by Ingest time, with smaller row groups on the existing tables too and a `/tmp` volume sized from a reading at prod's row count (added 2026-12-23, user's decision after C-046)
 
@@ -889,7 +889,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
-| 6. History read path | v1.0 | 4/15 | In Progress | - |
+| 6. History read path | v1.0 | 5/15 | In Progress | - |
 | 06.1. History cursor in the console | v1.0 | 0/TBD | Not started | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
