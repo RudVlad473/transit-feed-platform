@@ -215,10 +215,7 @@ def test_micro_batches_leave_no_socket_in_close_wait(
 
 
 def read_offsets_behind_until_caught_up(processor: DockerContainer) -> list[float]:
-    """The live query's readings of how far behind it is, about one each 0.2 s.
-
-    The reading ends once one above 0 has been followed by a 0, or when the time is up.
-    """
+    """The live query's readings, until one above 0 is followed by a 0 or the time is up."""
     readings: list[float] = []
     deadline = time.monotonic() + BACKLOG_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
@@ -239,7 +236,7 @@ def test_records_waiting_past_a_batchs_bound_show_as_offsets_behind_until_they_a
     platform.publish(vehicle, raw_report(vehicle, 0))
     platform.recorded(vehicle, T0)
 
-    # Five batches of 10,000, the live query's bound, so the figure stays up for several triggers.
+    # Several times the live query's batch bound, so the figure stays up for more than one trigger.
     platform.publish_frames([b"\x07these bytes are no frame at all"] * 50_000)
 
     readings = read_offsets_behind_until_caught_up(processor)
