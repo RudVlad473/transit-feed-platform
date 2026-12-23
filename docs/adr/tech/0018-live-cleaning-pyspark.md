@@ -1,6 +1,6 @@
 # Use PySpark Structured Streaming 4.1.4 with `transformWithState` and the RocksDB state store for live cleaning
 
-Status: accepted 2026-12-06, amended 2026-12-07 and 2026-12-21. Phase 3 decisions D-10 to D-12, D-23 to D-25. Spike record: `docs/spikes/SPIKE-06-pyspark-live-cleaning.md`.
+Status: accepted 2026-12-06, amended 2026-12-07, 2026-12-21 and 2026-12-23. Phase 3 decisions D-10 to D-12, D-23 to D-25. Spike record: `docs/spikes/SPIKE-06-pyspark-live-cleaning.md`.
 
 ABSENCE: Python has the single absence value `None`; `Optional[T]` annotations are checked only by a type checker such as mypy and are not enforced at runtime.
 
@@ -33,12 +33,14 @@ Amended 2026-12-07: the processor now runs two shuffle partitions, one per core,
 
 Amended 2026-12-21: PySpark was raised from 4.1.3 to 4.1.4. In 4.1.3 the server that `transformWithState` opens for PySpark never closed the connection it accepted ([SPARK-58932](https://issues.apache.org/jira/browse/SPARK-58932)), so the driver gained one socket per shuffle partition with every batch and its batches grew slower until a restart. SPIKE-06's figures were measured on 4.1.3.
 
+Amended 2026-12-23: Spark's `maxOffsetsBehindLatest` read 0 in SPIKE-06 because the spike set no `maxOffsetsPerTrigger`, so a batch ended at the newest offsets Spark had fetched when it planned it. Both kinds of query now set one (10,000 for the live query, 500,000 for each archive query), so the figure is what that bound left waiting, in the partition furthest behind. Records that arrive after the batch was planned are not in it, so a query that keeps up reads 0, and a batch planned before a restart and run again after it reports none. On nonprod on 2026-12-23 the processor's container was restarted under 1,200 reports/s: the live query's first reading was 68,958 and fell in steps to 0. With the 10,000 records of its batch that is 78,958, against 78,961 for 1,200 reports/s over the 65.801 s since the old container planned its last batch. The figure is exported as the gauge `query_offsets_behind_latest{query}` and as the field `offsets_behind_latest` of the `query_progress` log line.
+
 ## Consequences
 
 Measured, on the shipped jar set with the platform running, at 1,200 reports/s for 600 s, twice, with identical settings and no tuning (SPIKE-06, `Verdict: PASS`):
 
 - Memory: `memory.peak` 1,315,422,208 and 1,339,289,600 bytes, largest working set 1,238,122,496 and 1,257,897,984 bytes, against the bar of 1,500,000,000. The margin is 160 to 185 MB, or 11 to 12%.
-- Backlog: reports sent and not yet consumed stayed between about 2,400 and 4,000, 3,966 to 2,502 in run 1 and 3,208 to 2,386 in run 2 from minute 1 to minute 10, and fell to 0 after the replay ended. Spark's own `maxOffsetsBehindLatest` reads 0 in every batch here, so the record derives the backlog from the rows each batch read.
+- Backlog: reports sent and not yet consumed stayed between about 2,400 and 4,000, 3,966 to 2,502 in run 1 and 3,208 to 2,386 in run 2 from minute 1 to minute 10, and fell to 0 after the replay ended. Spark's own `maxOffsetsBehindLatest` read 0 in every batch of the spike, which set no `maxOffsetsPerTrigger` (amendment of 2026-12-23 above), so the record derives the backlog from the rows each batch read.
 - Latency from the replay's send to the output topic's append: p95 4,376 ms and 3,997 ms, p99 6,143 ms and 4,974 ms, maximum 9,720 ms and 7,834 ms.
 - No restart of the live ingest or console-server pod in either run.
 
