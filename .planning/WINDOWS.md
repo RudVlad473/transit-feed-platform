@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 8
+open_count: 10
 waived_count: 4
 fixed_count: 11
-total_count: 23
-last_updated: 2026-12-16T00:29:14.323Z
+total_count: 25
+last_updated: 2026-12-23T18:39:29.461Z
 ---
 
 # Broken Windows Ledger
@@ -38,6 +38,8 @@ last_updated: 2026-12-16T00:29:14.323Z
 | 21 | 05 | unrun-verify | scripts/cluster |  | 05: nonprod:run refusal while live-feed is on or unreadable is seen only in the executor's record; accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.027Z |  |
 | 22 | 05 | unrun-verify | scripts/checks/gate.fish |  | 05: no check holds: no scenario publish while live-feed is on (05-05), no public URL before the HSL credit (05-06), SeaweedFS's other ports closed (05-07); accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.172Z |  |
 | 23 | 05 | unrun-verify | services/refinement-processor |  | 05: mutation left open: survivor _load_written_time__mutmut_6, _lake_catalog and archive_query_name without unit cases, ingest, Java and TypeScript mutation not decided or not run; accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.323Z |  |
+| 24 | 06 | stub | services/refinement-processor/src/refinement_processor/domain/past_moment.py |  | 06-07: the history reader's halts and ended_halts are always empty, it reads no stop event (closed by 06-09) | open |  | 2026-12-23T18:39:29.276Z |  |
+| 25 | 06 | unmet-truth | contracts/history-moment.schema.json |  | 06-07: the contract says ingest_time_ms is never after at and a Vehicle silent past the age limit is not listed; the reader does neither yet (closed by 06-09) | open |  | 2026-12-23T18:39:29.461Z |  |
 
 ````json
 [
@@ -337,6 +339,32 @@ last_updated: 2026-12-16T00:29:14.323Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-16T00:29:14.323Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 24,
+    "kind": "stub",
+    "phase": "06",
+    "file": "services/refinement-processor/src/refinement_processor/domain/past_moment.py",
+    "line": null,
+    "description": "06-07: the history reader's halts and ended_halts are always empty, it reads no stop event (closed by 06-09)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-23T18:39:29.276Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 25,
+    "kind": "unmet-truth",
+    "phase": "06",
+    "file": "contracts/history-moment.schema.json",
+    "line": null,
+    "description": "06-07: the contract says ingest_time_ms is never after at and a Vehicle silent past the age limit is not listed; the reader does neither yet (closed by 06-09)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-23T18:39:29.461Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
