@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 06
 current_phase_name: History read path
 status: executing
-stopped_at: "Paused at 06-01: decisions taken; write its SUMMARY, add the compaction plan, revise the later plans"
-last_updated: "2026-12-22T21:00:25.911Z"
+stopped_at: Session resumed, proceeding to resume
+last_updated: "2026-12-23T13:13:26.059Z"
 last_activity: 2026-12-22
 last_activity_desc: Phase 06 execution started
-state_head: 0e0340ae8cf00c5d9e9d25f0b779f951ae52c550
+state_head: 24cbc3125d0698cc732014b8bf854a86e35b4f2f
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 216
-  completed_plans: 205
+  completed_plans: 206
   percent: 40
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06 (History read path) — EXECUTING
-Plan: 1 of 14
-Status: Executing Phase 06
+Plan: 2 of 14
+Status: Ready to execute
 Last activity: 2026-12-22 — Phase 06 execution started
 
 Progress: [████░░░░░░] 40%
@@ -689,6 +689,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-22T21:00:22.414Z
-Stopped at: Paused at 06-01: decisions taken; write its SUMMARY, add the compaction plan, revise the later plans
+Last session: 2026-12-23T13:12:39.504Z
+Stopped at: Session resumed, proceeding to resume
 Resume file: None
