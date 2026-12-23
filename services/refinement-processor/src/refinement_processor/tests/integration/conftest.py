@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Collection, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple, NoReturn
 
@@ -299,6 +300,13 @@ def key_of(vehicle: str) -> bytes:
     return f"{OPERATOR}/{vehicle}".encode()
 
 
+def record_delivered_offset(delivered: list[int], error: object, message: Message) -> None:
+    """A delivery report: the offset Kafka gave the record joins `delivered`."""
+    offset = message.offset()
+    assert error is None and offset is not None, error
+    delivered.append(offset)
+
+
 class UpkeepError(Exception):
     """The upkeep exited with an error; the message ends its error output."""
 
@@ -367,12 +375,7 @@ class Platform:
         """
         assert timestamps_ms is None or len(timestamps_ms) == len(values)
         delivered: list[int] = []
-
-        def on_delivery(error: object, message: Message) -> None:
-            offset = message.offset()
-            assert error is None and offset is not None, error
-            delivered.append(offset)
-
+        on_delivery = partial(record_delivered_offset, delivered)
         for position, value in enumerate(values):
             # 0 is the client's own "no timestamp": the record gets the time it is sent at.
             stamp = 0 if timestamps_ms is None else timestamps_ms[position]
@@ -488,12 +491,7 @@ class Platform:
         headers: Headers | None = None,
     ) -> int:
         delivered: list[int] = []
-
-        def on_delivery(error: object, message: Message) -> None:
-            offset = message.offset()
-            assert error is None and offset is not None, error
-            delivered.append(offset)
-
+        on_delivery = partial(record_delivered_offset, delivered)
         self._producer.produce(
             topic, key=key, value=value, headers=headers, on_delivery=on_delivery
         )

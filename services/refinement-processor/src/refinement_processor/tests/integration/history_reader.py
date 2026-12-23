@@ -32,6 +32,15 @@ class _Running(NamedTuple):
     errors: IO[bytes]
 
 
+def _receive_answers(process: subprocess.Popen[str], answers: queue.Queue[str | None]) -> None:
+    assert process.stdout is not None
+    for line in process.stdout:
+        # Anything else the container prints is not an answer.
+        if line.startswith(('{"rows": ', '{"error": ')):
+            answers.put(line)
+    answers.put(None)
+
+
 class HistoryReader:
     """Started at the first read; a read with no answer discards it, so the next starts anew."""
 
@@ -82,16 +91,7 @@ class HistoryReader:
             encoding="utf-8",
         )
         answers: queue.Queue[str | None] = queue.Queue()
-
-        def collect() -> None:
-            assert process.stdout is not None
-            for line in process.stdout:
-                # Anything else the container prints is not an answer.
-                if line.startswith(('{"rows": ', '{"error": ')):
-                    answers.put(line)
-            answers.put(None)
-
-        threading.Thread(target=collect, daemon=True).start()
+        threading.Thread(target=_receive_answers, args=(process, answers), daemon=True).start()
         self._running = _Running(name, process, answers, errors)
         return self._running
 

@@ -34,30 +34,41 @@ def health_response(state: ProbeState, path: str) -> tuple[HTTPStatus, bytes]:
     return (HTTPStatus.OK, b"ok") if healthy else (HTTPStatus.SERVICE_UNAVAILABLE, b"down")
 
 
-def health_handler(
-    respond_health: Callable[[str], tuple[HTTPStatus, bytes]], registry: CollectorRegistry
-) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
-            if urlsplit(self.path).path == METRICS_PATH:
-                status, body, content_type = (
-                    HTTPStatus.OK,
-                    generate_latest(registry),
-                    CONTENT_TYPE_LATEST,
-                )
-            else:
-                status, body = respond_health(self.path)
-                content_type = PLAIN_TEXT
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+class Handler(BaseHTTPRequestHandler):
+    server: "HealthServer"
 
-        def log_message(self, format: str, *args: object) -> None:
-            """Probes every few seconds would fill the log; the answers carry no information."""
+    def do_GET(self) -> None:
+        if urlsplit(self.path).path == METRICS_PATH:
+            status, body, content_type = (
+                HTTPStatus.OK,
+                generate_latest(self.server.registry),
+                CONTENT_TYPE_LATEST,
+            )
+        else:
+            status, body = self.server.respond_health(self.path)
+            content_type = PLAIN_TEXT
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
-    return Handler
+    def log_message(self, format: str, *args: object) -> None:
+        """Probes every few seconds would fill the log; the answers carry no information."""
+
+
+class HealthServer(ThreadingHTTPServer):
+    """Holds what its handler answers with: the server makes a new handler for each request."""
+
+    def __init__(
+        self,
+        address: tuple[str, int],
+        respond_health: Callable[[str], tuple[HTTPStatus, bytes]],
+        registry: CollectorRegistry,
+    ) -> None:
+        super().__init__(address, Handler)
+        self.respond_health = respond_health
+        self.registry = registry
 
 
 def serve_health(
@@ -68,6 +79,6 @@ def serve_health(
     """Answer on a thread of its own, which does not hold the process, until the server's
     `shutdown`."""
     # The empty host binds every interface, as a container needs.
-    server = ThreadingHTTPServer(("", port), health_handler(respond_health, registry))
+    server = HealthServer(("", port), respond_health, registry)
     Thread(target=server.serve_forever, daemon=True).start()
     return server

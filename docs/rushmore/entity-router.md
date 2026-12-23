@@ -87,6 +87,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Reader`      | Python     | asks a service outside for one value           | a consumer                   |
 | `State`       | Python     | process-wide values that change                | settings                     |
 | `Handler`     | Python     | answers the requests of an HTTP server         | a use case                   |
+| `Server`      | Python     | listens on a port and holds its handler's data | the handler                  |
 | `Handler`     | Java       | hands one record a consumer read to the core   | the consumer                 |
 | `Recorder`    | Python     | keeps what a test's subject handed it          | metrics                      |
 | `Page`        | TypeScript | one screen, or its page object                 | a component                  |

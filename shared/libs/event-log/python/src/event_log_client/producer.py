@@ -3,6 +3,7 @@ of a record's value against the Schema Registry."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 
 from confluent_kafka import KafkaError, Message, Producer
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
@@ -69,16 +70,14 @@ class KeyedProducer:
 
     def produce(self, topic: str, key: str | None, value: bytes | None, headers: Headers) -> None:
         key_bytes = self._serialize_key(key)
-
-        def produce_once() -> None:
-            self._producer.produce(
-                topic,
-                key=key_bytes,
-                value=value,
-                headers=headers,
-                on_delivery=self._report_delivery,
-            )
-
+        produce_once = partial(
+            self._producer.produce,
+            topic,
+            key=key_bytes,
+            value=value,
+            headers=headers,
+            on_delivery=self._report_delivery,
+        )
         try:
             produce_once()
         except BufferError:

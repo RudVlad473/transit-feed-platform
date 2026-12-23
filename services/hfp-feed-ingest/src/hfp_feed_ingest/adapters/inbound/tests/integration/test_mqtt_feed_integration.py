@@ -1,6 +1,7 @@
 """MqttFeedConsumer on a real broker: what it subscribes to, and what it hands on from there."""
 
 import threading
+from functools import partial
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
@@ -21,6 +22,31 @@ EVENT_TYPE_LEVELS = (
 LAST_TOPIC = "/hfp/v2/journey/ongoing/vp/last"
 
 
+def receive_topic(
+    handed_on: list[str],
+    last_arrived: threading.Event,
+    topic: str,
+    payload: bytes,
+    topic_is_utf8: bool,
+) -> None:
+    handed_on.append(topic)
+    if topic == LAST_TOPIC:
+        last_arrived.set()
+
+
+def record_grant(
+    granted: list[str],
+    subscribed: threading.Event,
+    client: mqtt.Client,
+    userdata: object,
+    mid: int,
+    reason_codes: list[ReasonCode],
+    properties: Properties | None,
+) -> None:
+    granted.extend(str(code) for code in reason_codes)
+    subscribed.set()
+
+
 def test_feed_subscribes_to_the_four_wanted_event_types_when_it_connects(
     mqtt_address: tuple[str, int],
 ) -> None:
@@ -29,30 +55,14 @@ def test_feed_subscribes_to_the_four_wanted_event_types_when_it_connects(
     handed_on: list[str] = []
     subscribed = threading.Event()
     last_arrived = threading.Event()
-
-    def take(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
-        handed_on.append(topic)
-        if topic == LAST_TOPIC:
-            last_arrived.set()
-
-    def note_grant(
-        client: mqtt.Client,
-        userdata: object,
-        mid: int,
-        reason_codes: list[ReasonCode],
-        properties: Properties | None,
-    ) -> None:
-        granted.extend(str(code) for code in reason_codes)
-        subscribed.set()
-
     feed = MqttFeedConsumer(
         BrokerSettings(host=host, port=port),
         on_connected=lambda reason: None,
         on_disconnected=lambda reason: None,
-        on_message=take,
+        on_message=partial(receive_topic, handed_on, last_arrived),
     )
     # The feed sets no on_subscribe of its own; this one only reads what the broker granted.
-    feed._client.on_subscribe = note_grant
+    feed._client.on_subscribe = partial(record_grant, granted, subscribed)
     publisher = mqtt.Client(CallbackAPIVersion.VERSION2)
     publisher.connect(host, port)
     publisher.loop_start()

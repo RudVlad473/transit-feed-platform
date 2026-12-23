@@ -8,13 +8,12 @@ from dataclasses import dataclass
 from email.message import Message
 from http import HTTPStatus
 from http.client import HTTPResponse
-from http.server import ThreadingHTTPServer
 from typing import cast
 
 import pytest
 from prometheus_client import CollectorRegistry, Counter
 
-from service_observability.health_server import health_handler
+from service_observability.health_server import HealthServer
 
 # Loopback only: every other host stays blocked, as --disable-socket blocks it elsewhere.
 pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])
@@ -32,7 +31,7 @@ def registry() -> CollectorRegistry:
 @pytest.fixture
 def port(registry: CollectorRegistry) -> Iterator[int]:
     # Not serve_health, which binds every interface.
-    server = ThreadingHTTPServer(("127.0.0.1", 0), health_handler(respond_down, registry))
+    server = HealthServer(("127.0.0.1", 0), respond_down, registry)
     serving = threading.Thread(target=server.serve_forever)
     serving.start()
     try:

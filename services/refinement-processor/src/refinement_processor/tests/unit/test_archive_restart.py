@@ -7,6 +7,7 @@ per case and reach only some branches, and whose waits are too long to see.
 import json
 from collections.abc import Callable
 from datetime import timedelta
+from functools import partial
 from typing import NoReturn
 
 import pytest
@@ -64,34 +65,43 @@ def create_clock(seconds: float) -> Callable[[], float]:
     return lambda: seconds
 
 
-def create_start(query: StreamingQuery, started: list[tuple[HistoryTableEnum, str]]) -> Start:
-    def start(table: HistoryTableEnum, topic: str) -> tuple[StreamingQuery, str]:
-        started.append((table, topic))
-        return query, TOPIC_ID
+def record_start(
+    query: StreamingQuery,
+    started: list[tuple[HistoryTableEnum, str]],
+    table: HistoryTableEnum,
+    topic: str,
+) -> tuple[StreamingQuery, str]:
+    started.append((table, topic))
+    return query, TOPIC_ID
 
-    return start
+
+def raise_at_start(error: Exception, table: HistoryTableEnum, topic: str) -> NoReturn:
+    raise error
+
+
+def record_fetch(topic_id: str, asked: list[str], topic: str) -> str:
+    asked.append(topic)
+    return topic_id
+
+
+def raise_at_fetch(error: Exception, topic: str) -> NoReturn:
+    raise error
+
+
+def create_start(query: StreamingQuery, started: list[tuple[HistoryTableEnum, str]]) -> Start:
+    return partial(record_start, query, started)
 
 
 def create_failing_start(error: Exception) -> Start:
-    def start(table: HistoryTableEnum, topic: str) -> NoReturn:
-        raise error
-
-    return start
+    return partial(raise_at_start, error)
 
 
 def create_fetch(topic_id: str, asked: list[str]) -> Callable[[str], str]:
-    def fetch_topic_id(topic: str) -> str:
-        asked.append(topic)
-        return topic_id
-
-    return fetch_topic_id
+    return partial(record_fetch, topic_id, asked)
 
 
 def create_failing_fetch(error: Exception) -> Callable[[str], str]:
-    def fetch_topic_id(topic: str) -> NoReturn:
-        raise error
-
-    return fetch_topic_id
+    return partial(raise_at_fetch, error)
 
 
 def get_logged(capsys: pytest.CaptureFixture[str]) -> list[dict[str, str]]:

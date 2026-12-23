@@ -9,6 +9,7 @@ probe.
 """
 
 from collections.abc import Callable
+from functools import partial
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
@@ -30,6 +31,45 @@ TOPIC_FILTERS = [
 ]
 
 
+def _handle_connect(
+    on_connected: Callable[[str], None],
+    client: mqtt.Client,
+    userdata: object,
+    flags: mqtt.ConnectFlags,
+    reason_code: ReasonCode,
+    properties: Properties | None,
+) -> None:
+    # Subscribing here and not once at start makes a reconnect subscribe again.
+    client.subscribe(TOPIC_FILTERS)
+    on_connected(str(reason_code))
+
+
+def _handle_disconnect(
+    on_disconnected: Callable[[str], None],
+    client: mqtt.Client,
+    userdata: object,
+    flags: mqtt.DisconnectFlags,
+    reason_code: ReasonCode,
+    properties: Properties | None,
+) -> None:
+    on_disconnected(str(reason_code))
+
+
+def _handle_message(
+    on_message: IngestMessagePort,
+    client: mqtt.Client,
+    userdata: object,
+    message: mqtt.MQTTMessage,
+) -> None:
+    topic_is_utf8 = True
+    try:
+        topic = message.topic  # paho decodes the bytes on this read
+    except UnicodeDecodeError as error:
+        topic = error.object.decode(errors="backslashreplace")
+        topic_is_utf8 = False
+    on_message(topic, bytes(message.payload), topic_is_utf8)
+
+
 class MqttFeedConsumer:
     def __init__(
         self,
@@ -43,41 +83,9 @@ class MqttFeedConsumer:
         backslash escape in the text."""
         self._broker = broker
         client = mqtt.Client(CallbackAPIVersion.VERSION2)
-
-        def handle_connect(
-            client: mqtt.Client,
-            userdata: object,
-            flags: mqtt.ConnectFlags,
-            reason_code: ReasonCode,
-            properties: Properties | None,
-        ) -> None:
-            # Subscribing here and not once at start makes a reconnect subscribe again.
-            client.subscribe(TOPIC_FILTERS)
-            on_connected(str(reason_code))
-
-        def handle_disconnect(
-            client: mqtt.Client,
-            userdata: object,
-            flags: mqtt.DisconnectFlags,
-            reason_code: ReasonCode,
-            properties: Properties | None,
-        ) -> None:
-            on_disconnected(str(reason_code))
-
-        def handle_message(
-            client: mqtt.Client, userdata: object, message: mqtt.MQTTMessage
-        ) -> None:
-            topic_is_utf8 = True
-            try:
-                topic = message.topic  # paho decodes the bytes on this read
-            except UnicodeDecodeError as error:
-                topic = error.object.decode(errors="backslashreplace")
-                topic_is_utf8 = False
-            on_message(topic, bytes(message.payload), topic_is_utf8)
-
-        client.on_connect = handle_connect
-        client.on_disconnect = handle_disconnect
-        client.on_message = handle_message
+        client.on_connect = partial(_handle_connect, on_connected)
+        client.on_disconnect = partial(_handle_disconnect, on_disconnected)
+        client.on_message = partial(_handle_message, on_message)
         client.reconnect_delay_set(ReconnectDelaySeconds.MIN, ReconnectDelaySeconds.MAX)
         self._client = client
 

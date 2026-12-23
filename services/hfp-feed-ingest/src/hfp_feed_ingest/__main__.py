@@ -47,6 +47,75 @@ def stop_feed(feed: MqttFeedConsumer, running: Thread) -> None:
         running.join(1.0)
 
 
+def handle_connected(health: HealthState, reason: str) -> None:
+    health.connected()
+    log_event(LogEvent.MQTT_CONNECTED, reason=reason)
+
+
+def handle_disconnected(health: HealthState, reason: str) -> None:
+    health.disconnected()
+    log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
+
+
+def handle_feed_message(
+    health: HealthState,
+    metrics: IngestMetrics,
+    event_log: EventLogProducer,
+    source: FeedSourceEnum,
+    topic: str,
+    payload: bytes,
+    topic_is_utf8: bool,
+) -> None:
+    health.message_seen()
+    send = partial(event_log.send, feed_source=source)
+    ingest_message(
+        topic,
+        payload,
+        topic_is_utf8=topic_is_utf8,
+        clock=utc_now,
+        send=send,
+        send_stop_event=send,
+        reject=event_log.send_rejected,
+        count_rejected=metrics.count_rejected,
+        ignore=metrics.count_ignored,
+    )
+
+
+def start_feed(
+    settings: Settings,
+    health: HealthState,
+    metrics: IngestMetrics,
+    event_log: EventLogProducer,
+    source: FeedSourceEnum,
+) -> tuple[MqttFeedConsumer, Thread]:
+    broker = settings.resolve_broker(source)
+    feed = MqttFeedConsumer(
+        broker,
+        partial(handle_connected, health),
+        partial(handle_disconnected, health),
+        # The source is bound here, so a record carries that of the client that got its message.
+        partial(handle_feed_message, health, metrics, event_log, source),
+    )
+    health.apply_source(source)
+    log_event(
+        LogEvent.BROKER_SELECTED,
+        host=broker.host,
+        port=str(broker.port),
+        test_environment=str(source is FeedSourceEnum.TEST).lower(),
+    )
+    running = Thread(target=feed.run, daemon=True)
+    running.start()
+    return feed, running
+
+
+def get_start_source(settings: Settings) -> FeedSourceEnum:
+    return settings.start_source
+
+
+def handle_sigterm(stopping: Event, signal_number: int, frame: FrameType | None) -> None:
+    stopping.set()
+
+
 def main() -> None:
     settings = Settings()
     health = HealthState(utc_now)
@@ -82,67 +151,21 @@ def main() -> None:
     metrics = IngestMetrics(registry)
     health_server = serve_health(partial(health_response, health), registry, settings.health_port)
 
-    def on_connected(reason: str) -> None:
-        health.connected()
-        log_event(LogEvent.MQTT_CONNECTED, reason=reason)
-
-    def on_disconnected(reason: str) -> None:
-        health.disconnected()
-        log_event(LogEvent.MQTT_DISCONNECTED, reason=reason)
-
-    def start_feed(source: FeedSourceEnum) -> tuple[MqttFeedConsumer, Thread]:
-        # Bound here, so that a record carries the source of the client that got its message.
-        send = partial(event_log.send, feed_source=source)
-
-        def on_message(topic: str, payload: bytes, topic_is_utf8: bool) -> None:
-            health.message_seen()
-            ingest_message(
-                topic,
-                payload,
-                topic_is_utf8=topic_is_utf8,
-                clock=utc_now,
-                send=send,
-                send_stop_event=send,
-                reject=event_log.send_rejected,
-                count_rejected=metrics.count_rejected,
-                ignore=metrics.count_ignored,
-            )
-
-        broker = settings.resolve_broker(source)
-        feed = MqttFeedConsumer(broker, on_connected, on_disconnected, on_message)
-        health.apply_source(source)
-        log_event(
-            LogEvent.BROKER_SELECTED,
-            host=broker.host,
-            port=str(broker.port),
-            test_environment=str(source is FeedSourceEnum.TEST).lower(),
-        )
-        running = Thread(target=feed.run, daemon=True)
-        running.start()
-        return feed, running
-
-    def get_start_source() -> FeedSourceEnum:
-        return settings.start_source
-
     fetch_source = (
-        get_start_source
+        partial(get_start_source, settings)
         if settings.flag_service_url is None
         else FeedFlagReader(settings.flag_service_url).fetch_source
     )
 
     stopping = Event()
-
-    def on_sigterm(signal_number: int, frame: FrameType | None) -> None:
-        stopping.set()
-
-    signal.signal(signal.SIGTERM, on_sigterm)
+    signal.signal(signal.SIGTERM, partial(handle_sigterm, stopping))
 
     # Read before the first connection, so that a restart with the flag on starts on HSL's feed.
     wanted = fetch_source()
     source = settings.start_source if wanted is None else wanted
     if wanted is None:
         log_event(LogEvent.FLAG_UNREAD)
-    feed, running = start_feed(source)
+    feed, running = start_feed(settings, health, metrics, event_log, source)
     was_read = wanted is not None
 
     while not stopping.wait(FLAG_POLL_SECONDS):
@@ -156,7 +179,7 @@ def main() -> None:
         elif wanted is not source:
             stop_feed(feed, running)
             source = wanted
-            feed, running = start_feed(source)
+            feed, running = start_feed(settings, health, metrics, event_log, source)
         was_read = wanted is not None
 
     stop_feed(feed, running)

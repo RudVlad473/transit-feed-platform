@@ -28,6 +28,7 @@ import time
 import tomllib
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -63,16 +64,18 @@ def broker_address(value: str) -> tuple[str, int]:
     return host, int(port)
 
 
+def handle_connect(
+    connected: threading.Event, _client, _userdata, _flags, reason_code, _properties
+):
+    if not reason_code.is_failure:
+        connected.set()
+
+
 def publish(scenario: Scenario, host: str, port: int) -> int:
     """Publish with QoS 1, one message at a time; return how many were acknowledged."""
     connected = threading.Event()
-
-    def on_connect(_client, _userdata, _flags, reason_code, _properties):
-        if not reason_code.is_failure:
-            connected.set()
-
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.on_connect = on_connect
+    client.on_connect = partial(handle_connect, connected)
     client.connect(host, port)
     client.loop_start()
     try:

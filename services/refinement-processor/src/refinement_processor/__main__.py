@@ -162,6 +162,10 @@ def record_failure(
     archive.backoff = min(archive.backoff * 2, ARCHIVE_RESTART_BACKOFF.longest)
 
 
+def handle_sigterm(stop_requested: Event, signal_number: int, frame: FrameType | None) -> None:
+    stop_requested.set()
+
+
 def main() -> None:
     settings = Settings()
     thresholds = settings.load_cleaning_thresholds()
@@ -213,11 +217,7 @@ def main() -> None:
     )
 
     stop_requested = Event()
-
-    def on_sigterm(signal_number: int, frame: FrameType | None) -> None:
-        stop_requested.set()
-
-    signal.signal(signal.SIGTERM, on_sigterm)
+    signal.signal(signal.SIGTERM, partial(handle_sigterm, stop_requested))
     while query.isActive and not stop_requested.is_set():
         for archive in archives:
             handle_archive(archive, start_archive, fetch_topic_id, time.monotonic)
