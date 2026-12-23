@@ -610,8 +610,9 @@ function check_style
 end
 
 # The ast-grep rules (sgconfig.yml) over every Python file: no SQL in a string, no stream input or
-# output in the refinement-processor core, no query started by its use case and no integration mark
-# set in a test file. A run that found no Python file is a failure, not a pass.
+# output in the refinement-processor core, no query started by its use case, no integration mark
+# set in a test file and no function nested in a function. A run that found no Python file is a
+# failure, not a pass.
 function check_ast_grep_rules
     set -l files (git ls-files --cached --others --exclude-standard -- '*.py')
     if test (count $files) -eq 0

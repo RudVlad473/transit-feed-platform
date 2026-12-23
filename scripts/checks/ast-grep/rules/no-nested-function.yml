@@ -1,0 +1,12 @@
+id: no-nested-function
+language: python
+severity: error
+message: >-
+  A function sits at the top level of its module or in a top-level class, never inside another
+  function. State a closure would capture is passed as leading parameters through
+  `functools.partial`, or held by a top-level class. A lambda stays allowed.
+rule:
+  kind: function_definition
+  inside:
+    kind: function_definition
+    stopBy: end
