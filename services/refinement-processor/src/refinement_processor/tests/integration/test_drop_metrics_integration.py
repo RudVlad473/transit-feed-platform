@@ -10,7 +10,6 @@ from datetime import timedelta
 from typing import NamedTuple
 
 import pytest
-from prometheus_client.parser import text_string_to_metric_families
 from testcontainers.core.container import DockerContainer
 
 from refinement_processor.tests.drop_reason_labels import DROP_REASON_LABELS
@@ -21,6 +20,7 @@ from refinement_processor.tests.integration.conftest import (
     get_from_processor,
     key_of,
     raw_report,
+    values_by_label,
     wait_until_ready,
 )
 
@@ -55,12 +55,7 @@ def before_any_report(processor: DockerContainer) -> QuietStart:
 
 
 def drop_counts(metrics: HttpAnswer) -> dict[str, float]:
-    return {
-        sample.labels["reason"]: sample.value
-        for family in text_string_to_metric_families(metrics.body)
-        for sample in family.samples
-        if sample.name == "position_reports_dropped_total"
-    }
+    return values_by_label(metrics, "position_reports_dropped_total", "reason")
 
 
 def test_a_processor_that_has_seen_no_report_is_ready_live_and_counts_zero(

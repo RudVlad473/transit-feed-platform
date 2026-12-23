@@ -32,6 +32,9 @@ from refinement_processor.adapters.outbound.query_progress.archive_progress impo
     ArchiveLossListener,
 )
 from refinement_processor.adapters.outbound.query_progress.drop_metrics import DropMetrics
+from refinement_processor.adapters.outbound.query_progress.offsets_behind import (
+    OffsetsBehindMetric,
+)
 from refinement_processor.adapters.outbound.query_progress.progress_log import QueryProgressLog
 from refinement_processor.adapters.outbound.query_progress.query_health import QueryHealthListener
 from refinement_processor.application.archive_raw_records_service import archive_raw_records
@@ -180,7 +183,10 @@ def main() -> None:
     spark = create_session(settings)
     spark.streams.addListener(
         QueryHealthListener(
-            health, DropMetrics(registry).record, QueryProgressLog(utc_now()).record
+            health,
+            DropMetrics(registry).record,
+            # The gauge first, so a progress the log cannot read still sets it.
+            [OffsetsBehindMetric(registry).record, QueryProgressLog(utc_now()).record],
         )
     )
     spark.streams.addListener(

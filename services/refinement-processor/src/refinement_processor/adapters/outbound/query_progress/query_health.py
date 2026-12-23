@@ -3,10 +3,10 @@
 Spark tells a listener of every query. The health is the live query's alone: an archive query
 that reports progress is no sign the live one does, and one that ends does not stop the process.
 The live query's observed rows are passed to the function the listener is given. Every query's
-progress is then handed to the function that logs it.
+progress is then handed to each of the functions that record it, in their order.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from uuid import UUID
 
 from pyspark.sql import Row
@@ -30,11 +30,11 @@ class QueryHealthListener(StreamingQueryListener):
         self,
         health: HealthState,
         record_observed: Callable[[Mapping[str, Row]], None],
-        record_progress: Callable[[StreamingQueryProgress], None],
+        progress_recorders: Sequence[Callable[[StreamingQueryProgress], None]],
     ) -> None:
         self._health = health
         self._record_observed = record_observed
-        self._record_progress = record_progress
+        self._progress_recorders = progress_recorders
         # Idle and terminated events carry no name: the id is taken at the start, which comes first.
         self._live_query_id: UUID | None = None
 
@@ -47,8 +47,9 @@ class QueryHealthListener(StreamingQueryListener):
         if event.progress.id == self._live_query_id:
             self._record_observed(event.progress.observedMetrics)
             self._health.progressed()
-        # Last: a progress the log cannot read must not keep the health from being updated.
-        self._record_progress(event.progress)
+        # Last: a progress a recorder cannot read must not keep the health from being updated.
+        for record_progress in self._progress_recorders:
+            record_progress(event.progress)
 
     def onQueryIdle(self, event: QueryIdleEvent) -> None:  # noqa: N802  # the name pyspark fixes
         if event.id == self._live_query_id:

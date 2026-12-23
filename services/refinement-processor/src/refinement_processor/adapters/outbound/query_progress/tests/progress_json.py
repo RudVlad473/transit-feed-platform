@@ -4,9 +4,12 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 
-def source_json(*, start: str | None, end: str, rows: int) -> dict[str, Any]:
+def source_json(
+    *, start: str | None, end: str, rows: int, metrics: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     """A source's progress. `start` and `end` are the offsets as Spark prints them, JSON text,
-    and `start` is None for a query's first batch.
+    and `start` is None for a query's first batch. `metrics` is what the source reports of
+    itself, each value a string as Spark gives it.
     """
     return {
         "description": "KafkaV2[Subscribe[hfp.vehicle-position.v1]]",
@@ -16,7 +19,7 @@ def source_json(*, start: str | None, end: str, rows: int) -> dict[str, Any]:
         "numInputRows": rows,
         "inputRowsPerSecond": 0.0,
         "processedRowsPerSecond": 0.0,
-        "metrics": {},
+        "metrics": dict(metrics or {}),
     }
 
 

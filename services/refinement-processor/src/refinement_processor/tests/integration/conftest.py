@@ -33,6 +33,7 @@ from confluent_kafka.cimpl import NewTopic
 from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroDeserializer, AvroSerializer
 from confluent_kafka.serialization import MessageField, SerializationContext
+from prometheus_client.parser import text_string_to_metric_families
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 from testcontainers.core.network import Network
@@ -681,6 +682,16 @@ def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:
         return HttpAnswer(error.code, error.read().decode(), error.headers["Content-Type"])
     except OSError:
         return HttpAnswer(0, "", "")
+
+
+def values_by_label(metrics: HttpAnswer, metric: str, label: str) -> dict[str, float]:
+    """The samples of one metric in an answer of `/metrics`, their values by one label's."""
+    return {
+        sample.labels[label]: sample.value
+        for family in text_string_to_metric_families(metrics.body)
+        for sample in family.samples
+        if sample.name == metric
+    }
 
 
 def wait_until_ready(container: DockerContainer) -> None:

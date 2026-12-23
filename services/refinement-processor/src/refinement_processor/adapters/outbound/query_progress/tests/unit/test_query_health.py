@@ -71,7 +71,7 @@ def health() -> HealthState:
 def listener(registry: CollectorRegistry, health: HealthState) -> QueryHealthListener:
     """A listener told that the live query and one archive query have started."""
     progress_log = QueryProgressLog(datetime(2026, 12, 6, 11, 0, tzinfo=UTC))
-    listener = QueryHealthListener(health, DropMetrics(registry).record, progress_log.record)
+    listener = QueryHealthListener(health, DropMetrics(registry).record, [progress_log.record])
     listener.onQueryStarted(started(LIVE_ID, "live-cleaning"))
     listener.onQueryStarted(started(ARCHIVE_ID, "archive-positions"))
     return listener

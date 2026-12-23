@@ -4,20 +4,31 @@ The fixtures and the `Platform` helper are in conftest.py. Reports go in on the 
 as the ingest frames them, and what the processor kept is read from the Clean topic with the
 Confluent deserializer. Nothing here imports pyspark. Each case has a Vehicle of its own and ends
 with a newer report of that Vehicle: it is on the Clean topic after everything the processor
-decided before it.
+decided before it. The backlog's case is the exception: what it publishes after its Vehicle's
+report is no frame, so none of it reaches the Clean topic, and it reads `/metrics` instead.
 """
 
+import time
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from testcontainers.core.container import DockerContainer
 
-from refinement_processor.tests.integration.conftest import T0, Platform, key_of, raw_report
+from refinement_processor.tests.integration.conftest import (
+    T0,
+    Platform,
+    get_from_processor,
+    key_of,
+    raw_report,
+    values_by_label,
+)
 
 # Over the default limit: the restart case took 151 s on a loaded host (2026-12-07), and a case also
 # pays for any container start before it.
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
+
+BACKLOG_TIMEOUT_SECONDS = 60
 
 
 def test_a_copy_of_a_report_is_removed_and_the_newer_report_follows(platform: Platform) -> None:
@@ -201,3 +212,36 @@ def test_micro_batches_leave_no_socket_in_close_wait(
     assert "01" in states
     # 08 is CLOSE_WAIT. PySpark 4.1.3 left one per shuffle partition for every batch (SPARK-58932).
     assert states.count("08") == 0
+
+
+def read_offsets_behind_until_caught_up(processor: DockerContainer) -> list[float]:
+    """The live query's readings of how far behind it is, about one each 0.2 s.
+
+    The reading ends once one above 0 has been followed by a 0, or when the time is up.
+    """
+    readings: list[float] = []
+    deadline = time.monotonic() + BACKLOG_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        answer = get_from_processor(processor, "/metrics")
+        by_query = values_by_label(answer, "query_offsets_behind_latest", "query")
+        if "live-cleaning" in by_query:
+            readings.append(by_query["live-cleaning"])
+            if readings[-1] == 0 and max(readings) > 0:
+                break
+        time.sleep(0.2)
+    return readings
+
+
+def test_records_waiting_past_a_batchs_bound_show_as_offsets_behind_until_they_are_read(
+    platform: Platform, processor: DockerContainer
+) -> None:
+    vehicle = "02009"
+    platform.publish(vehicle, raw_report(vehicle, 0))
+    platform.recorded(vehicle, T0)
+
+    # Five batches of 10,000, the live query's bound, so the figure stays up for several triggers.
+    platform.publish_frames([b"\x07these bytes are no frame at all"] * 50_000)
+
+    readings = read_offsets_behind_until_caught_up(processor)
+    assert max(readings, default=0) > 0
+    assert readings[-1] == 0
