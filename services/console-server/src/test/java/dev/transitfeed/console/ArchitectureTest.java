@@ -26,6 +26,7 @@ class ArchitectureTest {
     private static final String KAFKA_ADAPTER = ROOT + ".adapter.inbound.kafka..";
     private static final String STREAM_ADAPTER = ROOT + ".adapter.outbound.stream..";
     private static final String METRICS_ADAPTER = ROOT + ".adapter.outbound.metrics..";
+    private static final String HISTORY_ADAPTER = ROOT + ".adapter.outbound.history..";
 
     /** Only this service's classes: the generated Avro classes under dev.transitfeed.events have nested builders. */
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
@@ -68,6 +69,7 @@ class ArchitectureTest {
                         .adapter("kafka", KAFKA_ADAPTER)
                         .adapter("stream", STREAM_ADAPTER)
                         .adapter("metrics", METRICS_ADAPTER)
+                        .adapter("history", HISTORY_ADAPTER)
                         .withOptionalLayers(true)
                         .ignoreDependency(resideInAPackage(ROOT + ".config.."), alwaysTrue())
                         .ensureAllClassesAreContainedInArchitectureIgnoring(ROOT, ROOT + ".config..");
@@ -112,6 +114,23 @@ class ArchitectureTest {
                         .because("only the Kafka adapter and the wiring use the event-log client");
 
         rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void lakeLibrary_usedByAnyClass_failsTheBuild() {
+        ArchRule rule =
+                noClasses()
+                        .should()
+                        .dependOnClassesThat()
+                        .resideInAnyPackage(
+                                "org.duckdb..",
+                                "org.apache.iceberg..",
+                                "org.apache.parquet..",
+                                "org.apache.hadoop..",
+                                "software.amazon.awssdk..")
+                        .because("the history tables are the history reader's to read (ADR-tech-0023)");
+
+        rule.check(CLASSES);
     }
 
     @Test

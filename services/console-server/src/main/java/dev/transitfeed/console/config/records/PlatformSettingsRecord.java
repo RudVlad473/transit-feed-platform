@@ -17,5 +17,6 @@ public record PlatformSettingsRecord(
         @Valid @NotNull @DefaultValue BacklogSettingsRecord backlog,
         @Valid @NotNull @DefaultValue StopEventSettingsRecord stopEvent,
         @Valid @NotNull @DefaultValue ConsumerTimingSettingsRecord consumerTiming,
+        @Valid @NotNull @DefaultValue HistorySettingsRecord history,
         @NotBlank @DefaultValue("/srv/console-client") String clientAssetsDir,
         @Valid @NotNull @DefaultValue CspSettingsRecord csp) {}
