@@ -640,6 +640,8 @@ Recent decisions affecting current work:
 - [2026-12-23] [cluster] One command to reach the history store, with a committed DuckDB attach file — [todo file](.planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)
 - [2026-12-23] [observability] Make OOM kills visible in Prometheus — [todo file](.planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)
 - [2026-12-23] [cluster] Switch live-feed on for a bounded time, with an off-timer on the server — [todo file](.planning/todos/pending/2026-12-23-switch-live-feed-on-for-a-bounded-time.md)
+- [2026-12-23] [security] Give the history reader a read-only identity on the history store — [todo file](.planning/todos/pending/2026-12-23-give-the-history-reader-a-read-only-store-identity.md)
+- [2026-12-23] [refinement-processor] Split the refinement processor's folders by pod (Phase 7) — [todo file](.planning/todos/pending/2026-12-23-split-the-refinement-processor-by-pod.md)
 
 ### Blockers/Concerns
 
