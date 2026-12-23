@@ -181,14 +181,17 @@ def data_files_of_day(days: ArchivedDays, table: str, day: str) -> int:
 
 
 def ingest_seconds_of_day(days: ArchivedDays, table: str, day: str) -> list[float]:
-    """Seconds from T0 to each row's Ingest time, for one day's rows in the order they are read.
+    """Seconds from T0 to each row's Ingest time, for one day's rows of the case's topic in the
+    order they are read.
 
     The rows of a day that is one file are read in the file's order.
     """
+    rows = days.platform.history_rows(table)
+    topic_id = days.topic_id_of(table)
     return [
         (datetime.fromisoformat(str(row["ingest_time"])) - T0).total_seconds()
-        for row in days.platform.history_rows(table)
-        if str(row["appended_time"])[:10] == day
+        for row in rows
+        if row["kafka_topic_id"] == topic_id and str(row["appended_time"])[:10] == day
     ]
 
 
