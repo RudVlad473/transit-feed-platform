@@ -65,6 +65,8 @@ kubectl --context hsl-prod get --raw "/api/v1/nodes/$node/proxy/stats/summary" |
   yq -p json '.pods[] | select(.podRef.name == "history-upkeep-*") | .volume[] | select(.name == "tmp") | .usedBytes'
 ```
 
+The kubelet refreshes that figure only every minute or two, and the volume ends with the pod. Run the last command several times during the sort and take the largest value as a lower bound: on nonprod the largest was 4,319,862,784 bytes where `du` in the pod read 4,400,652,288 ([C-046](../spikes/C-046-history-read-path.md#the-upkeeps-sort-at-prods-row-count)).
+
 The `nonprod:` tasks `status`, `metric`, `stream` and `run` work on nonprod only. The browser scenario and property projects need the test broker, so they stay on nonprod.
 
 Measurements that need live vehicles can read prod, which is always live, without touching nonprod's flag: the processor's lag and memory are in prod's Prometheus. The other measurements of [PERFORMANCE.md](PERFORMANCE.md#where-the-live-measurements-can-run) have not been tried against prod.

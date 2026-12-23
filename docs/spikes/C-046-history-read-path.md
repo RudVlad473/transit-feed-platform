@@ -389,3 +389,47 @@ The other 11 answers held 99% or more of the reporting Vehicles. 13:07 lost 146 
 ### Tear-down
 
 Read back after it: no pod or NetworkPolicy named `c046` or `measure` in any namespace, the only NetworkPolicies of `hsl-platform` the platform's three, no object under a `c046/` directory in the `history` bucket, the catalog's namespaces only `history`, the sampler on the server gone, the tunnel closed, the cluster lock released at 20:40. The replay's rows stay in `lake.history` with `feed_source` `test`. `console-server` was not changed in this run. Prod was not read.
+
+## The upkeep's sort at prod's row count
+
+Run on 2026-12-23 on nonprod, times in UTC, for plan 06-15. It reads the upkeep as deployed (`compact_day.sql` with the sort, 4 MiB row groups, zstd shuffle, 1 CPU, 1,536 MiB, a `/tmp` volume of 12 GiB) on one day of the size of prod's.
+
+**The day** was built from nonprod's `live` rows of 2026-12-20 and 2026-12-21 (52,136,110 positions, no repeated Kafka offset), moved onto 2026-12-22 by time of day, plus a copy of 12-20 moved 7 hours on within the day: 83,728,796 positions and 1,670,825 stop events in `lake.upkeep_trial`. Each table was 1,260 files by appended time, not 1,440: neither source day has a report at the hours that landed on 21:00 to 23:59.
+
+**The run** was a pod made from the deployed CronJob's template, calling `run_upkeep` for the two scratch tables in one session, as the job does for the real ones.
+
+### Readings
+
+| Reading | Value | When |
+| --- | --- | --- |
+| Positions, `compact_day` (all six steps) | 1,990.8 s (2,030.0 s) | 15:34:58 to 16:08:48 |
+| Stop events, `compact_day` (all six steps) | 63.0 s (76.7 s) | 16:08:48 to 16:10:04 |
+| Peak of `/tmp`, `du` in the pod every 5 s | 4,400,652,288 bytes, 52.6 a row | 15:49:04 |
+| Peak of `/tmp`, kubelet's `usedBytes` | 4,319,862,784 bytes | first read 15:49:30 |
+| `memory.peak` (limit 1,610,612,736) | 1,612,410,880 bytes; `memory.events`: `max` 1,130, `oom` 0, `oom_kill` 0; no restart | 16:10:25 |
+| Largest working set of the pod | 1,359,622,144 bytes (1,297 MiB) | 15:51:29 |
+| Largest working set of the node (stop line 7,730,941,132) | 6,249,803,776 bytes; 5,016,444,928 before the run | 16:09:59 |
+| OOM kills on the node | None new (the counter read 3 before and after) | whole run |
+| Positions after | 16 files, 2,193,577,498 bytes, 815 row groups, no two files' Ingest time ranges overlapping | |
+| Stop events after | 1 file, 54,870,635 bytes, 41 row groups | |
+| `write.parquet.row-group-size-bytes` | 4194304 on both scratch tables and both `lake.history` tables | |
+
+### The volume's limit
+
+The rule, fixed in the plan before the run: the smallest multiple of 4 GiB that is at least twice the largest `/tmp` reading, scaled to 83,000,000 rows.
+
+4,400,652,288 / 83,728,796 × 83,000,000 = 4,362,347,930 bytes; twice that is 8,724,695,860, so **12 GiB**. The volume stays as deployed. The kubelet's reading alone would have given 8 GiB, with 25,411,317 bytes to spare: it read 80,789,504 bytes under the peak that `du` saw.
+
+The scaled figure of 4.2 GB in "What the later plans must change" was close: 4.4 GB was measured. The job's working set of 1,297 MiB is 58 MiB above the 1,239 MiB that prod's upkeep held at the moment of its node's peak.
+
+### Not measured
+
+- Prod itself. The first night that sorts there is checked as [PROD.md](../engineering-practices/PROD.md#looking-at-it) says.
+- Expiring snapshots and removing orphan files after a day of one-minute commits: the scratch positions had one commit an hour, and `delete_expired_days` had nothing to delete.
+- A Job's deadline and retry (this was a bare pod), and the server's load during the run.
+- A sorted day of nonprod's own rows: the rerun of 2026-12-22 found that day already compacted, without a sort.
+
+### How it was run
+
+- The source days' data files were first copied whole to this machine. Spark reading them through the `kubectl` port-forward stalled it, and a plain copy stalled it once too, so the copy was retried on a new forward.
+- Afterwards: the scratch tables were dropped with their files and the namespace dropped; the catalog's namespaces read only `history`; every object of the `history` bucket was under the two real tables' directories; no trial pod, sampler, forward or local container remained.

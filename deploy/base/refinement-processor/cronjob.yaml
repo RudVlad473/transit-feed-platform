@@ -23,9 +23,9 @@ spec:
       backoffLimit: 1
       # With concurrencyPolicy Forbid, a run that never ends keeps every later run from starting.
       # A full day's run has not been timed with snapshots to expire, so the limit is far above the
-      # compaction's own time and ends before the next night. Sorting takes 1.32 times as long as the
-      # rewrite without it: 1,757.8 s for 68.4 million positions and 87.1 s for their stop events
-      # (docs/spikes/C-046-history-read-path.md, "The sorted compaction").
+      # compaction's own time and ends before the next night. The two tables of a day of 83.7
+      # million positions took 2,030.0 s and 76.7 s
+      # (docs/spikes/C-046-history-read-path.md, "The upkeep's sort at prod's row count").
       activeDeadlineSeconds: 10800
       template:
         metadata:
@@ -62,8 +62,9 @@ spec:
                 # Spark's warehouse and local directories (SPARK_SESSION.scratch_dir); the root filesystem is read-only.
                 - name: tmp
                   mountPath: /tmp
-              # The sort reaches the memory limit, page cache included (memory.peak 1,611,243,520 bytes),
-              # with no OOM kill (docs/spikes/C-046-history-read-path.md, "The sorted compaction").
+              # The sort reaches the memory limit, page cache included (memory.peak 1,612,410,880 bytes),
+              # with no OOM kill (docs/spikes/C-046-history-read-path.md, "The upkeep's sort at prod's
+              # row count").
               resources:
                 requests:
                   cpu: 250m
@@ -74,8 +75,10 @@ spec:
           volumes:
             # What fills it is the spill of the compaction's sort. The limit is a cap and reserves
             # nothing. Beyond it the kubelet evicts the pod, the Job tries once more (backoffLimit)
-            # and the day stays uncompacted and unsorted, with no row lost. 12Gi is what C-046's
-            # rework ran with.
+            # and the day stays uncompacted and unsorted, with no row lost. 12Gi is the smallest
+            # multiple of 4 GiB that holds twice the peak of 83 million positions, scaled from
+            # 4,400,652,288 bytes for 83,728,796 (docs/spikes/C-046-history-read-path.md, "The
+            # upkeep's sort at prod's row count").
             - name: tmp
               emptyDir:
                 sizeLimit: 12Gi
