@@ -12,15 +12,15 @@
 # lock as `run` does, so a deploy never changes the cluster under the Job; a second run, or a deploy, is
 # refused meanwhile. The Job is left in the cluster for 7 days (ttlSecondsAfterFinished), named
 # history-upkeep-rerun-<date>-<epoch seconds>. The status is 0 when the Job completed, 1 when it
-# failed, when the wait ran out (1800 s, the Job is left running) or when the setup failed. The Job's log
-# is the output; the script's own messages go to stderr.
+# failed, when the wait ran out (10860 s, the Job's activeDeadlineSeconds plus a minute; the Job is left
+# running) or when the setup failed. The Job's log is the output; the script's own messages go to stderr.
 #
 # Tried against the cluster: the same past day three times, a second run while one was running (refused,
 # the lock), `2026-13-01`, `2026-02-30`, `tomorrow`, today and tomorrow's date (refused, status 2). Not
 # tried: INT or TERM during the wait (the Job keeps running), a Job that fails, a CronJob that is missing,
 # a day with more than a few rows (nonprod held none before today).
 
-set -g cluster_upkeep_wait_limit 1800
+set -g cluster_upkeep_wait_limit 10860
 set -g cluster_upkeep_job_ttl 604800
 
 # Status 2 and a refusal on stderr unless the date is a real day before today in UTC.

@@ -22,8 +22,10 @@ spec:
     spec:
       backoffLimit: 1
       # With concurrencyPolicy Forbid, a run that never ends keeps every later run from starting.
-      # A full day's run has not been timed with snapshots to expire, so the limit is far above the one
-      # measured run (1,781 s, docs/spikes/SPIKE-05-iceberg-seams.md, Upkeep) and ends before the next night.
+      # A full day's run has not been timed with snapshots to expire, so the limit is far above the
+      # compaction's own time and ends before the next night. Sorting takes 1.32 times as long as the
+      # rewrite without it: 1,757.8 s for 68.4 million positions and 87.1 s for their stop events
+      # (docs/spikes/C-046-history-read-path.md, "The sorted compaction").
       activeDeadlineSeconds: 10800
       template:
         metadata:
@@ -60,7 +62,8 @@ spec:
                 # Spark's warehouse and local directories (SPARK_SESSION.scratch_dir); the root filesystem is read-only.
                 - name: tmp
                   mountPath: /tmp
-              # docs/spikes/SPIKE-05-iceberg-seams.md, Decisions: one run read 1,231,265,792 bytes at most.
+              # The sort reaches the memory limit, page cache included (memory.peak 1,611,243,520 bytes),
+              # with no OOM kill (docs/spikes/C-046-history-read-path.md, "The sorted compaction").
               resources:
                 requests:
                   cpu: 250m
@@ -69,6 +72,10 @@ spec:
                   cpu: "1"
                   memory: 1536Mi
           volumes:
+            # What fills it is the spill of the compaction's sort. The limit is a cap and reserves
+            # nothing. Beyond it the kubelet evicts the pod, the Job tries once more (backoffLimit)
+            # and the day stays uncompacted and unsorted, with no row lost. 12Gi is what C-046's
+            # rework ran with.
             - name: tmp
               emptyDir:
-                sizeLimit: 512Mi
+                sizeLimit: 12Gi

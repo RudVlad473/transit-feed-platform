@@ -46,6 +46,25 @@ kubectl --context hsl-prod get --raw '/api/v1/namespaces/hsl-platform/services/p
 CONSOLE_BASE_URL=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
 ```
 
+The history upkeep, for its first night after a release that changes it and for any later doubt. It runs at 02:30 UTC, and all four commands only read:
+
+```bash
+# Its jobs are named history-upkeep-<number>: is the last one Complete?
+kubectl --context hsl-prod -n hsl-platform get jobs
+
+# Its pods. A pod that outgrew a volume has the reason Evicted and the volume's name in its message
+kubectl --context hsl-prod -n hsl-platform get pods -l app.kubernetes.io/name=history-upkeep \
+  -o custom-columns=NAME:.metadata.name,PHASE:.status.phase,REASON:.status.reason,MESSAGE:.status.message
+
+# Its steps: compact_day must appear for lake.history.positions and for lake.history.stop_events
+kubectl --context hsl-prod -n hsl-platform logs job/history-upkeep-<number> | grep upkeep_step
+
+# While the job runs: the bytes used by its volume tmp, from the node's kubelet
+node=$(kubectl --context hsl-prod get nodes -o jsonpath='{.items[0].metadata.name}')
+kubectl --context hsl-prod get --raw "/api/v1/nodes/$node/proxy/stats/summary" |
+  yq -p json '.pods[] | select(.podRef.name == "history-upkeep-*") | .volume[] | select(.name == "tmp") | .usedBytes'
+```
+
 The `nonprod:` tasks `status`, `metric`, `stream` and `run` work on nonprod only. The browser scenario and property projects need the test broker, so they stay on nonprod.
 
 Measurements that need live vehicles can read prod, which is always live, without touching nonprod's flag: the processor's lag and memory are in prod's Prometheus. The other measurements of [PERFORMANCE.md](PERFORMANCE.md#where-the-live-measurements-can-run) have not been tried against prod.
@@ -105,6 +124,7 @@ None of these is fixed.
 - Nothing alerts anybody when prod is unhealthy (C-045 of `docs/stack/DEFERRED.md`). The host-clock alerts of
   [TIME_SYNC.md](TIME_SYNC.md) show on Prometheus only.
 - One server and one front proxy carry both environments.
+- A history upkeep that fails or is evicted raises no alert (C-045). No later night compacts the day it was for, and a moment of such a day takes longer than 5 s to answer: p95 6,745 ms, read on nonprod on a day of 1,441 small files a table ([C-046](../spikes/C-046-history-read-path.md)).
 - The release's version tag is not signed, so whoever can write the package can have an older signed release applied ([SECURITY.md](SECURITY.md#signed-releases)).
 - After a reboot the processor's live checkpoint, on an `emptyDir`, is gone, and the live query starts at the newest offset. The archive's checkpoints are on a claim, and at that reboot history had no missing offset.
 - Some page-load cases run close to their 30 s limit against the live feed; one exceeded it in each of two full runs and passed alone.

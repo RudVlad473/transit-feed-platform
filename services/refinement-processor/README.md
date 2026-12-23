@@ -55,6 +55,12 @@ refinement_processor.upkeep` at 02:30 UTC. It deletes the days older than `[hist
 files. `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day and gives the same
 result.
 
+The compaction sorts the day by Ingest time, so a read of a few minutes skips the rest of the day
+(`docs/spikes/C-046-history-read-path.md`), and the upkeep sets the Parquet row-group size of both
+tables to 4 MiB. Its session alone compresses the shuffle with zstd (`UPKEEP_SESSION_OPTIONS`). A
+day compacted before the sort came stays unsorted until it is deleted, seven days at most: a rerun
+does not sort it.
+
 ### Known limits of the archive
 
 - **A deleted archive claim with a surviving lake re-reads up to 2 days and duplicates them.** The
