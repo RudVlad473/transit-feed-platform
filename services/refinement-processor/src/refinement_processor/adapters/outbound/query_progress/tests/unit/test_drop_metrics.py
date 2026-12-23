@@ -22,11 +22,6 @@ def observed_rows(**observed: Mapping[str, int]) -> Mapping[str, Row]:
 
 
 @pytest.fixture
-def registry() -> CollectorRegistry:
-    return CollectorRegistry()
-
-
-@pytest.fixture
 def metrics(registry: CollectorRegistry) -> DropMetrics:
     return DropMetrics(registry)
 

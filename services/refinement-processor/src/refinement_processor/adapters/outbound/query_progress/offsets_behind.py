@@ -23,7 +23,7 @@ def read_offsets_behind(progress: StreamingQueryProgress) -> int | None:
     return max(reported, default=None)
 
 
-class OffsetsBehindMetric:
+class OffsetsBehindMetrics:
     def __init__(self, registry: CollectorRegistry) -> None:
         # No series before a query's first reading: a 0 that nobody read would say "caught up"
         # about a query that never ran.

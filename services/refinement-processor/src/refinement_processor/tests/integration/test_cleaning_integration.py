@@ -28,7 +28,7 @@ from refinement_processor.tests.integration.conftest import (
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
 
-BACKLOG_TIMEOUT_SECONDS = 60
+OFFSETS_BEHIND_TIMEOUT_SECONDS = 60
 
 
 def test_a_copy_of_a_report_is_removed_and_the_newer_report_follows(platform: Platform) -> None:
@@ -217,7 +217,7 @@ def test_micro_batches_leave_no_socket_in_close_wait(
 def read_offsets_behind_until_caught_up(processor: DockerContainer) -> list[float]:
     """The live query's readings, until one above 0 is followed by a 0 or the time is up."""
     readings: list[float] = []
-    deadline = time.monotonic() + BACKLOG_TIMEOUT_SECONDS
+    deadline = time.monotonic() + OFFSETS_BEHIND_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         answer = get_from_processor(processor, "/metrics")
         by_query = values_by_label(answer, "query_offsets_behind_latest", "query")

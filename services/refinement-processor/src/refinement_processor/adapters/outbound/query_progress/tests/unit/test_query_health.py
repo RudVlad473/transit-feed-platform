@@ -58,11 +58,6 @@ def terminated(query_id: str) -> QueryTerminatedEvent:
 
 
 @pytest.fixture
-def registry() -> CollectorRegistry:
-    return CollectorRegistry()
-
-
-@pytest.fixture
 def health() -> HealthState:
     return HealthState(lambda: datetime(2026, 12, 6, 12, 0, 0, tzinfo=UTC))
 
