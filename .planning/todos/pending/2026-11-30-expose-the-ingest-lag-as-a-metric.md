@@ -34,3 +34,8 @@ TBD. Hints, none verified:
    fails a check (`scripts/spikes` replay of a recorded hour, or the existing recorded-feed tools in
    `scripts/feed/`).
 4. Add the result to PQ-12 in `PERFORMANCE.md` once the busy-hour comparison has been taken.
+
+## Notes from the 2026-12-23 script audit
+
+- Step 1 looks already met by `stage_age_seconds{stage="ingest_receipt"}`. Check before closing: `rules.yml` warns that most Event-time ages clamp to 0 on this host.
+- For step 3, `build/06-measure/load/replay.py` publishes a capture to the test broker at 1,200 reports a second. `build/` is git-ignored, so copy it when picking this up.

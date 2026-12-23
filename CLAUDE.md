@@ -36,6 +36,10 @@ When `deploy` or `run` refuses (a local port held, the server unreachable, the c
 
 Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`mise run nonprod:open`).
 
+## Long runs
+
+Run a command whose output is worth keeping as `mise run dev:log-command <log-name> -- <command>`, not with a hand-written redirect and `echo $?`.
+
 ## Subagent concurrency
 
 Run at most 2 subagents at a time; this machine has limited resources. A wave with more plans runs 2 at a time, starting the next plan as one finishes. This overrides the workflow's default fan-out when `parallelization` is true.

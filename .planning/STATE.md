@@ -632,6 +632,11 @@ Recent decisions affecting current work:
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
+- [2026-12-23] [pipeline] Export how far behind the processor is as a metric and a log field — [todo file](.planning/todos/pending/2026-12-23-export-the-processor-backlog-as-a-metric.md)
+- [2026-12-23] [cluster] Add read-only prod:metric and prod:status tasks — [todo file](.planning/todos/pending/2026-12-23-add-read-only-prod-metric-and-status-tasks.md)
+- [2026-12-23] [cluster] One command to reach the history store, with a committed DuckDB attach file — [todo file](.planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)
+- [2026-12-23] [observability] Make OOM kills visible in Prometheus — [todo file](.planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)
+- [2026-12-23] [cluster] Switch live-feed on for a bounded time, with an off-timer on the server — [todo file](.planning/todos/pending/2026-12-23-switch-live-feed-on-for-a-bounded-time.md)
 
 ### Blockers/Concerns
 
