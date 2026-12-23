@@ -339,7 +339,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-01: every D-19 jar deletion and swap ran clean on the one-report spike; no jar kept back (evidence is one report, plan 02 gives the load run)
 - [Phase 03]: SPIKE-06 PASS: processor starts from local[2], driver memory 640m, 1 shuffle partition, RocksDB state store, 2Gi pod (memory.peak 1.32 to 1.34 GB of the 1.5 GB bar, p95 latency 4.0 to 4.4 s)
 - [Phase 03]: lz4-java 1.8.1 -> 1.11.4 (CVE-2025-66566, CVE-2026-106451) adopted under the same-artifact bump rule, 2026-12-06
-- [Phase 03]: Backlog in load measurements is derived as sent minus consumed: Spark maxOffsetsBehindLatest reads 0 when maxOffsetsPerTrigger is unset
+- [Phase 03]: Backlog in load measurements was derived as sent minus consumed while maxOffsetsPerTrigger was unset, where Spark's maxOffsetsBehindLatest reads 0. Both queries set the bound now, so the figure is what the bound left waiting; confirmed on nonprod 2026-12-23 and exported as query_offsets_behind_latest (quick 261223-s8u)
 - [Phase 03]: console-server outbound ports are one-method interfaces satisfied by broadcaster method references; the broadcaster implements them in plan 04
 - [Phase 03]: console-server's HistoryBacklogRead and StageAgeSeries are package-private top-level classes in adapter/in/kafka; HistoryBacklogRead has its own logger, so only the replay line's logger name changed
 - [Phase 03]: 03-05: fourth import-linter contract keeps health, log and settings off the adapters (they are exhaustive_ignores of the layers contract)
@@ -635,7 +635,6 @@ Recent decisions affecting current work:
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
-- [2026-12-23] [pipeline] Export how far behind the processor is as a metric and a log field — [todo file](.planning/todos/pending/2026-12-23-export-the-processor-backlog-as-a-metric.md)
 - [2026-12-23] [cluster] Add read-only prod:metric and prod:status tasks — [todo file](.planning/todos/pending/2026-12-23-add-read-only-prod-metric-and-status-tasks.md)
 - [2026-12-23] [cluster] One command to reach the history store, with a committed DuckDB attach file — [todo file](.planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)
 - [2026-12-23] [observability] Make OOM kills visible in Prometheus — [todo file](.planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)
@@ -688,6 +687,7 @@ Recent decisions affecting current work:
 | 261212-rct | Cut four low-value checks per approved design | 2026-12-12 | f157ea6 | [261212-rct-cut-four-low-value-checks-per-approved-d](./quick/261212-rct-cut-four-low-value-checks-per-approved-d/) |
 | 261215-opm | Standardize Kubernetes manifest, port, volume, middleware and script-variable names; rows added to the entity router | 2026-12-15 | 463df89, 6ad2eb0, 5b5f8ac, 812756b | [261215-opm-standardize-k8s-artifact-and-entity-name](./quick/261215-opm-standardize-k8s-artifact-and-entity-name/) |
 | 261215-sb3 | Close the phase 05 review FAILs (boundary, checkpoint, supervision and upkeep cases) and two findings (upkeep Job deadline, SeaweedFS ingress); not deployed | 2026-12-15 | 7c2ebed, 6e80b61, e588a39, 7c91a4e | [261215-sb3-close-the-phase-05-review-fails-processo](./quick/261215-sb3-close-the-phase-05-review-fails-processo/) |
+| 261223-s8u | Export the processor's Kafka backlog as a metric and a log field | 2026-12-23 | efde5048 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8u-processor-backlog-metric |
 
 ### Roadmap Evolution
 
