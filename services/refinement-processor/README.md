@@ -205,7 +205,14 @@ it while the JVM starts:
 - `/metrics` is `position_reports_dropped_total{reason}`, one series per `DropReasonEnum` (`too_old`,
   `duplicate`, `not_newer`, `same_position`, `impossible_jump`, `undecodable`), every one exported
   at 0 from the start. A report is counted under exactly one reason; no dropped report is kept anywhere
-  else. Prometheus scrapes it as the job `refinement-processor`.
+  else.
+- `/metrics` also holds `query_offsets_behind_latest{query}`, one series per streaming query
+  (`live-cleaning`, `archive-positions`, `archive-stop-events`), set at the end of each batch from
+  Spark's `maxOffsetsBehindLatest`: how many records the batch's bound (`maxOffsetsPerTrigger`) left
+  waiting in Kafka when the batch was planned. A query has no series before its first reading, so no
+  series means not known and 0 means caught up. It stays at the last reading while a batch runs and
+  after a query ends, and it leaves out records that came after the batch was planned.
+- Prometheus scrapes both as the job `refinement-processor`.
 
 ## Batch progress log
 
@@ -219,6 +226,8 @@ name, so a slow-down with uptime can be read from the stored logs. No metric or 
 - Every `state_*` and `rocksdb_*` value is summed over the state partitions. The times among them are
   therefore not wall time, and `state_commit_ms` can exceed `add_batch_ms`, which contains the commits.
 - `uptime_seconds` counts from the processor's start to the window's start.
+- `offsets_behind_latest` is the figure of the gauge `query_offsets_behind_latest`
+  ([Health and metrics](#health-and-metrics)), as of the window's last batch that reported one.
 - A quantity no batch of the window reported is left out of the line.
 - A window holds one clock minute's batches and is written with the first batch of a later minute, so
   an idle query's last window waits for its next batch, and the window open at a stop is not written.

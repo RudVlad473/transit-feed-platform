@@ -83,7 +83,7 @@ flowchart TB
   testfeed -. "positions, test only, while live-feed is off<br/>[MQTT]" .-> ingest
 
   prom -- "scrape: stage_age_*, ingest_to_console_*, staleness_seconds<br/>[HTTP, every 5 s]" --> serve
-  clean -- "position_reports_dropped_total<br/>[HTTP, every 15 s]" --> prom
+  clean -- "position_reports_dropped_total, query_offsets_behind_latest<br/>[HTTP, every 15 s]" --> prom
   ingest -- "rejected_total, ignored_total, ignored_mode_total<br/>[HTTP, every 15 s]" --> prom
   kubelet -- "CPU use, CPU limits, CFS throttling, memory of hsl-platform containers<br/>[HTTPS, every 15 s]" --> prom
   prom -- "answer to a query<br/>[HTTP API, through the Kubernetes API server]" --> reader

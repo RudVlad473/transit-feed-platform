@@ -24,16 +24,16 @@ scrape_configs:
         regex: stage_age_.*|ingest_to_console_.*|staleness_seconds
         action: keep
 
-  # The processor's drop counts by reason, through the ClusterIP Service of its health
-  # port. Only the counter is kept: the client library's _created series and the process metrics are not
-  # read by anything.
+  # The processor's drop counts by reason and how far behind Kafka each of its streaming queries is,
+  # through the ClusterIP Service of its health port. Only these two series are kept: the client
+  # library's _created series and the process metrics are not read by anything.
   - job_name: refinement-processor
     scrape_interval: 15s
     static_configs:
       - targets: ["refinement-processor-metrics:8080"]
     metric_relabel_configs:
       - source_labels: [__name__]
-        regex: position_reports_dropped_total
+        regex: position_reports_dropped_total|query_offsets_behind_latest
         action: keep
 
   # The ingest's counts of Rejected and Ignored messages, through the ClusterIP Service of its health

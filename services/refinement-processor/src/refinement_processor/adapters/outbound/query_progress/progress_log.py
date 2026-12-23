@@ -4,7 +4,8 @@ A window holds the batches triggered in one clock minute and is written when the
 batch of a later minute arrives, so an idle query's last window waits for its next batch and the
 window open at a stop is not written. The line holds the mean per batch of each phase Spark times
 and, for a query with state, what its store does and holds: a slow-down with uptime is read from
-which of them grows.
+which of them grows. It also holds how far behind Kafka's end the query was, as of the window's
+last batch that reported it (`offsets_behind`).
 """
 
 from collections.abc import Sequence
@@ -13,6 +14,9 @@ from datetime import datetime
 
 from pyspark.sql.streaming.listener import StateOperatorProgress, StreamingQueryProgress
 
+from refinement_processor.adapters.outbound.query_progress.offsets_behind import (
+    read_offsets_behind,
+)
 from refinement_processor.log import LogEvent
 from service_observability.log_line import log_event
 
@@ -86,6 +90,9 @@ class _Window:
             self.max_trigger_execution = max(trigger_execution, self.max_trigger_execution or 0)
         if progress.stateOperators:
             self._add_state(progress.stateOperators)
+        offsets_behind = read_offsets_behind(progress)
+        if offsets_behind is not None:
+            self.sizes["offsets_behind_latest"] = offsets_behind
 
     def _add_total(self, name: str, value: int) -> None:
         self.totals[name] = self.totals.get(name, 0) + value

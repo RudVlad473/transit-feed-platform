@@ -14,6 +14,7 @@ from pyspark.sql.streaming.listener import QueryProgressEvent, StreamingQueryPro
 from refinement_processor.adapters.outbound.query_progress.progress_log import QueryProgressLog
 from refinement_processor.adapters.outbound.query_progress.tests.progress_json import (
     progress_json,
+    source_json,
     state_operator_json,
 )
 
@@ -26,6 +27,7 @@ def progress(
     input_rows: int = 0,
     duration_ms: Mapping[str, int] | None = None,
     state_operators: Sequence[Mapping[str, Any]] = (),
+    sources: Sequence[Mapping[str, Any]] = (),
 ) -> StreamingQueryProgress:
     return QueryProgressEvent.fromJson(
         progress_json(
@@ -35,6 +37,7 @@ def progress(
             input_rows=input_rows,
             duration_ms=duration_ms,
             state_operators=state_operators,
+            sources=sources,
         )
     ).progress
 
@@ -232,6 +235,23 @@ class TestQueryProgressLogLine:
             line["state_memory_bytes"],
             line["rocksdb_sst_file_bytes"],
         ) == ("4300", "1500", "1500", "500000")
+
+    def test_a_line_holds_how_far_behind_the_windows_last_batch_left_the_query(
+        self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        for timestamp, behind in (
+            ("2026-12-21T12:10:00.000Z", "15000"),
+            ("2026-12-21T12:10:30.000Z", "5000"),
+        ):
+            source = source_json(
+                start=None, end="{}", rows=0, metrics={"maxOffsetsBehindLatest": behind}
+            )
+            progress_log.record(progress(timestamp, sources=[source]))
+
+        progress_log.record(progress("2026-12-21T12:11:00.000Z"))
+
+        line = json.loads(capsys.readouterr().out)
+        assert line["offsets_behind_latest"] == "5000"
 
     def test_a_line_of_a_query_without_state_holds_no_state_field(
         self, progress_log: QueryProgressLog, capsys: pytest.CaptureFixture[str]
