@@ -6,6 +6,10 @@ resources:
   - serviceaccount.yaml
   - service-metrics.yaml
   - persistentvolumeclaim.yaml
+  - deployment-history-reader.yaml
+  - service-history-reader.yaml
+  - serviceaccount-history-reader.yaml
+  - networkpolicy-history-reader.yaml
 # Configuration lives here and never in the image (Constitution Section 1). Names are the
 # upper-case Settings fields of src/refinement_processor/settings.py. None of them is a credential:
 # the in-cluster brokers take no login, and the history store's two keys come from its Secret

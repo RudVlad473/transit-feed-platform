@@ -1,0 +1,17 @@
+# The history reader's API, for console-server inside the cluster. Not a public surface: the type is
+# ClusterIP, which check_exposed_services in the gate holds, and networkpolicy-history-reader.yaml
+# admits console-server's pods alone.
+apiVersion: v1
+kind: Service
+metadata:
+  name: history-reader
+  labels:
+    app.kubernetes.io/name: history-reader
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: history-reader
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

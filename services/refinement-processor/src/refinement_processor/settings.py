@@ -14,7 +14,8 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from refinement_processor.domain.cleaning_rules import CleaningThresholds
+from refinement_processor.domain.cleaning_rules import MILLISECONDS_PER_SECOND, CleaningThresholds
+from refinement_processor.domain.past_moment import MomentWindow
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,24 @@ class MicroBatchSettings:
     max_offsets: int
     trigger_interval: str
 
+
+@dataclass(frozen=True)
+class DuckDbSettings:
+    # Where the image holds the extensions; DuckDB looks under <version>/<platform>/ inside it.
+    extension_directory: str
+    temp_directory: str
+    threads: int
+    memory_limit: str
+
+
+# The history reader's database, as C-046 ran it: threads at the pod's CPU limit, and DuckDB's own
+# memory limit well under the pod's (docs/spikes/C-046-history-read-path.md, "Setup").
+DUCKDB = DuckDbSettings(
+    extension_directory="/app/duckdb-extensions",
+    temp_directory="/tmp/duckdb",  # noqa: S108  # the pod mounts a volume at /tmp
+    threads=2,
+    memory_limit="256MB",
+)
 
 # The offset bound keeps a batch small while the processor catches up; the spike read without one.
 MICRO_BATCH = MicroBatchSettings(max_offsets=10_000, trigger_interval="1 second")
@@ -95,6 +114,8 @@ class Settings(BaseSettings):
     stop_event_topic: str = "hfp.stop-event.v1"
     checkpoint_dir: str = "/var/lib/refinement-processor/checkpoint"
     health_port: Port = 8080
+    # Where the history reader answers past moments.
+    history_api_port: Port = 8000
     project_settings_path: str = "project.toml"
     # The history's catalog and the object store behind it. With a catalog, the endpoint and both
     # keys are required; the store's clients read the keys from the environment themselves.
@@ -112,6 +133,18 @@ class Settings(BaseSettings):
         with Path(self.project_settings_path).open("rb") as file:
             document: dict[str, object] = tomllib.load(file)
         return _HistoryFile.model_validate(document).history.days
+
+    def load_moment_window(self) -> MomentWindow:
+        """Read `[trail] seconds` and `[history]`'s warm-up and look-ahead; a missing or mistyped
+        key raises."""
+        with Path(self.project_settings_path).open("rb") as file:
+            document: dict[str, object] = tomllib.load(file)
+        project = _MomentFile.model_validate(document)
+        return MomentWindow(
+            trail_ms=project.trail.seconds * MILLISECONDS_PER_SECOND,
+            warmup_ms=project.history.warmup_seconds * MILLISECONDS_PER_SECOND,
+            lookahead_ms=project.history.lookahead_seconds * MILLISECONDS_PER_SECOND,
+        )
 
     def load_cleaning_thresholds(self) -> CleaningThresholds:
         """Read `[cleaning]` and `[trail] max_gap_seconds`; a missing or mistyped key raises."""
@@ -149,6 +182,28 @@ class _ProjectFile(BaseModel):
 
     cleaning: _CleaningTable
     trail: _TrailTable
+
+
+class _MomentTrailTable(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    seconds: int
+
+
+class _MomentHistoryTable(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    warmup_seconds: int
+    lookahead_seconds: int
+
+
+class _MomentFile(BaseModel):
+    """What the history reader reads of project.toml besides the cleaning thresholds."""
+
+    model_config = ConfigDict(frozen=True)
+
+    trail: _MomentTrailTable
+    history: _MomentHistoryTable
 
 
 class _HistoryTable(BaseModel):

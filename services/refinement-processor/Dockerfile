@@ -63,6 +63,19 @@ ADD --checksum=sha256:58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707
 ADD --checksum=sha256:3123c3798af642dd537230923548e013ef41cc28b6626e5225808cf5670a0f82 --chmod=644 https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.12.0/iceberg-spark-runtime-4.1_2.13-1.12.0.jar /jars/
 ADD --checksum=sha256:dd7e49ffa4ac9b215bed846581991259e3aec9bb2fa08d6cec029c46cd66d957 --chmod=644 https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.12.0/iceberg-aws-bundle-1.12.0.jar /jars/
 
+FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS duckdb-extensions
+# The history reader's DuckDB v1.5.6 extensions (D-21, D-22), approved by the user on 2026-12-21 at
+# plan 06-01 Task 2 with these checksums. The reader loads them from this folder and downloads none at
+# run time. They move with the duckdb pin of pyproject.toml: DuckDB looks under its own version.
+ADD --checksum=sha256:ba5fe5d85de029f9398e9747baa912adfc335740b345f57cdc8d8069a7dfc499 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/avro.duckdb_extension.gz /download/
+ADD --checksum=sha256:19e6906934a845487c96f9c94beee250c71e32bb9be260eb27ad96939a1df5f0 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/httpfs.duckdb_extension.gz /download/
+ADD --checksum=sha256:ed140567c919269f2a175fed5f0455c707d7af6489459d46f32ae9e4362f0076 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/iceberg.duckdb_extension.gz /download/
+RUN mkdir -p /extensions/v1.5.6/linux_amd64 \
+    && for name in avro httpfs iceberg; do \
+        gunzip -c "/download/$name.duckdb_extension.gz" > "/extensions/v1.5.6/linux_amd64/$name.duckdb_extension" \
+            || exit 1; \
+    done
+
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca AS build
 
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=0
@@ -124,6 +137,8 @@ RUN rm -rf connect-repl \
         netty-*-4.2.7.Final*.jar snappy-java-1.1.10.8.jar jackson-*-2.21.2.jar \
         guava-33.4.8-jre.jar lz4-java-1.8.0.jar
 COPY --from=jars /jars/ ./
+# Readable by the pod's uid; DUCKDB.extension_directory of settings.py.
+COPY --from=duckdb-extensions /extensions /app/duckdb-extensions
 WORKDIR /app
 COPY project.toml /app/project.toml
 COPY services/refinement-processor/src/refinement_processor /app/refinement_processor

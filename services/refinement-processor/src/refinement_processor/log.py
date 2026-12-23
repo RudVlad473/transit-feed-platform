@@ -12,3 +12,5 @@ class LogEvent(StrEnum):
     OFFSETS_LOST = "offsets_lost"
     UPKEEP_STEP = "upkeep_step"
     PROCESSOR_STOPPING = "processor_stopping"
+    HISTORY_READER_STARTED = "history_reader_started"
+    HISTORY_MOMENT_READ = "history_moment_read"

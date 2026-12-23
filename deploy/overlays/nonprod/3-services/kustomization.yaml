@@ -70,6 +70,16 @@ patches:
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
   - target:
+      kind: Deployment
+      name: history-reader
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: history-reader
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
       kind: CronJob
       name: history-upkeep
     patch: |-

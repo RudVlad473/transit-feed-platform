@@ -11,7 +11,10 @@ description = "Reads the raw event log, removes duplicates and impossible jumps,
 requires-python = ">=3.13"
 dependencies = [
     "confluent-kafka[avro]==2.16.2",
+    "duckdb==1.5.6",
     "event-log-client",
+    "fastapi==0.168.0",
+    "numpy==2.5.5",
     "pandas==2.3.3",
     "prometheus-client==0.26.0",
     "protobuf==6.33.5",
@@ -20,10 +23,12 @@ dependencies = [
     "pydantic-settings==2.16.3",
     "pyspark==4.1.4",
     "service-observability",
+    "uvicorn==0.56.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx==0.29.0",
     "import-linter==2.17",
     "mypy==2.4.1",
     "pytest==9.2.0",
@@ -72,7 +77,7 @@ include_external_packages = true
 name = "hexagonal layers"
 type = "layers"
 containers = ["refinement_processor"]
-layers = ["__main__ | upkeep", "spark_session", "adapters", "application", "domain"]
+layers = ["__main__ | upkeep | history_reader", "spark_session", "adapters", "application", "domain"]
 exhaustive = true
 # Neither a layer nor part of the core: the settings, the process-wide log, and the tests.
 exhaustive_ignores = ["settings", "log", "tests"]
@@ -81,7 +86,9 @@ exhaustive_ignores = ["settings", "log", "tests"]
 name = "adapters are independent"
 type = "independence"
 modules = [
+    "refinement_processor.adapters.inbound.history_api",
     "refinement_processor.adapters.inbound.kafka_stream",
+    "refinement_processor.adapters.outbound.iceberg.history_rows",
     "refinement_processor.adapters.outbound.iceberg.table",
     "refinement_processor.adapters.outbound.iceberg.upkeep",
     "refinement_processor.adapters.outbound.kafka.stream",
@@ -120,6 +127,11 @@ forbidden_modules = [
     "prometheus_client",
     "event_log_client",
     "service_observability",
+    "duckdb",
+    "numpy",
+    "fastapi",
+    "uvicorn",
+    "starlette",
 ]
 
 [[tool.importlinter.contracts]]
@@ -127,7 +139,18 @@ name = "the domain imports no Spark and no schema registry"
 type = "forbidden"
 source_modules = ["refinement_processor.domain"]
 # The rules stay plain Python: this contract names the domain alone.
-forbidden_modules = ["pyspark", "pandas", "pyarrow", "confluent_kafka", "event_log_client"]
+forbidden_modules = [
+    "pyspark",
+    "pandas",
+    "pyarrow",
+    "confluent_kafka",
+    "event_log_client",
+    "duckdb",
+    "numpy",
+    "fastapi",
+    "uvicorn",
+    "starlette",
+]
 
 [tool.mypy]
 mypy_path = "src:../../shared/libs/event-log/python/src:../../shared/libs/observability/python/src:../../shared/libs/container-fixtures/python/src"
@@ -142,6 +165,7 @@ python_version = "3.13"
 module = [
     "refinement_processor.domain.cleaning_rules",
     "refinement_processor.domain.history_retention",
+    "refinement_processor.domain.past_moment",
     "refinement_processor.settings",
 ]
 disallow_any_expr = true

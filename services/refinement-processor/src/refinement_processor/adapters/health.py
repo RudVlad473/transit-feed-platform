@@ -14,6 +14,26 @@ from datetime import datetime, timedelta
 from refinement_processor.settings import LIVENESS_TIMEOUT
 
 
+class ReaderHealthState:
+    """The history reader's probes: ready once the lake is attached.
+
+    Live as long as the health server answers: the reader has no query to fall silent, and a
+    failed server ends its process.
+    """
+
+    def __init__(self) -> None:
+        self._lake_attached = False
+
+    def lake_attached(self) -> None:
+        self._lake_attached = True
+
+    def is_ready(self) -> bool:
+        return self._lake_attached
+
+    def is_live(self) -> bool:
+        return True
+
+
 class HealthState:
     def __init__(
         self,
