@@ -180,6 +180,18 @@ def data_files_of_day(days: ArchivedDays, table: str, day: str) -> int:
     )
 
 
+def ingest_seconds_of_day(days: ArchivedDays, table: str, day: str) -> list[float]:
+    """Seconds from T0 to each row's Ingest time, for one day's rows in the order they are read.
+
+    The rows of a day that is one file are read in the file's order.
+    """
+    return [
+        (datetime.fromisoformat(str(row["ingest_time"])) - T0).total_seconds()
+        for row in days.platform.history_rows(table)
+        if str(row["appended_time"])[:10] == day
+    ]
+
+
 def snapshots_of(days: ArchivedDays, table: str) -> int:
     return len(days.platform.history_rows(f"{table}.snapshots"))
 
@@ -221,11 +233,17 @@ def test_one_upkeep_run_compacts_the_seven_days_up_to_its_date_and_tidies_both_t
             "2026-12-20": 10,
         }
         assert data_files_of_day(archived_days, table, "2026-12-20") == 1
+        # The chunks reached the day in the order 36 to 39, then 27 to 29 twice.
+        assert ingest_seconds_of_day(archived_days, table, "2026-12-20") == [
+            *[28, 28, 29, 29, 30, 30],
+            *[37, 38, 39, 40],
+        ]
     # The one manifest is SPIKE-05's outcome (69 into 1): the manifests here are a few kilobytes,
     # far under the 8 MB Iceberg rewrites to.
     tidied = {
         "steps": [
             "delete_expired_days",
+            "set_row_group_size",
             "compact_day",
             "rewrite_manifests",
             "expire_snapshots",
