@@ -798,21 +798,25 @@ Plans:
 **Wave 4** *(blocked on Wave 3 completion: the tracer's Python must pass 06-06's rule)*
 - [ ] 06-07-PLAN.md — tracer: one past moment from the lake through the history reader (proven in the cluster first) and console-server on nonprod's public path (SC-2, SC-3)
 
-**Wave 5** *(blocked on Wave 4 completion)*
+**Wave 5** *(blocked on Wave 4 completion; from here on one plan at a time, because a nonprod deploy ships the working tree)*
 - [ ] 06-08-PLAN.md — console-server keeps the newest moments for the retention and applies the past moment's age limit to them, live frame unchanged (D-17)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 06-09-PLAN.md — reader's one-loop cleaning pass held to `decide`, the age limit a late report cannot move, and halts, held to the live path by an integration test (D-02, D-18, SC-5)
 
-**Wave 6** *(blocked on Wave 5 completion; only 06-10 deploys nonprod)*
-- [ ] 06-10-PLAN.md — ended halts in the buffer and the live backlog frame, today's page unchanged (SC-5)
-- [ ] 06-11-PLAN.md — reader's gaps, history bounds, one moment at a time, and the time its first scan may take (D-06)
-
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 06-12-PLAN.md — console-server's history routes: one buffer/reader boundary with no unanswerable band, Helsinki time, gaps (SC-2)
+- [ ] 06-10-PLAN.md — ended halts in the buffer and the live backlog frame, today's page unchanged (SC-5)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
+- [ ] 06-11-PLAN.md — reader's gaps, history bounds, one moment at a time, and the time its first scan may take (D-06)
 
 **Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 06-12-PLAN.md — console-server's history routes: one buffer/reader boundary with no unanswerable band, Helsinki time, gaps (SC-2)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
+
+**Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 06-14-PLAN.md — everything once, the built reader's memory and times, rushmore update, refactor todos closed, the user decides how the held release goes on and the halt restart limit
 
 ### Phase 06.1: History cursor in the console (INSERTED)
