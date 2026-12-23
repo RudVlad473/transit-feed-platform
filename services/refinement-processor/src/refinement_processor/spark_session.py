@@ -3,6 +3,8 @@
 Wiring of the entry layer, for both entry points: `__main__` and `upkeep`.
 """
 
+from collections.abc import Mapping
+
 from pyspark.sql import SparkSession
 
 from refinement_processor.settings import SPARK_SESSION, Settings
@@ -41,7 +43,8 @@ def _lake_catalog(settings: Settings) -> dict[str, str]:
     }
 
 
-def create_session(settings: Settings) -> SparkSession:
+def create_session(settings: Settings, *, options: Mapping[str, str] | None = None) -> SparkSession:
+    """A session with the processor's settings and, on top of them, `options`."""
     builder = (
         SparkSession.builder.master(SPARK_SESSION.master)
         .appName("refinement-processor")
@@ -53,7 +56,7 @@ def create_session(settings: Settings) -> SparkSession:
         .config("spark.sql.warehouse.dir", f"{SPARK_SESSION.scratch_dir}/spark-warehouse")
         .config("spark.local.dir", f"{SPARK_SESSION.scratch_dir}/spark-local")
     )
-    for key, value in _lake_catalog(settings).items():
+    for key, value in (_lake_catalog(settings) | dict(options or {})).items():
         builder = builder.config(key, value)
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")

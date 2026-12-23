@@ -37,6 +37,11 @@ SPARK_SESSION = SparkSessionSettings(
     scratch_dir="/tmp",  # noqa: S108  # the pod mounts a volume there
 )
 
+# The options only the upkeep's session takes: its sort's shuffle and spill files are compressed
+# with zstd in place of Spark's default lz4, so they take less of the pod's /tmp
+# (docs/spikes/C-046-history-read-path.md, "What changes").
+UPKEEP_SESSION_OPTIONS = {"spark.io.compression.codec": "zstd"}
+
 
 @dataclass(frozen=True)
 class MicroBatchSettings:

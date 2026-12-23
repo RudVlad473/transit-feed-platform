@@ -11,7 +11,7 @@ from service_observability.log_line import log_event
 
 
 def run_upkeep(spark: SparkSession, table: str, run_date: date, cutoff: datetime) -> None:
-    """Delete the days before `cutoff`, then compact `run_date`'s partition, then tidy the table.
+    """Delete the days before `cutoff`, set the row-group size, compact `run_date`, then tidy.
 
     Every statement leaves the table as it found it when there is nothing left for it to do, so a
     run that stopped half way is finished by running it again with the same arguments. The files
@@ -21,6 +21,8 @@ def run_upkeep(spark: SparkSession, table: str, run_date: date, cutoff: datetime
     on_table: dict[str, object] = {"table": str(table)}
     steps = (
         ("delete_expired_days", on_table | {"cutoff": cutoff}),
+        # Before compact_day, so the files it writes already have the smaller row groups.
+        ("set_row_group_size", on_table),
         ("compact_day", on_table | {"day_start": day_start, "day_end": day_start + timedelta(1)}),
         ("rewrite_manifests", on_table),
         ("expire_snapshots", on_table),

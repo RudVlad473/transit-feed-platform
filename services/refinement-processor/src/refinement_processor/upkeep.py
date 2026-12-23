@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime, timedelta
 from refinement_processor.adapters.outbound.iceberg.table import HistoryTableEnum
 from refinement_processor.adapters.outbound.iceberg.upkeep import run_upkeep
 from refinement_processor.domain.history_retention import expired_before
-from refinement_processor.settings import Settings
+from refinement_processor.settings import UPKEEP_SESSION_OPTIONS, Settings
 from refinement_processor.spark_session import create_session
 
 
@@ -32,7 +32,7 @@ def main() -> None:
         raise ValueError("CATALOG_URI is not set: there is no history to keep")
     run_date = parse_run_date(sys.argv[1:], datetime.now(UTC).date())
     cutoff = expired_before(run_date, settings.load_history_days())
-    spark = create_session(settings)
+    spark = create_session(settings, options=UPKEEP_SESSION_OPTIONS)
     try:
         for table in HistoryTableEnum:
             run_upkeep(spark, table, run_date, cutoff)
