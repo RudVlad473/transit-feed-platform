@@ -34,7 +34,7 @@ def batch(behind: str | None, *, name: str = "live-cleaning") -> StreamingQueryP
 
 
 @pytest.fixture
-def metric(registry: CollectorRegistry) -> OffsetsBehindMetrics:
+def metrics(registry: CollectorRegistry) -> OffsetsBehindMetrics:
     return OffsetsBehindMetrics(registry)
 
 
@@ -44,38 +44,38 @@ def reading_of(registry: CollectorRegistry, query: str) -> float | None:
 
 class TestOffsetsBehindMetricsBatchWithAFigure:
     def test_each_querys_figure_is_exported_under_its_name(
-        self, registry: CollectorRegistry, metric: OffsetsBehindMetrics
+        self, registry: CollectorRegistry, metrics: OffsetsBehindMetrics
     ) -> None:
-        metric.record(batch("15000"))
+        metrics.record(batch("15000"))
 
-        metric.record(batch("120", name="archive-positions"))
+        metrics.record(batch("120", name="archive-positions"))
 
         assert reading_of(registry, "live-cleaning") == 15000.0
         assert reading_of(registry, "archive-positions") == 120.0
 
     def test_a_later_batch_of_zero_replaces_the_earlier_figure(
-        self, registry: CollectorRegistry, metric: OffsetsBehindMetrics
+        self, registry: CollectorRegistry, metrics: OffsetsBehindMetrics
     ) -> None:
-        metric.record(batch("15000"))
+        metrics.record(batch("15000"))
 
-        metric.record(batch("0"))
+        metrics.record(batch("0"))
 
         assert reading_of(registry, "live-cleaning") == 0.0
 
 
 class TestOffsetsBehindMetricsBatchWithoutAFigure:
     def test_the_last_reading_stays(
-        self, registry: CollectorRegistry, metric: OffsetsBehindMetrics
+        self, registry: CollectorRegistry, metrics: OffsetsBehindMetrics
     ) -> None:
-        metric.record(batch("15000"))
+        metrics.record(batch("15000"))
 
-        metric.record(batch(None))
+        metrics.record(batch(None))
 
         assert reading_of(registry, "live-cleaning") == 15000.0
 
     def test_a_query_that_never_reported_one_has_no_series(
-        self, registry: CollectorRegistry, metric: OffsetsBehindMetrics
+        self, registry: CollectorRegistry, metrics: OffsetsBehindMetrics
     ) -> None:
-        metric.record(batch(None))
+        metrics.record(batch(None))
 
         assert reading_of(registry, "live-cleaning") is None
