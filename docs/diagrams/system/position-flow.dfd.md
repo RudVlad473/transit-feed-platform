@@ -1,6 +1,6 @@
 # Position flow, with technologies
 
-Grey dashed: test only. Blue dashed: schema lookups. Double sides: Kafka topic. Cylinder: other store. `?`: open.
+Grey dashed: test only. Blue dashed: schema lookups. Double sides: Kafka topic. Cylinder: other store.
 Message outcomes: [`ingest-and-cleaning-rules.md`](ingest-and-cleaning-rules.md).
 Where these run: [`infrastructure.deployment.md`](infrastructure.deployment.md). How a release gets there: [`infrastructure.release.md`](infrastructure.release.md).
 
@@ -11,7 +11,7 @@ flowchart TB
   feed["HSL&nbsp;MQTT&nbsp;broker<br/>public&nbsp;feed<br/>publishes&nbsp;vehicle&nbsp;positions<br/>EXTERNAL"]
   user["Browser<br/>runs&nbsp;console‑client:<br/>React,&nbsp;MapLibre&nbsp;GL&nbsp;JS,&nbsp;deck.gl<br/>EXTERNAL"]
 
-  serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;playback&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
+  serve("console‑server<br/>Spring&nbsp;Boot,&nbsp;SSE<br/>serves&nbsp;live&nbsp;positions&nbsp;and&nbsp;past&nbsp;moments&nbsp;to&nbsp;the&nbsp;browser<br/>SERVING")
   front("Traefik<br/>in&nbsp;its&nbsp;own&nbsp;namespace,&nbsp;Let's&nbsp;Encrypt&nbsp;certificate<br/>ends&nbsp;TLS&nbsp;and&nbsp;limits&nbsp;request&nbsp;rate&nbsp;and&nbsp;streams&nbsp;per&nbsp;visitor<br/>PUBLIC&nbsp;FRONT")
 
   reader["Reader<br/>a&nbsp;person&nbsp;or&nbsp;a&nbsp;script<br/>EXTERNAL"]
@@ -33,6 +33,8 @@ flowchart TB
   subgraph silver["Silver: cleaned once"]
     clean("refinement‑processor<br/>PySpark&nbsp;Streaming<br/>drops&nbsp;duplicates,&nbsp;jumps<br/>PROCESSOR")
     cleanlog[["Clean&nbsp;event&nbsp;log<br/>Apache&nbsp;Kafka<br/>hfp.vehicle‑position.clean.v1<br/>BROKER"]]
+    %% The reader is inside Silver: outside it, the arrow from History storage stacks upkeep above the lake.
+    historyreader("history‑reader<br/>refinement‑processor's&nbsp;image,&nbsp;DuckDB,&nbsp;FastAPI<br/>cleans&nbsp;one&nbsp;moment&nbsp;from&nbsp;the&nbsp;lake<br/>READER")
     %% Upkeep sits right of the lake only while every outside arrow ends on the group, not on a node in it.
     subgraph history["History&nbsp;storage"]
       direction RL
@@ -64,12 +66,13 @@ flowchart TB
   stoplog -- "stop events, archived uncleaned<br/>[Kafka protocol]" --> clean
   log -- "positions, cleaned live and archived whole<br/>[Kafka protocol]" --> clean
   %% One two-headed arrow: a separate arrow up from the group makes mermaid.js set Silver beside Bronze.
-  clean <-- "archive queries: every raw position to table positions and every stop event to table stop_events, every minute; the processor reads them back<br/>[S3, Iceberg]" --> history
+  clean <-- "archive queries: every raw position to table positions and every stop event to table stop_events, every minute<br/>[S3, Iceberg]" --> history
   upkeep -- "compacts and expires<br/>[S3, Iceberg]" --> lake
   clean -- "clean positions + rule_version<br/>[Kafka protocol, at-least-once]" --> cleanlog
   cleanlog -- "latest positions<br/>[Kafka protocol]" --> serve
 
-  clean -- "clean positions at a given moment in time (cursor)<br/>[?]" --> serve
+  history -- "raw positions and stop events around one moment<br/>[S3, Iceberg]" --> historyreader
+  historyreader -- "a cleaned moment and the gaps, on request<br/>[HTTP, JSON]" --> serve
 
   serve -- "map<br/>[SSE / HTTP]" --> front
   front -- "map<br/>[SSE / HTTPS]" --> user
@@ -101,12 +104,12 @@ flowchart TB
   style telemetry stroke-width:3px
   classDef testMark stroke-dasharray: 5 5,opacity: 0.6
   class scenario,testfeed testMark
-  linkStyle 21,22 stroke-dasharray: 5 5,opacity: 0.6
+  linkStyle 22,23 stroke-dasharray: 5 5,opacity: 0.6
   linkStyle 0,1,2 stroke: #1f6fb2,stroke-width: 3px,stroke-dasharray: 10 4
 ```
 
 ## Open
 
-- How the processor hands a cleaned range to `console-server` (the `?` arrows).
-- How long a cursor request takes, and whether the memory holds.
-- Whether playback drops reports ingested more than 180 s late, as the live path does.
+- The history reader does not yet fit prod's memory (C-046 rule 6), so it is not released.
+
+The hand-off, how long a past moment takes and whether it drops reports ingested more than 180 s late (it does) are decided in [ADR-tech-0023](../../adr/tech/0023-history-read-path.md).

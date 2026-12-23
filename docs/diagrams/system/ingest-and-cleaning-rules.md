@@ -108,3 +108,5 @@ A kept report becomes the Vehicle's last kept report and is written to the Clean
 - The reports of one Vehicle in one micro-batch are decided in Kafka offset order.
 
 Not drawn, because they are failures of the write and not rules: the ingest logs `record_dropped` and loses a message it cannot serialize or cannot queue, and logs `delivery_failed` for a record the broker did not confirm.
+
+A past moment is cleaned with the same rules, from the history tables ([ADR-tech-0023](../../adr/tech/0023-history-read-path.md)).
