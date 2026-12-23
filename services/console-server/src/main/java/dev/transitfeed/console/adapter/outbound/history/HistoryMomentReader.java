@@ -14,11 +14,13 @@ import tools.jackson.databind.json.JsonMapper;
 /** Asks the history reader for one moment and takes its answer whole or not at all. */
 public final class HistoryMomentReader implements FetchHistoryMomentPort {
 
-    /** Jackson lets a surplus or missing field pass unless told otherwise. */
+    /**
+     * Jackson lets a surplus field pass, and an absent object or text as null, unless told otherwise.
+     * An absent number it refuses by default.
+     */
     private static final JsonMapper WHOLE_ANSWER = JsonMapper.builder()
             .enable(
                     DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-                    DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
                     DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
             .build();
 
