@@ -39,8 +39,11 @@ created: "2026-12-21"
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| The read path's numbers hold on this server | PLAN-01 (SC-3) | Measured on nonprod under load, with the user's checkpoints (plan 06-01) | `docs/spikes/C-046-history-read-path.md` rules and Result |
-| The release of the reader to prod | PLAN-01 | A push to `main` releases to prod; only the user pushes | plan 06-14 Task 3 |
+| The read path's numbers hold on this server | PLAN-01 (SC-3) | Measured on nonprod under load, with the user's checkpoints (plan 06-01) | `docs/spikes/C-046-history-read-path.md` rules and "Rework result" |
+| The upkeep's `/tmp` holds the sort's spill at prod's row count | PLAN-01 | Read on nonprod on a scratch day of 83,000,000 rows (plan 06-15) | plan 06-15 Task 3 |
+| The same on prod | PLAN-01 | Only prod's first night after the release shows it; read-only | `docs/engineering-practices/PROD.md`, the upkeep's check of plan 06-15; handed to the user by plan 06-14 |
+| The built reader stays in 896 MiB and answers in 5 s | PLAN-01 | C-046's harness had no web server, refresh thread or bucket scan | plan 06-14 Task 1 |
+| The release of the reader to prod | PLAN-01 | A push to `main` releases to prod; only the user pushes, and not before the reader fits prod's memory | plan 06-14 Task 3 |
 
 ## Validation Sign-Off
 
