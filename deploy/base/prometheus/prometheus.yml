@@ -47,19 +47,23 @@ scrape_configs:
         regex: rejected_total|ignored_total|ignored_mode_total
         action: keep
 
-  # The host clock as the kernel sees it, for the alerts of the group host-clock.
+  # The host clock as the kernel sees it, for the alerts of the group host-clock, and its count of kills for memory. The
+  # count is of processes, not containers, and takes the first one chosen twice when a whole container is killed (kernel
+  # 6.12). Both are the whole server's, so the count holds the other cluster's kills too.
   - job_name: node-exporter
     scrape_interval: 15s
     static_configs:
       - targets: ["node-exporter:9100"]
     metric_relabel_configs:
       - source_labels: [__name__]
-        regex: node_timex_sync_status|node_timex_offset_seconds|node_timex_maxerror_seconds
+        regex: node_timex_sync_status|node_timex_offset_seconds|node_timex_maxerror_seconds|node_vmstat_oom_kill
         action: keep
 
   # CPU use and CFS throttling of the pods, from the kubelet's embedded cAdvisor: the ingest gets no
   # sampler of its own. The kubelet answers 401 without a token, so the job sends the pod's own
   # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.
+  # container_oom_events_total is left out because it stays 0 under k3d, where the kernel's path of a killed container
+  # starts with the node container's own scope.
   - job_name: cadvisor
     scheme: https
     metrics_path: /metrics/cadvisor
