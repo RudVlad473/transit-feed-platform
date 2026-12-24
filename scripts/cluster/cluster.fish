@@ -10,15 +10,16 @@
 #   fish scripts/cluster/cluster.fish status                   list the pods with readiness, restarts and UID
 #   fish scripts/cluster/cluster.fish metric <query>           one Prometheus instant query, one line per series
 #   fish scripts/cluster/cluster.fish stream <seconds>         the console's live stream for that many seconds
+#   fish scripts/cluster/cluster.fish store -- <command> [args]  run a command with the history store's addresses and admin keys
 #
 # Run it through the mise tasks (`mise run nonprod:deploy`), which put the pinned tools on PATH.
 #
-# Exit status 2 for bad usage (`run-upkeep` also for a date it refuses); `run` exits with the command's
-# status, and 1 when the setup failed and the command did not run; `run-upkeep` with 0 when its Job
-# completed and 1 when it failed; otherwise 0 or 1. What `deploy` and `run` do and what was tried is written
-# at the top of their files in lifecycle/. `status`, `metric` and `stream` only read
+# Exit status 2 for bad usage (`run-upkeep` also for a date it refuses); `run` and `store` exit with the
+# command's status, and 1 when the setup failed and the command did not run; `run-upkeep` with 0 when its
+# Job completed and 1 when it failed; otherwise 0 or 1. What `deploy`, `run` and `store` do and what was
+# tried is written at the top of their files in lifecycle/. `status`, `metric` and `stream` only read
 # (inspect/readings.fish): they take no lock and work while a deploy runs and while the cluster is
-# unhealthy.
+# unhealthy. `store` takes no lock either, though its command may write.
 
 # Absolute: `deploy` changes to the repository root before it sources the rest.
 set -l here (path resolve (status dirname))
@@ -31,6 +32,11 @@ switch "$subcommand"
         cd $repo_root; or exit 1
     case run status open close
         # no cd: `run`'s command runs from the caller's directory
+    case store
+        test (count $argv) -ge 2; and test "$argv[1]" = --
+        or usage_error "cluster.fish store -- <command> [args...]"
+        # inspect/history.sql reads the attach file by its path from the repository root
+        cd $repo_root; or exit 1
     case run-upkeep
         test (count $argv) -eq 1; or usage_error "cluster.fish run-upkeep <YYYY-MM-DD>"
     case metric
@@ -39,7 +45,7 @@ switch "$subcommand"
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
     case '*'
-        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds>"
+        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command>"
 end
 
 source $here/lifecycle/state.fish; or exit 1
@@ -52,6 +58,11 @@ if test $subcommand = run
 else if test $subcommand = run-upkeep
     source $here/lifecycle/upkeep.fish; or exit 1
     cluster_run_upkeep $argv
+else if test $subcommand = store
+    # stdout is the command's, so the tunnel's message goes to stderr
+    tunnel_open >&2; or exit 1
+    source $here/lifecycle/store.fish; or exit 1
+    run_with_history_store $cluster_context $argv[2..-1]
 else if contains -- $subcommand status metric stream
     test $subcommand = status; and require_no_arguments "cluster.fish status" $argv
     # the reading is the output, so the tunnel's message goes to stderr
