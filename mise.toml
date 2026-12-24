@@ -78,7 +78,6 @@ run = "fish scripts/cluster/cluster.fish metric"
 description = "Print nonprod's live console stream for N seconds: mise run nonprod:stream <seconds> (scripts/cluster/cluster.fish stream)"
 run = "fish scripts/cluster/cluster.fish stream"
 
-# mise drops the `--` that follows the task name, so the run line writes its own.
 [tasks."nonprod:store"]
 description = "Run a command with nonprod's history store in its environment: the S3 and catalog addresses and the store's admin keys, so the command can change the history: mise run nonprod:store -- duckdb -init scripts/cluster/inspect/history.sql (scripts/cluster/cluster.fish store)"
 run = "fish scripts/cluster/cluster.fish store --"

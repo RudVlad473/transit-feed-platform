@@ -12,10 +12,10 @@
 # started again. The keys are the store's admin keys, so a command can write and delete. The forward is
 # killed after the command, also after an INT, TERM or HUP; a SIGKILL of this script can leave it behind.
 #
-# The one forward can stall: Spark reading through it leaves response streams unread, and every stream
-# of that one connection then waits; `aws s3 cp` stalled it once too (06-15-SUMMARY.md). A stalled
-# forward does not recover, a new one works. What helped was to copy the files at low concurrency and
-# read them locally.
+# The one forward can stall (seen on nonprod on 2026-12-23, and no test holds it): Spark reading through
+# it leaves response streams unread, and every stream of that one connection then waits; `aws s3 cp`
+# stalled it once too. A stalled forward does not recover, a new one works. What helped was to copy the
+# files at low concurrency and read them locally.
 #
 # Tried against nonprod on 2026-12-24: DuckDB with inspect/history.sql (the two tables, a count, a write
 # refused), `aws s3 ls`, a command's own status, no kubeconfig context, and a Ctrl-C and a closed terminal
