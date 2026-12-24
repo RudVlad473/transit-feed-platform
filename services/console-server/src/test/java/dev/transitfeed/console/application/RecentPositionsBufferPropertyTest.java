@@ -1,5 +1,6 @@
 package dev.transitfeed.console.application;
 
+import dev.transitfeed.console.application.records.BufferCaseRecord;
 import dev.transitfeed.console.application.records.BufferStepRecord;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
@@ -7,8 +8,12 @@ import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.NavigableSet;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import org.jetbrains.jetCheck.Generator;
@@ -16,15 +21,19 @@ import org.jetbrains.jetCheck.IntDistribution;
 import org.jetbrains.jetCheck.PropertyChecker;
 import org.junit.jupiter.api.Test;
 
-/** Properties of the backlog buffer over generated report lists.
+/**
+ * Properties of the backlog buffer over generated report lists.
  *
  * <p>The minimum point spacing is zero, so "after the newest kept point" alone decides what is kept.
- * Every generated time lies within one window of every other, so nothing is trimmed or swept for age.
+ * With the window of 3 minutes every generated time lies within one window of every other, so nothing
+ * is trimmed or swept for age. The bounds are checked with a window of 5 s and a generated retention of
+ * at least that, both shorter than many lists span.
  */
 class RecentPositionsBufferPropertyTest {
 
     private static final Instant BASE = Instant.parse("2026-12-03T10:00:00Z");
     private static final Duration WINDOW = Duration.ofMinutes(3);
+    private static final Duration SHORT_WINDOW = Duration.ofSeconds(5);
     private static final int POINT_CAP = 5;
     private static final int LONGEST_LIST = 40;
 
@@ -37,6 +46,10 @@ class RecentPositionsBufferPropertyTest {
 
     /** Event time may be before or after Ingest time; the buffer keeps the Event time either way. */
     private static final Generator<List<PositionReportRecord>> REPORTS = reportLists(-3, 3);
+
+    private static final Generator<BufferCaseRecord> WITH_A_RETENTION = Generator.from(data -> new BufferCaseRecord(
+            SHORT_WINDOW.plusSeconds(data.generate(Generator.integers(0, 10))),
+            data.generate(REPORTS)));
 
     @Test
     void snapshot_ofAnyReports_holdsOneTrailPerDistinctIdentity() {
@@ -52,9 +65,31 @@ class RecentPositionsBufferPropertyTest {
     }
 
     @Test
-    void snapshot_ofAnyReports_holdsNoTrailLongerThanThePointCap() {
-        check(REPORTS, reports -> snapshotOfAdding(reports).stream()
-                .allMatch(trail -> trail.points().size() <= POINT_CAP));
+    void add_anyReportsWithAnyRetention_keepsNoMorePointsOfAVehicleThanThePointCap() {
+        check(WITH_A_RETENTION, generated -> keptPointTimes(generated).values().stream()
+                .allMatch(times -> times.size() <= POINT_CAP));
+    }
+
+    @Test
+    void add_anyReportsWithAnyRetention_keepsNoPointOlderThanTheRetentionBehindTheVehiclesNewest() {
+        check(WITH_A_RETENTION, generated -> keptPointTimes(generated).values().stream()
+                .allMatch(times -> times.last() - times.first() <= generated.retention().toMillis()));
+    }
+
+    @Test
+    void snapshot_ofAnyReportsWithAnyRetention_staysWithinTheWindow() {
+        check(WITH_A_RETENTION, generated -> {
+            long newestEventMillis = generated.reports().stream()
+                    .mapToLong(report -> report.eventTime().toEpochMilli())
+                    .max()
+                    .orElse(0);
+            return bufferOf(generated.retention(), SHORT_WINDOW, generated.reports()).snapshot().stream()
+                    .allMatch(trail -> {
+                        long newest = trail.points().getLast().timeMillis();
+                        return newest >= newestEventMillis - SHORT_WINDOW.toMillis()
+                                && trail.points().getFirst().timeMillis() >= newest - SHORT_WINDOW.toMillis();
+                    });
+        });
     }
 
     @Test
@@ -66,18 +101,40 @@ class RecentPositionsBufferPropertyTest {
         });
     }
 
-    private static void check(Generator<List<PositionReportRecord>> reports, Predicate<List<PositionReportRecord>> property) {
+    private static <T> void check(Generator<T> cases, Predicate<T> property) {
         long seed = Long.parseLong(System.getProperty("property.seed"));
         @SuppressWarnings("deprecation") // withSeed is deprecated to discourage a committed constant; this seed comes from the build, which prints it
         PropertyChecker.Parameters checker = PropertyChecker.customized().withSeed(seed).withIterationCount(200);
-        checker.forAll(reports, property);
+        checker.forAll(cases, property);
+    }
+
+    private static RecentPositionsBuffer bufferOf(
+            Duration retention, Duration window, List<PositionReportRecord> reports) {
+        RecentPositionsBuffer positions =
+                new RecentPositionsBuffer(retention, window, POINT_CAP, Duration.ZERO, Duration.ofSeconds(30));
+        reports.forEach(positions::add);
+        return positions;
     }
 
     private static List<VehicleTrailRecord> snapshotOfAdding(List<PositionReportRecord> reports) {
-        RecentPositionsBuffer positions =
-                new RecentPositionsBuffer(WINDOW, WINDOW, POINT_CAP, Duration.ZERO, Duration.ofSeconds(30));
-        reports.forEach(positions::add);
-        return positions.snapshot();
+        return bufferOf(WINDOW, WINDOW, reports).snapshot();
+    }
+
+    /**
+     * The Event times of the points the buffer still holds, per Vehicle: what the pictures at all the
+     * reports' Event times show together. No Vehicle is left out of the picture at its own point's time,
+     * since no generated report is ingested more than 3 s from its Event time.
+     */
+    private static Map<VehicleIdRecord, NavigableSet<Long>> keptPointTimes(BufferCaseRecord generated) {
+        RecentPositionsBuffer positions = bufferOf(generated.retention(), SHORT_WINDOW, generated.reports());
+        Map<VehicleIdRecord, NavigableSet<Long>> kept = new HashMap<>();
+        for (PositionReportRecord report : generated.reports()) {
+            for (VehicleTrailRecord trail : positions.snapshotAt(report.eventTime().toEpochMilli())) {
+                NavigableSet<Long> times = kept.computeIfAbsent(trail.vehicleId(), id -> new TreeSet<>());
+                trail.points().forEach(point -> times.add(point.timeMillis()));
+            }
+        }
+        return kept;
     }
 
     /**

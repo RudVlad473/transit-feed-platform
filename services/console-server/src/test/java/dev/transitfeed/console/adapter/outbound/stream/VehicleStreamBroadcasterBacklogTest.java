@@ -54,6 +54,8 @@ class VehicleStreamBroadcasterBacklogTest {
 
     @Autowired private HandlePositionReportPort positions;
 
+    @Autowired private HandleStopEventPort stops;
+
     private static boolean isPosition(SseFrameRecord frame) {
         return frame.event().equals("vehicle-position");
     }
@@ -81,6 +83,45 @@ class VehicleStreamBroadcasterBacklogTest {
             assertThat(vehicle.get("operator_id").asText()).isEqualTo("0055");
             assertThat(vehicle.get("mode").asText()).isEqualTo("bus");
             assertThat(vehicle.get("points").toString()).isEqualTo("[[1795600800000,60.1,24.9],[1795600801000,60.2,25.0]]");
+        }
+    }
+
+    /** The retention is the default 270 s and the window 180 s; 200 s is between the two. */
+    @Test
+    @DirtiesContext
+    void connect_positionsOlderThanTheWindowButInsideTheRetention_backlogHoldsOnlyTheWindowsPoints()
+            throws Exception {
+        positions.handle(SamplePositionFactory.report("RT001", TEN, 60.1, 24.9), OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("RT002", TEN, 60.2, 25.0), OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("RT001", TEN.plusSeconds(200), 60.3, 25.1), OriginEnum.LIVE);
+
+        try (SseTestClient client = SseTestClient.open(port)) {
+            JsonNode backlog = JSON.readTree(client.nextFrame(WAIT).data());
+
+            assertThat(backlog.get("vehicles").findValuesAsText("vehicle_number")).containsExactly("RT001");
+            assertThat(vehicleOf(backlog, "RT001").get("points").toString())
+                    .isEqualTo("[[1795601000000,60.3,25.1]]");
+        }
+    }
+
+    /**
+     * The other Vehicle's report brings a sweep of the halts if they are swept once per window, and none
+     * while they are swept once per retention.
+     */
+    @Test
+    @DirtiesContext
+    void connect_haltSilentForMoreThanTheWindowButLessThanTheRetention_backlogStillListsIt() throws Exception {
+        Instant six = Instant.parse("2026-12-07T18:00:00Z");
+        stops.handle(
+                new StopEventRecord(
+                        new VehicleIdRecord("0055", "RT003"), StopEventTypeEnum.ARRIVAL, "tram", six, six, 60.17, 24.94),
+                OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("RT004", six.plusSeconds(200), 60.1, 24.9), OriginEnum.LIVE);
+
+        try (SseTestClient client = SseTestClient.open(port)) {
+            JsonNode backlog = JSON.readTree(client.nextFrame(WAIT).data());
+
+            assertThat(backlog.get("halts").findValuesAsText("vehicle_number")).containsExactly("RT003");
         }
     }
 
