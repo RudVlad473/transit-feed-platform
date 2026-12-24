@@ -17,7 +17,9 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 - Flipt in `hsl-platform` holds the boolean flag `live-feed`, off by default. While it is on the ingest reads HSL's broker, while it is off the test broker. A deploy keeps the flag where it was left and checks the ingest's newest `broker_selected` line against it.
 - `mise run nonprod:run` refuses while the flag is on or cannot be read, so a test never runs against live data. A deploy runs either way and its broker stage then expects HSL's broker.
-- Flipt's page is private. `mise run nonprod:open` forwards it to `127.0.0.1:18080` (`flag_service_port` in `project.toml`) beside the console's tunnel, and `mise run nonprod:close` ends both.
+- `mise run nonprod:live-feed on <minutes>` (1 to 1500) arms a switch-off on the server, prints its time and only then turns the flag on; a second `on` replaces it, counted from now. `mise run nonprod:live-feed off` ends it at once. `on` takes the cluster lock and `off` does not, so do not run `off` while an `on` is still working: it can remove the switch-off and leave the flag on.
+- The switch-off is the systemd unit `hsl-live-feed-off` on netcup-hsl (`ssh netcup-hsl systemctl list-timers hsl-live-feed-off.timer`). It needs nothing running on your machine, and tries again every 30 s until the flag service answers.
+- Flipt's page is private. `mise run nonprod:open` forwards it to `127.0.0.1:18080` (`flag_service_port` in `project.toml`) beside the console's tunnel, and `mise run nonprod:close` ends both. A flag flipped there arms no switch-off, and an armed one turns the flag off whoever turned it on.
 - Every archived row carries `feed_source` (live or test), taken from the broker that delivered it.
 
 ## The public URL
@@ -48,6 +50,7 @@ None of these is fixed.
 - `nonprod/2-platform` keeps Kafka's data on an `emptyDir` (a development patch the base does not carry), so a Kafka pod deletion or a reboot of the server empties every topic and `_schemas` with it; a deploy registers the subjects again.
 - A Schema Registry that keeps reading the missing topic may time out the subjects stage until `deploy/schema-registry` is restarted by hand (seen on the local cluster, not on nonprod).
 - After a server reboot the cluster did not recover by itself: Kafka came back with its topics empty and one `cluster.fish deploy` plus a wait made it healthy. At the reboot of 2026-12-18 that first deploy failed on pods in back-off and a second one, run once the ingest was up again, passed.
+- A server reboot drops an armed switch-off of `live-feed` and leaves the flag on: run `mise run nonprod:live-feed off` after one.
 - Prod, unlike nonprod, came back by itself after the reboot of 2026-12-18, with its Kafka data and history (`.planning/phases/05.3-prod-environment/05.3-MEASUREMENTS.md`, "Reboot").
 - A Kafka wipe (the cases above) loses what the archive had not yet written. The processor logs it as `topic_recreated` when the topic's id changes and as `offsets_lost` for the offsets skipped (D-12).
 - A `k3d cluster delete` drops the certificate with the claim `traefik-acme`, and Let's Encrypt allows 5 identical certificates a week.

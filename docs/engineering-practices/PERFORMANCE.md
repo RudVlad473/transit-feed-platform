@@ -628,8 +628,8 @@ per report (`mise run feed:measure-ingest-threads`, which also reads the host's 
 the processor's lag and memory against the target ("Reading the processor against the target"), and later SPIKE-03, TUNE-01 and
 ACC-02.
 
-They can run on nonprod with the flag on, and not through `mise run nonprod:run`, which refuses while the flag is on, so a test never
-publishes fake vehicles beside live ones. `frame-baseline.mjs` is started through `cluster.fish run --` and so has to be reached some
+They can run on nonprod with the flag on (`mise run nonprod:live-feed on <minutes>`), and not through `mise run nonprod:run`, which
+refuses while the flag is on, so a test never publishes fake vehicles beside live ones. `frame-baseline.mjs` is started through `cluster.fish run --` and so has to be reached some
 other way, which has not been tried. None of the measurements listed above has been taken on nonprod with the flag on, so the earlier readings stay the ones
 taken on the local cluster. The decision of 2026-12-08 that these measurements wait for a prod environment is replaced by the flag
 (phase 5; the todo of 2026-12-09 that listed the work it held back is in `.planning/todos/done/`).
