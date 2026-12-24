@@ -1,11 +1,11 @@
-# The readings of a running cluster: `status` and `metric` for cluster.fish (nonprod) and prod.fish
-# (prod), and `stream` for cluster.fish. Source this file after state.fish and tunnel.fish; it is not run.
+# The readings of a running cluster, for cluster.fish (nonprod) and prod.fish (prod). Source this file
+# after state.fish and tunnel.fish; it is not run.
 #
 # A reading only reads, and takes no cluster lock, so it works while a deploy or a test run holds the
 # lock and while the cluster is unhealthy. It needs the tunnel, which the entry point opens first.
 #
 # The kubeconfig context that names the cluster is passed unquoted to kubectl: a missing one then
-# fails, where an empty one would read whichever context is current.
+# fails, where an empty string would read whichever context is current (tried 2026-12-24).
 
 # Every pod with its readiness, restarts and UID. A pod being deleted still reads Running; DELETED names it.
 # Usage: cluster_status <context>
