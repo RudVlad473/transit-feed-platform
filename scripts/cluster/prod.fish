@@ -6,14 +6,17 @@
 #   fish scripts/cluster/prod.fish bootstrap               create or repair the cluster and the server's
 #                                                          front proxy on ports 80 and 443, make the history
 #                                                          store's keys and install Flux; safe to run again
+#   fish scripts/cluster/prod.fish status                  the release Flux pulled, how far each stage got,
+#                                                          and the pods with readiness, restarts and UID
 #   fish scripts/cluster/prod.fish metric <query> [time]   one Prometheus instant query, now or at that time,
 #                                                          one line per series
 #
-# Run it through the mise tasks (`mise run prod:metric`), which put the pinned tools on PATH.
+# Run it through the mise tasks (`mise run prod:status`), which put the pinned tools on PATH.
 #
-# Exit status 2 for bad usage, otherwise 0 or 1; `metric` with 1 also when the query matches no series.
-# What `bootstrap` does and what was tried is written at the top of lifecycle/prod_bootstrap.fish.
-# `metric` only reads (inspect/readings.fish): it takes no lock.
+# Exit status 2 for bad usage, otherwise 0 or 1: `status` 1 when the release or the pods cannot be read,
+# `metric` 1 also when the query matches no series. What `bootstrap` does and what was tried is written at
+# the top of lifecycle/prod_bootstrap.fish. `status` and `metric` only read (inspect/readings.fish): they
+# take no lock.
 
 # Both absolute: `bootstrap` changes to the repository root before it sources the rest.
 set -l here (path resolve (status dirname))
@@ -26,6 +29,8 @@ switch "$subcommand"
     case bootstrap
         require_no_arguments "prod.fish bootstrap" $argv
         cd $repo_root; or exit 1
+    case status
+        require_no_arguments "prod.fish status" $argv
     case metric
         set -l usage "prod.fish metric <query> [time] (quote a query that has spaces; a time is 1797840000, 2026-12-21T08:00:00Z or 2026-12-21T10:00:00+02:00)"
         contains -- (count $argv) 1 2; or usage_error $usage
@@ -35,7 +40,7 @@ switch "$subcommand"
             or usage_error $usage
         end
     case '*'
-        usage_error "prod.fish bootstrap | metric <query> [time]"
+        usage_error "prod.fish bootstrap | status | metric <query> [time]"
 end
 
 source $here/lifecycle/state.fish; or exit 1
@@ -51,5 +56,12 @@ else
     # the reading is the output, so the tunnel's message goes to stderr
     tunnel_open >&2; or exit 1
     source $here/inspect/readings.fish; or exit 1
-    cluster_$subcommand $prod_context $argv
+    if test $subcommand = status
+        # a release that cannot be read does not hide the pods
+        cluster_release $prod_context
+        set -l release_read $status
+        cluster_status $prod_context; and test $release_read -eq 0
+    else
+        cluster_metric $prod_context $argv
+    end
 end

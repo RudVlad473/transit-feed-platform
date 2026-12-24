@@ -82,6 +82,10 @@ run = "fish scripts/cluster/cluster.fish stream"
 description = "Changes netcup-hsl: create or repair the prod cluster hsl-prod, the front proxy that holds the server's ports 80 and 443, and Flux in hsl-prod, which then applies the releases from ghcr.io; safe to run again (scripts/cluster/prod.fish bootstrap)"
 run = "fish scripts/cluster/prod.fish bootstrap"
 
+[tasks."prod:status"]
+description = "List the release prod's Flux pulled, how far each stage got and prod's pods with readiness, restarts and UID, reads only (scripts/cluster/prod.fish status)"
+run = "fish scripts/cluster/prod.fish status"
+
 [tasks."prod:metric"]
 description = "One Prometheus instant query against prod, one line per series, reads only; the time is RFC 3339 or Unix seconds, now without one: mise run prod:metric '<query>' [time] (scripts/cluster/prod.fish metric)"
 run = "fish scripts/cluster/prod.fish metric"

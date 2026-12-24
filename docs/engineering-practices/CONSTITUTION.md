@@ -29,7 +29,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
 - `deploy/` holds the Kustomize bases, components, stacks and overlays, and under `deploy/server/` what runs outside Kubernetes: the k3d cluster files in `deploy/server/k3d/` and the front proxy's routes and networks in `deploy/server/front-proxy/`.
 - Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/stacks/`.
-- `scripts/cluster/prod.fish` sets prod's cluster up, and `scripts/cluster/deploy/publish.fish` publishes its releases.
+- `scripts/cluster/prod.fish` sets prod's cluster up and reads it, and `scripts/cluster/deploy/publish.fish` publishes its releases.
 - Before adding a file under a folder that holds a `router.md`, place it by that file ([scripts](../../scripts/router.md), [deploy](../../deploy/router.md), [shared](../../shared/router.md), [docs](../router.md)).
 - What a person runs is a mise task in `mise.toml`; the rest of `scripts/` has none.
 - `scripts/feed/measure_stage_age.py` and `measure_ingest_threads.py` stay for open question PQ-12.
@@ -334,7 +334,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 - Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883` and refuses while the flag `live-feed` is on or unreadable.
 - Run the history upkeep again for a past day with `mise run nonprod:run-upkeep <YYYY-MM-DD>`.
 - `mise run nonprod:open` also forwards Flipt's page to `127.0.0.1:18080`, and `close` ends it.
-- Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again.
+- Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again. `mise run prod:status` and `mise run prod:metric '<query>' [time]` look at it.
 - Prod's only deploy is a push to `main`: Flux in `hsl-prod` pulls the release and applies `operators`, `platform`, `jobs`, `services` and `front` in turn.
 - Roll prod back with `git revert` and a push ([what that keeps](PROD.md#rolling-back)).
 
@@ -364,7 +364,7 @@ No check enforces these naming and grouping agreements.
 - The CronJob `history-upkeep` compacts and expires the tables daily; `[history] days` in `project.toml` is how many days it keeps.
 - `deploy`, `run`, `run-upkeep` and `prod:bootstrap` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
-- `status`, `metric` and `stream` take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
+- `status`, `metric` and `stream`, and prod's `status` and `metric`, take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
 - `deploy/base/`, `deploy/components/` and `deploy/stacks/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
 - What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).

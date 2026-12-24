@@ -13,6 +13,13 @@ function cluster_status --argument-names context
     timeout 30 kubectl --context $context get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[*].ready,RESTARTS:.status.containerStatuses[*].restartCount,PHASE:.status.phase,DELETED:.metadata.deletionTimestamp'; or return 1
 end
 
+# The release Flux pulled and how far each stage got, in kubectl's own columns: STATUS holds the revision,
+# and the reason when a stage fails. Only prod has Flux.
+# Usage: cluster_release <context>
+function cluster_release --argument-names context
+    timeout 30 kubectl --context $context -n flux-system get ocirepositories.source.toolkit.fluxcd.io,kustomizations.kustomize.toolkit.fluxcd.io; or return 1
+end
+
 # One Prometheus instant query, through the API server's service proxy (Prometheus has no Service outside
 # the cluster), evaluated at the time when one is given, else now. Prints one `{label="value",...} value`
 # line per series; status 1 when Prometheus refuses the query or it matches no series.

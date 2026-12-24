@@ -30,18 +30,18 @@ Five packages on ghcr.io are public, under `ghcr.io/rudvlad473/transit-feed-plat
 
 ## Looking at it
 
-`mise run nonprod:open` opens the one SSH tunnel, which carries prod's API too, and writes nothing to prod; `mise run nonprod:close` ends it. The context `hsl-prod` is written on this machine by `mise run prod:bootstrap`.
+`mise run prod:status` prints the release Flux pulled, whether each stage is Ready and on which revision, then every pod with its readiness, restarts and UID. `mise run prod:metric '<query>' [time]` asks prod's Prometheus one instant query and prints one line per series. The time is RFC 3339 (with `Z` or an offset) or Unix seconds, and without one the query reads now; Prometheus keeps 7 days at most, so an older time matches nothing. Both tasks open the SSH tunnel and leave it open, take no cluster lock and write nothing to prod. Queries to start from: [Reading the live readings](PERFORMANCE.md#reading-the-live-readings).
 
 ```bash
-# Which release was pulled, and how far each stage got
-kubectl --context hsl-prod -n flux-system get ocirepository release
-kubectl --context hsl-prod -n flux-system get kustomization
+mise run prod:status
 
-kubectl --context hsl-prod -n hsl-platform get pods
+# The processor's largest working set in the two hours before 06:00 UTC yesterday
+mise run prod:metric 'max by (pod) (max_over_time(container_memory_working_set_bytes{namespace="hsl-platform",container="refinement-processor"}[2h]))' "$(date -u -d 'yesterday 06:00' +%FT%TZ)"
+```
 
-# A Prometheus instant query, through the API server's proxy
-kubectl --context hsl-prod get --raw '/api/v1/namespaces/hsl-platform/services/prometheus:http/proxy/api/v1/query?query=up'
+The `kubectl` commands below need the tunnel: `mise run nonprod:open` opens the one SSH tunnel, which carries prod's API too, and writes nothing to prod; `mise run nonprod:close` ends it. The context `hsl-prod` is written on this machine by `mise run prod:bootstrap`.
 
+```bash
 # The page-load browser cases against the public URL
 CONSOLE_BASE_URL=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
 ```
@@ -67,13 +67,13 @@ kubectl --context hsl-prod get --raw "/api/v1/nodes/$node/proxy/stats/summary" |
 
 The kubelet refreshes that figure only every minute or two, and the volume ends with the pod. Run the last command several times during the sort and take the largest value as a lower bound: on nonprod the largest was 4,319,862,784 bytes where `du` in the pod read 4,400,652,288 ([C-046](../spikes/C-046-history-read-path.md#the-upkeeps-sort-at-prods-row-count)).
 
-The `nonprod:` tasks `status`, `metric`, `stream` and `run` work on nonprod only. The browser scenario and property projects need the test broker, so they stay on nonprod.
+`nonprod:status` and `nonprod:metric` read nonprod, and prod has no `stream` and no `run`. The browser scenario and property projects need the test broker, so they stay on nonprod.
 
 Measurements that need live vehicles can read prod, which is always live, without touching nonprod's flag: the processor's lag and memory are in prod's Prometheus. The other measurements of [PERFORMANCE.md](PERFORMANCE.md#where-the-live-measurements-can-run) have not been tried against prod.
 
 ## Rolling back
 
-`git revert` the change and push. It is a new release, so it arrives after one gate run, about 30 to 45 minutes. **This has not been exercised**: watch the first one with the two `flux-system` commands above until every `Kustomization` reports the new revision as Ready.
+`git revert` the change and push. It is a new release, so it arrives after one gate run, about 30 to 45 minutes. **This has not been exercised**: watch the first one with `mise run prod:status` until every stage shows the new revision and is Ready.
 
 - A revert removes no data and no registered schema version, and Flux deletes no claim, Namespace, CRD, Kafka resource or topic.
 - Releases up to `0.21.0` are unsigned and refused.
