@@ -20,9 +20,12 @@ CREATE SECRET store (
 -- (06-RESEARCH.md, Pitfall 4), so it takes the two keys as client credentials.
 -- ATTACH takes its path as a literal only. It is Settings.history_warehouse's default, which no
 -- environment overrides: one that did would have to change this line too.
+-- The token URL is ATTACH's own default, written out: left out, the extension never renews the
+-- token, and the reader fails once the store's 3600 s are over.
 ATTACH 's3://history' AS lake (
     TYPE iceberg,
     ENDPOINT getvariable('catalog_uri'),
+    OAUTH2_SERVER_URI getvariable('catalog_uri') || '/v1/oauth/tokens',
     CLIENT_ID getvariable('key_id'),
     CLIENT_SECRET getvariable('secret'),
     ACCESS_DELEGATION_MODE 'none'

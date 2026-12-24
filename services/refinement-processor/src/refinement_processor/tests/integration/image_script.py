@@ -11,7 +11,7 @@ from transit_testing.containers import TIMEOUT_SECONDS
 IMAGE_SCRIPT_TIMEOUT_SECONDS = 120
 
 
-def run_in_image(script: str, environment: dict[str, str]) -> str:
+def run_in_image(script: str, environment: dict[str, str], network: str | None = None) -> str:
     """The script's standard output.
 
     Ryuk removes the container if this process is killed, for a test that requests the `reaper`
@@ -20,6 +20,7 @@ def run_in_image(script: str, environment: dict[str, str]) -> str:
     container = f"refinement-script-{uuid.uuid4().hex}"
     command = ["docker", "run", "--rm", "-i", "--pull=never", "--name", container]
     command += ["--label", f"{LABEL_SESSION_ID}={SESSION_ID}"]
+    command += [] if network is None else ["--network", network]
     for name, value in environment.items():
         command += ["--env", f"{name}={value}"]
     command += ["refinement-processor:dev", "python", "-"]

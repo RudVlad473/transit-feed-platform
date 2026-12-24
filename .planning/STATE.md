@@ -635,7 +635,6 @@ Recent decisions affecting current work:
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
-- [2026-12-24] [refinement-processor] Renew the history reader's catalog token before it expires (blocks the Phase 6 push) — [todo file](.planning/todos/pending/2026-12-24-renew-the-history-readers-catalog-token.md)
 - [2026-12-23] [refinement-processor] Split the refinement processor's folders by pod (Phase 7) — [todo file](.planning/todos/pending/2026-12-23-split-the-refinement-processor-by-pod.md)
 - [2026-12-24] [refinement-processor] Stop prod's processor being evicted over its checkpoint volume — [todo file](.planning/todos/pending/2026-12-24-stop-prods-processor-being-evicted-over-its-checkpoint-volume.md)
 - [2026-12-24] [cluster] Trial Ansible for the server's setup scripts, starting with the front proxy — [todo file](.planning/todos/pending/2026-12-24-trial-ansible-for-the-servers-setup-scripts.md)
