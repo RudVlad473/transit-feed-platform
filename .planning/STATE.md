@@ -635,12 +635,12 @@ Recent decisions affecting current work:
 - [2026-12-20] [cluster] Find what SeaweedFS's OOM kills in prod lost, and fix its memory limit — [todo file](.planning/todos/pending/2026-12-20-raise-or-explain-seaweedfs-oom-kills-in-prod.md)
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
-- [2026-12-23] [cluster] Add read-only prod:metric and prod:status tasks — [todo file](.planning/todos/pending/2026-12-23-add-read-only-prod-metric-and-status-tasks.md)
 - [2026-12-23] [cluster] One command to reach the history store, with a committed DuckDB attach file — [todo file](.planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)
 - [2026-12-23] [observability] Make OOM kills visible in Prometheus — [todo file](.planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)
 - [2026-12-23] [cluster] Switch live-feed on for a bounded time, with an off-timer on the server — [todo file](.planning/todos/pending/2026-12-23-switch-live-feed-on-for-a-bounded-time.md)
 - [2026-12-23] [security] Give the history reader a read-only identity on the history store — [todo file](.planning/todos/pending/2026-12-23-give-the-history-reader-a-read-only-store-identity.md)
 - [2026-12-23] [refinement-processor] Split the refinement processor's folders by pod (Phase 7) — [todo file](.planning/todos/pending/2026-12-23-split-the-refinement-processor-by-pod.md)
+- [2026-12-24] [refinement-processor] Stop prod's processor being evicted over its checkpoint volume — [todo file](.planning/todos/pending/2026-12-24-stop-prods-processor-being-evicted-over-its-checkpoint-volume.md)
 
 ### Blockers/Concerns
 
@@ -688,6 +688,7 @@ Recent decisions affecting current work:
 | 261215-opm | Standardize Kubernetes manifest, port, volume, middleware and script-variable names; rows added to the entity router | 2026-12-15 | 463df89, 6ad2eb0, 5b5f8ac, 812756b | [261215-opm-standardize-k8s-artifact-and-entity-name](./quick/261215-opm-standardize-k8s-artifact-and-entity-name/) |
 | 261215-sb3 | Close the phase 05 review FAILs (boundary, checkpoint, supervision and upkeep cases) and two findings (upkeep Job deadline, SeaweedFS ingress); not deployed | 2026-12-15 | 7c2ebed, 6e80b61, e588a39, 7c91a4e | [261215-sb3-close-the-phase-05-review-fails-processo](./quick/261215-sb3-close-the-phase-05-review-fails-processo/) |
 | 261223-s8u | Export the processor's Kafka backlog as a metric and a log field | 2026-12-23 | efde5048 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8u-processor-backlog-metric |
+| 261223-s8v | Add read-only prod:metric and prod:status tasks | 2026-12-24 | a02d5038 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8v-prod-metric-and-status |
 
 ### Roadmap Evolution
 
