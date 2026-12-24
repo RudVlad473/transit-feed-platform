@@ -40,14 +40,15 @@ function arm_live_feed_off --argument-names minutes
         --property=TimeoutStartSec=60 \
         --property=StandardInput=data --property=StandardInputData=$encoded \
         -- /usr/bin/docker exec -i k3d-hsl-server-0 kubectl replace --raw $cluster_flag_api -f -
-    # A unit name that is loaded is refused, so the old timer goes first.
-    timeout $cluster_live_feed_ssh_limit ssh -o BatchMode=yes $cluster_host \
+    # A unit name that is loaded is refused, so the old timer goes first. -n: `timeout` puts ssh in a
+    # background process group, where reading the terminal stops it, and fish then reports status 0.
+    timeout $cluster_live_feed_ssh_limit ssh -n -o BatchMode=yes $cluster_host \
         "systemctl stop '$cluster_live_feed_off_unit.*' && $arm && date -u -d '+$seconds seconds' '+%F %T UTC'"
 end
 
 # The pattern covers a unit that is between two tries, and ends with 0 when nothing is armed.
 function disarm_live_feed_off
-    timeout $cluster_live_feed_ssh_limit ssh -o BatchMode=yes $cluster_host \
+    timeout $cluster_live_feed_ssh_limit ssh -n -o BatchMode=yes $cluster_host \
         "systemctl stop '$cluster_live_feed_off_unit.*'"
 end
 
