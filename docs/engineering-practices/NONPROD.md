@@ -28,7 +28,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 ## The history
 
-- `refinement-processor` writes the Iceberg tables `lake.history.positions` and `lake.history.stop_events` into the SeaweedFS bucket `history` (the claim `seaweedfs-data`; its S3 and catalog ports are open to the processor's and the upkeep's pods only). Its archive checkpoints are on the claim `refinement-processor-archive`.
+- `refinement-processor` writes the Iceberg tables `lake.history.positions` and `lake.history.stop_events` into the SeaweedFS bucket `history` (the claim `seaweedfs-data`; its S3 and catalog ports are open to the processor's, the upkeep's and the history reader's pods only). Its archive checkpoints are on the claim `refinement-processor-archive`.
 - The CronJob `history-upkeep` runs at 02:30 UTC. It deletes days older than `[history] days` of `project.toml`, compacts the day, rewrites manifests, expires snapshots and removes orphan files. A run still going after three hours is ended, so a hung run does not stop the later ones.
 - The compaction sorts the day by Ingest time, and the upkeep sets the Parquet row-group size of both tables to 4 MiB. A day compacted before the sort came stays unsorted until it is deleted, seven days at most: a rerun does not sort it.
 - `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day under the cluster lock and prints its log.

@@ -71,6 +71,14 @@ Traefik is the third workload that mounts a service account token, through an ex
 
 In `hsl-prod`, Flux's `source-controller` and `kustomize-controller` mount their own token the same way. `kustomize-controller` is bound to `cluster-admin` by the standard install, the one workload that is (user decision 2026-12-18, phase 05.3 D-13): whoever can publish a release already decides what runs in prod, RBAC objects included, since the releases carry ClusterRoles. The accepted findings of `prod-0-flux.yaml` (`KSV-0111`, `KSV-0036`, `KSV-0041`, `KSV-0046`, `KSV-0049`, `KSV-0125`) are in `shared/configs/supply-chain/.trivyignore.yaml`.
 
+## The history store's identities
+
+The admin, whose keys are in the Secret `seaweedfs-credentials`, is the processor's and the upkeep's, which write and delete. It may do everything, on both of the store's APIs.
+
+`history-reader`, whose keys are in the Secret `history-reader-credentials`, is the history reader's. [`s3.json`](../../deploy/base/seaweedfs/s3.json) gives it two actions: read the bucket `history` (`Read:history`) and load a table (`s3tables:GetTable:history`). On nonprod on 2026-12-24 a table commit, a table create, a PUT and a DELETE of an object with its keys were each answered 403, while a table load was 200. [`test_history_store_identity_integration.py`](../../services/refinement-processor/src/refinement_processor/tests/integration/test_history_store_identity_integration.py) holds these refusals and that of a table drop.
+
+What stays open: the reader's keys read every object of the bucket `history`, not its two tables only, and the processor's and the upkeep's pods still hold the admin keys.
+
 ## Public packages
 
 The five packages on ghcr.io (`console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and the release `manifests`) are public, so the server holds no registry token (user decision 2026-12-18, phase 05.3 D-14; a public package cannot be made private again). Anybody can read the images and the rendered manifests. `scripts/cluster/deploy/publish.fish` refuses a release that holds a Secret; the history keys are made on the server by `mise run prod:bootstrap` and are in no release.

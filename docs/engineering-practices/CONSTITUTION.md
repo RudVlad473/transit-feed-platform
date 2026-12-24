@@ -386,7 +386,7 @@ Run `rushmore update` when one of these happens:
 - The lock, the tunnel or the commands of `cluster.fish` or `prod.fish` change: update Section 6, and Section 4 for a pin or a published port.
 - A stage is added under `deploy/overlays/prod/`: add its Flux `Kustomization` in `0-flux`, and the stage to the overlay lists and steps of `gate.fish`.
 - The Flux pin changes: export `deploy/base/flux/` again, re-apply its two image digests, and move `flux2` in `mise.toml` with them.
-- The SeaweedFS pin changes: recheck the table bucket hook in `deploy/base/seaweedfs/`, which reads the output of `weed shell`.
+- The SeaweedFS pin changes: recheck the table bucket hook in `deploy/base/seaweedfs/`, which reads the output of `weed shell`; what `s3.json` there allows (`test_history_store_identity_integration.py`); and that the store still starts without the reader's Secret, which no test holds.
 - A manifest, overlay or cluster step is added or changed: update Section 6.
 - The k3d pin changes: recheck the meminfo value that `scripts/cluster/lifecycle/k3d_cluster.fish` writes, which copies what that k3d version writes.
 - The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag. The front proxy runs the same image, so the next `mise run prod:bootstrap` makes it again, and both public URLs drop for a moment.

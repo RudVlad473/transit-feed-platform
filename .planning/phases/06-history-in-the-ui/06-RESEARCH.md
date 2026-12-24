@@ -522,7 +522,7 @@ Per task: the touched file, then the service suite and `mise run gate:fast` befo
 | Cheap requests causing costly reads | Denial of service | Concurrency cap, cache, rate limit, range checks on `at` |
 | Wildcard or reflected CORS origin | Information disclosure | Exact origins from settings |
 | SQL injection through `at` | Tampering | Parsed to a timestamp, bound as parameter |
-| Reader holds the store's only (admin) identity | Elevation | Read-only use; record it in SECURITY.md; a read-only identity is possible future work [ASSUMED] |
+| A flaw in the reader used to change the history | Elevation | Possible and done (quick 261223-s8z): the reader has keys of its own that read the lake and change nothing in it |
 | Long-lived deploy token in CI | Spoofing | Secret scoped to the deploy job, `gitleaks` already runs |
 | CSP lost in the move | Tampering | Headers in Vercel config; a browser case asserts no violations (`watchPolicyViolations` exists) |
 
@@ -538,7 +538,7 @@ Per task: the touched file, then the service suite and `mise run gate:fast` befo
 | A6 | React error boundary needs a class | Minor |
 | A7 | Vercel Hobby is non-commercial only | Plan choice |
 | A8 | Init container requests do not add to a running pod | Memory figure differs |
-| A9 | A read-only store identity is possible in SeaweedFS | Security note only |
+| A9 | A read-only store identity is possible in SeaweedFS (confirmed: possible and done, quick 261223-s8z) | Security note only |
 
 ## Open Questions (for the user, before planning) (RESOLVED)
 
