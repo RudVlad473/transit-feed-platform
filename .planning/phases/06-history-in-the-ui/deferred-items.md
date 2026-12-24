@@ -12,3 +12,7 @@ Read on prod, read-only: `refinement-processor-584b759d99-qfbzl` (created 2026-1
 ## A Critical advisory against console-server's Tomcat fails the full gate (found by 06-07, 2026-12-23)
 
 `gate.fish --full` fails on `osv-scanner` and `trivy-fs` with one finding: `tomcat-embed-core` 11.0.27 in `services/console-server/gradle.lockfile`, CVE-2026-118028 (GHSA-hjgg-fgrg-v37h, 9.1), fixed in 11.0.29. The lockfile has not changed since 2026-12-19, so no plan of this phase brought it. The version is Spring Boot 4.2.0's managed one. Whether the console's configuration is exposed was not looked into; the advisory's title names `RewriteValve`. The push workflow runs the same scans, so a push is expected to fail on it.
+
+## console-server's buffer can claim to cover a moment whose reports it does not all hold (found by 06-08 by reading, 2026-12-24)
+
+`RecentPositionsBuffer.covers` follows 06-08's definition, which does not know whether the Kafka replay has finished. While a replay runs, one partition's old reports can arrive before the other's, so a moment can be answered without some Vehicles. A consumer that is rebuilt in the same process after a Kafka failure and whose replay times out seeks to the end, which leaves a hole that `covers` still claims. Neither was reproduced. `StreamBacklogBuffer.momentAt` has no caller yet, so nothing shows it to a user; the plan that first serves it has to decide.

@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-07-PLAN.md
-last_updated: "2026-12-23T19:19:15.577Z"
+stopped_at: Completed 06-08-PLAN.md
+last_updated: "2026-12-24T22:19:25.848Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 6fac20830789842285d52600a9cdd5e10908eee4
+state_head: 23038495e120fc3b225d7b1ed655dde451229fd6
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 210
+  completed_plans: 211
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 8 of 15
+Plan: 9 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -254,6 +254,7 @@ Progress: [████░░░░░░] 40%
 | Phase 06 P15 | 140min | 3 tasks | 13 files |
 | Phase 06 P06 | 63 min | 2 tasks | 17 files |
 | Phase 06 P07 | 109min | 3 tasks | 56 files |
+| Phase 6 P08 | 46min | 2 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -603,6 +604,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-06: the health server's Handler is top-level and reads from HealthServer; the entity router gained the Python role word Server (not confirmed by the user)
 - [Phase 06]: 06-07: the history store's keys reach DuckDB as bound SET VARIABLE parameters read by getvariable in attach_lake.sql; the warehouse path is a literal there, since ATTACH takes no expression
 - [Phase 06]: 06-07: console-server takes the history reader's answer whole over HTTP/1.1, else 503 with Retry-After
+- [Phase 6]: console-server keeps positions for platform.backlog.retention (270 s) and the live frame keeps platform.backlog.window (180 s); the frame now drops a Vehicle as soon as it is a window behind
+- [Phase 6]: A past moment's trail takes the newest Ingest time of its own points, and a point from the history reader carries its Vehicle's; covers() does not know whether a replay has finished (deferred-items.md)
 
 ### Pending Todos
 
@@ -714,6 +717,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T19:19:12.146Z
-Stopped at: Completed 06-07-PLAN.md
+Last session: 2026-12-24T22:19:21.368Z
+Stopped at: Completed 06-08-PLAN.md
 Resume file: None
