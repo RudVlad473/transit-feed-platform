@@ -1,8 +1,7 @@
 # The flag `live-feed` of the flag service on nonprod, read, seeded and written through the API server's
 # service proxy (Flipt has no port outside the cluster), and the check that the ingest reads the broker
 # the flag asks for. Source this file after state.fish; it is not run. It needs the tunnel, which the
-# caller opens first. Only `cluster.fish live-feed` writes an existing flag: a deploy never does (D-08 of
-# Phase 5).
+# caller opens first. Only `cluster.fish live-feed` writes an existing flag: a deploy never does.
 #
 # Tried against nonprod: a deploy with no flag yet (created, off), a deploy with the flag on (left as it
 # is), a read of `off` and one of `on`, a write of `off` over `off`. Not tried: a seed that the flag

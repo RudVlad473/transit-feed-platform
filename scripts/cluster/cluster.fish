@@ -37,7 +37,7 @@ switch "$subcommand"
     case run status open close
         # no cd: `run`'s command runs from the caller's directory
     case live-feed
-        # Without an upper limit a mistyped number would be no bound. 1500 is one UTC day and an hour.
+        # An upper limit, so a mistyped number is still a bound: one UTC day with an hour to spare.
         if test "$argv[1]" = on
             test (count $argv) -eq 2; and string match -qr '^[1-9][0-9]{0,3}$' -- $argv[2]; and test $argv[2] -le 1500
         else

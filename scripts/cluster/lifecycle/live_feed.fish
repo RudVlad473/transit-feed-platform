@@ -7,15 +7,15 @@
 # from now and replaces the timer. When the timer cannot be armed it writes the flag off instead.
 #
 # `off` writes the flag off, removes the off-timer and waits until the ingest's log names the test
-# broker. It takes no lock: ending the live feed must work while a deploy, or an upkeep of three hours,
-# holds it. A write that fails leaves an armed timer in place. For the same reason an `off` run while an
-# `on` is still working can remove the timer and leave the flag on.
+# broker. It takes no lock: ending the live feed must work while a deploy or an upkeep holds it. A write
+# that fails leaves an armed timer in place. Without the lock, an `off` run while an `on` is still
+# working can remove the timer and leave the flag on.
 #
 # The status is 0 when every step was done, 1 when one was not or the lock refused `on`, 2 for bad
 # usage.
 #
 # The off-timer is the transient unit hsl-live-feed-off of the server's systemd. It writes the flag off
-# with nothing running on this machine, and tries again every 30 s until the write succeeds:
+# with nothing running on this machine, and tries again until the write succeeds:
 #
 #   ssh netcup-hsl systemctl list-timers hsl-live-feed-off.timer
 #   ssh netcup-hsl journalctl -u hsl-live-feed-off
@@ -24,12 +24,14 @@
 #
 # Tried against nonprod with the flag off throughout: the timer's write with no session attached, and
 # with the flag service at 0 replicas when it fired (failed, ran again, succeeded once it was back), a
-# second arming over an armed one, `off` with the lock held, `off` with no cluster to reach.
-# Not tried: a write that turns a flag that is on off, a reboot of the server with a timer armed.
+# second arming over an armed one, `off` with the lock held, `off` with no cluster to reach, `on` with
+# no cluster to reach (timer armed, then fired), `on` with no SSH for the timer (no write of `on`), `on`
+# with the lock held, the wait for HSL's broker with the flag off (failed at its limit).
+# Not tried: an `on` that reaches the flag service, a write that turns a flag that is on off, a reboot
+# of the server with a timer armed.
 
 set -g cluster_live_feed_off_unit hsl-live-feed-off
 set -g cluster_broker_switch_limit 30
-# The limit of one SSH call that arms or removes the timer.
 set -g cluster_live_feed_ssh_limit 30
 
 # Arm the off-timer, in place of an armed one, and print the time it fires, by the server's clock.
@@ -49,7 +51,8 @@ function arm_live_feed_off --argument-names minutes
         --property=StandardInput=data --property=StandardInputData=$encoded \
         -- /usr/bin/docker exec -i k3d-hsl-server-0 kubectl replace --raw $cluster_flag_api -f -
     # A unit name that is loaded is refused, so the old timer goes first. -n: `timeout` puts ssh in a
-    # background process group, where reading the terminal stops it, and fish then reports status 0.
+    # background process group, where a key pressed at the terminal stops it, and fish then reports status
+    # 0 for a call that did not finish (seen 2026-12-24, fish 4.2.1, no connection sharing; no test).
     timeout $cluster_live_feed_ssh_limit ssh -n -o BatchMode=yes $cluster_host \
         "systemctl stop '$cluster_live_feed_off_unit.*' && $arm && date -u -d '+$seconds seconds' '+%F %T UTC'"
 end
@@ -60,8 +63,8 @@ function disarm_live_feed_off
         "systemctl stop '$cluster_live_feed_off_unit.*'"
 end
 
-# The ingest reads the flag every 3 s and keeps its broker when it cannot read it (ADR-tech-0019), so
-# a flag that is off does not prove that the feed is. Usage: wait_ingest_broker <on|off>
+# The ingest polls the flag and keeps its broker when it cannot read it (ADR-tech-0019), so a flag
+# that is off does not prove that the feed is. Usage: wait_ingest_broker <on|off>
 function wait_ingest_broker --argument-names flag
     set -l deadline (math (date +%s) + $cluster_broker_switch_limit)
     while test (date +%s) -lt $deadline
