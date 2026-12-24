@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "history-reader",
+      "credentials": [
+        {
+          "accessKey": "${HISTORY_READER_ACCESS_KEY_ID}",
+          "secretKey": "${HISTORY_READER_SECRET_ACCESS_KEY}"
+        }
+      ],
+      "actions": ["Read:history", "s3tables:GetTable:history"]
+    }
+  ]
+}

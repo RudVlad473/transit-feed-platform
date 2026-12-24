@@ -39,6 +39,7 @@ spec:
             - -s3.ip.bind=0.0.0.0
             - -master.volumeSizeLimitMB=1024
             - -volume.max=0
+            - -s3.config=/etc/seaweedfs-s3/s3.json
           env:
             # Go's soft memory limit, below the container's: without it the collector does not know the
             # container ends at 768Mi, and the pod was OOM killed twice in prod (2026-12-19, 2026-12-20).
@@ -55,6 +56,21 @@ spec:
                 secretKeyRef:
                   name: seaweedfs-credentials
                   key: AWS_SECRET_ACCESS_KEY
+            # The keys of the identity `history-reader` of s3.json. Optional: without the Secret the
+            # store starts, warns and drops that one identity; required, a release that came before
+            # prod:bootstrap made it would leave the whole store down, the archive with it.
+            - name: HISTORY_READER_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: history-reader-credentials
+                  key: AWS_ACCESS_KEY_ID
+                  optional: true
+            - name: HISTORY_READER_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: history-reader-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+                  optional: true
           ports:
             - name: s3
               containerPort: 8333
@@ -80,6 +96,11 @@ spec:
               mountPath: /data
             - name: tmp
               mountPath: /tmp
+            # A folder of its own: /etc/seaweedfs holds the image's filer.toml, which says where the
+            # filer keeps its records, and a mount there would hide it.
+            - name: identities
+              mountPath: /etc/seaweedfs-s3
+              readOnly: true
           # The table bucket `history`. A hook in this pod and not a Job, because `weed shell` needs
           # the master and the filer, which listen on 127.0.0.1 only. The S3 Tables call from another pod
           # would work, but makes a bucket owned by account `admin`, not by 000000000000 as `weed shell`
@@ -108,3 +129,6 @@ spec:
             claimName: seaweedfs-data
         - name: tmp
           emptyDir: {}
+        - name: identities
+          configMap:
+            name: seaweedfs-config

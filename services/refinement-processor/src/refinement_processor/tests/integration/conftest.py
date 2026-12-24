@@ -65,11 +65,17 @@ HEALTH_PORT = 8080
 # The arguments of deploy/base/seaweedfs/deployment.yaml.
 SEAWEEDFS_ARGUMENTS = (
     "server -dir=/data -filer -s3 -s3.port.iceberg=8181 -s3.port.lance=0 -ip=127.0.0.1 "
-    "-ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0"
+    "-ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=0 "
+    "-s3.config=/etc/seaweedfs-s3/s3.json"
 )
 HISTORY_STORE_KEYS = {
     "AWS_ACCESS_KEY_ID": "history-test-key",
     "AWS_SECRET_ACCESS_KEY": "history-test-secret",
+}
+# The keys of the identity `history-reader` of deploy/base/seaweedfs/s3.json.
+HISTORY_READER_KEYS = {
+    "AWS_ACCESS_KEY_ID": "history-reader-test-key",
+    "AWS_SECRET_ACCESS_KEY": "history-reader-test-secret",
 }
 # What a processor with a history needs, and what the reader of its tables is given too.
 HISTORY_ENVIRONMENT = {
@@ -80,6 +86,8 @@ HISTORY_ENVIRONMENT = {
     **HISTORY_STORE_KEYS,
     "ARCHIVE_TRIGGER_INTERVAL": "5 seconds",
 }
+# What the reader of the tables is given in the cluster: the same, with keys that can only read.
+HISTORY_READER_ENVIRONMENT = {**HISTORY_ENVIRONMENT, **HISTORY_READER_KEYS}
 # Where the image keeps the archive queries' checkpoints (its default ARCHIVE_CHECKPOINT_DIR).
 ARCHIVE_CHECKPOINT_DIR = "/var/lib/refinement-processor/archive"
 # Handed to the image's Python on standard input, to give tables more snapshots.
@@ -204,11 +212,19 @@ def history_store(container_network: Network) -> Iterator[DockerContainer]:
         )
         .with_network(container_network)
         .with_network_aliases("seaweedfs")
-        .with_exposed_ports(8181)
-        .with_envs(**HISTORY_STORE_KEYS)
+        .with_exposed_ports(8181, 8333)
+        .with_envs(
+            **HISTORY_STORE_KEYS,
+            **{f"HISTORY_READER_{name[4:]}": value for name, value in HISTORY_READER_KEYS.items()},
+        )
         .with_command(SEAWEEDFS_ARGUMENTS)
-        # An unsigned request to the catalog is refused, so a 403 says it is serving.
-        .waiting_for(HttpWaitStrategy(8181, "/v1/config").for_status_code(403))
+        # The deployed file itself, so a test fails when the cluster's reader could write.
+        .with_volume_mapping(
+            str(REPO_ROOT / "deploy" / "base" / "seaweedfs" / "s3.json"),
+            "/etc/seaweedfs-s3/s3.json",
+            "ro",
+        )
+        .waiting_for(HttpWaitStrategy(8181, "/v1/config"))
     )
     with store:
         _create_history_bucket(store.get_wrapped_container().id)
@@ -669,12 +685,10 @@ class HttpAnswer(NamedTuple):
     content_type: str
 
 
-def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:
-    """One GET of the processor's health and metrics port; a 503 is an answer, not an error."""
-    address = f"{container.get_container_host_ip()}:{container.get_exposed_port(HEALTH_PORT)}"
+def answer_to(request: str | urllib.request.Request) -> HttpAnswer:
+    """What one request is answered; a 4xx or 5xx is an answer, not an error."""
     try:
-        # A literal http URL of the container the test started.
-        with urllib.request.urlopen(f"http://{address}{path}", timeout=5) as response:
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310  # http to a test's container
             return HttpAnswer(
                 response.status, response.read().decode(), response.headers["Content-Type"]
             )
@@ -682,6 +696,12 @@ def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:
         return HttpAnswer(error.code, error.read().decode(), error.headers["Content-Type"])
     except OSError:
         return HttpAnswer(0, "", "")
+
+
+def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:
+    """One GET of the processor's health and metrics port."""
+    address = f"{container.get_container_host_ip()}:{container.get_exposed_port(HEALTH_PORT)}"
+    return answer_to(f"http://{address}{path}")
 
 
 def values_by_label(metrics: HttpAnswer, metric: str, label: str) -> dict[str, float]:

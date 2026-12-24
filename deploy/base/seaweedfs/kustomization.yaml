@@ -6,3 +6,10 @@ resources:
   - deployment.yaml
   - service.yaml
   - networkpolicy.yaml
+# s3.json adds identities to the admin of the environment variables. It holds no key, only the names
+# of the variables that do. It gives no identity an `account`: the bucket's owner (000000000000) may
+# do everything with it, whatever its actions say.
+configMapGenerator:
+  - name: seaweedfs-config
+    files:
+      - s3.json
