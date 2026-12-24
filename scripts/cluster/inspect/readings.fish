@@ -1,23 +1,33 @@
-# The readings of the running nonprod cluster: `cluster.fish status`, `metric <query>` and `stream
-# <seconds>`. Source this file after state.fish and tunnel.fish; it is not run.
+# The readings of a running cluster: `status` and `metric` for cluster.fish (nonprod) and prod.fish
+# (prod), and `stream` for cluster.fish. Source this file after state.fish and tunnel.fish; it is not run.
 #
 # A reading only reads, and takes no cluster lock, so it works while a deploy or a test run holds the
 # lock and while the cluster is unhealthy. It needs the tunnel, which the entry point opens first.
+#
+# The kubeconfig context that names the cluster is passed unquoted to kubectl: a missing one then
+# fails, where an empty one would read whichever context is current.
 
 # Every pod with its readiness, restarts and UID. A pod being deleted still reads Running; DELETED names it.
-function cluster_status
-    timeout 30 kubectl --context $cluster_context get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[*].ready,RESTARTS:.status.containerStatuses[*].restartCount,PHASE:.status.phase,DELETED:.metadata.deletionTimestamp'; or return 1
+# Usage: cluster_status <context>
+function cluster_status --argument-names context
+    timeout 30 kubectl --context $context get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,UID:.metadata.uid,READY:.status.containerStatuses[*].ready,RESTARTS:.status.containerStatuses[*].restartCount,PHASE:.status.phase,DELETED:.metadata.deletionTimestamp'; or return 1
 end
 
 # One Prometheus instant query, through the API server's service proxy (Prometheus has no Service outside
-# the cluster). Prints one `{label="value",...} value` line per series; status 1 when Prometheus refuses
-# the query or it matches no series.
-function cluster_metric --argument-names query
-    set -l encoded (string escape --style=url -- $query)
-    set -l body (timeout 30 kubectl --context $cluster_context get --raw "/api/v1/namespaces/$cluster_namespace/services/prometheus:http/proxy/api/v1/query?query=$encoded"); or return 1
+# the cluster), evaluated at the time when one is given, else now. Prints one `{label="value",...} value`
+# line per series; status 1 when Prometheus refuses the query or it matches no series.
+# Usage: cluster_metric <context> <query> [time], the time in a form the caller has checked
+function cluster_metric --argument-names context query time
+    set -l request "query=$(string escape --style=url -- $query)"
+    set -l no_series "no series for the query: $query"
+    if set -q argv[3]
+        set request "$request&time=$(string escape --style=url -- $time)"
+        set no_series "no series at $time for the query: $query"
+    end
+    set -l body (timeout 30 kubectl --context $context get --raw "/api/v1/namespaces/$cluster_namespace/services/prometheus:http/proxy/api/v1/query?$request"); or return 1
     set -l series (printf '%s' $body | yq -p json '.data.result[] | "{" + ((.metric | to_entries | map(.key + "=\"" + .value + "\"") | join(",")) // "") + "} " + .value[1]'); or return 1
     if test (count $series) -eq 0
-        echo "no series for the query: $query" >&2
+        echo $no_series >&2
         return 1
     end
     printf '%s\n' $series

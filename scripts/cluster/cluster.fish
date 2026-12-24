@@ -57,7 +57,11 @@ else if contains -- $subcommand status metric stream
     # the reading is the output, so the tunnel's message goes to stderr
     tunnel_open >&2; or exit 1
     source $here/inspect/readings.fish; or exit 1
-    cluster_$subcommand $argv
+    if test $subcommand = stream
+        cluster_stream $argv
+    else
+        cluster_$subcommand $cluster_context $argv
+    end
 else
     require_no_arguments "cluster.fish $subcommand" $argv
     switch $subcommand
