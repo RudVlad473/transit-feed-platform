@@ -1,5 +1,5 @@
-# Two collectors: timex, the kernel's view of the host clock, and vmstat, for its count of kills for memory.
-# Both readings are the server's, which every pod shares, and neither needs a privilege or a host mount.
+# timex reads the kernel's view of the host clock and vmstat its count of kills for memory. These are the whole
+# server's, which every pod shares, and reading them needs no privilege and no host mount.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

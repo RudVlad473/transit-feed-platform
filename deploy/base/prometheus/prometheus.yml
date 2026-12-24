@@ -47,9 +47,9 @@ scrape_configs:
         regex: rejected_total|ignored_total|ignored_mode_total
         action: keep
 
-  # The host clock as the kernel sees it, for the alerts of the group host-clock, and its count of kills for memory. The
-  # count is of processes, not containers, and takes the first one chosen twice when a whole container is killed (kernel
-  # 6.12). Both are the whole server's, so the count holds the other cluster's kills too.
+  # The kernel's view of the host clock, for the alerts of the group host-clock, and its count of kills for memory. The
+  # count is of processes, not containers, and in a kill of a whole container the process chosen first counts twice
+  # (kernel 6.12). These readings are the whole server's, so the count holds the other cluster's kills too.
   - job_name: node-exporter
     scrape_interval: 15s
     static_configs:
@@ -63,7 +63,7 @@ scrape_configs:
   # sampler of its own. The kubelet answers 401 without a token, so the job sends the pod's own
   # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.
   # container_oom_events_total is left out because it stays 0 under k3d, where the kernel's path of a killed container
-  # starts with the node container's own scope.
+  # starts with the node container's own scope (seen on Kubernetes 1.35.5, 2026-12-24).
   - job_name: cadvisor
     scheme: https
     metrics_path: /metrics/cadvisor
