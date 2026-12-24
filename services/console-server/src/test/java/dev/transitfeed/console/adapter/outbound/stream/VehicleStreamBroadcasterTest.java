@@ -264,7 +264,8 @@ class VehicleStreamBroadcasterTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            properties = "platform.backlog.window=180s")
+            // The halt sweep runs once per retention, and these cases' times are set against 180 s.
+            properties = "platform.backlog.retention=180s")
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
     class Halts {
 
@@ -337,9 +338,9 @@ class VehicleStreamBroadcasterTest {
             }
         }
 
-        /** The other Vehicle's stop event is later than the window after the Arrival, so it brings a sweep. */
+        /** The other Vehicle's stop event is later than the retention after the Arrival, so it brings a sweep. */
         @Test
-        void publish_departureAfterLivePositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+        void publish_departureAfterLivePositionsThroughAHaltLongerThanTheRetention_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
                 for (int second = 3; second <= 240; second += 3) {
@@ -359,7 +360,7 @@ class VehicleStreamBroadcasterTest {
         }
 
         @Test
-        void publish_departureAfterRememberedPositionsThroughAHaltLongerThanTheWindow_sendsTheEnd() throws Exception {
+        void publish_departureAfterRememberedPositionsThroughAHaltLongerThanTheRetention_sendsTheEnd() throws Exception {
             try (SseTestClient client = openedClient(haltPort)) {
                 haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.HISTORY);
                 for (int second = 3; second <= 240; second += 3) {

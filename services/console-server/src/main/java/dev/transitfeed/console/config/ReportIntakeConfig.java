@@ -52,7 +52,7 @@ public class ReportIntakeConfig {
                 kafka.bootstrapServers(),
                 kafka.schemaRegistryUrl(),
                 List.of(kafka.vehiclePositionTopic(), kafka.stopEventTopic()),
-                settings.backlog().window(),
+                settings.backlog().retention(),
                 kafka.consumerAutoStart(),
                 settings.consumerTiming(),
                 handler);

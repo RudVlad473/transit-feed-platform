@@ -353,6 +353,7 @@ class RecentPositionsBufferTest {
             positions.add(report("A", TEN.plusSeconds(90), TEN.plusSeconds(99)));
             positions.add(report("A", TEN.plusSeconds(95), TEN.plusSeconds(97)));
             positions.add(report("A", TEN.plusSeconds(105), TEN.plusSeconds(100)));
+            positions.add(report("B", TEN.plusSeconds(99), TEN.plusSeconds(100)));
 
             List<VehicleTrailRecord> moment = positions.snapshotAt(1795600900000L);
 

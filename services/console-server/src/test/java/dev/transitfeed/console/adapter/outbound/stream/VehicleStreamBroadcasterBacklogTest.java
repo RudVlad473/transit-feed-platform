@@ -110,7 +110,12 @@ class VehicleStreamBroadcasterBacklogTest {
         }
     }
 
+    /**
+     * Drops its context afterwards: its reports are a day later than the other cases', and the backlog
+     * holds only the last window before the newest report.
+     */
     @Test
+    @DirtiesContext
     void connect_whileReportsArePublishedContinuously_backlogAndLiveEventsMeetWithoutGapOrRepeat() throws Exception {
         List<String> vehicles = List.of("RC1", "RC2", "RC3");
         Instant base = Instant.parse("2026-11-26T00:00:00Z");
@@ -289,7 +294,8 @@ class VehicleStreamBroadcasterBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            properties = "platform.backlog.window=180s")
+            // The halt sweep runs once per retention, and these cases' times are set against 180 s.
+            properties = "platform.backlog.retention=180s")
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
     class OfHaltsAndIngestTimes {
 
@@ -342,11 +348,11 @@ class VehicleStreamBroadcasterBacklogTest {
         }
 
         /**
-         * The other Vehicle's report sets the sweeps so that one falls more than a window after the Arrival,
-         * and its Departure brings one also when positions reach the halt state no more.
+         * The other Vehicle's report sets the sweeps so that one falls more than a retention after the
+         * Arrival, and its Departure brings one also when positions reach the halt state no more.
          */
         @Test
-        void connect_duringAHaltLongerThanTheWindow_backlogStillListsIt() throws Exception {
+        void connect_duringAHaltLongerThanTheRetention_backlogStillListsIt() throws Exception {
             haltPositions.handle(SamplePositionFactory.report("00901", SIX.minusSeconds(150), 60.1, 24.9), OriginEnum.LIVE);
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             for (int second = 3; second <= 240; second += 3) {

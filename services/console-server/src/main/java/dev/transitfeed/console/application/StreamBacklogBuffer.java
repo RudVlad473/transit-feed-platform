@@ -67,8 +67,18 @@ public final class StreamBacklogBuffer {
         }
     }
 
+    /**
+     * The picture at a moment the positions cover, taken under the one lock and as copies; empty when
+     * they do not cover it. It lists no halt yet.
+     */
     public Optional<HistoryMomentRecord> momentAt(Instant at) {
-        return Optional.empty();
+        synchronized (lock) {
+            long atMillis = at.toEpochMilli();
+            if (!history.covers(atMillis)) {
+                return Optional.empty();
+            }
+            return Optional.of(new HistoryMomentRecord(at, history.snapshotAt(atMillis), List.of(), List.of()));
+        }
     }
 
     private void keepUnderLock(PositionReportRecord report) {
