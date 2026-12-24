@@ -95,6 +95,10 @@ run = "fish scripts/cluster/prod.fish status"
 description = "One Prometheus instant query against prod, one line per series, reads only; the time is RFC 3339 or Unix seconds, now without one: mise run prod:metric '<query>' [time] (scripts/cluster/prod.fish metric)"
 run = "fish scripts/cluster/prod.fish metric"
 
+[tasks."prod:store"]
+description = "Run a command with prod's history store in its environment: the S3 and catalog addresses and the store's admin keys, so the command can delete prod's history, which has no backup; the store has little memory to spare: mise run prod:store -- duckdb -init scripts/cluster/inspect/history.sql (scripts/cluster/prod.fish store)"
+run = "fish scripts/cluster/prod.fish store --"
+
 # One gate: task per mode of scripts/checks/gate.fish. The pre-commit hook and the workflows call the script itself.
 [tasks."gate:fast"]
 description = "Static checks of the repository: lint, types, pins, manifests, secrets and the config scan; the pre-commit hook runs the same (scripts/checks/gate.fish --fast)"

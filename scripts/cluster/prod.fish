@@ -10,13 +10,17 @@
 #                                                          and the pods with readiness, restarts and UID
 #   fish scripts/cluster/prod.fish metric <query> [time]   one Prometheus instant query, now or at that time,
 #                                                          one line per series
+#   fish scripts/cluster/prod.fish store -- <command> [args]  run a command with the history store's addresses
+#                                                          and admin keys
 #
 # Run it through the mise tasks (`mise run prod:status`), which put the pinned tools on PATH.
 #
 # Exit status 2 for bad usage, otherwise 0 or 1: `status` 1 when the release or the pods cannot be read,
-# `metric` 1 also when the query matches no series. What `bootstrap` does and what was tried is written at
-# the top of lifecycle/prod_bootstrap.fish. `status` and `metric` only read (inspect/readings.fish): they
-# take no lock.
+# `metric` 1 also when the query matches no series; `store` exits with the command's status, and 1 when the
+# store cannot be reached and the command did not run. What `bootstrap` and `store` do and what was tried is
+# written at the top of their files in lifecycle/. `status` and `metric` only read (inspect/readings.fish):
+# they take no lock. `store` takes none either and changes nothing itself, but its command holds the admin
+# keys of a history that has no backup.
 
 # Both absolute: `bootstrap` changes to the repository root before it sources the rest.
 set -l here (path resolve (status dirname))
@@ -31,6 +35,11 @@ switch "$subcommand"
         cd $repo_root; or exit 1
     case status
         require_no_arguments "prod.fish status" $argv
+    case store
+        test (count $argv) -ge 2; and test "$argv[1]" = --
+        or usage_error "prod.fish store -- <command> [args...]"
+        # inspect/history.sql reads the attach file by its path from the repository root
+        cd $repo_root; or exit 1
     case metric
         set -l usage "prod.fish metric <query> [time] (quote a query that has spaces; a time is 1797840000, 2026-12-21T08:00:00Z or 2026-12-21T10:00:00+02:00)"
         contains -- (count $argv) 1 2; or usage_error $usage
@@ -40,7 +49,7 @@ switch "$subcommand"
             or usage_error $usage
         end
     case '*'
-        usage_error "prod.fish bootstrap | status | metric <query> [time]"
+        usage_error "prod.fish bootstrap | status | metric <query> [time] | store -- <command>"
 end
 
 source $here/lifecycle/state.fish; or exit 1
@@ -52,6 +61,11 @@ if test $subcommand = bootstrap
     source $here/lifecycle/front_proxy.fish; or exit 1
     source $here/lifecycle/prod_bootstrap.fish; or exit 1
     prod_bootstrap
+else if test $subcommand = store
+    # stdout is the command's, so the tunnel's message goes to stderr
+    tunnel_open >&2; or exit 1
+    source $here/lifecycle/store.fish; or exit 1
+    run_with_history_store $prod_context $argv[2..-1]
 else
     # the reading is the output, so the tunnel's message goes to stderr
     tunnel_open >&2; or exit 1

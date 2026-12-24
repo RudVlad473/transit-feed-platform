@@ -20,7 +20,8 @@
 # Tried against nonprod on 2026-12-24: DuckDB with inspect/history.sql (the two tables, a count, a write
 # refused), `aws s3 ls`, a command's own status, no kubeconfig context, and a Ctrl-C and a closed terminal
 # with DuckDB open, each of which broke with its protection taken out (setsid, the HUP handler). With a
-# stand-in kubectl: a forward that ends at once, a Secret without the keys.
+# stand-in kubectl: a forward that ends at once, a Secret without the keys. On prod: only the two tables
+# listed through DuckDB, and a process list beside nonprod's forward.
 # Not tried: Spark or a large `aws s3 cp` through the forward, the store's pod replaced while a command
 # runs, TERM, a signal during the setup, SIGKILL.
 

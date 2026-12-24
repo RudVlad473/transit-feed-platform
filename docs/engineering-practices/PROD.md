@@ -39,6 +39,13 @@ mise run prod:status
 mise run prod:metric 'max by (pod) (max_over_time(container_memory_working_set_bytes{namespace="hsl-platform",container="refinement-processor"}[2h]))' "$(date -u -d 'yesterday 06:00' +%FT%TZ)"
 ```
 
+`mise run prod:store -- <command>` runs a program with the history store's addresses and admin keys in its environment (`scripts/cluster/lifecycle/store.fish`). Prefer `nonprod:store` when nonprod's data answers the question. Prod's store has a 768 MiB limit and was OOM killed twice (2026-12-19, 2026-12-20), so read a bounded time and few columns, and leave DuckDB's two threads as they are: on 2026-12-22, at two threads, copying the needed columns of one whole day, 82,974,025 positions, took 11 minutes and the store held at most 665,550,848 bytes of anonymous memory ([C-046](../spikes/C-046-history-read-path.md#the-live-day-rules-8-9-and-13)). Do not write: this history has no backup.
+
+```bash
+# Positions by mode in one hour of yesterday, from 06:00 UTC. appended_time is the partition column, so a bound on it keeps the read to that day
+mise run prod:store -- duckdb -init scripts/cluster/inspect/history.sql -c "SELECT mode, count(*) FROM lake.history.positions WHERE appended_time >= date_trunc('day', now()) - INTERVAL 18 HOUR AND appended_time < date_trunc('day', now()) - INTERVAL 17 HOUR GROUP BY mode"
+```
+
 The `kubectl` commands below need the tunnel: `mise run nonprod:open` opens the one SSH tunnel, which carries prod's API too, and writes nothing to prod; `mise run nonprod:close` ends it. The context `hsl-prod` is written on this machine by `mise run prod:bootstrap`.
 
 ```bash
@@ -67,7 +74,7 @@ kubectl --context hsl-prod get --raw "/api/v1/nodes/$node/proxy/stats/summary" |
 
 The kubelet refreshes that figure only every minute or two, and the volume ends with the pod. Run the last command several times during the sort and take the largest value as a lower bound: on nonprod the largest was 4,319,862,784 bytes where `du` in the pod read 4,400,652,288 ([C-046](../spikes/C-046-history-read-path.md#the-upkeeps-sort-at-prods-row-count)).
 
-`nonprod:status` and `nonprod:metric` read nonprod, and prod has no `stream` and no `run`. The browser scenario and property projects need the test broker, so they stay on nonprod.
+`nonprod:status` and `nonprod:metric` read nonprod, `nonprod:store` reaches nonprod's history, and prod has no `stream` and no `run`. The browser scenario and property projects need the test broker, so they stay on nonprod.
 
 Measurements that need live vehicles can read prod, which is always live, without touching nonprod's flag: the processor's lag and memory are in prod's Prometheus. The other measurements of [PERFORMANCE.md](PERFORMANCE.md#where-the-live-measurements-can-run) have not been tried against prod.
 

@@ -32,6 +32,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 - The CronJob `history-upkeep` runs at 02:30 UTC. It deletes days older than `[history] days` of `project.toml`, compacts the day, rewrites manifests, expires snapshots and removes orphan files. A run still going after three hours is ended, so a hung run does not stop the later ones.
 - The compaction sorts the day by Ingest time, and the upkeep sets the Parquet row-group size of both tables to 4 MiB. A day compacted before the sort came stays unsorted until it is deleted, seven days at most: a rerun does not sort it.
 - `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day under the cluster lock and prints its log.
+- `mise run nonprod:store -- duckdb -init scripts/cluster/inspect/history.sql` opens DuckDB with the tables attached as `lake`; add `-c '<query>'` for one answer. Any other program runs the same way (`mise run nonprod:store -- aws s3 ls s3://history/`): it gets the store's addresses and admin keys in its environment (`scripts/cluster/lifecycle/store.fish`). The DuckDB session cannot write, but other programs can write and delete. The forward stalls under Spark, and a stalled one does not recover.
 
 ## Using it
 

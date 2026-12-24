@@ -333,6 +333,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 - `mise run nonprod:deploy` deploys the working tree, uncommitted work included (stages in `scripts/cluster/lifecycle/deploy.fish`).
 - Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883` and refuses while the flag `live-feed` is on or unreadable.
 - Run the history upkeep again for a past day with `mise run nonprod:run-upkeep <YYYY-MM-DD>`.
+- Read the archived history with `mise run nonprod:store -- <command>` or `mise run prod:store -- <command>`, which give the command the store's addresses and admin keys (`duckdb -init scripts/cluster/inspect/history.sql` attaches the tables).
 - `mise run nonprod:open` also forwards Flipt's page to `127.0.0.1:18080`, and `close` ends it.
 - Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again. `mise run prod:status` and `mise run prod:metric '<query>' [time]` look at it.
 - Prod's only deploy is a push to `main`: Flux in `hsl-prod` pulls the release and applies `operators`, `platform`, `jobs`, `services` and `front` in turn.
@@ -343,7 +344,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 No check enforces these naming and grouping agreements.
 
 - Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
-- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream>`.
+- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream|store>`.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`. The one exception is `shared/libs/`, which only groups the shared libraries, each in a folder named for the one thing it knows about ([router](../../shared/router.md)).
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
@@ -364,7 +365,7 @@ No check enforces these naming and grouping agreements.
 - The CronJob `history-upkeep` compacts and expires the tables daily; `[history] days` in `project.toml` is how many days it keeps.
 - `deploy`, `run`, `run-upkeep` and `prod:bootstrap` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
-- `status`, `metric` and `stream`, and prod's `status` and `metric`, take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy.
+- `status`, `metric`, `stream` and `store`, and prod's `status`, `metric` and `store`, take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy; unlike the others, the command `store` runs may write.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
 - `deploy/base/`, `deploy/components/` and `deploy/stacks/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
 - What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).
