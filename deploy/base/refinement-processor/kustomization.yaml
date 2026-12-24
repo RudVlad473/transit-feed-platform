@@ -12,8 +12,8 @@ resources:
   - networkpolicy-history-reader.yaml
 # Configuration lives here and never in the image (Constitution Section 1). Names are the
 # upper-case Settings fields of src/refinement_processor/settings.py. None of them is a credential:
-# the in-cluster brokers take no login, and the history store's two keys come from its Secret
-# (deployment.yaml).
+# the in-cluster brokers take no login, and each workload's two keys to the history store come from a
+# Secret, the reader's from one of its own (deployment.yaml, deployment-history-reader.yaml).
 configMapGenerator:
   - name: refinement-processor-config
     literals:

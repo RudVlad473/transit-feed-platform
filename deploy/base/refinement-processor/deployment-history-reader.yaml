@@ -32,16 +32,18 @@ spec:
             # As on the processor (deployment.yaml); the reader's saving has not been measured.
             - name: MALLOC_ARENA_MAX
               value: "2"
-            # The keys of the history store's catalog and S3; the deploy creates the Secret.
+            # Keys of its own for the history store's catalog and S3, which read the lake and change
+            # nothing in it (identity history-reader, deploy/base/seaweedfs/s3.json). The deploy and
+            # prod:bootstrap create the Secret.
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: seaweedfs-credentials
+                  name: history-reader-credentials
                   key: AWS_ACCESS_KEY_ID
             - name: AWS_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: seaweedfs-credentials
+                  name: history-reader-credentials
                   key: AWS_SECRET_ACCESS_KEY
           ports:
             - name: http

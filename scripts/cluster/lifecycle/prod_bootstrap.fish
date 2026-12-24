@@ -49,7 +49,7 @@ function prod_bootstrap
     # Before Flux: the platform release holds the history store, whose pod reads the keys.
     stage 5 "history keys"
     create_prod_history_keys; or begin
-        echo "could not create the Secret seaweedfs-credentials" >&2
+        echo "could not create the Secrets seaweedfs-credentials and history-reader-credentials" >&2
         exit 1
     end
 

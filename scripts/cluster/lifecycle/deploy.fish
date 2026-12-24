@@ -93,9 +93,9 @@ function cluster_deploy
     wait_or_dump $namespace kubectl --context $cluster_context -n $namespace rollout status deploy/strimzi-cluster-operator --timeout=300s
 
     stage 5 "platform"
-    # Before the apply: the history store's pod reads it.
+    # Before the apply: the history store's pod reads them.
     create_history_credentials $cluster_context $namespace; or begin
-        echo "could not create the Secret seaweedfs-credentials" >&2
+        echo "could not create the Secrets seaweedfs-credentials and history-reader-credentials" >&2
         exit 1
     end
     apply_stage platform deploy/overlays/nonprod/2-platform
