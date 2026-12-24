@@ -34,7 +34,7 @@ Keys = dict[str, str]
 
 
 class Store:
-    """The catalog on port 8181 and the S3 API on port 8333 of one running store."""
+    """The catalog and the S3 API of one running store."""
 
     def __init__(self, container: DockerContainer) -> None:
         host = container.get_container_host_ip()
@@ -53,7 +53,8 @@ class Store:
             }
         )
         url = f"{self._catalog}/v1/oauth/tokens"
-        login = answer_to(urllib.request.Request(url, data=form.encode()))  # noqa: S310  # http
+        request = urllib.request.Request(url, data=form.encode())  # noqa: S310  # http to a container
+        login = answer_to(request)
         # A refused login is no refused request: the keys would be let in nowhere.
         assert login.status == 200, login
         return answer_to(

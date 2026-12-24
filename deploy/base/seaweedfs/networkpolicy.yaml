@@ -4,7 +4,8 @@
 # apart. Its admin calls refuse a remote caller only while no signing key is set.
 #
 # Of the store's clients only those pods are given keys, the reader read-only ones, and the namespace
-# also holds the internet-facing console-server. The kubelet's probes of this pod come from its node, which a policy cannot block.
+# also holds the internet-facing console-server. The kubelet's probes of this pod come from its node,
+# which a policy cannot block.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

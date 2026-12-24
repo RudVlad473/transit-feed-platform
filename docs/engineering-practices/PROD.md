@@ -104,7 +104,7 @@ kubectl --context hsl-prod apply --server-side --force-conflicts -f deploy/overl
 - Dropping one from the manifests deletes nothing: Flux prunes no claim.
 - The Secrets `seaweedfs-credentials` and `history-reader-credentials` are made by `prod:bootstrap` and are in no release.
 - Before the first release that holds the history reader, run `mise run prod:bootstrap` once: it makes the reader's Secret and leaves the admin's as it is. Not yet run on prod for the reader's Secret (2026-12-24).
-- If it was forgotten, the reader's pod does not start, so the `services` stage stays unready and `front` waits for it; the store runs on without the reader's identity. Run `mise run prod:bootstrap`, then delete the `seaweedfs` pod (`kubectl --context hsl-prod -n hsl-platform delete pod -l app.kubernetes.io/name=seaweedfs`), so that the new one reads the Secret.
+- If it was forgotten, the reader's pod does not start, so the `services` stage stays unready and `front` waits for it; the store runs on without the reader's identity. Run `mise run prod:bootstrap`, then delete the `seaweedfs` pod (`kubectl --context hsl-prod -n hsl-platform delete pod -l app.kubernetes.io/name=seaweedfs`), so that the new one reads the Secret. This case is read from the manifests and has not been tried in a cluster.
 
 ## A reboot
 
