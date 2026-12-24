@@ -24,25 +24,6 @@
 # halfway, creating this cluster through k3d_cluster.fish (prod's was), a build that fails, an ingest
 # that names another broker than the flag asks for, no vehicle position at the end of a deploy.
 
-# The ingest logs a broker_selected line at the start and at each switch, so only the newest one says
-# which broker it reads now. An image that does not know TEST_ENVIRONMENT ignores it, stays on HSL's
-# broker and logs no such line, so a missing line fails too. Usage: ingest_names_broker <on|off>,
-# the value of the flag `live-feed`.
-function ingest_names_broker --argument-names flag
-    set -l lines (kubectl --context $cluster_context -n $cluster_namespace logs deploy/hfp-feed-ingest); or return 1
-    # `count` first, so an empty log never leaves `string match` without an operand, where it can
-    # read standard input instead.
-    set -l selected
-    count $lines >/dev/null; and set selected (string match -- '*"event": "broker_selected"*' $lines)
-    set -l pattern '*"event": "broker_selected", "host": "mosquitto", *"test_environment": "true"*'
-    test $flag = on; and set pattern '*"event": "broker_selected", "host": "mqtt.hsl.fi", *'
-    if not string match -q -- $pattern "$selected[-1]"
-        echo "live-feed is $flag, and the ingest's newest broker_selected line does not name that broker: $selected[-1]" >&2
-        return 1
-    end
-    echo "      live-feed is $flag: $selected[-1]"
-end
-
 # Build one stage's overlay and apply it; exit 1 when either fails. Usage: apply_stage <name> <overlay>
 function apply_stage --argument-names name overlay
     kustomize build $overlay | kubectl --context $cluster_context apply --server-side --force-conflicts -f -

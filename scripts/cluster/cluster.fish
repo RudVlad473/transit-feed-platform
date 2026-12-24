@@ -11,6 +11,7 @@
 #   fish scripts/cluster/cluster.fish metric <query>           one Prometheus instant query, one line per series
 #   fish scripts/cluster/cluster.fish stream <seconds>         the console's live stream for that many seconds
 #   fish scripts/cluster/cluster.fish store -- <command> [args]  run a command with the history store's addresses and admin keys
+#   fish scripts/cluster/cluster.fish live-feed off          turn live-feed off and remove its off-timer
 #
 # Run it through the mise tasks (`mise run nonprod:deploy`), which put the pinned tools on PATH.
 #
@@ -32,6 +33,9 @@ switch "$subcommand"
         cd $repo_root; or exit 1
     case run status open close
         # no cd: `run`'s command runs from the caller's directory
+    case live-feed
+        test (count $argv) -eq 1; and test "$argv[1]" = off
+        or usage_error "cluster.fish live-feed off"
     case store
         test (count $argv) -ge 2; and test "$argv[1]" = --
         or usage_error "cluster.fish store -- <command> [args...]"
@@ -45,7 +49,7 @@ switch "$subcommand"
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
     case '*'
-        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command>"
+        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command> | live-feed off"
 end
 
 source $here/lifecycle/state.fish; or exit 1
@@ -63,6 +67,10 @@ else if test $subcommand = store
     tunnel_open >&2; or exit 1
     source $here/lifecycle/store.fish; or exit 1
     run_with_history_store $cluster_context $argv[2..-1]
+else if test $subcommand = live-feed
+    source $here/lifecycle/feed_flag.fish; or exit 1
+    source $here/lifecycle/live_feed.fish; or exit 1
+    cluster_live_feed $argv
 else if contains -- $subcommand status metric stream
     test $subcommand = status; and require_no_arguments "cluster.fish status" $argv
     # the reading is the output, so the tunnel's message goes to stderr
