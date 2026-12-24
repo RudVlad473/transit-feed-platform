@@ -25,7 +25,8 @@ class HandlePositionReportServiceTest {
 
     private static StreamBacklogBuffer newBacklog() {
         return new StreamBacklogBuffer(
-                new RecentPositionsBuffer(Duration.ofMinutes(3), 300, Duration.ZERO),
+                new RecentPositionsBuffer(
+                        Duration.ofMinutes(3), Duration.ofMinutes(3), 300, Duration.ZERO, Duration.ofSeconds(30)),
                 new HaltedVehiclesBuffer(Duration.ofMinutes(3)));
     }
 

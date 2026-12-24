@@ -23,7 +23,12 @@ public final class RecentPositionsBuffer {
     private final Map<VehicleIdRecord, VehicleTrailBuffer> trails = new HashMap<>();
     private final SweepWindow sweepWindow;
 
-    public RecentPositionsBuffer(Duration window, int maxPointsPerVehicle, Duration minPointSpacing) {
+    public RecentPositionsBuffer(
+            Duration retention,
+            Duration window,
+            int maxPointsPerVehicle,
+            Duration minPointSpacing,
+            Duration vehicleAgeLimit) {
         this.windowMillis = window.toMillis();
         this.sweepWindow = new SweepWindow(windowMillis);
         this.maxPointsPerVehicle = maxPointsPerVehicle;
@@ -52,6 +57,14 @@ public final class RecentPositionsBuffer {
             snapshot.add(entry.getValue().snapshot(entry.getKey()));
         }
         return snapshot;
+    }
+
+    public List<VehicleTrailRecord> snapshotAt(long atMillis) {
+        return List.of();
+    }
+
+    public boolean covers(long atMillis) {
+        return false;
     }
 
     public int vehicleCount() {

@@ -39,7 +39,8 @@ final class VehicleTrailBuffer {
         ingestTimeMillis = Math.max(ingestTimeMillis, report.ingestTime().toEpochMilli());
         @Nullable TrailPointRecord newest = points.peekLast();
         if (newest == null || (time > newest.timeMillis() && time - newest.timeMillis() >= minSpacingMillis)) {
-            points.addLast(new TrailPointRecord(time, report.latitude(), report.longitude()));
+            points.addLast(new TrailPointRecord(
+                    time, report.latitude(), report.longitude(), report.ingestTime().toEpochMilli()));
             mode = report.mode();
             while (points.getFirst().timeMillis() < time - windowMillis) {
                 points.removeFirst();

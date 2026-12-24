@@ -13,6 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 public record BacklogSettingsRecord(
         @DurationMin(seconds = 1) @DefaultValue("3m") Duration window,
+        @DurationMin(seconds = 1) @DefaultValue("270s") Duration retention,
         @Min(1) @DefaultValue("300") int maxPointsPerVehicle,
         @DurationMin(millis = 0) @DefaultValue("3s") Duration minPointSpacing,
-        @Min(1) @DefaultValue("1000000") long maxHeldPoints) {}
+        @Min(1) @DefaultValue("1000000") long maxHeldPoints,
+        @DurationMin(seconds = 1) @DefaultValue("30s") Duration vehicleAgeLimit) {}

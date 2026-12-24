@@ -72,12 +72,22 @@ class ReportIntakeTest {
     }
 
     private ReplayingConsumer intake(String bootstrapServers) {
-        BacklogSettingsRecord backlog =
-                new BacklogSettingsRecord(Duration.ofMinutes(3), 300, Duration.ofSeconds(3), 1_000_000L);
+        BacklogSettingsRecord backlog = new BacklogSettingsRecord(
+                Duration.ofMinutes(3),
+                Duration.ofMinutes(3),
+                300,
+                Duration.ofSeconds(3),
+                1_000_000L,
+                Duration.ofSeconds(30));
         StreamBacklogBuffer streamBacklog =
                 new StreamBacklogBuffer(
-                        new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
-                        new HaltedVehiclesBuffer(backlog.window()));
+                        new RecentPositionsBuffer(
+                                backlog.retention(),
+                                backlog.window(),
+                                backlog.maxPointsPerVehicle(),
+                                backlog.minPointSpacing(),
+                                backlog.vehicleAgeLimit()),
+                        new HaltedVehiclesBuffer(backlog.retention()));
         VehicleStreamBroadcaster broadcaster =
                 new VehicleStreamBroadcaster(
                         new StreamSettingsRecord(
@@ -95,7 +105,7 @@ class ReportIntakeTest {
                 bootstrapServers,
                 "http://localhost:8081",
                 List.of("hfp.vehicle-position.clean.v1", "hfp.stop-event.v1"),
-                backlog.window(),
+                backlog.retention(),
                 false,
                 new ConsumerTimingSettingsRecord(
                         Duration.ofMillis(500), Duration.ofSeconds(5), Duration.ofMillis(500), Duration.ofSeconds(10), Duration.ofSeconds(10)),

@@ -21,8 +21,13 @@ public class BroadcastConfig {
     StreamBacklogBuffer streamBacklogBuffer(PlatformSettingsRecord settings) {
         BacklogSettingsRecord backlog = settings.backlog();
         return new StreamBacklogBuffer(
-                new RecentPositionsBuffer(backlog.window(), backlog.maxPointsPerVehicle(), backlog.minPointSpacing()),
-                new HaltedVehiclesBuffer(backlog.window()));
+                new RecentPositionsBuffer(
+                        backlog.retention(),
+                        backlog.window(),
+                        backlog.maxPointsPerVehicle(),
+                        backlog.minPointSpacing(),
+                        backlog.vehicleAgeLimit()),
+                new HaltedVehiclesBuffer(backlog.retention()));
     }
 
     @Bean

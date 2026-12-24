@@ -20,7 +20,8 @@ class HandleStopEventServiceTest {
 
     private final StreamBacklogBuffer backlog =
             new StreamBacklogBuffer(
-                    new RecentPositionsBuffer(Duration.ofMinutes(3), 300, Duration.ZERO),
+                    new RecentPositionsBuffer(
+                            Duration.ofMinutes(3), Duration.ofMinutes(3), 300, Duration.ZERO, Duration.ofSeconds(30)),
                     new HaltedVehiclesBuffer(Duration.ofMinutes(3)));
     private final List<HaltChangeRecord> published = new ArrayList<>();
     private final HandleStopEventService service =

@@ -20,14 +20,14 @@ public record ReaderVehicleRecord(
                 new VehicleIdRecord(operatorId, vehicleNumber),
                 mode,
                 ingestTimeMs,
-                points.stream().map(ReaderVehicleRecord::toPoint).toList());
+                points.stream().map(this::toPoint).toList());
     }
 
-    private static TrailPointRecord toPoint(List<Number> point) {
+    private TrailPointRecord toPoint(List<Number> point) {
         if (point.size() != 3) {
             throw new IllegalArgumentException("a point is [time_ms, latitude, longitude], not " + point);
         }
         return new TrailPointRecord(
-                point.get(0).longValue(), point.get(1).doubleValue(), point.get(2).doubleValue());
+                point.get(0).longValue(), point.get(1).doubleValue(), point.get(2).doubleValue(), ingestTimeMs);
     }
 }

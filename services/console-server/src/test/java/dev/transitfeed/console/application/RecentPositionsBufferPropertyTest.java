@@ -74,7 +74,8 @@ class RecentPositionsBufferPropertyTest {
     }
 
     private static List<VehicleTrailRecord> snapshotOfAdding(List<PositionReportRecord> reports) {
-        RecentPositionsBuffer positions = new RecentPositionsBuffer(WINDOW, POINT_CAP, Duration.ZERO);
+        RecentPositionsBuffer positions =
+                new RecentPositionsBuffer(WINDOW, WINDOW, POINT_CAP, Duration.ZERO, Duration.ofSeconds(30));
         reports.forEach(positions::add);
         return positions.snapshot();
     }

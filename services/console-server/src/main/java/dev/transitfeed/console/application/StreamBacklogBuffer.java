@@ -1,10 +1,13 @@
 package dev.transitfeed.console.application;
 
 import dev.transitfeed.console.application.records.HaltChangeRecord;
+import dev.transitfeed.console.application.records.HistoryMomentRecord;
 import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.StopEventRecord;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
@@ -62,6 +65,10 @@ public final class StreamBacklogBuffer {
         synchronized (lock) {
             return register.apply(history.snapshot(), halts.snapshot());
         }
+    }
+
+    public Optional<HistoryMomentRecord> momentAt(Instant at) {
+        return Optional.empty();
     }
 
     private void keepUnderLock(PositionReportRecord report) {
