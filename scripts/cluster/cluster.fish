@@ -11,14 +11,17 @@
 #   fish scripts/cluster/cluster.fish metric <query>           one Prometheus instant query, one line per series
 #   fish scripts/cluster/cluster.fish stream <seconds>         the console's live stream for that many seconds
 #   fish scripts/cluster/cluster.fish store -- <command> [args]  run a command with the history store's addresses and admin keys
+#   fish scripts/cluster/cluster.fish live-feed on <minutes>  turn live-feed on for 1 to 1500 minutes, with an off-timer on the server
 #   fish scripts/cluster/cluster.fish live-feed off          turn live-feed off and remove its off-timer
 #
 # Run it through the mise tasks (`mise run nonprod:deploy`), which put the pinned tools on PATH.
 #
 # Exit status 2 for bad usage (`run-upkeep` also for a date it refuses); `run` and `store` exit with the
 # command's status, and 1 when the setup failed and the command did not run; `run-upkeep` with 0 when its
-# Job completed and 1 when it failed; otherwise 0 or 1. What `deploy`, `run` and `store` do and what was
-# tried is written at the top of their files in lifecycle/. `status`, `metric` and `stream` only read
+# Job completed and 1 when it failed; `live-feed` with 0 only when the flag, the off-timer and the
+# ingest's broker are as asked; otherwise 0 or 1. What `deploy`, `run`, `store` and `live-feed` do and
+# what was tried is written at the top of their files in lifecycle/. `live-feed on` takes the cluster
+# lock, `live-feed off` does not. `status`, `metric` and `stream` only read
 # (inspect/readings.fish): they take no lock and work while a deploy runs and while the cluster is
 # unhealthy. `store` takes no lock either, though its command may write.
 
@@ -34,8 +37,13 @@ switch "$subcommand"
     case run status open close
         # no cd: `run`'s command runs from the caller's directory
     case live-feed
-        test (count $argv) -eq 1; and test "$argv[1]" = off
-        or usage_error "cluster.fish live-feed off"
+        # Without an upper limit a mistyped number would be no bound. 1500 is one UTC day and an hour.
+        if test "$argv[1]" = on
+            test (count $argv) -eq 2; and string match -qr '^[1-9][0-9]{0,3}$' -- $argv[2]; and test $argv[2] -le 1500
+        else
+            test (count $argv) -eq 1; and test "$argv[1]" = off
+        end
+        or usage_error "cluster.fish live-feed on <minutes> | off (whole minutes, 1 to 1500)"
     case store
         test (count $argv) -ge 2; and test "$argv[1]" = --
         or usage_error "cluster.fish store -- <command> [args...]"
@@ -49,7 +57,7 @@ switch "$subcommand"
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
     case '*'
-        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command> | live-feed off"
+        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command> | live-feed on <minutes> | live-feed off"
 end
 
 source $here/lifecycle/state.fish; or exit 1

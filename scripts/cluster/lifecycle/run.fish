@@ -52,7 +52,7 @@ function check_clock
 end
 
 function check_feed_flag
-    set -l remedy "turn live-feed off in Flipt's page (mise run nonprod:open), then run the command again"
+    set -l remedy "if nobody is measuring on the live feed, turn it off with `mise run nonprod:live-feed off`, then run the command again"
     set -l flag (read_live_feed_flag)
     or begin
         echo "refused: the live-feed flag could not be read" >&2

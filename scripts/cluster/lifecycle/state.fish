@@ -3,7 +3,8 @@
 #
 # Every git worktree shares the clusters, so the lock file lives in the common git directory, in
 # $cluster_state_dir. cluster.lock is held by every command that changes a cluster or tests against
-# it. It is only tried, never waited for: a second one is refused.
+# it, except `cluster.fish live-feed off`, which must work meanwhile, and what `store`'s command
+# writes. It is only tried, never waited for: a second one is refused.
 #
 # The ports are project.toml's `[nonprod]` table, the one place the scripts of both languages read
 # them from.

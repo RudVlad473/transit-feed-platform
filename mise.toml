@@ -59,7 +59,7 @@ usage = 'arg "<date>" help="The day the upkeep is run for, YYYY-MM-DD in UTC, be
 run = 'fish scripts/cluster/cluster.fish run-upkeep "$usage_date"'
 
 [tasks."nonprod:live-feed"]
-description = "Switch nonprod back to the test broker now and remove the off-timer on the server: mise run nonprod:live-feed off (scripts/cluster/cluster.fish live-feed)"
+description = "Switch nonprod, public page included, to HSL's live feed for that many minutes, or back to the test broker now; a timer on the server ends it when nothing else does: mise run nonprod:live-feed on <minutes> or mise run nonprod:live-feed off (scripts/cluster/cluster.fish live-feed)"
 run = "fish scripts/cluster/cluster.fish live-feed"
 
 [tasks."nonprod:open"]

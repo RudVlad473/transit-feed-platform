@@ -1,10 +1,18 @@
-# `cluster.fish live-feed off`. Source this file after state.fish, tunnel.fish and feed_flag.fish; it is
-# not run.
+# `cluster.fish live-feed on <minutes> | off`. Source this file after state.fish, tunnel.fish and
+# feed_flag.fish; it is not run.
 #
-# Writes the flag `live-feed` off, removes the off-timer on the server and waits until the ingest's log
-# names the test broker. It takes no lock: ending the live feed must work while a deploy, or an upkeep
-# of three hours, holds it. The status is 0 when all three were done, 1 when one was not, 2 for bad
-# usage. A write that fails leaves an armed timer in place.
+# `on` puts nonprod on HSL's live feed for 1 to 1500 minutes. It holds the cluster lock while it works,
+# so the feed never turns on under a test run or a deploy, arms the off-timer first and only then writes
+# the flag on, and waits until the ingest's log names HSL's broker. A second `on` counts its minutes
+# from now and replaces the timer. When the timer cannot be armed it writes the flag off instead.
+#
+# `off` writes the flag off, removes the off-timer and waits until the ingest's log names the test
+# broker. It takes no lock: ending the live feed must work while a deploy, or an upkeep of three hours,
+# holds it. A write that fails leaves an armed timer in place. For the same reason an `off` run while an
+# `on` is still working can remove the timer and leave the flag on.
+#
+# The status is 0 when every step was done, 1 when one was not or the lock refused `on`, 2 for bad
+# usage.
 #
 # The off-timer is the transient unit hsl-live-feed-off of the server's systemd. It writes the flag off
 # with nothing running on this machine, and tries again every 30 s until the write succeeds:
@@ -63,8 +71,45 @@ function wait_ingest_broker --argument-names flag
     ingest_names_broker $flag
 end
 
-# Usage: cluster_live_feed off
-function cluster_live_feed --argument-names action
+# Usage: cluster_live_feed on <minutes> | off
+function cluster_live_feed --argument-names action minutes
+    if test $action = on
+        turn_live_feed_on $minutes
+    else
+        turn_live_feed_off
+    end
+end
+
+function turn_live_feed_on --argument-names minutes
+    hold_cluster_lock $cluster_cli live-feed on $minutes
+    tunnel_open; or exit 1
+
+    # The printed time is the proof that the arming ran to its end, so no time counts as not armed.
+    set -l off_at (arm_live_feed_off $minutes)
+    if test $status -ne 0; or test -z "$off_at"
+        echo "the off-timer on $cluster_host could not be armed, so live-feed is not turned on" >&2
+        # An earlier timer may be stopped by now, and a feed that was on would have no end.
+        if write_live_feed_flag off
+            echo "live-feed is written off, in case it was on" >&2
+        else
+            echo "live-feed could not be written off either, so it is as it was; run mise run nonprod:live-feed off" >&2
+        end
+        exit 1
+    end
+    echo "      live-feed goes off at $off_at"
+
+    write_live_feed_flag on; or begin
+        echo "the write of live-feed on failed, and may have arrived all the same, so the off-timer stays armed for $off_at; end it now with mise run nonprod:live-feed off" >&2
+        exit 1
+    end
+    wait_ingest_broker on; or begin
+        echo "live-feed is on until $off_at, though the ingest does not name HSL's broker; end it now with mise run nonprod:live-feed off" >&2
+        exit 1
+    end
+    echo "nonprod reads HSL's live feed until $off_at; mise run nonprod:live-feed off ends it earlier"
+end
+
+function turn_live_feed_off
     tunnel_open; or exit 1
     write_live_feed_flag off; or begin
         echo "live-feed was not written off; an armed off-timer stays armed. Run mise run nonprod:live-feed off again" >&2
