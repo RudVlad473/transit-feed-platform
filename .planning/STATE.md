@@ -636,11 +636,11 @@ Recent decisions affecting current work:
 - [2026-12-20] [cluster] Stop prod:bootstrap applying uncommitted Flux files to prod — [todo file](.planning/todos/pending/2026-12-20-stop-prod-bootstrap-applying-uncommitted-flux-files.md)
 - [2026-12-20] [security] Settle the security decisions left from Phase 05.3 — [todo file](.planning/todos/pending/2026-12-20-settle-the-security-decisions-left-from-phase-05-3.md)
 - [2026-12-23] [cluster] One command to reach the history store, with a committed DuckDB attach file — [todo file](.planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)
-- [2026-12-23] [observability] Make OOM kills visible in Prometheus — [todo file](.planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)
 - [2026-12-23] [cluster] Switch live-feed on for a bounded time, with an off-timer on the server — [todo file](.planning/todos/pending/2026-12-23-switch-live-feed-on-for-a-bounded-time.md)
 - [2026-12-24] [refinement-processor] Renew the history reader's catalog token before it expires (blocks the Phase 6 push) — [todo file](.planning/todos/pending/2026-12-24-renew-the-history-readers-catalog-token.md)
 - [2026-12-23] [refinement-processor] Split the refinement processor's folders by pod (Phase 7) — [todo file](.planning/todos/pending/2026-12-23-split-the-refinement-processor-by-pod.md)
 - [2026-12-24] [refinement-processor] Stop prod's processor being evicted over its checkpoint volume — [todo file](.planning/todos/pending/2026-12-24-stop-prods-processor-being-evicted-over-its-checkpoint-volume.md)
+- [2026-12-24] [cluster] Trial Ansible for the server's setup scripts, starting with the front proxy — [todo file](.planning/todos/pending/2026-12-24-trial-ansible-for-the-servers-setup-scripts.md)
 
 ### Blockers/Concerns
 
@@ -690,6 +690,7 @@ Recent decisions affecting current work:
 | 261223-s8u | Export the processor's Kafka backlog as a metric and a log field | 2026-12-23 | efde5048 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8u-processor-backlog-metric |
 | 261223-s8v | Add read-only prod:metric and prod:status tasks | 2026-12-24 | a02d5038 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8v-prod-metric-and-status |
 | 261223-s8z | Give the history reader a read-only identity on the history store | 2026-12-24 | 384c68ac | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8z-reader-read-only-identity |
+| 261223-s8x | Make OOM kills visible in Prometheus | 2026-12-24 | 41d3e1b6 | /home/andre/dev/transit-feed-platform/.planning/quick/261223-s8x-oom-kill-metric |
 
 ### Roadmap Evolution
 
