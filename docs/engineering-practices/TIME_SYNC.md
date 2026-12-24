@@ -19,7 +19,7 @@ The SLI `ingest_to_console_seconds` compares two readings of the server's clock 
 
 ## Detection
 
-`node-exporter` runs the `timex` collector alone, and Prometheus evaluates the group `host-clock` of
+The `timex` collector of `node-exporter` reads the clock, and Prometheus evaluates the group `host-clock` of
 `deploy/base/prometheus/rules.yml`. The alerts show on Prometheus's `/alerts` page. **Nothing delivers them to
 anybody.** They cannot tell that the time source itself is wrong: every value is relative to that source.
 

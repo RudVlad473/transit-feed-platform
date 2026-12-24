@@ -431,7 +431,7 @@ mise run nonprod:metric '<query>'
 `mise run nonprod:status` lists the pods with readiness, restarts and UID, and
 `mise run nonprod:stream <seconds>` prints the console's live stream for that long; neither takes the cluster lock.
 
-Each query below returned a series on 2026-12-01 against the then-local cluster; the dropped-reports and processor-memory rows returned theirs on 2026-12-06 (23:33 UTC), and the row for how far behind the processor is on 2026-12-23 against nonprod.
+Each query below returned a series on 2026-12-01 against the then-local cluster; the dropped-reports and processor-memory rows returned theirs on 2026-12-06 (23:33 UTC), and the row for how far behind the processor is on 2026-12-23 against nonprod, and the row for OOM kills on 2026-12-24 against nonprod.
 
 | Reading | Query | What it is |
 | --- | --- | --- |
@@ -444,6 +444,31 @@ Each query below returned a series on 2026-12-01 against the then-local cluster;
 | Processor memory | `max_over_time(container_memory_working_set_bytes{namespace="hsl-platform",container="refinement-processor"}[10m])` | the processor pod's working set, which includes page cache charged to its cgroup; the bars are in "Reading the processor against the target" below |
 | Ingest CPU against its limit | `rate(container_cpu_usage_seconds_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / on (namespace, pod, container) (container_spec_cpu_quota{namespace="hsl-platform",container="hfp-feed-ingest"} / on (namespace, pod, container) container_spec_cpu_period{namespace="hsl-platform",container="hfp-feed-ingest"})` | 1 is the whole 1-core limit; the plain division returns nothing because the usage series carries `cpu="total"` and the quota series has no `cpu` label |
 | Ingest CFS throttled share | `rate(container_cpu_cfs_throttled_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m]) / rate(container_cpu_cfs_periods_total{namespace="hsl-platform",container="hfp-feed-ingest"}[1m])` | the share of scheduling periods in which the pod was throttled |
+| OOM kills on the server | `increase(node_vmstat_oom_kill[1d])` | processes killed for memory in a day, not containers: a killed container counts once for each of its processes, and once more for the one the kernel chose first (Linux 6.12; a container of one process counts 2); `increase` extrapolates, so read the figure rounded; it is the whole server's, so the Prometheus of either cluster shows the kills of both; the count starts at 0 again when the server boots |
+
+**OOM kills: when, and which container.** The time of the last kill, in Unix seconds:
+
+```promql
+max_over_time(timestamp(node_vmstat_oom_kill > min_over_time(node_vmstat_oom_kill[2m]))[7d:1m])
+```
+
+It is up to about two minutes late, and there is no series when there was no kill in the 7 days Prometheus keeps. With
+that figure in place of both `T`s, the next query lists the containers that ended around then, each with its highest
+sampled memory:
+
+```promql
+max_over_time(container_memory_working_set_bytes{container!=""}[10m] @ T) unless container_memory_working_set_bytes @ T offset -6m
+```
+
+- Wait until two minutes after `T`, or containers that still run are listed.
+- A container that a deploy replaced or that went with a deleted pod in those minutes is listed too.
+- Compare the memory with the container's limit, knowing that it is a sample every 15 s: a container that fills its
+  memory between two samples reads low (the test kill's read 5.9 MB against a limit of 32 MiB).
+- When nothing is listed, no container of `hsl-platform` in this cluster ended then: the kill was in another namespace,
+  in the other cluster or outside both.
+
+No series names the killed container itself: cAdvisor's own counter stays 0 under k3d (see the comment at the job
+`cadvisor` in [`prometheus.yml`](../../deploy/base/prometheus/prometheus.yml)).
 
 Read an Event-time Stage age beside its clamped share. Report timestamps come out ahead of the host's clock (the
 median age column of the cost script reads about -0.45 s in most windows; whether the host's clock is behind or the
