@@ -47,6 +47,21 @@ refinement_processor/
 
 Inside `stream/`, `history_reader/` and `upkeep/` the hexagonal layer order stays. Unit tests move with their code.
 
+Added by the user on 2026-12-24: split the integration harness too. `tests/integration/conftest.py` had 772 lines, about 285 of them the `Platform` driver class.
+
+```text
+tests/integration/
+  conftest.py        fixtures only
+  platform.py        the Platform driver
+  containers.py      processor and history store containers, environment
+  records.py         report and frame builders
+  processor_http.py  health and metrics requests
+  logged_events.py   log parsing
+  checkpoints.py     checkpoint directory helpers
+```
+
+Consider moving the upkeep and snapshot methods out of `Platform`: they run separate containers and are not the two ends of the processor.
+
 Import rules:
 
 - `stream`, `history_reader` and `upkeep` never import each other.
