@@ -4,7 +4,7 @@
   "created_at": "2026-12-23T19:20:10.178Z",
   "options": {},
   "base_revision": "156af2f7907649b2309d65cb22fda7b2b852d60e",
-  "head_revision": null,
+  "head_revision": "98ead03bf02fc596ff1b361c93a86631ae2162ae",
   "items": [
     {
       "quick_id": "261223-s8u",
@@ -48,7 +48,7 @@
       "quick_id": "261223-s8v",
       "client_id": null,
       "description": "Add read-only prod:metric and prod:status tasks (todo .planning/todos/pending/2026-12-23-add-read-only-prod-metric-and-status-tasks.md)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "scripts/cluster/prod.fish",
@@ -65,7 +65,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "a02d5038",
       "failure_reason": null,
       "planned": true,
       "merged": false,
@@ -76,7 +76,7 @@
       "quick_id": "261223-s8w",
       "client_id": null,
       "description": "One command to reach the history store, with a committed DuckDB attach file (todo .planning/todos/pending/2026-12-23-one-command-to-reach-the-history-store.md)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261223-s8v"
       ],
@@ -98,7 +98,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "73460163",
       "failure_reason": null,
       "planned": true,
       "merged": false,
@@ -109,7 +109,7 @@
       "quick_id": "261223-s8x",
       "client_id": null,
       "description": "Make OOM kills visible in Prometheus (todo .planning/todos/pending/2026-12-23-make-oom-kills-visible-in-prometheus.md)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261223-s8u"
       ],
@@ -126,7 +126,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "41d3e1b6",
       "failure_reason": null,
       "planned": true,
       "merged": false,
@@ -137,7 +137,7 @@
       "quick_id": "261223-s8y",
       "client_id": null,
       "description": "Switch live-feed on for a bounded time with an off-timer on the server (todo .planning/todos/pending/2026-12-23-switch-live-feed-on-for-a-bounded-time.md)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261223-s8v",
         "261223-s8w"
@@ -160,7 +160,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 3,
-      "commit": null,
+      "commit": "4b760b22",
       "failure_reason": null,
       "planned": true,
       "merged": false,
@@ -171,7 +171,7 @@
       "quick_id": "261223-s8z",
       "client_id": null,
       "description": "Give the history reader a read-only identity on the history store (todo .planning/todos/pending/2026-12-23-give-the-history-reader-a-read-only-store-identity.md)",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "deploy/base/seaweedfs/s3.json",
@@ -202,7 +202,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 1,
-      "commit": null,
+      "commit": "384c68ac",
       "failure_reason": null,
       "planned": true,
       "merged": false,
