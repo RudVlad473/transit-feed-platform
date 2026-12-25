@@ -94,26 +94,56 @@ change would gain, which keep their bytes either way.
   the table's columns and the latest schema again at its start, and the new field is stored from
   then on.
 
+## History reader
+
+`python -m refinement_processor.history_reader` answers the console's questions about the past from
+the two tables, with DuckDB and the live cleaning rules, and without Spark
+(`docs/adr/tech/0023-history-read-path.md`). It is the same image with its own Deployment
+`history-reader` and store keys that can only read.
+
+It serves two routes on `HISTORY_API_PORT` (8000), which only console-server may reach:
+
+- `GET /api/v1/history-moments?at=<ms since the Unix epoch>`, one past moment
+  (`contracts/history-moment.schema.json`). Before the history's start it answers 404, after the
+  newest recorded moment 503, and 503 while `HISTORY_CONCURRENCY` moments are being answered; each
+  refusal carries a `code`, and each 503 a `Retry-After`.
+- `GET /api/v1/history-gaps`, the history's start, how far it is recorded and the stretches longer
+  than `[history] gap_seconds` (60) in which no report was ingested
+  (`contracts/history-gaps.schema.json`).
+
+The history starts at the later of the first recorded report and `[history] days` before now. The
+gaps come from buckets of 10 s of Ingest time kept in memory: at its start the reader scans the
+whole `positions` table, tens of seconds on a full lake, and every `HISTORY_REFRESH_SECONDS` a
+thread merges the rows appended since. A failed refresh is logged as `history_refresh_failed` and
+tried again. A failed first scan is logged the same way and tried again on a new attach: an attach
+made before the processor had made the schema `history` never sees it.
+
+On its `HEALTH_PORT`, `/healthz/ready` answers 200 once the lake is attached and the first scan is
+merged, `/healthz/live` always. It exports no metric.
+
 ## Layout
 
-The package under `src/refinement_processor/` is hexagonal: `domain` (the rules and the drop
-reasons), `application` (the use cases, the live one with the stateful operator it runs, and their
-ports) and `adapters`. Dependencies point inward. `__main__.py` binds the live use case to its
-thresholds and its write port and hands it to `adapters/inbound/kafka_stream`, which reads the raw
-topic, decodes it and calls the use case with the frame. The use case hands its result to the write
-port and returns the query that port started. The Spark session is wiring at the entry layer:
-`spark_session.py`, which `__main__.py` and `upkeep.py` both import.
+The package under `src/refinement_processor/` is hexagonal: `domain` (the rules, the drop reasons,
+the past moment and the gaps), `application` (the use cases, the live one with the stateful operator
+it runs, and their ports) and `adapters`. Dependencies point inward. `__main__.py` binds the live use
+case to its thresholds and its write port and hands it to `adapters/inbound/kafka_stream`, which
+reads the raw topic, decodes it and calls the use case with the frame. The use case hands its result
+to the write port and returns the query that port started. The Spark session is wiring at the entry
+layer: `spark_session.py`, which `__main__.py` and `upkeep.py` both import. `history_reader.py` is
+the reader's entry point and binds its two use cases to the DuckDB adapter.
 
 Inbound is what the processor consumes as its work and what it is asked, outbound what it produces
 and what it asks, after the "Which side" table of
 `docs/reference/architecture-presets/hexagonal/README.md` in `custom-ai-skills`:
 
 - `adapters/inbound/`: `kafka_stream` (the driver: it builds a topic's source, decodes it with the
-  `.sql` files beside it and calls the use case it is given).
+  `.sql` files beside it and calls the use case it is given) and `history_api` (the reader's two
+  routes).
 - `adapters/outbound/`, grouped by what forces a file to change, each `.sql` file beside the module
   that runs it:
-  - `iceberg/`, the history tables: `table` (creates them and appends to them) and `upkeep` (deletes
-    the expired days, compacts a day and expires the old snapshots).
+  - `iceberg/`, the history tables: `table` (creates them and appends to them), `upkeep` (deletes
+    the expired days, compacts a day and expires the old snapshots) and `history_rows` (the reader's
+    DuckDB attach and its three reads).
   - `kafka/`: `stream` (encodes the kept reports with the `.sql` file beside it and starts the query
     that writes the Clean topic) and `topic_identity` (a topic's id, and the checkpoint directory
     kept under it).
@@ -131,9 +161,10 @@ and what it asks, after the "Which side" table of
 - From the shared `service_observability` (`shared/libs/observability/python`): `health_server` answers
   the probes and the scrape; `__main__` hands it this service's `HealthState`
   (`adapters/health.py`).
-- `application/ports/inbound.py` holds `CleanLivePositionsPort` and `ArchiveRecordsPort` (the use
-  cases' signatures, which the Kafka adapter is given), `application/ports/outbound.py` holds
-  `WriteCleanPositionsPort` and `WriteHistoryPort`.
+- `application/ports/inbound.py` holds the use cases' signatures, which the inbound adapters are
+  given (`CleanLivePositionsPort`, `ArchiveRecordsPort`, `ReadHistoryMomentPort`,
+  `ReadHistoryGapsPort`); `application/ports/outbound.py` holds what they ask of the outbound side
+  (`WriteCleanPositionsPort`, `WriteHistoryPort` and the reader's three fetch ports).
 
 ### Departures from the preset
 
@@ -187,6 +218,10 @@ With `CATALOG_URI` set, the session holds the Iceberg REST catalog `lake` over t
 which the archive queries write. The two keys are the only secrets the
 processor holds. The AWS SDK in the JVM reads them from the environment: they
 are never Spark options, which PySpark puts on the JVM's command line.
+
+The history reader needs `CATALOG_URI`, `S3_ENDPOINT` and the two keys too, and alone reads
+`HISTORY_API_PORT` (8000), `HISTORY_CONCURRENCY` (1), `HISTORY_RETRY_AFTER_SECONDS` (5) and
+`HISTORY_REFRESH_SECONDS` (10).
 
 The defaults are the fields of `Settings` in `src/refinement_processor/settings.py`. The Spark
 settings SPIKE-06 passed on are constants there, except the driver's memory, which the Dockerfile
