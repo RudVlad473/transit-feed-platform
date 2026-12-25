@@ -167,6 +167,7 @@ module = [
     "refinement_processor.domain.cleaning_rules",
     "refinement_processor.domain.history_retention",
     "refinement_processor.domain.past_moment",
+    "refinement_processor.domain.recording_gaps",
     "refinement_processor.settings",
 ]
 disallow_any_expr = true
