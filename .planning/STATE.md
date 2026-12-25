@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-10-PLAN.md
-last_updated: "2026-12-25T11:58:19.378Z"
+stopped_at: Completed 06-11-PLAN.md
+last_updated: "2026-12-25T12:50:49.877Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 61c45bec11173bf53fe7813501f725509f428d8e
+state_head: 05387d72fc839ea0c2e2d648c743bd5dd1aac2c6
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 213
+  completed_plans: 214
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 11 of 15
+Plan: 12 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -257,6 +257,7 @@ Progress: [████░░░░░░] 40%
 | Phase 6 P08 | 46min | 2 tasks | 22 files |
 | Phase 06 P09 | 71min | 3 tasks | 22 files |
 | Phase 06 P10 | 64min | 2 tasks | 21 files |
+| Phase 06 P11 | 48min | 3 tasks | 26 files |
 
 ## Accumulated Context
 
@@ -613,6 +614,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: the history reader skips an arrival whose coordinates are NaN or infinite, as one with none
 - [Phase 06]: 06-10: ended_halts lists every halt ended within the window, not only of listed vehicles, as the halts list does; on prod this is an estimated +111 KB on a 1.29 MB uncompressed frame
 - [Phase 06]: 06-10: an ended halt has its departure's mode, as halt_rows.sql gives it
+- [Phase 06]: 06-11: the history reader retries a failed first scan on a new DuckDB attach; an attach made before the history schema existed never sees it
+- [Phase 06]: 06-11: Retry-After of the reader's 503 is 5 s, and its one place covers the bounds check, the read and the response model; the gaps route is neither bounded nor cached (10 ms for 8 days of buckets)
 
 ### Pending Todos
 
@@ -725,6 +728,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T11:58:15.854Z
-Stopped at: Completed 06-10-PLAN.md
+Last session: 2026-12-25T12:50:46.118Z
+Stopped at: Completed 06-11-PLAN.md
 Resume file: None
