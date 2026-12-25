@@ -17,6 +17,11 @@ final class SweepWindow {
         this.windowMillis = windowMillis;
     }
 
+    /** The newest Event time noted; the smallest long before any. */
+    long newestSeenMillis() {
+        return newestSeenMillis;
+    }
+
     /** Notes an Event time; when a sweep is due, the time before which an entry is too old to keep. */
     OptionalLong see(long timeMillis) {
         if (!anySeen) {

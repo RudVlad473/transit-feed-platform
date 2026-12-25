@@ -1,43 +1,43 @@
 package dev.transitfeed.console.application;
 
+import dev.transitfeed.console.application.records.EndedHaltRecord;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
+import dev.transitfeed.console.application.records.HeldHaltRecord;
 import dev.transitfeed.console.application.records.HeldStopEventRecord;
+import dev.transitfeed.console.domain.enums.StopEventTypeEnum;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The halted Vehicles: those whose newest Arrival or Departure by Event time is an Arrival.
+ * The halts of every Vehicle: the one running, when its newest Arrival or Departure by Event time is
+ * an Arrival, and those before it.
  *
- * <p>A Vehicle is dropped by its silence, since dropping by the stop event's age would lose every halt
- * longer than the window. Event times are not bounded here: one far in the future empties the buffer.
- * Not thread-safe: the caller serialises.
+ * <p>The history reader's halt_rows.sql pairs by the same rule, so both sources answer a moment alike:
+ * a stop event counts only when newer than every one before it of its Vehicle, an Arrival begins a
+ * halt, and the next stop event that counts closes it.
+ *
+ * <p>A closed halt is dropped once older than the retention. A Vehicle is dropped by its silence, since
+ * dropping by the stop event's age would lose every halt longer than the retention. Event times are not
+ * bounded here: one far in the future empties the buffer. Not thread-safe: the caller serialises.
  */
 public final class HaltedVehiclesBuffer {
 
-    private final SweepWindow window;
+    private final SweepWindow sweepWindow;
+    private final long windowMillis;
     private final Map<VehicleIdRecord, HeldStopEventRecord> vehicles = new HashMap<>();
 
     public HaltedVehiclesBuffer(Duration retention, Duration window) {
-        this.window = new SweepWindow(retention.toMillis());
-    }
-
-    public List<dev.transitfeed.console.application.records.EndedHaltRecord> endedSnapshot() {
-        return List.of();
-    }
-
-    public List<HaltChangeRecord> haltsAt(Instant at) {
-        return List.of();
-    }
-
-    public List<dev.transitfeed.console.application.records.EndedHaltRecord> endedAt(Instant at) {
-        return List.of();
+        this.sweepWindow = new SweepWindow(retention.toMillis());
+        this.windowMillis = window.toMillis();
     }
 
     /**
@@ -50,7 +50,8 @@ public final class HaltedVehiclesBuffer {
         Optional<HaltChangeRecord> change = Optional.empty();
         if (held == null || event.eventTime().isAfter(held.newest().eventTime())) {
             long lastHeard = held == null ? time : Math.max(time, held.lastHeardMillis());
-            vehicles.put(event.vehicle(), new HeldStopEventRecord(event, lastHeard));
+            List<HeldHaltRecord> before = held == null ? List.of() : held.halts();
+            vehicles.put(event.vehicle(), new HeldStopEventRecord(event, lastHeard, followedBy(before, event)));
             change = switch (event.type()) {
                 case ARRIVAL -> Optional.of(haltBegunBy(event));
                 case DEPARTURE -> endOfHalt(held, event);
@@ -63,26 +64,47 @@ public final class HaltedVehiclesBuffer {
     /** A Vehicle that has sent no stop event gets no entry. */
     public void notePosition(VehicleIdRecord vehicle, Instant eventTime) {
         long time = eventTime.toEpochMilli();
-        vehicles.computeIfPresent(
-                vehicle,
-                (id, held) -> new HeldStopEventRecord(held.newest(), Math.max(time, held.lastHeardMillis())));
+        vehicles.computeIfPresent(vehicle, (id, held) -> held.heardAt(time));
         see(time);
     }
 
-    /** The halted Vehicles, as copies; no order. */
+    /** The Vehicles halted now, as copies; no order. */
     public List<HaltChangeRecord> snapshot() {
-        return vehicles.values().stream()
-                .map(HeldStopEventRecord::newest)
-                .filter(HaltedVehiclesBuffer::isArrival)
-                .map(HaltedVehiclesBuffer::haltBegunBy)
-                .toList();
+        return halts().filter(HeldHaltRecord::isOpen).flatMap(halt -> halt.begun().stream()).toList();
     }
 
-    private static boolean isArrival(StopEventRecord event) {
-        return switch (event.type()) {
-            case ARRIVAL -> true;
-            case DEPARTURE -> false;
-        };
+    /** The halts that ended within the window before the newest Event time seen; no order. */
+    public List<EndedHaltRecord> endedSnapshot() {
+        return endedWithinWindowBefore(sweepWindow.newestSeenMillis());
+    }
+
+    /** The halts running at a moment within the retention, those since closed among them; no order. */
+    public List<HaltChangeRecord> haltsAt(Instant at) {
+        return halts().filter(halt -> halt.isRunningAt(at)).flatMap(halt -> halt.begun().stream()).toList();
+    }
+
+    /** The halts that ended within the window before a moment within the retention; no order. */
+    public List<EndedHaltRecord> endedAt(Instant at) {
+        return endedWithinWindowBefore(at.toEpochMilli());
+    }
+
+    private Stream<HeldHaltRecord> halts() {
+        return vehicles.values().stream().flatMap(held -> held.halts().stream());
+    }
+
+    private List<EndedHaltRecord> endedWithinWindowBefore(long millis) {
+        return halts().flatMap(halt -> halt.endedBetween(millis - windowMillis, millis).stream()).toList();
+    }
+
+    private static List<HeldHaltRecord> followedBy(List<HeldHaltRecord> halts, StopEventRecord event) {
+        List<HeldHaltRecord> next = new ArrayList<>(halts);
+        if (!next.isEmpty() && next.getLast().isOpen()) {
+            next.set(next.size() - 1, new HeldHaltRecord(next.getLast().arrival(), event));
+        }
+        if (event.type() == StopEventTypeEnum.ARRIVAL) {
+            next.add(new HeldHaltRecord(event, null));
+        }
+        return List.copyOf(next);
     }
 
     private static HaltChangeRecord haltBegunBy(StopEventRecord arrival) {
@@ -91,7 +113,7 @@ public final class HaltedVehiclesBuffer {
     }
 
     private static Optional<HaltChangeRecord> endOfHalt(@Nullable HeldStopEventRecord held, StopEventRecord departure) {
-        if (held == null || !isArrival(held.newest())) {
+        if (held == null || held.newest().type() != StopEventTypeEnum.ARRIVAL) {
             return Optional.empty();
         }
         return Optional.of(new HaltChangeRecord(
@@ -104,7 +126,9 @@ public final class HaltedVehiclesBuffer {
     }
 
     private void see(long time) {
-        window.see(time)
-                .ifPresent(oldestKept -> vehicles.values().removeIf(held -> held.lastHeardMillis() < oldestKept));
+        sweepWindow.see(time).ifPresent(oldestKept -> {
+            vehicles.values().removeIf(held -> held.lastHeardMillis() < oldestKept);
+            vehicles.replaceAll((vehicle, held) -> held.withoutHaltsClosedBefore(oldestKept));
+        });
     }
 }

@@ -3,19 +3,22 @@ package dev.transitfeed.console.application;
 import dev.transitfeed.console.application.records.BacklogSnapshotRecord;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
 import dev.transitfeed.console.application.records.HistoryMomentRecord;
+import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.StopEventRecord;
+import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * What the next viewer's backlog is made of: the recent positions and the halted Vehicles, behind one
- * lock.
+ * What the next viewer's backlog is made of: the recent positions and the halts, behind one lock.
  *
- * <p>Threading contract: keeping an item with the caller's action, and taking both snapshots with the
+ * <p>Threading contract: keeping an item with the caller's action, and taking the snapshot with the
  * caller's registration, each run under that one lock, so a report is in an attaching viewer's
  * snapshot or sent to it live, never both and never neither. Actions must not block.
  */
@@ -71,7 +74,7 @@ public final class StreamBacklogBuffer {
 
     /**
      * The picture at a moment the positions cover, taken under the one lock and as copies; empty when
-     * they do not cover it. It lists no halt yet.
+     * they do not cover it. It lists the halts of the Vehicles it lists and of no other.
      */
     public Optional<HistoryMomentRecord> momentAt(Instant at) {
         synchronized (lock) {
@@ -79,7 +82,18 @@ public final class StreamBacklogBuffer {
             if (!history.covers(atMillis)) {
                 return Optional.empty();
             }
-            return Optional.of(new HistoryMomentRecord(at, history.snapshotAt(atMillis), List.of(), List.of()));
+            List<VehicleTrailRecord> vehicles = history.snapshotAt(atMillis);
+            Set<VehicleIdRecord> listed =
+                    vehicles.stream().map(VehicleTrailRecord::vehicleId).collect(Collectors.toSet());
+            return Optional.of(new HistoryMomentRecord(
+                    at,
+                    vehicles,
+                    halts.haltsAt(at).stream()
+                            .filter(halt -> listed.contains(halt.vehicle()))
+                            .toList(),
+                    halts.endedAt(at).stream()
+                            .filter(halt -> listed.contains(halt.vehicle()))
+                            .toList()));
         }
     }
 
