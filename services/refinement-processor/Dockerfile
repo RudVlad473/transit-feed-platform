@@ -20,10 +20,13 @@ FROM eclipse-temurin:21-jre-jammy@sha256:a8bff88f760e87e0c8844f8461f807c203fd5e8
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS jars
 # The jars added below, approved by the user on 2026-12-06.
 # at.yawk.lz4:lz4-java is the maintained fork of org.lz4:lz4-java.
+# kafka-clients is a major version above the connector's, for CVE-2026-111108 and CVE-2026-111115.
+# Leave spark.sql.streaming.kafka.useDeprecatedOffsetFetching off: the connector then calls
+# Consumer.poll(long), which 4.x lacks (read from the jars on 2026-12-25, no test re-checks it).
 ADD --checksum=sha256:94f9514f64b319aa31c3b2061bf2fb75700f82e14845fda71337a13696855710 --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.4/spark-sql-kafka-0-10_2.13-4.1.4.jar /jars/
 ADD --checksum=sha256:696c36bed6eee622e411b6889d7a849f12332761685c3d2947ec7bd4f756cf8f --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-avro_2.13/4.1.4/spark-avro_2.13-4.1.4.jar /jars/
 ADD --checksum=sha256:b641257bf720279865206a9cd8d69691c8004bc18e653829c6e1aa1d748c6716 --chmod=644 https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.13/4.1.4/spark-token-provider-kafka-0-10_2.13-4.1.4.jar /jars/
-ADD --checksum=sha256:014b4ef36884478a932641818b080c36a8f8e2e92dc771e800c9d2694f4f83d8 --chmod=644 https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/3.9.2/kafka-clients-3.9.2.jar /jars/
+ADD --checksum=sha256:edaf0818414a61a98d1d2e58d6966be8c9f780cef6ded2ffbab10dd841b2bfb8 --chmod=644 https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/4.3.2/kafka-clients-4.3.2.jar /jars/
 ADD --checksum=sha256:5273c8bc8c0dca2211175c0d27efbd7228efae99689aac001a8e1ef8e872e9ef --chmod=644 https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.12.1/commons-pool2-2.12.1.jar /jars/
 ADD --checksum=sha256:4eae6e68cf44e9f709970355590ae981883edf6484608d747376a56cbb285432 --chmod=644 https://repo1.maven.org/maven2/org/scala-lang/modules/scala-parallel-collections_2.13/1.2.0/scala-parallel-collections_2.13-1.2.0.jar /jars/
 ADD --checksum=sha256:95c63c1a55b22dd6453890a419cc1a640f790bbf7d8ae82db1e30aefefb08888 --chmod=644 https://repo1.maven.org/maven2/org/tukaani/xz/1.10/xz-1.10.jar /jars/
