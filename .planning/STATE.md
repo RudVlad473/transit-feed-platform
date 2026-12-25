@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-12-PLAN.md
-last_updated: "2026-12-25T14:14:12.730Z"
+stopped_at: Completed 06-13-PLAN.md
+last_updated: "2026-12-25T15:51:21.313Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 9664a670914c640b2b060b6bf08f5ad7d2275dfb
+state_head: 03c61bd94a1e92fa8ea7c2ae79fe3785d0f68249
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 215
+  completed_plans: 216
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 13 of 15
+Plan: 14 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -259,6 +259,7 @@ Progress: [████░░░░░░] 40%
 | Phase 06 P10 | 64min | 2 tasks | 21 files |
 | Phase 06 P11 | 48min | 3 tasks | 26 files |
 | Phase 06 P12 | 78min | 2 tasks | 52 files |
+| Phase 06 P13 | 40min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -620,6 +621,8 @@ Recent decisions affecting current work:
 - [Phase 06]: The backlog buffer covers no past moment until the Kafka replay is read whole, and each new consumer starts its coverage over
 - [Phase 06]: The newest answerable moment is the later of the buffer's newest Event time and the reader's recorded_until
 - [Phase 06]: console-server adds no concurrency limit or size cap of its own; the reader's gaps route has four places and refuses the rest with 503
+- [Phase 06]: 06-13: the boundary test reads the history reader's log, because with console-server's consumer on its buffer answers the same five points
+- [Phase 06]: 06-13: the boundary test's fixture waits on the history reader, not on console-server, so a console-server defect fails the case that asks it
 
 ### Pending Todos
 
@@ -734,6 +737,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T14:14:07.630Z
-Stopped at: Completed 06-12-PLAN.md
+Last session: 2026-12-25T15:51:08.404Z
+Stopped at: Completed 06-13-PLAN.md
 Resume file: None
