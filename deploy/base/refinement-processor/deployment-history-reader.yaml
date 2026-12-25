@@ -10,9 +10,14 @@ metadata:
     app.kubernetes.io/name: history-reader
 spec:
   replicas: 1
-  # The node has no room for a second reader beside the old one.
+  # The node has no room for a second reader beside the old one, so the old one goes first. The Recreate
+  # strategy is not used: a server-side apply over a live Deployment refuses it, as the rollingUpdate the
+  # API server filled in stays beside it (measured 2026-12-25 on Kubernetes 1.35.5). No test holds that:
+  # only an apply over the earlier object shows it.
   strategy:
-    type: Recreate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: history-reader
