@@ -66,6 +66,15 @@ HEALTH_PORT = 8080
 HISTORY_API_PORT = 8000
 # The reader pod's limit (deploy/base/refinement-processor/deployment-history-reader.yaml).
 HISTORY_READER_MEMORY_LIMIT = "896m"
+# The reader's name on the suite's network, which is its Service's name in the cluster.
+HISTORY_READER_ALIAS = "history-reader"
+# The public port of the console-server image, and its pod's limit
+# (deploy/base/console-server/deployment.yaml).
+CONSOLE_SERVER_PORT = 8080
+CONSOLE_SERVER_MEMORY_LIMIT = "512m"
+# How long a past moment or a gap may stay unanswered once its rows are archived: the history
+# reader learns of new rows by its 10 s refresh.
+UNAVAILABLE_SECONDS = 30
 # The arguments of deploy/base/seaweedfs/deployment.yaml.
 SEAWEEDFS_ARGUMENTS = (
     "server -dir=/data -filer -s3 -s3.port.iceberg=8181 -s3.port.lance=0 -ip=127.0.0.1 "
@@ -104,7 +113,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 @pytest.fixture(scope="session")
 def local_images() -> tuple[str, ...]:
-    return ("refinement-processor:dev",)
+    return ("refinement-processor:dev", "console-server:dev")
 
 
 @pytest.fixture(scope="module")
@@ -154,23 +163,55 @@ def history_processor(
 
 
 @pytest.fixture(scope="module")
-def history_reader_address(
+def history_reader_container(
     container_network: Network, history_store: DockerContainer
-) -> Iterator[str]:
-    """The image's history reader as the cluster runs it, with its read-only keys; the address of
-    its API, once it is ready."""
+) -> Iterator[DockerContainer]:
+    """The image's history reader as the cluster runs it, with its read-only keys, once it is
+    ready."""
     container = (
         DockerContainer("refinement-processor:dev")
         .with_command("python -m refinement_processor.history_reader")
         .with_network(container_network)
+        .with_network_aliases(HISTORY_READER_ALIAS)
         .with_exposed_ports(HISTORY_API_PORT, HEALTH_PORT)
         .with_envs(**HISTORY_READER_ENVIRONMENT)
         .with_kwargs(mem_limit=HISTORY_READER_MEMORY_LIMIT)
         .waiting_for(HttpWaitStrategy(HEALTH_PORT, "/healthz/ready"))
     )
     with container:
+        yield container
+
+
+@pytest.fixture(scope="module")
+def history_reader_address(history_reader_container: DockerContainer) -> str:
+    """The address of the history reader's API."""
+    host = history_reader_container.get_container_host_ip()
+    return f"{host}:{history_reader_container.get_exposed_port(HISTORY_API_PORT)}"
+
+
+@pytest.fixture(scope="module")
+def console_server(
+    container_network: Network, registry_url: str, history_reader_container: DockerContainer
+) -> Iterator[str]:
+    """The built console-server image asking the history reader; the URL of its public port, once
+    it is ready. Its consumer is off, so its buffer covers no moment and every past moment is the
+    reader's to answer."""
+    container = (
+        DockerContainer("console-server:dev")
+        .with_network(container_network)
+        .with_exposed_ports(CONSOLE_SERVER_PORT)
+        .with_envs(
+            PLATFORM_KAFKA_BOOTSTRAP_SERVERS=KAFKA_ALIAS_ADDRESS,
+            PLATFORM_KAFKA_SCHEMA_REGISTRY_URL=REGISTRY_ALIAS_URL,
+            PLATFORM_KAFKA_CONSUMER_AUTO_START="false",
+            PLATFORM_HISTORY_READER_URL=f"http://{HISTORY_READER_ALIAS}:{HISTORY_API_PORT}",
+        )
+        .with_kwargs(mem_limit=CONSOLE_SERVER_MEMORY_LIMIT)
+        .waiting_for(HttpWaitStrategy(CONSOLE_SERVER_PORT, "/readyz"))
+    )
+    with container:
         host = container.get_container_host_ip()
-        yield f"{host}:{container.get_exposed_port(HISTORY_API_PORT)}"
+        yield f"http://{host}:{container.get_exposed_port(CONSOLE_SERVER_PORT)}"
 
 
 @pytest.fixture(scope="module")
@@ -339,6 +380,30 @@ def raw_report(
     }
     record.update(fields)
     return record
+
+
+def base_time() -> datetime:
+    """The current UTC second less 10 minutes: past, and inside the days the history keeps."""
+    return datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=10)
+
+
+def report_at(
+    vehicle: str,
+    base: datetime,
+    seconds: float,
+    *,
+    latitude: float,
+    ingest_seconds: float | None = None,
+) -> Record:
+    """A raw report with its Event time `seconds` after the base, ingested a second later."""
+    ingested = seconds + 1 if ingest_seconds is None else ingest_seconds
+    return raw_report(
+        vehicle,
+        0,
+        latitude=latitude,
+        event_time=base + timedelta(seconds=seconds),
+        ingest_time=base + timedelta(seconds=ingested),
+    )
 
 
 RAW_SCHEMA = (REPO_ROOT / "schemas" / "VehiclePosition.avsc").read_text(encoding="utf-8")
@@ -759,6 +824,18 @@ def running_processor(
         yield processor, ends
 
 
+@pytest.fixture(scope="module")
+def history_platform(
+    container_network: Network,
+    kafka_bootstrap: str,
+    registry_url: str,
+    history_store: DockerContainer,
+) -> Iterator[Platform]:
+    """The two ends of a processor with a history."""
+    with running_processor(container_network, kafka_bootstrap, registry_url) as (_, ends):
+        yield ends
+
+
 def with_added_field(schema_file: str, name: str) -> Schema:
     """The schema of `schema_file` with one more optional field, `name`."""
     schema = json.loads((REPO_ROOT / "schemas" / schema_file).read_text(encoding="utf-8"))
@@ -786,6 +863,16 @@ def answer_to(request: str | urllib.request.Request) -> HttpAnswer:
         return HttpAnswer(error.code, error.read().decode(), error.headers["Content-Type"])
     except OSError as error:
         return HttpAnswer(0, repr(error), "")
+
+
+def answer_once_available(ask: Callable[[], HttpAnswer]) -> HttpAnswer:
+    """What `ask` is answered; asked again while the answer is 503, for at most 30 s."""
+    deadline = time.monotonic() + UNAVAILABLE_SECONDS
+    answer = ask()
+    while answer.status == 503 and time.monotonic() < deadline:
+        time.sleep(1)
+        answer = ask()
+    return answer
 
 
 def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:

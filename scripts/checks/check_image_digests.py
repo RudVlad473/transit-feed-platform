@@ -34,7 +34,9 @@ import yaml
 
 DIGEST_SUFFIX = re.compile(r"@sha256:[0-9a-f]{64}$")
 SKAFFOLD_REGISTRY = "localhost:5111/"
-FIRST_PARTY_TESTCONTAINERS = frozenset({"mosquitto:dev", "refinement-processor:dev"})
+FIRST_PARTY_TESTCONTAINERS = frozenset(
+    {"mosquitto:dev", "refinement-processor:dev", "console-server:dev"}
+)
 UNTAGGED_NAME = re.compile(r"(?P<name>[^:@/]+)(?::[^@/]+)?")
 JAVA_PARSE = re.compile(
     r"DockerImageName\s*\.\s*parse\s*\(\s*(?:\"(?P<literal>[^\"\\]*)\"\s*[,)])?"
