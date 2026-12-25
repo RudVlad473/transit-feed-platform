@@ -283,7 +283,15 @@ def parse_logged_events(output: str, event: str) -> list[dict[str, str]]:
 
 
 @pytest.fixture(scope="module")
-def history_store(container_network: Network) -> Iterator[DockerContainer]:
+def history_store_environment() -> dict[str, str]:
+    """What `history_store` is given beyond its keys. A module overrides this to add to it."""
+    return {}
+
+
+@pytest.fixture(scope="module")
+def history_store(
+    container_network: Network, history_store_environment: dict[str, str]
+) -> Iterator[DockerContainer]:
     """SeaweedFS as the cluster runs it, holding the table bucket `history`."""
     store = (
         # The image of deploy/base/seaweedfs/deployment.yaml.
@@ -297,6 +305,7 @@ def history_store(container_network: Network) -> Iterator[DockerContainer]:
         .with_envs(
             **HISTORY_STORE_KEYS,
             **{f"HISTORY_READER_{name[4:]}": value for name, value in HISTORY_READER_KEYS.items()},
+            **history_store_environment,
         )
         .with_command(SEAWEEDFS_ARGUMENTS)
         # The deployed file itself, so a test fails when the cluster's reader could write.
