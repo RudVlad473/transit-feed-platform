@@ -14,7 +14,7 @@
       "format": "date-time"
     },
     "recorded_until": {
-      "description": "The newest Ingest time recorded, in UTC, which trails the feed by the time a report takes to reach the history. Null when nothing is recorded.",
+      "description": "The newest moment that can be asked for, in UTC. From history-reader it is the newest Ingest time recorded, which trails the feed by the time a report takes to reach the history. console-server answers the newest Event time of its buffer instead when that is later. Null when there is neither.",
       "type": ["string", "null"],
       "format": "date-time"
     },

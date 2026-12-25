@@ -109,6 +109,13 @@ public final class StreamBacklogBuffer implements FollowReplayPort {
         }
     }
 
+    /** The newest Event time of the positions kept; empty before the first report. */
+    public Optional<Instant> newestEventTime() {
+        synchronized (lock) {
+            return history.newestEventTime();
+        }
+    }
+
     private void keepUnderLock(PositionReportRecord report) {
         history.add(report);
         halts.notePosition(report.vehicleId(), report.eventTime());

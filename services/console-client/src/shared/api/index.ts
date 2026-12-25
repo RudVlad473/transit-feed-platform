@@ -1,3 +1,4 @@
+export type { HistoryGaps } from "./history-gaps";
 export type { HistoryMoment } from "./history-moment";
 export type { ServerTime } from "./server-time";
 export type { VehicleBacklogEvent } from "./vehicle-backlog-event";

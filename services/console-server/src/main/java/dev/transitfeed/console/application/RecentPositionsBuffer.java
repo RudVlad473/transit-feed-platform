@@ -4,10 +4,12 @@ import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
@@ -130,6 +132,13 @@ public final class RecentPositionsBuffer {
 
     public int vehicleCount() {
         return trails.size();
+    }
+
+    /** The newest Event time seen; empty before the first report. */
+    public Optional<Instant> newestEventTime() {
+        return newestEventMillis == Long.MIN_VALUE
+                ? Optional.empty()
+                : Optional.of(Instant.ofEpochMilli(newestEventMillis));
     }
 
     private static VehicleTrailRecord withIngestTimeAtMost(VehicleTrailRecord trail, long latestMillis) {

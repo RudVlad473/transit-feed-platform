@@ -16,7 +16,8 @@ set -l generated_paths \
     services/console-client/src/shared/api/vehicle-backlog-event.d.ts \
     services/console-client/src/shared/api/vehicle-halt-event.d.ts \
     services/console-client/src/shared/api/server-time.d.ts \
-    services/console-client/src/shared/api/history-moment.d.ts
+    services/console-client/src/shared/api/history-moment.d.ts \
+    services/console-client/src/shared/api/history-gaps.d.ts
 
 shared/configs/java/gradlew -p shared/configs/java -q :console-server:generateAvroJava; or exit 1
 uv run scripts/generate/generate_python_models.py; or exit 1

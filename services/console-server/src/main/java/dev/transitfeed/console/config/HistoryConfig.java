@@ -1,9 +1,13 @@
 package dev.transitfeed.console.config;
 
+import dev.transitfeed.console.adapter.outbound.history.HistoryGapsReader;
 import dev.transitfeed.console.adapter.outbound.history.HistoryMomentReader;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
+import dev.transitfeed.console.application.port.inbound.ReadHistoryGapsPort;
 import dev.transitfeed.console.application.port.inbound.ReadHistoryMomentPort;
+import dev.transitfeed.console.application.port.outbound.FetchHistoryGapsPort;
 import dev.transitfeed.console.application.port.outbound.FetchHistoryMomentPort;
+import dev.transitfeed.console.application.service.ReadHistoryGapsService;
 import dev.transitfeed.console.application.service.ReadHistoryMomentService;
 import dev.transitfeed.console.config.records.HistorySettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
@@ -18,7 +22,27 @@ public class HistoryConfig {
 
     @Bean
     FetchHistoryMomentPort fetchHistoryMomentPort(PlatformSettingsRecord settings) {
-        HistorySettingsRecord history = settings.history();
+        return new HistoryMomentReader(historyReader(settings.history()));
+    }
+
+    @Bean
+    FetchHistoryGapsPort fetchHistoryGapsPort(PlatformSettingsRecord settings) {
+        return new HistoryGapsReader(historyReader(settings.history()));
+    }
+
+    @Bean
+    ReadHistoryMomentPort readHistoryMomentPort(
+            StreamBacklogBuffer streamBacklog, FetchHistoryMomentPort fetchHistoryMoment) {
+        return new ReadHistoryMomentService(streamBacklog, fetchHistoryMoment);
+    }
+
+    @Bean
+    ReadHistoryGapsPort readHistoryGapsPort(
+            StreamBacklogBuffer streamBacklog, FetchHistoryGapsPort fetchHistoryGaps) {
+        return new ReadHistoryGapsService(streamBacklog, fetchHistoryGaps);
+    }
+
+    private static RestClient historyReader(HistorySettingsRecord history) {
         // HTTP/1.1: over plain text the client would otherwise offer HTTP/2 on every request, which
         // the reader's server does not speak.
         JdkClientHttpRequestFactory requests = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
@@ -26,15 +50,9 @@ public class HistoryConfig {
                 .connectTimeout(history.connectTimeout())
                 .build());
         requests.setReadTimeout(history.readTimeout());
-        return new HistoryMomentReader(RestClient.builder()
+        return RestClient.builder()
                 .baseUrl(history.readerUrl())
                 .requestFactory(requests)
-                .build());
-    }
-
-    @Bean
-    ReadHistoryMomentPort readHistoryMomentPort(
-            StreamBacklogBuffer streamBacklog, FetchHistoryMomentPort fetchHistoryMoment) {
-        return new ReadHistoryMomentService(streamBacklog, fetchHistoryMoment);
+                .build();
     }
 }
