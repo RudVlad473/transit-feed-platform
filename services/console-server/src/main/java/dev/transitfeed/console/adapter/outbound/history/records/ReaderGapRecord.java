@@ -5,7 +5,6 @@ import dev.transitfeed.console.application.records.RecordingGapRecord;
 import java.time.Instant;
 import java.util.Objects;
 
-/** One gap of the reader's answer. */
 public record ReaderGapRecord(
         @JsonProperty("start_time") Instant startTime, @JsonProperty("end_time") Instant endTime) {
 

@@ -1,6 +1,4 @@
-# prod's public routes, the same as nonprod's but for the host. Why the rule without caps refuses a
-# `;` and a `%3A`, why the stream rule names two paths, and why there is no buffering or compression
-# middleware:
+# prod's public routes, the same as nonprod's but for the host. The reasons for each rule are in
 # deploy/overlays/nonprod/4-front/ingressroute.yaml.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

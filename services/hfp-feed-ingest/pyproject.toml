@@ -82,8 +82,8 @@ type = "layers"
 containers = ["hfp_feed_ingest"]
 layers = ["__main__", "adapters", "application", "domain"]
 exhaustive = true
-# Neither a layer nor part of the core: the settings, the log line, the generated Avro models and
-# the tests. The contract "the leaf modules import no adapter" keeps the first two off the adapters.
+# Neither a layer nor part of the core. The contract "the leaf modules import no adapter" keeps the
+# settings and the log line off the adapters.
 exhaustive_ignores = ["settings", "log", "generated", "tests"]
 
 [[tool.importlinter.contracts]]

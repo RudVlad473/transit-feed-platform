@@ -13,8 +13,8 @@ version = "0.0.1-SNAPSHOT"
 // managed `kafka.version` property is overridden; a strictly constraint is not needed.
 extra["kafka.version"] = "4.3.2"
 
-// Spring Boot 4.2.0 manages Tomcat 11.0.27, which carries CVE-2026-118028. Drop this once a Boot
-// release manages 11.0.29 or later.
+// TODO: https://www.cve.org/CVERecord?id=CVE-2026-118028 - Spring Boot 4.2.0 manages Tomcat 11.0.27;
+// drop this override once a Boot release manages 11.0.29 or later.
 extra["tomcat.version"] = "11.0.29"
 
 dependencies {

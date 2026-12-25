@@ -84,10 +84,7 @@ class HistoryGapsControllerTest {
         }
     }
 
-    /**
-     * One Vehicle reported at 10:00:00 and 10:04:30. No report ever leaves the buffer, so the context is
-     * dropped after these cases.
-     */
+    /** No report ever leaves the buffer, so the context is dropped after these cases. */
     @Nested
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
     class ABufferThatHoldsPositions {

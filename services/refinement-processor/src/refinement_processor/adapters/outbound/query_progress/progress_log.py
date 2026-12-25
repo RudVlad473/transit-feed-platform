@@ -2,10 +2,8 @@
 
 A window holds the batches triggered in one clock minute and is written when the query's first
 batch of a later minute arrives, so an idle query's last window waits for its next batch and the
-window open at a stop is not written. The line holds the mean per batch of each phase Spark times
-and, for a query with state, what its store does and holds: a slow-down with uptime is read from
-which of them grows. It also holds how far behind Kafka's end the query was, as of the window's
-last batch that reported it (`offsets_behind`).
+window open at a stop is not written. A slow-down with uptime is read from which of the line's
+quantities grows.
 """
 
 from collections.abc import Sequence

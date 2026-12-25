@@ -1,9 +1,9 @@
 """The built image's history reader answering past moments and gaps from the tables the same
-image's processor wrote, with the reader's own read-only keys. The fixtures are in conftest.py.
+image's processor wrote, with the reader's own read-only keys.
 
-A case's times are offsets from a base 10 minutes before it runs: all past, and inside the days the
-history keeps. The gap case's base is 20 minutes before those, so that no other case's report falls
-between its own two bursts, whichever case runs first.
+A case's times are offsets from a base in the recent past, inside the days the history keeps. The
+gap case's base lies further back, so that no other case's report falls between its own two bursts,
+whichever case runs first.
 """
 
 import json
@@ -38,12 +38,11 @@ STOP_EVENTS = "lake.history.stop_events"
 
 # One request for the past moment of a millisecond since the Unix epoch.
 HistoryMomentReader = Callable[[int], HttpAnswer]
-# One request for the history's bounds and gaps.
 HistoryGapsReader = Callable[[], HttpAnswer]
 
 
 def past_moment(reader: HistoryMomentReader, at: datetime) -> dict[str, Any]:
-    """The reader's answer for `at`; asked again while it answers 503, for at most 30 s."""
+    """The reader's moment for `at` cut to a whole second; asked again while it answers 503."""
     at_ms = int(at.timestamp()) * 1000
     answer = answer_once_available(partial(reader, at_ms))
     assert answer.status == 200, answer
@@ -58,7 +57,7 @@ def wire_instant(base: datetime, seconds: int) -> str:
 
 def gaps_within(reader: HistoryGapsReader, first: datetime, last: datetime) -> list[Any]:
     """The gaps that start at or after `first` and end at or before `last`; asked again while
-    there is none, for at most 30 s."""
+    there is none, for at most UNAVAILABLE_SECONDS."""
     deadline = time.monotonic() + UNAVAILABLE_SECONDS
     while True:
         answer = reader()
@@ -104,7 +103,6 @@ def test_a_past_moment_holds_the_points_the_live_path_kept(
 
     offsets = [
         history_platform.send(key_of(vehicle), first),
-        # The same record again.
         history_platform.send(key_of(vehicle), first),
         # The same place 2 s later.
         history_platform.publish(vehicle, report(2, latitude=60.1700)),

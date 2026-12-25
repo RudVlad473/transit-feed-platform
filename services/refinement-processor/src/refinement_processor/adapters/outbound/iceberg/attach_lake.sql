@@ -16,8 +16,8 @@ CREATE SECRET store (
     USE_SSL getvariable('s3_use_ssl'),
     REGION 'us-east-1'
 );
--- The catalog vends no credentials, and signing its requests with SigV4 fails against SeaweedFS
--- (06-RESEARCH.md, Pitfall 4), so it takes the two keys as client credentials.
+-- The catalog vends no credentials, and signing its requests with SigV4 fails against SeaweedFS, so it
+-- takes the two keys as client credentials.
 -- ATTACH takes its path as a literal only. It is Settings.history_warehouse's default, which no
 -- environment overrides: one that did would have to change this line too.
 -- The token URL is ATTACH's own default, written out: left out, the extension never renews the

@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /**
- * A clock that stands still, at {@code test.clock.instant} where a test sets it. {@code @TestConfiguration}
+ * A clock that stands still, at test.clock.instant where a test sets it. {@code @TestConfiguration}
  * keeps it out of component scanning, so only a test that imports it gets it.
  */
 @TestConfiguration(proxyBeanMethods = false)

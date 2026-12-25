@@ -157,7 +157,6 @@ class HaltedVehiclesBufferTest {
             });
         }
 
-        /** The halt runs from SIX to SIX + 40 s. */
         @ParameterizedTest
         @CsvSource({
             "2026-12-07T17:59:59.999Z, 0",
@@ -313,13 +312,13 @@ class HaltedVehiclesBufferTest {
         }
     }
 
-    /** The Arrival is the first Event time the buffer sees, so the sweeps fall from SIX + 180 s on. */
+    /** Sweeps fall once per retention, counted from the first Event time the buffer sees. */
     @Nested
     class Retention {
 
         /**
-         * The position of another Vehicle three minutes and a half before sets the sweeps to 18:00:30 and
-         * 18:03:30, so one falls inside the halt after the Arrival has left the retention.
+         * The other Vehicle's earlier position sets the sweeps to 18:00:30 and 18:03:30, so one falls
+         * inside the halt after the Arrival has left the retention.
          */
         @Test
         void notePosition_throughAHaltLongerThanTheRetention_keepsIt() {

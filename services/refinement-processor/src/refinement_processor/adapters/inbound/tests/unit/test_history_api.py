@@ -23,7 +23,6 @@ from refinement_processor.domain.recording_gaps import HistoryGaps, RecordingGap
 # loopback.
 pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])
 
-# The history these cases read starts and ends at these two moments, with one gap between.
 HISTORY_START_MS = 1_797_999_000_000
 RECORDED_UNTIL_MS = 1_798_000_010_000
 
@@ -80,7 +79,6 @@ class HeldGapsReader:
 
     def __call__(self) -> HistoryGaps:
         self.entered.release()
-        # Ends by itself, as HeldMomentReader's does.
         self.release.wait(timeout=5)
         return read_one_gap_history()
 
@@ -118,7 +116,6 @@ def client_of(
 
 
 MOMENTS = "/api/v1/snapshots:lookup"
-# A moment inside the history of read_one_gap_history.
 INSIDE = {"at": "1798000004000"}
 
 

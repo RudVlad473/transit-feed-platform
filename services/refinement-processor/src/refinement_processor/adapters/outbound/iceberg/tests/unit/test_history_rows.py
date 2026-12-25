@@ -17,9 +17,7 @@ from refinement_processor.adapters.outbound.iceberg.history_rows import (
 from refinement_processor.domain.past_moment import EndedHalt, HaltRead, Halts, RunningHalt
 from refinement_processor.domain.recording_gaps import IngestBucket, IngestScan
 
-# T; the other times are written against it.
 AT_MS = 10_000_000
-# A look-back of 60 minutes, a look-ahead of 60 s, a trail of 180 s and a cap of 5 s.
 READ = HaltRead(
     at_ms=AT_MS,
     ingest_from_ms=AT_MS - 3_600_000,
@@ -38,7 +36,7 @@ def lake() -> Iterator[duckdb.DuckDBPyConnection]:
 
 
 class StopEvents:
-    """Adds stop events to the table, each appended after the one added before it."""
+    """Adds stop events to the table, each at the next offset unless one is given."""
 
     def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
         self._table = connection.table("lake.history.stop_events")
@@ -142,7 +140,6 @@ class TestFetchHaltRows:
             (AT_MS, Halts(ended=(ended(AT_MS - 200_000, AT_MS),))),
             (AT_MS - 180_000, Halts(ended=(ended(AT_MS - 200_000, AT_MS - 180_000),))),
             (AT_MS - 180_001, Halts()),
-            # Still standing at the moment.
             (AT_MS + 1, Halts(running=(running(AT_MS - 200_000),))),
         ],
     )

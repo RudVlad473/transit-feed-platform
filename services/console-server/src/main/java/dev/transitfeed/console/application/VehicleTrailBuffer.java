@@ -11,10 +11,10 @@ import java.util.OptionalLong;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The kept points of one Vehicle, oldest first, bounded by time and by count, with the Mode of its
- * newest kept report and the newest Ingest time of any of its reports.
+ * The kept points of one Vehicle, oldest first, bounded by time and by count.
  *
- * <p>Points are kept for the retention; a snapshot reads at most a window of them. Not thread-safe:
+ * <p>The Mode is that of the newest kept report, the Ingest time the newest of any report. Points are
+ * kept for the retention; a snapshot reads at most a window of them. Not thread-safe:
  * {@link RecentPositionsBuffer}'s caller serialises.
  */
 final class VehicleTrailBuffer {

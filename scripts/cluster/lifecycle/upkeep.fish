@@ -10,9 +10,9 @@
 # Refuses, with status 2 and nothing created, a date that is not a real YYYY-MM-DD or is not before
 # today in UTC: the upkeep keeps whole days, and a day still being written is not one. Holds the cluster
 # lock as `run` does, so a deploy never changes the cluster under the Job; a second run, or a deploy, is
-# refused meanwhile. The Job is left in the cluster for 7 days (ttlSecondsAfterFinished), named
+# refused meanwhile. The Job is left in the cluster until its ttlSecondsAfterFinished, named
 # history-upkeep-rerun-<date>-<epoch seconds>. The status is 0 when the Job completed, 1 when it
-# failed, when the wait ran out (10860 s, the Job's activeDeadlineSeconds plus a minute; the Job is left
+# failed, when the wait ran out (a minute past the Job's activeDeadlineSeconds; the Job is left
 # running) or when the setup failed. The Job's log is the output; the script's own messages go to stderr.
 #
 # Tried against the cluster: the same past day three times, a second run while one was running (refused,

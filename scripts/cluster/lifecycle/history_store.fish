@@ -1,9 +1,8 @@
 # The history store's keys, one Secret for each identity. Source this file; it is not run.
 #
-# seaweedfs-credentials is the admin's, which SeaweedFS, the processor and the upkeep read;
-# history-reader-credentials is the identity `history-reader`'s (deploy/base/seaweedfs/s3.json),
-# which SeaweedFS and the history reader read. Made before the store starts, so no key is ever in a
-# manifest or a release.
+# seaweedfs-credentials is the admin's; history-reader-credentials is the identity `history-reader`'s
+# (deploy/base/seaweedfs/s3.json). Made before the store starts, so no key is ever in a manifest or a
+# release.
 #
 # Tried on nonprod on 2026-12-24: a run beside the admin's Secret alone, which made the reader's and
 # left the admin's as it was, and a run over both, which left both. Also tried: a context that does

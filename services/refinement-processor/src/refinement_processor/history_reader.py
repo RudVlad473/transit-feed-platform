@@ -44,7 +44,6 @@ def now_ms() -> int:
 
 
 def scan_lake(state: IngestBucketsState, kept_days: int, lake: DuckDBPyConnection) -> None:
-    """Merge the rows appended to `lake` since the last scan into `state`."""
     refresh_ingest_buckets(
         state,
         fetch_ingest_buckets=partial(fetch_ingest_buckets, lake),
@@ -145,8 +144,7 @@ def main() -> None:
         concurrency=settings.history_concurrency,
         retry_after_seconds=settings.history_retry_after_seconds,
     )
-    # One process, so one database; uvicorn's own lines are left to its warnings, and it handles
-    # SIGTERM.
+    # One process, so one database. uvicorn handles SIGTERM.
     config = uvicorn.Config(api, access_log=False, log_level="warning")
     uvicorn.Server(config).run(sockets=[listener])
 

@@ -36,11 +36,14 @@ class ArchitectureTest {
     private static final String METRICS_ADAPTER = ROOT + ".adapter.outbound.metrics..";
     private static final String HISTORY_ADAPTER = ROOT + ".adapter.outbound.history..";
 
-    /** camelCase segments or path variables, the last with a custom method's {@code :verb} or without. */
+    /** camelCase segments or path variables, the last with a custom method's :verb or without. */
     private static final Pattern CAMEL_CASE_PATH =
             Pattern.compile("(/([a-z][a-zA-Z0-9]*|\\{[a-zA-Z]+}))+(:[a-z][a-zA-Z0-9]*)?");
 
-    /** Released paths, answered for one release beside their new names; they leave with their mappings. */
+    /**
+     * TODO: .planning/todos/pending/2026-12-25-remove-the-released-paths-of-server-time-and-the-stream.md -
+     * remove each released path, and its mapping, after the first release that serves the new one.
+     */
     private static final Set<String> RELEASED_PATHS =
             Set.of("/api/v1/server-time", "/api/v1/vehicle-positions/stream");
 

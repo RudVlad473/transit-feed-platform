@@ -1,5 +1,4 @@
 -- noqa: disable=all
--- DuckDB's dialect: sqlfluff here is set to Spark's and cannot parse it.
 -- Attaches the history store's tables as `lake`, for `duckdb -init` under the `store` subcommand
 -- (lifecycle/store.fish), run from the repository root. A session cannot write to the lake: DuckDB
 -- attaches an s3:// path read-only by itself. The attach is the history reader's file, so there is one.

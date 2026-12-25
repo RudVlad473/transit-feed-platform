@@ -7,9 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The backlog frame of contracts/vehicle-backlog-event.schema.json, field for field: the recent
- * points of every vehicle, the vehicles halted and the halts just ended, sent once as the first event
- * of a connection.
+ * The backlog frame of contracts/vehicle-backlog-event.schema.json, field for field, sent once as the
+ * first event of a connection.
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record VehicleBacklogEventRecord(

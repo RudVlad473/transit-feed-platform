@@ -1,6 +1,8 @@
 # nonprod's public routes, to console-server only (the gate holds that). No buffering or compression
 # middleware: Traefik passes an event stream on as it is written.
-# One stream rule for both paths, so they share the caps; the older path goes after one release.
+# One stream rule for both paths, so they share the caps.
+# TODO: .planning/todos/pending/2026-12-25-remove-the-released-paths-of-server-time-and-the-stream.md -
+# drop the older path after the first release that serves the new one.
 # The rule without caps refuses `;` (console-server ignores it, 2026-12-14) and `%3A` (console-server
 # decodes it to `:`, Traefik does not, 2026-12-25): either would reach a capped route past its caps.
 apiVersion: traefik.io/v1alpha1

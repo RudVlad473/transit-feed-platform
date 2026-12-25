@@ -5,7 +5,6 @@ import dev.transitfeed.console.application.records.HaltChangeRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import java.time.Instant;
 
-/** One halted Vehicle of the reader's answer. */
 public record ReaderHaltRecord(
         @JsonProperty("operator_id") String operatorId,
         @JsonProperty("vehicle_number") String vehicleNumber,

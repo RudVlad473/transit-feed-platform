@@ -73,7 +73,7 @@ HISTORY_READER_ALIAS = "history-reader"
 CONSOLE_SERVER_PORT = 8080
 CONSOLE_SERVER_MEMORY_LIMIT = "512m"
 # How long a past moment or a gap may stay unanswered once its rows are archived: the history
-# reader learns of new rows by its 10 s refresh.
+# reader learns of new rows only at its next refresh.
 UNAVAILABLE_SECONDS = 30
 # The arguments of deploy/base/seaweedfs/deployment.yaml.
 SEAWEEDFS_ARGUMENTS = (
@@ -184,7 +184,6 @@ def history_reader_container(
 
 @pytest.fixture(scope="module")
 def history_reader_address(history_reader_container: DockerContainer) -> str:
-    """The address of the history reader's API."""
     host = history_reader_container.get_container_host_ip()
     return f"{host}:{history_reader_container.get_exposed_port(HISTORY_API_PORT)}"
 
@@ -383,7 +382,7 @@ def raw_report(
 
 
 def base_time() -> datetime:
-    """The current UTC second less 10 minutes: past, and inside the days the history keeps."""
+    """A whole UTC second shortly in the past, inside the days the history keeps."""
     return datetime.now(UTC).replace(microsecond=0) - timedelta(minutes=10)
 
 
@@ -866,7 +865,8 @@ def answer_to(request: str | urllib.request.Request) -> HttpAnswer:
 
 
 def answer_once_available(ask: Callable[[], HttpAnswer]) -> HttpAnswer:
-    """What `ask` is answered; asked again while the answer is 503, for at most 30 s."""
+    """What `ask` is answered; asked again while the answer is 503, for at most
+    UNAVAILABLE_SECONDS."""
     deadline = time.monotonic() + UNAVAILABLE_SECONDS
     answer = ask()
     while answer.status == 503 and time.monotonic() < deadline:

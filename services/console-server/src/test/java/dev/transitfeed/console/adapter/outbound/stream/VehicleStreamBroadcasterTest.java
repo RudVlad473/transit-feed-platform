@@ -262,7 +262,7 @@ class VehicleStreamBroadcasterTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            // The halt sweep runs once per retention, and these cases' times are set against 180 s.
+            // The halt sweep runs once per retention, and these cases' times are set against this one.
             properties = "platform.backlog.retention=180s")
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
     class Halts {

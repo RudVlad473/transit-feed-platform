@@ -13,10 +13,11 @@ import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
- * The recent positions of every Vehicle, bounded by time, by points per Vehicle and by silence, so
- * memory follows the Vehicles seen in the last retention. The live snapshot reads the last window of
- * them, and a past moment that {@link #covers} it. One point is kept per spacing, so at a past moment
- * an Ingest time can be that much older than the history reader's (ADR-tech-0023).
+ * The recent positions of every Vehicle, bounded so memory follows the Vehicles recently seen.
+ *
+ * <p>Bounds are time, points per Vehicle and silence. The live snapshot reads the last window, and so
+ * does a past moment that {@link #covers} it. One point is kept per spacing, so at a past moment an
+ * Ingest time can be that much older than the history reader's (ADR-tech-0023).
  * Not thread-safe: the caller serialises {@link #add} and every read.
  */
 public final class RecentPositionsBuffer {
@@ -75,7 +76,6 @@ public final class RecentPositionsBuffer {
         oldestIngestMillis = Long.MAX_VALUE;
     }
 
-    /** The replay begun last has been read whole. */
     public void replayFinished() {
         isReplayReadWhole = true;
     }

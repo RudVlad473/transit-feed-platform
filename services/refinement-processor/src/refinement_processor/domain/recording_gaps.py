@@ -36,8 +36,6 @@ class IngestBucket:
 
 @dataclass(frozen=True)
 class IngestScan:
-    """What one scan of the appended rows found."""
-
     buckets: tuple[IngestBucket, ...]
     # The newest append time among the rows scanned; none when there was no row.
     appended_to_ms: int | None

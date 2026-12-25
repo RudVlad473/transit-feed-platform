@@ -79,8 +79,6 @@ class Halts:
 
 @dataclass(frozen=True)
 class HaltRead:
-    """What one read of the halts at a moment takes."""
-
     at_ms: int
     # The first and last Ingest time of the stop events read, both inside.
     ingest_from_ms: int
@@ -132,7 +130,6 @@ def build_past_moment(
     vehicles: dict[tuple[str, str], _Collected] = {}
     oldest_ms = at_ms - window.trail_ms
     spacing_ms = window.point_spacing_ms
-    # The newest Ingest time of a counted report that was ingested at or before the moment.
     newest_ms: int | None = None
     for row, time_ms in kept:
         if time_ms > at_ms:

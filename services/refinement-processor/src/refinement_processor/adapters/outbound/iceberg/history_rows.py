@@ -82,7 +82,7 @@ def connect_lake(settings: Settings) -> duckdb.DuckDBPyConnection:
 def fetch_halt_rows(connection: duckdb.DuckDBPyConnection, read: HaltRead) -> Halts:
     """The halts running at the moment and those ended in the trail, paired by halt_rows.sql.
 
-    Each call has a cursor of its own, as fetch_position_rows has.
+    Each call has a cursor of its own.
     """
     ingest_from = EPOCH + timedelta(milliseconds=read.ingest_from_ms)
     parameters = {

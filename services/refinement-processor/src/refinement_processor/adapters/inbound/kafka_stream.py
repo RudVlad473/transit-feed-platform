@@ -90,7 +90,6 @@ def run_archive(
     topic_id: str,
     archive: ArchiveRecordsPort,
 ) -> StreamingQuery:
-    """Read one topic, decode it, hand the frame to the archive use case and return its query."""
     return archive(decode_history(_read_archived_records(spark, settings, topic), raw, topic_id))
 
 
@@ -100,9 +99,6 @@ def run_live(
     raw: RegisteredSchema,
     clean: CleanLivePositionsPort,
 ) -> StreamingQuery:
-    """Read the raw topic, decode it, hand the frame to the live use case and return its query.
-
-    The use case's write port starts the query on its writer (Spark starts a streaming query
-    there), so the query the use case answers with is the one returned here.
-    """
+    """Return the query the use case's write port started: Spark starts a streaming query on its
+    writer."""
     return clean(decode_positions(_read_raw_records(spark, settings), raw))

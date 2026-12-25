@@ -1,5 +1,4 @@
 -- noqa: disable=all
--- DuckDB's dialect: sqlfluff here is set to Spark's and cannot parse it.
 -- The history's tables as the reader's queries read them, with those of their columns only, in an
 -- in-memory database attached under the catalog's name.
 ATTACH ':memory:' AS lake;

@@ -25,9 +25,9 @@ import org.junit.jupiter.api.Test;
  * Properties of the backlog buffer over generated report lists.
  *
  * <p>The minimum point spacing is zero, so "after the newest kept point" alone decides what is kept.
- * With the window of 3 minutes every generated time lies within one window of every other, so nothing
- * is trimmed or swept for age. The bounds are checked with a window of 5 s and a generated retention of
- * at least that, both shorter than many lists span.
+ * With the long window every generated time lies within one window of every other, so nothing is
+ * trimmed or swept for age. The bounds are checked with a short window and a generated retention of at
+ * least that, both shorter than many lists span.
  */
 class RecentPositionsBufferPropertyTest {
 
@@ -123,7 +123,7 @@ class RecentPositionsBufferPropertyTest {
     /**
      * The Event times of the points the buffer still holds, per Vehicle: what the pictures at all the
      * reports' Event times show together. No Vehicle is left out of the picture at its own point's time,
-     * since no generated report is ingested more than 3 s from its Event time.
+     * since every generated Stage age is within the age limit.
      */
     private static Map<VehicleIdRecord, NavigableSet<Long>> keptPointTimes(BufferCaseRecord generated) {
         RecentPositionsBuffer positions = bufferOf(generated.retention(), SHORT_WINDOW, generated.reports());

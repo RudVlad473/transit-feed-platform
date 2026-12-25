@@ -27,9 +27,9 @@ max_points = 300
 # (388 vehicles, 32,318 reports, median gap 1.0 s) held a vehicle silent for 39 s that reappeared 452 m away
 # at about 12 m/s.
 max_gap_seconds = 10
-# The least time between two kept points of a trail, in seconds: today console-server's default of
-# platform.backlog.min-point-spacing (BacklogSettingsRecord, ADR 0009). The history reader thins a past
-# moment by it, and plan 06-08 holds the two equal with a test.
+# The least time between two kept points of a trail, in seconds; the history reader thins a past moment
+# by it. It equals console-server's default of platform.backlog.min-point-spacing (ADR 0009), which
+# BacklogSettingsTest holds.
 point_spacing_seconds = 3
 
 [cleaning]
@@ -69,8 +69,7 @@ days = 7
 # report from before T is in the picture: C-046 rule 8 (99.951% of one day's reports within 60 s).
 lookahead_seconds = 60
 # How long before the trail the history reader starts cleaning, in seconds, so the rules have state when the
-# trail begins: 06-RESEARCH.md, "Warm-up needed for a windowed clean". Both C-046 runs used it; it was not
-# measured again.
+# trail begins. A value used by both C-046 runs and not measured since.
 warmup_seconds = 60
 # A stretch longer than this with no ingested report is a gap in the recording, in seconds: C-046 rule 9.
 gap_seconds = 60
@@ -86,9 +85,10 @@ departure_metres = 20
 
 [vehicle]
 # The Vehicle age at which the console takes a Vehicle off the map, measured behind the newest Ingest time of
-# any Vehicle (SERVE-08, D-08). About 3 times the longest gap between two reports of one Vehicle in one
-# sample (11.89 s, [playhead]): an assumption, to be tuned in Phase 7. A past moment is held to the same
-# limit, measured from the newest Ingest time at or before it (ADR-tech-0023).
+# any Vehicle. A past moment is held to the same limit, measured from the newest Ingest time at or before it
+# (ADR-tech-0023).
+# TODO: .planning/todos/pending/2026-12-25-tune-the-vehicle-age-limit.md - tune; an assumption, about
+# 3 times the longest gap between two reports of one Vehicle in one sample (11.89 s, [playhead]).
 age_limit_seconds = 30
 
 [staleness]

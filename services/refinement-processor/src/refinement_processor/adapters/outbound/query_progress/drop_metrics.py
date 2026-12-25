@@ -1,9 +1,7 @@
 """The drop counters, added up from what each micro-batch observed.
 
-The use case observes how many reports it dropped, per reason, in each micro-batch
-(`DataFrame.observe`); Spark hands those counts over in the batch's progress event.
-Every field of an observed row that is named like a DropReasonEnum value is added to that reason's
-counter, so this module does not know the observation names. A replayed batch is counted again.
+Observation names are not read: any observed field named like a DropReasonEnum value is counted.
+A replayed batch is counted again.
 """
 
 from collections.abc import Mapping

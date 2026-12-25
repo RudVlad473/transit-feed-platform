@@ -18,7 +18,9 @@ public class ServerTimeController {
         this.clock = clock;
     }
 
-    // The second path is the one tabs opened before the rename ask for; it goes after one release.
+    // TODO: .planning/todos/pending/2026-12-25-remove-the-released-paths-of-server-time-and-the-stream.md -
+    // remove the second path, asked for by tabs opened before the rename, after the first release that
+    // serves the new one.
     @GetMapping(
             path = {"/api/v1/serverTime", "/api/v1/server-time"},
             produces = MediaType.APPLICATION_JSON_VALUE)

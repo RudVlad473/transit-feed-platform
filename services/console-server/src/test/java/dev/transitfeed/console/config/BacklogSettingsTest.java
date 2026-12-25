@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.BindException;
 
 /**
- * Holds the backlog's retention against its window, and two of its defaults equal to the values in
- * project.toml, which console-server cannot read at run time.
+ * Holds the backlog's retention against its window, and its defaults equal to the values project.toml
+ * owns, which console-server cannot read at run time.
  */
 class BacklogSettingsTest {
 

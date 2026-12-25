@@ -1,8 +1,7 @@
 -- noqa: disable=all
--- DuckDB's dialect: sqlfluff here is set to Spark's and cannot parse it.
 -- The positions of one window of Ingest times, in the column order of PositionRow. The bound on
 -- appended_time prunes partitions; there is no upper one, since a stopped processor appends rows
--- hours after they were ingested (06-RESEARCH.md, Pitfall 2).
+-- hours after they were ingested.
 SELECT
     operator_id,
     vehicle_number,

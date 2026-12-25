@@ -20,5 +20,4 @@ ArchiveRecordsPort = Callable[[DataFrame], StreamingQuery]
 # The moment in milliseconds since the Unix epoch in, the picture at it out.
 ReadHistoryMomentPort = Callable[[int], PastMoment]
 
-# Where the history starts and ends now, and its gaps.
 ReadHistoryGapsPort = Callable[[], HistoryGaps]

@@ -1,4 +1,4 @@
-"""The gap rule over literal buckets of Ingest time, with a gap limit of 60 s and 7 kept days."""
+"""The gap rule over literal buckets of Ingest time."""
 
 import pytest
 

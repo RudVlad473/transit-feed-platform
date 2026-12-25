@@ -7,8 +7,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One halt of one Vehicle: the Arrival that began it and the stop event that closed it, null while it
- * runs.
+ * One halt of one Vehicle: its Arrival and the stop event that closed it, null while it runs.
  *
  * <p>A Departure ends the halt. A later Arrival replaces it: it ran until then and did not end. A halt
  * whose Arrival carries no coordinates cannot be placed and is never answered.

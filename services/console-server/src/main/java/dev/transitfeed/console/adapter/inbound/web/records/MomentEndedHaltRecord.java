@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.transitfeed.console.application.records.EndedHaltRecord;
 import java.time.Instant;
 
-/** One ended halt of the answer. */
 public record MomentEndedHaltRecord(
         @JsonProperty("operator_id") String operatorId,
         @JsonProperty("vehicle_number") String vehicleNumber,

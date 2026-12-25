@@ -18,9 +18,10 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The running and past halts of every Vehicle, paired as the history reader's halt_rows.sql does: a
- * stop event counts only when newer than every earlier one of its Vehicle, an Arrival begins a halt
- * and the next counted event closes it. A closed halt is dropped once older than the retention, a
+ * The running and past halts of every Vehicle, paired as the history reader's halt_rows.sql does.
+ *
+ * <p>A stop event counts only when newer than every earlier one of its Vehicle, an Arrival begins a
+ * halt and the next counted event closes it. A closed halt is dropped once older than the retention, a
  * Vehicle only by its silence, so a halt longer than the retention survives. Event times are not
  * bounded here: one far in the future empties the buffer. Not thread-safe: the caller serialises.
  */

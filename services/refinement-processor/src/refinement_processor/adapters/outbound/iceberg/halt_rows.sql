@@ -1,8 +1,7 @@
 -- noqa: disable=all
--- DuckDB's dialect: sqlfluff here is set to Spark's and cannot parse it.
 -- The halts at a moment T: those running at T and those that ended in the trail before it, each
 -- placed at its arrival. They are paired here, not in Python: the stop events of the look-back
--- (60 minutes) never become Python objects (C-046).
+-- never become Python objects (C-046).
 --
 -- The rule is that of console-server's live classes: StopEventMapper reads an Arrival only with a
 -- place; HandleStopEventService sets back an Event time too far ahead of its Ingest time; and

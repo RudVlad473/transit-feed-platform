@@ -1,14 +1,8 @@
 """The use case: raw reports in, the reports worth keeping to the write port.
 
-The cleaning rules run inside Spark's `transformWithState` (Row API): per key, the rows of a
-micro-batch come in one iterator and what was last kept of the Vehicle sits in a value state that
-the checkpoint holds, so it outlives a restart. `decide` is the pure rule; this module only feeds
-it.
-
-Every report left out is counted: the observations below put the count per reason in the progress
-event of the micro-batch (`DataFrame.observe`), where
-`adapters/outbound/query_progress/drop_metrics.py` reads it. The field names of an observation are
-the `DropReasonEnum` values.
+What was last kept of a Vehicle sits in a value state that the checkpoint holds, so it outlives a
+restart. Every report left out is counted per reason in the micro-batch's progress event, in
+observed fields named by the `DropReasonEnum` values, which the drop counters read.
 """
 
 from collections.abc import Iterator
@@ -166,7 +160,7 @@ def _observe_rule_drops(frame: DataFrame) -> DataFrame:
 def clean_live_positions(
     frame: DataFrame, thresholds: CleaningThresholds, write: WriteCleanPositionsPort
 ) -> StreamingQuery:
-    """Hand `write` the kept reports (`key`, `payload`, `time_ms`) and return its query.
+    """Hand `write` the kept reports and return its query.
 
     A record that could not be read never reaches the rules.
     """

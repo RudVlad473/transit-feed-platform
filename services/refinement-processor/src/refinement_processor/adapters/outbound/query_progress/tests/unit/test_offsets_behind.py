@@ -18,7 +18,6 @@ from refinement_processor.adapters.outbound.query_progress.tests.progress_json i
 
 
 def batch(behind: str | None, *, name: str = "live-cleaning") -> StreamingQueryProgress:
-    """A batch of one source, which reports no figure when `behind` is None."""
     # The min and the average differ from the max, so reading either of them shows.
     metrics = (
         {}

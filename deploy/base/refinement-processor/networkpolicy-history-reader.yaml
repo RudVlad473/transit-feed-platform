@@ -1,6 +1,5 @@
 # Who may reach the history reader, which can read the whole history store: console-server's pods
-# alone on the API's port. The health port stays open to the kubelet and to a scraper, as the
-# processor's is.
+# alone on the API's port. The health port stays open to the kubelet and to a scraper.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

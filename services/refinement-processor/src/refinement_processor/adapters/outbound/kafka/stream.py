@@ -38,7 +38,6 @@ def encode_clean_positions(
 def write_clean_positions(
     kept: DataFrame, settings: Settings, raw: RegisteredSchema, clean_schema: RegisteredSchema
 ) -> StreamingQuery:
-    """Append the kept reports to the Clean topic, a batch every trigger interval."""
     return (
         encode_clean_positions(kept, raw, clean_schema)
         .writeStream.queryName(LIVE_QUERY_NAME)

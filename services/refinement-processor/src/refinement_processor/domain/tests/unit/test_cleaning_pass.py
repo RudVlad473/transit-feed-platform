@@ -29,14 +29,13 @@ STREAMS = 4_000
 REPORTS_PER_VEHICLE = 15
 # In the order the history's rows come in. Two Operators share a Vehicle number, next to each other.
 VEHICLES = (("0022", "1"), ("0022", "2"), ("0055", "2"), ("0055", "3"))
-# The steps are coarse, so each limit's two sides are drawn. Between two Ingest times:
+# Steps between two Ingest times, coarse so that both sides of each limit are drawn.
 INGEST_STEPS_MS = (0, 1, 500, 1_000, 1_000, 2_000, 3_000, 4_000, 10_000, 11_000, 30_000)
 # How far a report's Event time lies behind its Ingest time; mostly the same, so the time between
 # two Event times is often one of the steps above.
 BEHIND_MS = (200,) * 12 + (0, 3_000, -4_000, -5_000, -6_000, -9_000, 179_999, 180_000, 180_001)
-# Metres north and east of one point. 59.5 m and 60.5 m in 1 s lie on the two sides of the speed
-# limit, and so do the other distances in the seconds above. 2 km is a jump at any of those gaps, so
-# the two sides of the longest gap a speed is checked over are drawn too.
+# Offsets north and east of one point. The distances straddle the speed limit over the steps above,
+# and the longest is a jump over any gap a speed is checked over, so both sides of it are drawn.
 NORTH_METRES = (0.0, 0.0, 30.0, 59.5, 60.5, 119.5, 180.5, 600.0, 2_000.0)
 EAST_DEGREES = (0.0, 0.0, 0.0, 0.00005, 0.0011)
 BROKEN_COORDINATES = (None, math.nan, math.inf)

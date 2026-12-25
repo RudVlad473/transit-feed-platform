@@ -59,7 +59,6 @@ class HistoryMomentsControllerTest {
                     + "\"event_time\":\"2026-12-23T04:25:00Z\",\"end_time\":\"2026-12-23T04:25:30Z\","
                     + "\"latitude\":60.16,\"longitude\":24.93}]}";
 
-    /** The one position the buffer holds at 10:03:00, taken at 10:00:00. */
     private static final String HELD_MOMENT =
             "{\"at\":\"2026-12-25T10:03:00Z\","
                     + "\"vehicles\":[{\"operator_id\":\"0055\",\"vehicle_number\":\"01216\",\"mode\":\"bus\","
@@ -124,8 +123,8 @@ class HistoryMomentsControllerTest {
         }
 
         /**
-         * The server's clock stands at 12:00:00, and a browser's may run a little ahead of it. The
-         * reader counts milliseconds from 1970.
+         * The server's clock is stopped, and a browser's may run a little ahead of it. The reader
+         * counts milliseconds from 1970.
          */
         @ParameterizedTest
         @CsvSource({"2026-12-25T12:00:05Z, at=1798200005000", "1970-01-01T00:00:00Z, at=0"})
@@ -162,10 +161,7 @@ class HistoryMomentsControllerTest {
         }
     }
 
-    /**
-     * One Vehicle reported at 10:00:00 and 10:04:30, in a replay read whole. The buffer keeps 270 s
-     * and a trail is 180 s, so it covers from 10:03:00 on.
-     */
+    /** The replay is read whole, so the buffer covers every moment whose whole trail it still keeps. */
     @Nested
     class ABufferThatCoversTheMoment {
 

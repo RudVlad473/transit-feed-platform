@@ -2,8 +2,6 @@
 
 Spark tells a listener of every query. The health is the live query's alone: an archive query
 that reports progress is no sign the live one does, and one that ends does not stop the process.
-The live query's observed rows are passed to the function the listener is given. Every query's
-progress is then handed to each of the functions that record it, in their order.
 """
 
 from collections.abc import Callable, Mapping, Sequence

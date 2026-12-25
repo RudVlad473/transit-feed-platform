@@ -57,10 +57,9 @@ spec:
             # DUCKDB.temp_directory; the root filesystem is read-only.
             - name: tmp
               mountPath: /tmp
-          # ADR-tech-0023, "Capacity", from C-046, "Settings after the rework" and "Decisions after
-          # the rework": a CPU limit of 2 for the 5 s target, and 896 MiB as request and limit. The
-          # readings came from a harness with no web server that neither scanned the history for
-          # gaps nor refreshed them.
+          # Sizing: ADR-tech-0023, "Capacity" (from C-046, "Settings after the rework" and "Decisions after
+          # the rework"). Not measured then: the readings came from a harness with no web server that
+          # neither scanned the history for gaps nor refreshed them.
           resources:
             requests:
               cpu: 500m
@@ -68,9 +67,9 @@ spec:
             limits:
               cpu: "2"
               memory: 896Mi
-          # Ready once the lake is attached and its whole history scanned once for gaps: C-046 rule 10
-          # read 6,681 ms for a day of 68.4 million rows, about 53 s for 8 days, and prod's days are
-          # larger. 60 failures 5 s apart allow 300 s before a restart; liveness waits for this probe.
+          # Ready once the lake is attached and its whole history scanned once for gaps, so the failure
+          # budget is generous: C-046 rule 10 read 6,681 ms for a day of 68.4 million rows, about 53 s for
+          # 8 days, and prod's days are larger. Liveness waits for this probe.
           startupProbe:
             httpGet:
               path: /healthz/ready

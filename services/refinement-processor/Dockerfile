@@ -67,9 +67,9 @@ ADD --checksum=sha256:3123c3798af642dd537230923548e013ef41cc28b6626e5225808cf567
 ADD --checksum=sha256:dd7e49ffa4ac9b215bed846581991259e3aec9bb2fa08d6cec029c46cd66d957 --chmod=644 https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.12.0/iceberg-aws-bundle-1.12.0.jar /jars/
 
 FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS duckdb-extensions
-# The history reader's DuckDB v1.5.6 extensions (D-21, D-22), approved by the user on 2026-12-21 at
-# plan 06-01 Task 2 with these checksums. The reader loads them from this folder and downloads none at
-# run time. They move with the duckdb pin of pyproject.toml: DuckDB looks under its own version.
+# The history reader's DuckDB extensions, approved with these checksums by the user on 2026-12-21.
+# The reader loads them from this folder and downloads none at run time. They move with the duckdb pin
+# of pyproject.toml: DuckDB looks under its own version.
 ADD --checksum=sha256:ba5fe5d85de029f9398e9747baa912adfc335740b345f57cdc8d8069a7dfc499 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/avro.duckdb_extension.gz /download/
 ADD --checksum=sha256:19e6906934a845487c96f9c94beee250c71e32bb9be260eb27ad96939a1df5f0 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/httpfs.duckdb_extension.gz /download/
 ADD --checksum=sha256:ed140567c919269f2a175fed5f0455c707d7af6489459d46f32ae9e4362f0076 --chmod=644 https://extensions.duckdb.org/v1.5.6/linux_amd64/iceberg.duckdb_extension.gz /download/

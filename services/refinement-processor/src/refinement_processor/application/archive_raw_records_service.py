@@ -15,8 +15,5 @@ from refinement_processor.application.ports.outbound import WriteHistoryPort
 def archive_raw_records(
     decoded: DataFrame, columns: Sequence[str], write: WriteHistoryPort
 ) -> StreamingQuery:
-    """Hand `write` each record's table `columns`, in the table's order, and return its query.
-
-    A field of the value schema that the table has no column for is left out.
-    """
+    """A field of the value schema that the table has no column for is left out."""
     return write(decoded.select(*columns))

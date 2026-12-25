@@ -36,7 +36,6 @@ class IngestBucketsState:
             return self._appended_to_ms
 
     def merge(self, scan: IngestScan, drop_before_ms: int) -> None:
-        """Take in a scan's buckets and drop every bucket that starts before `drop_before_ms`."""
         with self._lock:
             for found in scan.buckets:
                 held = self._buckets.get(found.start_ms)

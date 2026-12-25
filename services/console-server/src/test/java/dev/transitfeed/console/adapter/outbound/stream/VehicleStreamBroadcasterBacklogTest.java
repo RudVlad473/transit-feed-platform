@@ -88,7 +88,7 @@ class VehicleStreamBroadcasterBacklogTest {
         }
     }
 
-    /** The retention is the default 270 s and the window 180 s; 200 s is between the two. */
+    /** The position is older than the window and still inside the retention. */
     @Test
     @DirtiesContext
     void connect_positionsOlderThanTheWindowButInsideTheRetention_backlogHoldsOnlyTheWindowsPoints()
@@ -127,7 +127,7 @@ class VehicleStreamBroadcasterBacklogTest {
         }
     }
 
-    /** The retention is the default 270 s and the window 180 s; the Departure ends up 190 s back. */
+    /** The Departure ends up older than the window and still inside the retention. */
     @Test
     @DirtiesContext
     void connect_haltEndedMoreThanAWindowAgoButWithinTheRetention_backlogLeavesItOut() throws Exception {
@@ -369,7 +369,7 @@ class VehicleStreamBroadcasterBacklogTest {
     @NestedTestConfiguration(EnclosingConfiguration.OVERRIDE)
     @SpringBootTest(
             webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-            // The halt sweep runs once per retention, and these cases' times are set against 180 s.
+            // The halt sweep runs once per retention, and these cases' times are set against this one.
             properties = "platform.backlog.retention=180s")
     @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
     class OfHaltsAndIngestTimes {

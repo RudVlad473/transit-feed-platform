@@ -1,11 +1,10 @@
 """The built image between a real Kafka and a real Schema Registry.
 
-The fixtures and the `Platform` helper are in conftest.py. Reports go in on the raw topic, framed
-as the ingest frames them, and what the processor kept is read from the Clean topic with the
-Confluent deserializer. Nothing here imports pyspark. Each case has a Vehicle of its own and ends
-with a newer report of that Vehicle: it is on the Clean topic after everything the processor
-decided before it. The backlog's case is the exception: what it publishes after its Vehicle's
-report is no frame, so none of it reaches the Clean topic, and it reads `/metrics` instead.
+Reports go in on the raw topic, framed as the ingest frames them, and what the processor kept is
+read from the Clean topic with the Confluent deserializer. Nothing here imports pyspark. Each case
+has a Vehicle of its own and ends with a newer report of that Vehicle: it is on the Clean topic
+after everything the processor decided before it. A case that publishes no frame after that report
+reads `/metrics` instead.
 """
 
 import time

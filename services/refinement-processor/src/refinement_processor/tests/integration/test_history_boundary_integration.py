@@ -1,6 +1,6 @@
 """The built console-server image answering from the built image's history reader, over the tables
 the same image's processor wrote. Console-server's consumer is off, so every answer comes from the
-reader. The fixtures are in conftest.py.
+reader.
 """
 
 import json
@@ -50,8 +50,8 @@ def recorded_history(
     history_moment_reader: Callable[[int], HttpAnswer],
     console_server: str,
 ) -> RecordedHistory:
-    """One report of another Vehicle 200 s before the base, then five reports of one Vehicle from
-    the base on, archived and known to the history reader."""
+    """A Vehicle's reports from the base on and an earlier one of another Vehicle, archived and
+    known to the history reader."""
     base = base_time()
     offsets = [
         history_platform.publish(vehicle, report_at(vehicle, base, seconds, latitude=latitude))

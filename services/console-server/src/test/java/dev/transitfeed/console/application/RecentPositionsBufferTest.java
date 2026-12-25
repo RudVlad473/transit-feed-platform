@@ -380,7 +380,7 @@ class RecentPositionsBufferTest {
         }
     }
 
-    /** The moment of every case is 10:01:40, {@code TEN.plusSeconds(100)}. */
+    /** The moment of every case is 10:01:40, TEN.plusSeconds(100). */
     @Nested
     class AgeLimitAtAMoment {
 
@@ -461,7 +461,6 @@ class RecentPositionsBufferTest {
         }
     }
 
-    /** The window is 180 s and the retention 270 s. */
     @Nested
     class CoveredMoments {
 

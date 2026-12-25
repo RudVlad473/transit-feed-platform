@@ -188,7 +188,8 @@ def create_history_api(
     concurrency: int,
     retry_after_seconds: int,
 ) -> FastAPI:
-    """The two routes; at most `concurrency` moments and `GAPS_PLACES` gap requests at a time."""
+    """Build the API, admitting at most `concurrency` moments and `GAPS_PLACES` gap requests at a
+    time."""
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_api_route(
         "/api/v1/snapshots:lookup",

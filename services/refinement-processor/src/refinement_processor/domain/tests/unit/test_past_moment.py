@@ -41,7 +41,6 @@ def kept_report(
 
 
 def ingest_times(moment: PastMoment) -> dict[str, int]:
-    """Each listed Vehicle's Ingest time, by its number."""
     return {vehicle.vehicle_number: vehicle.ingest_time_ms for vehicle in moment.vehicles}
 
 
@@ -202,7 +201,7 @@ class TestTheAgeLimit:
 
 class TestHalts:
     def test_only_the_halts_of_a_listed_vehicle_are_taken(self) -> None:
-        # "B" is over the age limit; "01216" of another operator is another vehicle.
+        # "B" is over the age limit; "A" of another operator is another vehicle.
         kept = [kept_report(900_000, "B"), kept_report(999_000, "A")]
         listed = RunningHalt("0055", "A", "bus", 990_000, 60.17, 24.94)
         ended = EndedHalt("0055", "A", "bus", 970_000, 980_000, 60.17, 24.94)

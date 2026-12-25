@@ -1,6 +1,6 @@
 """The Spark session: local mode in one JVM, as SPIKE-06 sized it.
 
-Wiring of the entry layer, for both entry points: `__main__` and `upkeep`.
+Wiring of the entry layer.
 """
 
 from collections.abc import Mapping
