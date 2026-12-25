@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+from threading import Event, Semaphore
 
 import pytest
 from fastapi.testclient import TestClient
@@ -69,6 +69,33 @@ class HeldMomentReader:
         # not hang it.
         self.release.wait(timeout=5)
         return read_two_point_moment(at_ms)
+
+
+class HeldGapsReader:
+    """A read port that holds each read until the case releases it."""
+
+    def __init__(self) -> None:
+        self.entered = Semaphore(0)
+        self.release = Event()
+
+    def __call__(self) -> HistoryGaps:
+        self.entered.release()
+        # Ends by itself, as HeldMomentReader's does.
+        self.release.wait(timeout=5)
+        return read_one_gap_history()
+
+
+class FailingGapsReader:
+    """A read port whose first `failures` reads fail."""
+
+    def __init__(self, failures: int) -> None:
+        self._left = failures
+
+    def __call__(self) -> HistoryGaps:
+        if self._left:
+            self._left -= 1
+            raise OSError("the store did not answer")
+        return read_one_gap_history()
 
 
 class FailingOnceMomentReader:
@@ -216,3 +243,29 @@ class TestGapsRoute:
 
         assert response.status_code == 200
         assert response.json() == {"history_start": None, "recorded_until": None, "gaps": []}
+
+
+class TestGapsRouteConcurrency:
+    def test_a_fifth_request_while_four_are_being_answered_is_refused_at_once(self) -> None:
+        reader = HeldGapsReader()
+        client = client_of(read_gaps=reader)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            held = [pool.submit(client.get, "/api/v1/history-gaps") for _ in range(4)]
+            assert all(reader.entered.acquire(timeout=5) for _ in range(4))
+            fifth = client.get("/api/v1/history-gaps")
+            reader.release.set()
+
+        assert fifth.status_code == 503
+        assert fifth.headers["Retry-After"] == "7"
+        assert [each.result().status_code for each in held] == [200, 200, 200, 200]
+
+    def test_reads_that_failed_give_their_places_back(self) -> None:
+        client = client_of(read_gaps=FailingGapsReader(failures=4))
+        for _ in range(4):
+            with pytest.raises(OSError, match="did not answer"):
+                client.get("/api/v1/history-gaps")
+
+        response = client.get("/api/v1/history-gaps")
+
+        assert response.status_code == 200
