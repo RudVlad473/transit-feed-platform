@@ -21,7 +21,10 @@ public class VehicleStreamController {
         this.retryAfterSeconds = Long.toString(settings.stream().retryAfter().toSeconds());
     }
 
-    @GetMapping(path = "/api/v1/vehicle-positions/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    // The second path is the one tabs opened before the rename ask for; it goes after one release.
+    @GetMapping(
+            path = {"/api/v1/vehiclePositions:stream", "/api/v1/vehicle-positions/stream"},
+            produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream() {
         try {
             return ResponseEntity.ok(broadcaster.subscribe());

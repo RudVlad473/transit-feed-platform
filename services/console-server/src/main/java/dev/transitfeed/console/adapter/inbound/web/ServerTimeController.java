@@ -18,7 +18,10 @@ public class ServerTimeController {
         this.clock = clock;
     }
 
-    @GetMapping(path = "/api/v1/server-time", produces = MediaType.APPLICATION_JSON_VALUE)
+    // The second path is the one tabs opened before the rename ask for; it goes after one release.
+    @GetMapping(
+            path = {"/api/v1/serverTime", "/api/v1/server-time"},
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ServerTimeResponseRecord> serverTime() {
         // A cached answer would be an old time, and the offset computed from it wrong.
         return ResponseEntity.ok()

@@ -163,7 +163,7 @@ describe("useVehicleStream", () => {
     it("opens the stream at the page's own origin", async () => {
         const stream = await mountHook();
 
-        expect(stream.requestedPath).toBe("/api/v1/vehicle-positions/stream");
+        expect(stream.requestedPath).toBe("/api/v1/vehiclePositions:stream");
     });
 
     it("starts with no vehicles, no trails and no newest event time", async () => {

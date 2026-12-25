@@ -118,7 +118,7 @@ def main() -> None:
     total = float(sys.argv[1])
     window = float(sys.argv[2]) if len(sys.argv) > 2 else 5.0
     conn = http.client.HTTPConnection("127.0.0.1", load_console_port(), timeout=60)
-    conn.request("GET", "/api/v1/vehicle-positions/stream")
+    conn.request("GET", "/api/v1/vehiclePositions:stream")
     resp = conn.getresponse()
     start = time.time()
     pid = ingest_pid()

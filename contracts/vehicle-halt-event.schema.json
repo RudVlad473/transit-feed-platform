@@ -3,7 +3,7 @@
   "$id": "urn:transitfeed:contracts:vehicle-halt-event",
   "title": "VehicleHaltEvent",
   "description": "A change of whether one Vehicle is halted at a Stop, pushed by console-server to the browser. A Vehicle is halted when the newest of its ARS and DEP stop events by Event time is an ARS. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
-  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-halt, one message per event, the data line holds this JSON object. It is sent when a live stop event starts a halt, moves its start or ends it.",
+  "$comment": "Transport: server-sent events on /api/v1/vehiclePositions:stream, event name vehicle-halt, one message per event, the data line holds this JSON object. It is sent when a live stop event starts a halt, moves its start or ends it.",
   "type": "object",
   "additionalProperties": false,
   "required": [

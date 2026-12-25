@@ -12,7 +12,7 @@ repository does not configure it. Both clusters' nodes and pods read the host's 
 | Clock | Guard |
 | --- | --- |
 | The developer's machine, which stamps the test publisher's reports | `mise run nonprod:run` refuses when it is more than 2 s from the server's (`scripts/cluster/lifecycle/run.fish`) |
-| A visitor's browser | the page reads `/api/v1/server-time` and corrects its latency figures by the offset |
+| A visitor's browser | the page reads `/api/v1/serverTime` and corrects its latency figures by the offset |
 | A vehicle, which sets a report's Event time | none: an age below 0 is recorded as 0 and counted in `stage_age_clamped_total` |
 
 The SLI `ingest_to_console_seconds` compares two readings of the server's clock only.

@@ -253,11 +253,11 @@ function check_environment_exposure --argument-names platform front
         echo "check_exposed_services: the console-server of $front is '$target', not the ExternalName of console-server.hsl-platform port 8080" >&2
         return 1
     end
-    # console-server ignores `;...` in a path, so a rule that is not one exact Path has to refuse it,
-    # or a request slips past the limits of the exact-path rule.
-    set -l open (printf '%s\n' $rendered | yq -N -r 'select(.kind == "IngressRoute") | .spec.routes[].match | select((contains("&& Path(") or contains("&& !PathRegexp(`;`)")) | not)'); or return 1
+    # console-server ignores `;...` in a path and decodes `%3A`, so a rule that is not exact Paths has
+    # to refuse both, or a request slips past the limits of the exact-path rule.
+    set -l open (printf '%s\n' $rendered | yq -N -r 'select(.kind == "IngressRoute") | .spec.routes[].match | select((test("&& (Path[(]`[^`]*`[)]|[(]Path[(]`[^`]*`[)]( [|][|] Path[(]`[^`]*`[)])*[)])$") or contains("&& !PathRegexp(`;|%3[Aa]`)")) | not)'); or return 1
     if test (count $open) -gt 0
-        printf "check_exposed_services: a rule of $front names no exact Path and lets a ; through: %s\n" $open >&2
+        printf "check_exposed_services: a rule of $front names no exact Path and lets a ; or %%3A through: %s\n" $open >&2
         return 1
     end
 end

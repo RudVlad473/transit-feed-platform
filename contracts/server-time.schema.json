@@ -3,7 +3,7 @@
   "$id": "urn:transitfeed:contracts:server-time",
   "title": "ServerTime",
   "description": "console-server's clock at the moment it answered, from which a browser estimates the offset of its own.",
-  "$comment": "Transport: the answer to GET /api/v1/server-time, as JSON, with Cache-Control: no-store.",
+  "$comment": "Transport: the answer to GET /api/v1/serverTime, as JSON, with Cache-Control: no-store.",
   "type": "object",
   "additionalProperties": false,
   "required": ["server_time_ms"],

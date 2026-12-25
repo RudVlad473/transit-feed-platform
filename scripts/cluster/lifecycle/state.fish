@@ -33,7 +33,7 @@ end
 set -g cluster_console_port (read_nonprod_port console_port); or return 1
 set -g cluster_broker_port (read_nonprod_port test_broker_port); or return 1
 set -g cluster_console_url http://127.0.0.1:$cluster_console_port
-set -g cluster_stream_url $cluster_console_url/api/v1/vehicle-positions/stream
+set -g cluster_stream_url $cluster_console_url/api/v1/vehiclePositions:stream
 
 set -l git_dir (git -C (status dirname) rev-parse --path-format=absolute --git-common-dir)
 or begin

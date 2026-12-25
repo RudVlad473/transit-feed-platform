@@ -4,7 +4,7 @@ import { type Frame, type ServerTimeAnswer } from "./frame-contracts";
 
 // What the browser received from console-server, taken before the client reads it.
 
-const SERVER_TIME_PATH = "/api/v1/server-time";
+const SERVER_TIME_PATH = "/api/v1/serverTime";
 
 /*
  * Returns the list that each push-stream frame is added to. The page's own network layer is the witness.

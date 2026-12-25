@@ -3,7 +3,7 @@
   "$id": "urn:transitfeed:contracts:vehicle-backlog-event",
   "title": "VehicleBacklogEvent",
   "description": "The recent history of every Vehicle, the Vehicles halted right now and the halts that have just ended, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
-  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions, the halts list when it holds no halted Vehicle, and the ended_halts list when no halt it holds ended within its backlog window.",
+  "$comment": "Transport: server-sent events on /api/v1/vehiclePositions:stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions, the halts list when it holds no halted Vehicle, and the ended_halts list when no halt it holds ended within its backlog window.",
   "type": "object",
   "additionalProperties": false,
   "required": ["vehicles", "halts", "ended_halts"],

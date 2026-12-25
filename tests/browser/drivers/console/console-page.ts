@@ -10,7 +10,7 @@ import { readMapView } from "../map/map-view";
  * It holds no assertion; what must be true is said in the specs and in dsl/.
  */
 
-const STREAM_PATH = "/api/v1/vehicle-positions/stream";
+const STREAM_PATH = "/api/v1/vehiclePositions:stream";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const SECONDS_SINCE_DATA = /^Last data (\d+) s ago$/;
 

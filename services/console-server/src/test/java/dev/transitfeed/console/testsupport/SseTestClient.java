@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 /** A browser-like reader of the stream over real HTTP, with frames parsed as the SSE specification says. */
 public final class SseTestClient implements AutoCloseable {
 
-    public static final String STREAM_PATH = "/api/v1/vehicle-positions/stream";
+    public static final String STREAM_PATH = "/api/v1/vehiclePositions:stream";
 
     /** How long a stream test waits for a frame, or for the broadcaster's subscribers to change. */
     public static final Duration WAIT = Duration.ofSeconds(5);
@@ -37,9 +37,13 @@ public final class SseTestClient implements AutoCloseable {
     }
 
     public static SseTestClient open(int port) throws IOException, InterruptedException {
+        return open(port, STREAM_PATH);
+    }
+
+    public static SseTestClient open(int port, String path) throws IOException, InterruptedException {
         HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
         HttpRequest request =
-                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + STREAM_PATH))
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                         .header("Accept", "text/event-stream")
                         .GET()
                         .build();

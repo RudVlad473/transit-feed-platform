@@ -43,6 +43,16 @@ class VehicleStreamControllerTest {
     }
 
     @Test
+    void stream_releasedPath_stillAnswersTheEventStream() throws Exception {
+        try (SseTestClient client = SseTestClient.open(port, "/api/v1/vehicle-positions/stream")) {
+
+            assertThat(client.status()).isEqualTo(200);
+            assertThat(client.response().headers().firstValue("Content-Type").orElse(""))
+                    .startsWith("text/event-stream");
+        }
+    }
+
+    @Test
     void stream_publishedReport_arrivesAsSchemaValidVehiclePositionEvent() throws Exception {
         try (SseTestClient client = SseTestClient.open(port)) {
 

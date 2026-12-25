@@ -385,7 +385,7 @@ the deployed one, so function names are readable: `pnpm exec vite build --minify
 node_modules/.cache/dist-debug` in `services/console-client`, then trash that folder.
 
 **Motion that looks staggered is a question about the data before the renderer.** Capture the stream
-(`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehicle-positions/stream > /tmp/stream.txt`) and read the
+(`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehiclePositions:stream > /tmp/stream.txt`) and read the
 `data:` lines of its vehicle-position events (those with an `event_time`) with `duckdb` or `jq`. Four questions
 answer it: how late each report arrives after its own timestamp and whether that grows; how often each vehicle
 reports, per mode, and what share repeats the position before it; whether the playhead delay leaves every

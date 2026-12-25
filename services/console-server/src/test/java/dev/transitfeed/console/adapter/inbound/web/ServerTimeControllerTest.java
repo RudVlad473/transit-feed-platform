@@ -57,10 +57,23 @@ class ServerTimeControllerTest {
         assertThat(response.headers().firstValue("Referrer-Policy")).hasValue("no-referrer");
     }
 
+    @Test
+    void serverTime_releasedPath_stillAnswers() throws Exception {
+        HttpResponse<String> response = get("/api/v1/server-time");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-store");
+        assertThat(response.body()).isEqualTo("{\"server_time_ms\":1796666400123}");
+    }
+
     private HttpResponse<String> get() throws IOException, InterruptedException {
+        return get("/api/v1/serverTime");
+    }
+
+    private HttpResponse<String> get(String path) throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             return client.send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/server-time"))
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                             .GET()
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
