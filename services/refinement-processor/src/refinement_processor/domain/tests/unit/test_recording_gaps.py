@@ -1,5 +1,7 @@
 """The gap rule over literal buckets of Ingest time, with a gap limit of 60 s and 7 kept days."""
 
+import pytest
+
 from refinement_processor.domain.recording_gaps import (
     HistoryGaps,
     IngestBucket,
@@ -61,10 +63,17 @@ class TestCalculateHistoryGapsBounds:
 
         assert history.gaps == (RecordingGap(SEVEN_DAYS_AGO_MS, 1_799_900_001_000),)
 
-    def test_a_gap_that_ended_before_the_history_start_is_not_listed(self) -> None:
+    @pytest.mark.parametrize(
+        ("first_ms", "last_ms"),
+        [(1_799_395_190_000, 1_799_395_201_000), (1_799_395_200_000, 1_799_395_201_000)],
+        ids=["before it", "exactly at it"],
+    )
+    def test_a_gap_that_ended_by_the_history_start_is_not_listed(
+        self, first_ms: int, last_ms: int
+    ) -> None:
         history = gaps_of(
             bucket(1_799_390_000_000, 1_799_390_001_000),
-            bucket(1_799_395_190_000, 1_799_395_201_000),
+            bucket(first_ms, last_ms),
         )
 
         assert history.gaps == ()

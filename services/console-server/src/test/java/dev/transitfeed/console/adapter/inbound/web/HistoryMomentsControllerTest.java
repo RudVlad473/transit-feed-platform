@@ -123,12 +123,17 @@ class HistoryMomentsControllerTest {
             assertThat(READER.asked()).containsExactly("at=1797847200000");
         }
 
-        /** The server's clock stands at 12:00:00, and a browser's may run a little ahead of it. */
-        @Test
-        void historyMoments_atFiveSecondsAfterTheServersClock_askTheReader() throws Exception {
-            get("at=2026-12-25T12:00:05Z");
+        /**
+         * The server's clock stands at 12:00:00, and a browser's may run a little ahead of it. The
+         * reader counts milliseconds from 1970.
+         */
+        @ParameterizedTest
+        @CsvSource({"2026-12-25T12:00:05Z, at=1798200005000", "1970-01-01T00:00:00Z, at=0"})
+        void historyMoments_atEitherEndOfTheMomentsAnswered_askTheReader(String at, String asked)
+                throws Exception {
+            get("at=" + at);
 
-            assertThat(READER.asked()).containsExactly("at=1798200005000");
+            assertThat(READER.asked()).containsExactly(asked);
         }
 
         @ParameterizedTest(name = "the reader''s {0}")
