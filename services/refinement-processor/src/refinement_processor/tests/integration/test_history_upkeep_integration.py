@@ -36,7 +36,9 @@ from refinement_processor.tests.topic import Topic
 from transit_testing.containers import TIMEOUT_SECONDS
 
 # Over the default limit: a case starts a processor, archives three chunks and runs the upkeep.
-# The longest case took 224 s with its setup (2026-12-17).
+# The longest, run alone, took 207 s (2026-12-25): 33 s for the module's containers, 60 s to
+# archive, 63 s to make the snapshots the expiry needs, 44 s for the upkeep. It stays over 3
+# minutes: it needs each of those, and it runs in the full gate only.
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(1500)
 

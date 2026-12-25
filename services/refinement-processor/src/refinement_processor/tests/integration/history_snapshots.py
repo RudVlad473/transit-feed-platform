@@ -8,8 +8,11 @@ the cutoff of the upkeep the case runs, so that run deletes every row this scrip
 
 import sys
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 
+from pyspark.sql import SparkSession
 from pyspark.sql import functions as F  # noqa: N812  # the alias pyspark documents
 
 from refinement_processor.settings import Settings
@@ -20,16 +23,22 @@ APPENDED_TIME = datetime(2026, 12, 1, 12, tzinfo=UTC)
 TOPIC_ID = "filler-rows-of-the-upkeep-case"
 
 
+def append_filler(spark: SparkSession, count: int, table: str) -> None:
+    existing = spark.read.table(table).limit(1)
+    row = spark.createDataFrame(existing.collect(), existing.schema)
+    filler = row.withColumn("appended_time", F.lit(APPENDED_TIME)).withColumn(
+        "kafka_topic_id", F.lit(TOPIC_ID)
+    )
+    for _ in range(count):
+        filler.writeTo(table).append()
+
+
 def create_snapshots(count: int, tables: Sequence[str]) -> None:
     spark = create_session(Settings())
-    for table in tables:
-        existing = spark.read.table(table).limit(1)
-        row = spark.createDataFrame(existing.collect(), existing.schema)
-        filler = row.withColumn("appended_time", F.lit(APPENDED_TIME)).withColumn(
-            "kafka_topic_id", F.lit(TOPIC_ID)
-        )
-        for _ in range(count):
-            filler.writeTo(table).append()
+    # The tables at once: the appends are most of what the upkeep case adds to a processor's run.
+    with ThreadPoolExecutor(max_workers=len(tables)) as pool:
+        # Read to the end, so that a failed append raises here.
+        list(pool.map(partial(append_filler, spark, count), tables))
     spark.stop()
 
 
