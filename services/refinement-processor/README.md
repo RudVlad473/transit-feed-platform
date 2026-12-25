@@ -106,7 +106,7 @@ It serves two routes on `HISTORY_API_PORT` (8000), which only console-server may
 - `GET /api/v1/history-moments?at=<ms since the Unix epoch>`, one past moment
   (`contracts/history-moment.schema.json`). Before the history's start it answers 404, after the
   newest recorded moment 503, and 503 while `HISTORY_CONCURRENCY` moments are being answered; each
-  refusal carries a `code`, and each 503 a `Retry-After`.
+  503 carries a `Retry-After`, and each refusal is logged with its reason.
 - `GET /api/v1/history-gaps`, the history's start, how far it is recorded and the stretches longer
   than `[history] gap_seconds` (60) in which no report was ingested
   (`contracts/history-gaps.schema.json`).
