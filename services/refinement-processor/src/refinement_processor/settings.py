@@ -16,6 +16,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from refinement_processor.domain.cleaning_rules import MILLISECONDS_PER_SECOND, CleaningThresholds
 from refinement_processor.domain.past_moment import MomentWindow
+from refinement_processor.domain.recording_gaps import INGEST_BUCKET_MS
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,14 @@ class Settings(BaseSettings):
     health_port: Port = 8080
     # Where the history reader answers past moments.
     history_api_port: Port = 8000
+    # How many moments the reader answers at a time, and what a refused request is told to wait
+    # (docs/adr/tech/0023-history-read-path.md, "Capacity"). The wait is console-server's own for
+    # an unreachable reader.
+    history_concurrency: Annotated[int, Field(ge=1)] = 1
+    history_retry_after_seconds: Annotated[int, Field(ge=1)] = 5
+    # How often the reader scans the newly appended rows. The ADR counts this period into
+    # console-server's retention: a longer one opens a band no source answers.
+    history_refresh_seconds: Annotated[int, Field(ge=1)] = 10
     project_settings_path: str = "project.toml"
     # The history's catalog and the object store behind it. With a catalog, the endpoint and both
     # keys are required; the store's clients read the keys from the environment themselves.
@@ -135,7 +144,11 @@ class Settings(BaseSettings):
         return _HistoryFile.model_validate(document).history.days
 
     def load_history_gap_seconds(self) -> int:
-        return 0
+        """Read `[history] gap_seconds`, which must be longer than a bucket of Ingest time; a
+        missing or mistyped key raises."""
+        with Path(self.project_settings_path).open("rb") as file:
+            document: dict[str, object] = tomllib.load(file)
+        return _GapFile.model_validate(document).history.gap_seconds
 
     def load_moment_window(self) -> MomentWindow:
         """Read `[trail]`'s length, spacing and count, `[history]`'s warm-up, look-ahead and halt
@@ -221,6 +234,21 @@ class _MomentFile(BaseModel):
     trail: _MomentTrailTable
     history: _MomentHistoryTable
     vehicle: _MomentVehicleTable
+
+
+class _GapHistoryTable(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    # A gap is looked for between two buckets only, so none shorter than a bucket is seen.
+    gap_seconds: Annotated[int, Field(gt=INGEST_BUCKET_MS // MILLISECONDS_PER_SECOND)]
+
+
+class _GapFile(BaseModel):
+    """The gap limit of project.toml; the upkeep, which reads `[history]` too, does not take it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    history: _GapHistoryTable
 
 
 class _HistoryTable(BaseModel):

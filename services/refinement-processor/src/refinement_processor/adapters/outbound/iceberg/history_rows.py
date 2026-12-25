@@ -18,13 +18,18 @@ from refinement_processor.domain.past_moment import (
     PositionRow,
     RunningHalt,
 )
-from refinement_processor.domain.recording_gaps import IngestScan
+from refinement_processor.domain.recording_gaps import (
+    INGEST_BUCKET_MS,
+    IngestBucket,
+    IngestScan,
+)
 from refinement_processor.settings import DUCKDB, Settings
 
 # The rows turned into Python objects at a time, so the column arrays and all their objects are
 # never held together (C-046, "What was tried on this machine first").
 ROWS_PER_SLICE = 20_000
-# How far before the window's first Ingest time a row may have been appended, for the pruning.
+# How far before the first Ingest time of a window, or the newest append time of a scan, a row to
+# be read may have been appended.
 APPENDED_SLACK = timedelta(seconds=10)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -115,7 +120,24 @@ def fetch_halt_rows(connection: duckdb.DuckDBPyConnection, read: HaltRead) -> Ha
 def fetch_ingest_buckets(
     connection: duckdb.DuckDBPyConnection, appended_after_ms: int | None
 ) -> IngestScan:
-    return IngestScan((), None)
+    """The buckets of the positions appended after `appended_after_ms`, of every one with none.
+
+    It reads again from a little before that time, which a bucket merged twice does not change, so
+    a row appended in the same instant as the newest one scanned is not missed. Each call has a
+    cursor of its own: in DuckDB calls from two threads on one connection wait for each other.
+    """
+    appended_from = (
+        EPOCH
+        if appended_after_ms is None
+        else EPOCH + timedelta(milliseconds=appended_after_ms) - APPENDED_SLACK
+    )
+    parameters = {"appended_from": appended_from, "bucket_ms": INGEST_BUCKET_MS}
+    with connection.cursor() as cursor:
+        rows = cursor.execute(_read_query("ingest_buckets.sql"), parameters).fetchall()
+    return IngestScan(
+        tuple(IngestBucket(start_ms, first_ms, last_ms) for start_ms, first_ms, last_ms, _ in rows),
+        max((appended_to_ms for *_, appended_to_ms in rows), default=None),
+    )
 
 
 def fetch_position_rows(

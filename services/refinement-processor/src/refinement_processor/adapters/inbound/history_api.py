@@ -1,15 +1,17 @@
-"""The history reader's HTTP API: one past moment, in the shape of
-contracts/history-moment.schema.json.
+"""The history reader's HTTP API, in the shapes of contracts/history-{moment,gaps}.schema.json.
 
 Only console-server reaches it (deploy/base/refinement-processor/networkpolicy-history-reader.yaml).
+A moment it cannot answer is refused and never answered empty, which would read as no vehicles.
 """
 
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from functools import partial
+from threading import BoundedSemaphore
 from time import monotonic
 from typing import Annotated
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from refinement_processor.application.ports.inbound import (
@@ -52,13 +54,74 @@ class HistoryMomentResponse(BaseModel):
     ended_halts: list[EndedHaltResponse]
 
 
+class GapResponse(BaseModel):
+    start_time: datetime
+    end_time: datetime
+
+
+class HistoryGapsResponse(BaseModel):
+    history_start: datetime | None
+    recorded_until: datetime | None
+    gaps: list[GapResponse]
+
+
+class MomentRefusalEnum(StrEnum):
+    BEFORE_HISTORY = "before_history"
+    NOT_YET_RECORDED = "not_yet_recorded"
+    BUSY = "busy"
+
+
 def _instant(time_ms: int) -> datetime:
     return EPOCH + timedelta(milliseconds=time_ms)
 
 
+def _refusal(at: int, refusal: MomentRefusalEnum, retry_after_seconds: int) -> HTTPException:
+    """The answer that refuses the moment, logged; only a 503 is worth asking again."""
+    log_event(LogEvent.HISTORY_MOMENT_REFUSED, at=str(at), reason=refusal)
+    if refusal is MomentRefusalEnum.BEFORE_HISTORY:
+        return HTTPException(404)
+    return HTTPException(503, headers={"Retry-After": str(retry_after_seconds)})
+
+
 def answer_history_moment(
-    read_moment: ReadHistoryMomentPort, at: Annotated[int, Query(ge=0, le=MAX_AT_MS)]
+    read_moment: ReadHistoryMomentPort,
+    read_gaps: ReadHistoryGapsPort,
+    places: BoundedSemaphore,
+    retry_after_seconds: int,
+    at: Annotated[int, Query(ge=0, le=MAX_AT_MS)],
 ) -> HistoryMomentResponse:
+    # Never waits: a request with no place is refused at once, so none queues. The bounds are read
+    # inside the place too, so a refused request costs next to nothing.
+    if not places.acquire(blocking=False):
+        raise _refusal(at, MomentRefusalEnum.BUSY, retry_after_seconds)
+    try:
+        history = read_gaps()
+        if history.history_start_ms is not None and at < history.history_start_ms:
+            raise _refusal(at, MomentRefusalEnum.BEFORE_HISTORY, retry_after_seconds)
+        if history.recorded_until_ms is None or at > history.recorded_until_ms:
+            raise _refusal(at, MomentRefusalEnum.NOT_YET_RECORDED, retry_after_seconds)
+        return _moment_response(read_moment, at)
+    finally:
+        places.release()
+
+
+def answer_history_gaps(read_gaps: ReadHistoryGapsPort) -> HistoryGapsResponse:
+    history = read_gaps()
+    return HistoryGapsResponse(
+        history_start=None
+        if history.history_start_ms is None
+        else _instant(history.history_start_ms),
+        recorded_until=None
+        if history.recorded_until_ms is None
+        else _instant(history.recorded_until_ms),
+        gaps=[
+            GapResponse(start_time=_instant(gap.start_ms), end_time=_instant(gap.end_ms))
+            for gap in history.gaps
+        ],
+    )
+
+
+def _moment_response(read_moment: ReadHistoryMomentPort, at: int) -> HistoryMomentResponse:
     started = monotonic()
     moment = read_moment(at)
     log_event(
@@ -112,11 +175,24 @@ def create_history_api(
     concurrency: int,
     retry_after_seconds: int,
 ) -> FastAPI:
+    """The two routes; `concurrency` moments at most are answered at a time."""
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_api_route(
         "/api/v1/history-moments",
-        partial(answer_history_moment, read_moment),
+        partial(
+            answer_history_moment,
+            read_moment,
+            read_gaps,
+            BoundedSemaphore(concurrency),
+            retry_after_seconds,
+        ),
         response_model=HistoryMomentResponse,
+        methods=["GET"],
+    )
+    api.add_api_route(
+        "/api/v1/history-gaps",
+        partial(answer_history_gaps, read_gaps),
+        response_model=HistoryGapsResponse,
         methods=["GET"],
     )
     return api

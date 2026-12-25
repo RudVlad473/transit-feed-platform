@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:transitfeed:contracts:history-gaps",
+  "title": "HistoryGaps",
+  "description": "Where the recorded history starts, how far it reaches and where it has gaps. A moment before history_start or after recorded_until has no picture.",
+  "$comment": "Two hops carry this object, both a GET of /api/v1/history-gaps with no parameter: history-reader's answer to console-server and console-server's answer to the browser.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["history_start", "recorded_until", "gaps"],
+  "properties": {
+    "history_start": {
+      "description": "The first moment the history can answer, in UTC: the first recorded report, or the oldest moment still kept when that report is older. Null when nothing is recorded.",
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "recorded_until": {
+      "description": "The newest Ingest time recorded, in UTC, which trails the feed by the time a report takes to reach the history. Null when nothing is recorded.",
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "gaps": {
+      "description": "The stretches from history_start on in which no report was ingested for longer than the gap limit (60 s), oldest first. The stretch after recorded_until is not one of them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_time", "end_time"],
+        "properties": {
+          "start_time": {
+            "description": "The last Ingest time before the gap, in UTC; history_start for a gap that began before it.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_time": {
+            "description": "The Ingest time at which data resumes, in UTC.",
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

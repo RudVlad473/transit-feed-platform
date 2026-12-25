@@ -14,3 +14,6 @@ class LogEvent(StrEnum):
     PROCESSOR_STOPPING = "processor_stopping"
     HISTORY_READER_STARTED = "history_reader_started"
     HISTORY_MOMENT_READ = "history_moment_read"
+    HISTORY_MOMENT_REFUSED = "history_moment_refused"
+    HISTORY_SCANNED = "history_scanned"
+    HISTORY_REFRESH_FAILED = "history_refresh_failed"

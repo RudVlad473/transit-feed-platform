@@ -154,14 +154,11 @@ def history_processor(
 
 
 @pytest.fixture(scope="module")
-def history_moment_reader(
+def history_reader_address(
     container_network: Network, history_store: DockerContainer
-) -> Iterator[Callable[[int], "HttpAnswer"]]:
-    """The image's history reader as the cluster runs it, with its read-only keys; answers one
-    request for the past moment of a millisecond since the Unix epoch.
-
-    Not the reader of history_reader.py, which reads the tables' rows with Spark.
-    """
+) -> Iterator[str]:
+    """The image's history reader as the cluster runs it, with its read-only keys; the address of
+    its API, once it is ready."""
     container = (
         DockerContainer("refinement-processor:dev")
         .with_command("python -m refinement_processor.history_reader")
@@ -173,8 +170,24 @@ def history_moment_reader(
     )
     with container:
         host = container.get_container_host_ip()
-        address = f"{host}:{container.get_exposed_port(HISTORY_API_PORT)}"
-        yield lambda at_ms: answer_to(f"http://{address}/api/v1/history-moments?at={at_ms}")
+        yield f"{host}:{container.get_exposed_port(HISTORY_API_PORT)}"
+
+
+@pytest.fixture(scope="module")
+def history_moment_reader(history_reader_address: str) -> Callable[[int], "HttpAnswer"]:
+    """One request for the past moment of a millisecond since the Unix epoch.
+
+    Not the reader of history_reader.py, which reads the tables' rows with Spark.
+    """
+    return lambda at_ms: answer_to(
+        f"http://{history_reader_address}/api/v1/history-moments?at={at_ms}"
+    )
+
+
+@pytest.fixture(scope="module")
+def history_gaps_reader(history_reader_address: str) -> Callable[[], "HttpAnswer"]:
+    """One request for the history's bounds and gaps."""
+    return lambda: answer_to(f"http://{history_reader_address}/api/v1/history-gaps")
 
 
 def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:

@@ -15,20 +15,20 @@ from refinement_processor.settings import LIVENESS_TIMEOUT
 
 
 class ReaderHealthState:
-    """The history reader's probes: ready once the lake is attached.
+    """The history reader's probes: ready once the lake is attached and first scanned.
 
     Live as long as the health server answers: the reader has no query to fall silent, and a
-    failed server ends its process.
+    failed server ends its process. So a first scan of any length keeps the pod alive, not ready.
     """
 
     def __init__(self) -> None:
-        self._lake_attached = False
+        self._history_scanned = False
 
-    def lake_attached(self) -> None:
-        self._lake_attached = True
+    def history_scanned(self) -> None:
+        self._history_scanned = True
 
     def is_ready(self) -> bool:
-        return self._lake_attached
+        return self._history_scanned
 
     def is_live(self) -> bool:
         return True
