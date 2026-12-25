@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-09-PLAN.md
-last_updated: "2026-12-25T10:52:51.009Z"
+stopped_at: Completed 06-10-PLAN.md
+last_updated: "2026-12-25T11:58:19.378Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: bca2f70654d80a1f47c225591ba1d7cdc8f698ea
+state_head: 61c45bec11173bf53fe7813501f725509f428d8e
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 212
+  completed_plans: 213
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 10 of 15
+Plan: 11 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -256,6 +256,7 @@ Progress: [████░░░░░░] 40%
 | Phase 06 P07 | 109min | 3 tasks | 56 files |
 | Phase 6 P08 | 46min | 2 tasks | 22 files |
 | Phase 06 P09 | 71min | 3 tasks | 22 files |
+| Phase 06 P10 | 64min | 2 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -610,6 +611,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: a past moment thins over the trail's points only, not from the warm-up on; neither is point for point equal to the live trail
 - [Phase 06]: 06-09: an ended halt takes its departure's mode, as console-server's HaltedVehiclesBuffer does
 - [Phase 06]: 06-09: the history reader skips an arrival whose coordinates are NaN or infinite, as one with none
+- [Phase 06]: 06-10: ended_halts lists every halt ended within the window, not only of listed vehicles, as the halts list does; on prod this is an estimated +111 KB on a 1.29 MB uncompressed frame
+- [Phase 06]: 06-10: an ended halt has its departure's mode, as halt_rows.sql gives it
 
 ### Pending Todos
 
@@ -721,6 +724,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T10:52:47.507Z
-Stopped at: Completed 06-09-PLAN.md
+Last session: 2026-12-25T11:58:15.854Z
+Stopped at: Completed 06-10-PLAN.md
 Resume file: None
