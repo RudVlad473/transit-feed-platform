@@ -22,6 +22,11 @@ A new version of an artifact already approved is adopted without asking the user
 
 Anything else (a new artifact, a changed group or name, a major bump, another source, a younger release, a scan finding) still needs the user's approval. Container images stay under the [remote image steps](#adding-a-remote-image).
 
+Adopted before the 7-day age, each on the user's word:
+
+- `login` and `passwd` `1:4.13.1+dfsg1-0+deb12u1` in the two Python images, for CVE-2026-150246 (user decision 2026-12-17).
+- `libc6`, `libc-bin` and `locales` `2.35-0ubuntu3.20` in `console-server`, taken on 2026-12-25 under the user's instruction of 2026-12-24 to take the recommended option for open items. It is Ubuntu's security update [USN-9923-1](https://ubuntu.com/security/notices/USN-9923-1) for CVE-2026-146837 and CVE-2026-146838, published to `jammy-security` on 2026-12-23. The archive no longer served the pinned `3.19`, so the image did not build.
+
 ## Exceptions to "fix, never accept"
 
 One exception is for the jars of the `refinement-processor` image only (user decision 2026-12-06, phase 3 D-19): a finding with a fix that sits in a shaded or non-swappable jar is accepted, narrowed by `paths` to that jar and with an expiry. Such a library is compiled into `hadoop-client-runtime`, `parquet-jackson`, `spark-core` or `spark-network-common`, so it has no jar of its own to replace. A standalone jar with a patched release is swapped and a jar the job never loads is deleted, never accepted. The image's own jars and every other image stay under the rule.
