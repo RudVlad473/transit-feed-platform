@@ -33,10 +33,11 @@ def kept_report(
     ingest_ms: int | None = None,
     mode: str = "bus",
     latitude: float | None = 60.17,
+    longitude: float | None = 24.94,
 ) -> tuple[PositionRow, int]:
     """A report the cleaning rules kept, whose capped time is its Event time."""
     ingested = time_ms if ingest_ms is None else ingest_ms
-    return ("0055", vehicle, mode, time_ms, ingested, latitude, 24.94), time_ms
+    return ("0055", vehicle, mode, time_ms, ingested, latitude, longitude), time_ms
 
 
 def ingest_times(moment: PastMoment) -> dict[str, int]:
@@ -91,6 +92,30 @@ class TestTheCutAtTheMoment:
         moment = build_past_moment(AT_MS, kept, WINDOW)
 
         assert [vehicle.mode for vehicle in moment.vehicles] == ["tram"]
+
+    def test_a_report_past_the_moment_does_not_end_the_reading_of_the_others(self) -> None:
+        kept = [kept_report(1_000_001, "A"), kept_report(999_000, "B")]
+
+        moment = build_past_moment(AT_MS, kept, WINDOW)
+
+        assert ingest_times(moment) == {"B": 999_000}
+
+    @pytest.mark.parametrize(
+        ("latitude", "longitude"),
+        [(float("nan"), 24.94), (60.17, float("inf")), (60.17, None)],
+        ids=["latitude is no number", "longitude is infinite", "no longitude"],
+    )
+    def test_a_report_with_no_position_gives_no_point_and_the_next_one_still_counts(
+        self, latitude: float | None, longitude: float | None
+    ) -> None:
+        kept = [
+            kept_report(900_000, latitude=latitude, longitude=longitude),
+            kept_report(903_000),
+        ]
+
+        moment = build_past_moment(AT_MS, kept, WINDOW)
+
+        assert point_times(moment) == [903_000]
 
 
 class TestThinning:
