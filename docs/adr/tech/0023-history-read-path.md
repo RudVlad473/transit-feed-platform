@@ -37,6 +37,7 @@ So a report ingested after T cannot move the reference. C-046 read a moment with
 **Capacity.**
 
 - **Concurrency: 1.** Two at once read p95 8,260 ms against a limit of 8.0 s (C-046 rule 2). A request past it gets 503 with `Retry-After` at once.
+- **Gap requests: 4 at a time,** counted apart from the moments. Each one sorts every bucket of the history (10 ms over 8 days, plan 06-11), and without a bound a burst of them queues ahead of the moments. A request past it is refused the same way.
 - **CPU: request 500m, limit 2** (C-046 rule 1: at a limit of 1 the p95 was 6,279 ms). Rule 4 read the live path's p95 1,102 ms higher with requests at 2; the user treats that miss as noise, so **a slowdown of the live path of up to about 1 s is not excluded.**
 - **Memory: request and limit 896 MiB** (C-046 rule 3). The readings come from a harness with no web server.
 

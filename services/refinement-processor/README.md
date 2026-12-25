@@ -109,7 +109,8 @@ It serves two routes on `HISTORY_API_PORT` (8000), which only console-server may
   503 carries a `Retry-After`, and each refusal is logged with its reason.
 - `GET /api/v1/history-gaps`, the history's start, how far it is recorded and the stretches longer
   than `[history] gap_seconds` (60) in which no report was ingested
-  (`contracts/history-gaps.schema.json`).
+  (`contracts/history-gaps.schema.json`). It answers 503 with `Retry-After` while 4 such requests
+  are being answered.
 
 The history starts at the later of the first recorded report and `[history] days` before now. The
 gaps come from buckets of 10 s of Ingest time kept in memory: at its start the reader scans the

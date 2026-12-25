@@ -18,12 +18,15 @@ from refinement_processor.application.ports.inbound import (
     ReadHistoryGapsPort,
     ReadHistoryMomentPort,
 )
+from refinement_processor.domain.recording_gaps import HistoryGaps
 from refinement_processor.log import LogEvent
 from service_observability.log_line import log_event
 
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # The year 9999 begins here: a later moment plus its window is no date Python or DuckDB holds.
 MAX_AT_MS = 253_370_764_800_000
+# Answering the gaps sorts every bucket, so a burst of requests would queue ahead of the moments.
+GAPS_PLACES = 4
 
 
 class VehicleResponse(BaseModel):
@@ -105,8 +108,18 @@ def answer_history_moment(
         places.release()
 
 
-def answer_history_gaps(read_gaps: ReadHistoryGapsPort) -> HistoryGapsResponse:
-    history = read_gaps()
+def answer_history_gaps(
+    read_gaps: ReadHistoryGapsPort, places: BoundedSemaphore, retry_after_seconds: int
+) -> HistoryGapsResponse:
+    if not places.acquire(blocking=False):
+        raise HTTPException(503, headers={"Retry-After": str(retry_after_seconds)})
+    try:
+        return _gaps_response(read_gaps())
+    finally:
+        places.release()
+
+
+def _gaps_response(history: HistoryGaps) -> HistoryGapsResponse:
     return HistoryGapsResponse(
         history_start=None
         if history.history_start_ms is None
@@ -175,7 +188,7 @@ def create_history_api(
     concurrency: int,
     retry_after_seconds: int,
 ) -> FastAPI:
-    """The two routes; `concurrency` moments at most are answered at a time."""
+    """The two routes; at most `concurrency` moments and `GAPS_PLACES` gap requests at a time."""
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_api_route(
         "/api/v1/history-moments",
@@ -191,7 +204,7 @@ def create_history_api(
     )
     api.add_api_route(
         "/api/v1/history-gaps",
-        partial(answer_history_gaps, read_gaps),
+        partial(answer_history_gaps, read_gaps, BoundedSemaphore(GAPS_PLACES), retry_after_seconds),
         response_model=HistoryGapsResponse,
         methods=["GET"],
     )
