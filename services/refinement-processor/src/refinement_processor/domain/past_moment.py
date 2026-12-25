@@ -45,6 +45,51 @@ class VehicleTrail:
 
 
 @dataclass(frozen=True)
+class RunningHalt:
+    """A Vehicle standing at a Stop at the moment, placed at its arrival."""
+
+    operator_id: str
+    vehicle_number: str
+    mode: str
+    arrival_ms: int
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
+class EndedHalt:
+    """A halt that ended at or before the moment, placed at its arrival."""
+
+    operator_id: str
+    vehicle_number: str
+    mode: str
+    arrival_ms: int
+    departure_ms: int
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
+class Halts:
+    running: tuple[RunningHalt, ...] = ()
+    ended: tuple[EndedHalt, ...] = ()
+
+
+@dataclass(frozen=True)
+class HaltRead:
+    """What one read of the halts at a moment takes."""
+
+    at_ms: int
+    # The first and last Ingest time of the stop events read, both inside.
+    ingest_from_ms: int
+    ingest_to_ms: int
+    # A halt that ended before this time is not returned.
+    ended_from_ms: int
+    # How far an Event time may be ahead of its Ingest time before it is capped there.
+    max_event_ahead_ms: int
+
+
+@dataclass(frozen=True)
 class PastMoment:
     at_ms: int
     vehicles: tuple[VehicleTrail, ...]

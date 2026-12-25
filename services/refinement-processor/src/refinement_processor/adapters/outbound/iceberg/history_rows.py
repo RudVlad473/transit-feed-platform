@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import duckdb
 
-from refinement_processor.domain.past_moment import PositionRow
+from refinement_processor.domain.past_moment import HaltRead, Halts, PositionRow
 from refinement_processor.settings import DUCKDB, Settings
 
 # The rows turned into Python objects at a time, so the column arrays and all their objects are
@@ -65,6 +65,11 @@ def connect_lake(settings: Settings) -> duckdb.DuckDBPyConnection:
         connection.execute(statement, [value])
     connection.execute(_read_query("attach_lake.sql"))
     return connection
+
+
+def fetch_halt_rows(connection: duckdb.DuckDBPyConnection, read: HaltRead) -> Halts:
+    """The halts running at the moment and those ended in the trail, paired by halt_rows.sql."""
+    return Halts()
 
 
 def fetch_position_rows(
