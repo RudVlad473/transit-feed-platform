@@ -18,6 +18,7 @@ from refinement_processor.domain.past_moment import (
     PositionRow,
     RunningHalt,
 )
+from refinement_processor.domain.recording_gaps import IngestScan
 from refinement_processor.settings import DUCKDB, Settings
 
 # The rows turned into Python objects at a time, so the column arrays and all their objects are
@@ -109,6 +110,12 @@ def fetch_halt_rows(connection: duckdb.DuckDBPyConnection, read: HaltRead) -> Ha
                 )
             )
     return Halts(tuple(running), tuple(ended))
+
+
+def fetch_ingest_buckets(
+    connection: duckdb.DuckDBPyConnection, appended_after_ms: int | None
+) -> IngestScan:
+    return IngestScan((), None)
 
 
 def fetch_position_rows(

@@ -117,6 +117,30 @@ class TestLoadHistoryDays:
             settings(project_settings_path=str(path)).load_history_days()
 
 
+class TestLoadHistoryGapSeconds:
+    def test_the_gap_limit_of_the_history_table_loads_as_the_literal_number(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text("[history]\ngap_seconds = 45\n", encoding="utf-8")
+
+        assert settings(project_settings_path=str(path)).load_history_gap_seconds() == 45
+
+    @pytest.mark.parametrize(
+        "document",
+        ["[history]\n", '[history]\ngap_seconds = "45"\n', "[history]\ngap_seconds = 10\n"],
+        ids=["no key", "mistyped", "no longer than a bucket"],
+    )
+    def test_a_gap_limit_that_is_missing_mistyped_or_too_short_raises(
+        self, tmp_path: Path, document: str
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text(document, encoding="utf-8")
+
+        with pytest.raises(ValidationError, match="gap_seconds"):
+            settings(project_settings_path=str(path)).load_history_gap_seconds()
+
+
 class TestSettings:
     def test_the_catalog_settings_load_from_their_environment_names_and_hide_the_secret(
         self, monkeypatch: pytest.MonkeyPatch

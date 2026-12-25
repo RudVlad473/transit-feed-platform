@@ -12,7 +12,10 @@ from typing import Annotated
 from fastapi import FastAPI, Query
 from pydantic import BaseModel
 
-from refinement_processor.application.ports.inbound import ReadHistoryMomentPort
+from refinement_processor.application.ports.inbound import (
+    ReadHistoryGapsPort,
+    ReadHistoryMomentPort,
+)
 from refinement_processor.log import LogEvent
 from service_observability.log_line import log_event
 
@@ -102,7 +105,13 @@ def answer_history_moment(
     )
 
 
-def create_history_api(read_moment: ReadHistoryMomentPort) -> FastAPI:
+def create_history_api(
+    read_moment: ReadHistoryMomentPort,
+    read_gaps: ReadHistoryGapsPort,
+    *,
+    concurrency: int,
+    retry_after_seconds: int,
+) -> FastAPI:
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_api_route(
         "/api/v1/history-moments",

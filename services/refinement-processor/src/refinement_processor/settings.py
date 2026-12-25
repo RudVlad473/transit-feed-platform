@@ -134,6 +134,9 @@ class Settings(BaseSettings):
             document: dict[str, object] = tomllib.load(file)
         return _HistoryFile.model_validate(document).history.days
 
+    def load_history_gap_seconds(self) -> int:
+        return 0
+
     def load_moment_window(self) -> MomentWindow:
         """Read `[trail]`'s length, spacing and count, `[history]`'s warm-up, look-ahead and halt
         look-back and `[vehicle] age_limit_seconds`; a missing or mistyped key raises."""

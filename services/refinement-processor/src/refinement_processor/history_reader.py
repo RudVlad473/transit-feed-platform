@@ -6,7 +6,9 @@ environment, the catalog and the store's keys included.
 """
 
 import socket
+from collections.abc import Callable
 from functools import partial
+from threading import Event
 
 import uvicorn
 from prometheus_client import CollectorRegistry
@@ -19,10 +21,15 @@ from refinement_processor.adapters.outbound.iceberg.history_rows import (
     fetch_position_rows,
 )
 from refinement_processor.application.read_history_moment_service import read_history_moment
+from refinement_processor.domain.recording_gaps import HistoryGaps
 from refinement_processor.log import LogEvent
 from refinement_processor.settings import Settings
 from service_observability.health_server import health_response, serve_health
 from service_observability.log_line import log_event
+
+
+def keep_refreshing(refresh: Callable[[], None], stop: Event, *, seconds: float) -> None:
+    pass
 
 
 def main() -> None:
@@ -51,7 +58,10 @@ def main() -> None:
     log_event(LogEvent.HISTORY_READER_STARTED, port=str(settings.history_api_port))
     # One process, so one database; uvicorn's own lines are left to its warnings, and it handles
     # SIGTERM.
-    config = uvicorn.Config(create_history_api(read_moment), access_log=False, log_level="warning")
+    api = create_history_api(
+        read_moment, partial(HistoryGaps, None, None), concurrency=1, retry_after_seconds=5
+    )
+    config = uvicorn.Config(api, access_log=False, log_level="warning")
     uvicorn.Server(config).run(sockets=[listener])
 
 

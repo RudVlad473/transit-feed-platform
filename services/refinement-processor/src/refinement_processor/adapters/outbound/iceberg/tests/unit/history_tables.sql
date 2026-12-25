@@ -1,6 +1,6 @@
 -- noqa: disable=all
 -- DuckDB's dialect: sqlfluff here is set to Spark's and cannot parse it.
--- lake.history.stop_events as halt_rows.sql reads it, with those of its columns only, in an
+-- The history's tables as the reader's queries read them, with those of their columns only, in an
 -- in-memory database attached under the catalog's name.
 ATTACH ':memory:' AS lake;
 CREATE SCHEMA lake.history;
@@ -14,5 +14,9 @@ CREATE TABLE lake.history.stop_events (
     latitude DOUBLE,
     longitude DOUBLE,
     kafka_offset BIGINT,
+    appended_time TIMESTAMPTZ
+);
+CREATE TABLE lake.history.positions (
+    ingest_time TIMESTAMPTZ,
     appended_time TIMESTAMPTZ
 );

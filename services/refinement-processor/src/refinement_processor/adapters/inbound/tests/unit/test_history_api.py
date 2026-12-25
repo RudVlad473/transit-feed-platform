@@ -1,7 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 import pytest
 from fastapi.testclient import TestClient
 
 from refinement_processor.adapters.inbound.history_api import create_history_api
+from refinement_processor.application.ports.inbound import (
+    ReadHistoryGapsPort,
+    ReadHistoryMomentPort,
+)
 from refinement_processor.domain.past_moment import (
     EndedHalt,
     PastMoment,
@@ -9,11 +16,16 @@ from refinement_processor.domain.past_moment import (
     TrailPoint,
     VehicleTrail,
 )
+from refinement_processor.domain.recording_gaps import HistoryGaps, RecordingGap
 
 # The test client runs the app on an event loop, which needs a socket pair of its own that
 # --disable-socket refuses. This mark lets sockets be made while a connection stays limited to
 # loopback.
 pytestmark = pytest.mark.allow_hosts(["127.0.0.1"])
+
+# The history these cases read starts and ends at these two moments, with one gap between.
+HISTORY_START_MS = 1_797_999_000_000
+RECORDED_UNTIL_MS = 1_798_000_010_000
 
 
 def read_two_point_moment(at_ms: int) -> PastMoment:
@@ -32,54 +44,175 @@ def read_two_point_moment(at_ms: int) -> PastMoment:
     )
 
 
-@pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_history_api(read_two_point_moment))
+def read_one_gap_history() -> HistoryGaps:
+    return HistoryGaps(
+        HISTORY_START_MS,
+        RECORDED_UNTIL_MS,
+        (RecordingGap(1_797_999_100_000, 1_797_999_200_500),),
+    )
 
 
-@pytest.mark.parametrize("at", ["-1", "x"])
-def test_the_route_refuses_a_moment_that_is_no_millisecond_count(
-    client: TestClient, at: str
-) -> None:
-    response = client.get("/api/v1/history-moments", params={"at": at})
-
-    assert response.status_code == 422
+def read_empty_history() -> HistoryGaps:
+    return HistoryGaps(None, None)
 
 
-def test_the_route_answers_a_moment_in_the_contract_s_shape(client: TestClient) -> None:
-    response = client.get("/api/v1/history-moments", params={"at": "1798000004000"})
+class HeldMomentReader:
+    """A read port that holds each read until the case releases it."""
 
-    assert response.status_code == 200
-    assert response.json() == {
-        "at": "2026-12-23T04:26:44Z",
-        "vehicles": [
-            {
-                "operator_id": "0055",
-                "vehicle_number": "01216",
-                "mode": "bus",
-                "ingest_time_ms": 1798000003200,
-                "points": [[1798000000000, 60.17, 24.94], [1798000003000, 60.1702, 24.94]],
-            }
-        ],
-        "halts": [
-            {
-                "operator_id": "0055",
-                "vehicle_number": "01216",
-                "mode": "bus",
-                "event_time": "2026-12-23T04:26:43Z",
-                "latitude": 60.1702,
-                "longitude": 24.94,
-            }
-        ],
-        "ended_halts": [
-            {
-                "operator_id": "0055",
-                "vehicle_number": "01216",
-                "mode": "tram",
-                "event_time": "2026-12-23T04:26:40Z",
-                "end_time": "2026-12-23T04:26:41.500000Z",
-                "latitude": 60.17,
-                "longitude": 24.95,
-            }
-        ],
-    }
+    def __init__(self) -> None:
+        self.entered = Event()
+        self.release = Event()
+
+    def __call__(self, at_ms: int) -> PastMoment:
+        self.entered.set()
+        # Ends by itself, so a bound that makes the second request wait fails the case and does
+        # not hang it.
+        self.release.wait(timeout=5)
+        return read_two_point_moment(at_ms)
+
+
+class FailingOnceMomentReader:
+    def __init__(self) -> None:
+        self._failed = False
+
+    def __call__(self, at_ms: int) -> PastMoment:
+        if not self._failed:
+            self._failed = True
+            raise OSError("the store did not answer")
+        return read_two_point_moment(at_ms)
+
+
+def client_of(
+    read_moment: ReadHistoryMomentPort = read_two_point_moment,
+    read_gaps: ReadHistoryGapsPort = read_one_gap_history,
+) -> TestClient:
+    api = create_history_api(read_moment, read_gaps, concurrency=1, retry_after_seconds=7)
+    return TestClient(api)
+
+
+MOMENTS = "/api/v1/history-moments"
+# A moment inside the history of read_one_gap_history.
+INSIDE = {"at": "1798000004000"}
+
+
+class TestMomentRoute:
+    @pytest.mark.parametrize("at", ["-1", "x"])
+    def test_the_route_refuses_a_moment_that_is_no_millisecond_count(self, at: str) -> None:
+        response = client_of().get(MOMENTS, params={"at": at})
+
+        assert response.status_code == 422
+
+    def test_the_route_answers_a_moment_in_the_contract_s_shape(self) -> None:
+        response = client_of().get(MOMENTS, params=INSIDE)
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "at": "2026-12-23T04:26:44Z",
+            "vehicles": [
+                {
+                    "operator_id": "0055",
+                    "vehicle_number": "01216",
+                    "mode": "bus",
+                    "ingest_time_ms": 1798000003200,
+                    "points": [[1798000000000, 60.17, 24.94], [1798000003000, 60.1702, 24.94]],
+                }
+            ],
+            "halts": [
+                {
+                    "operator_id": "0055",
+                    "vehicle_number": "01216",
+                    "mode": "bus",
+                    "event_time": "2026-12-23T04:26:43Z",
+                    "latitude": 60.1702,
+                    "longitude": 24.94,
+                }
+            ],
+            "ended_halts": [
+                {
+                    "operator_id": "0055",
+                    "vehicle_number": "01216",
+                    "mode": "tram",
+                    "event_time": "2026-12-23T04:26:40Z",
+                    "end_time": "2026-12-23T04:26:41.500000Z",
+                    "latitude": 60.17,
+                    "longitude": 24.95,
+                }
+            ],
+        }
+
+
+class TestMomentRouteBounds:
+    def test_a_moment_before_the_history_s_start_answers_404(self) -> None:
+        response = client_of().get(MOMENTS, params={"at": "1797998999999"})
+
+        assert response.status_code == 404
+
+    def test_a_moment_after_the_newest_recorded_one_answers_503_with_retry_after(self) -> None:
+        response = client_of().get(MOMENTS, params={"at": "1798000010001"})
+
+        assert response.status_code == 503
+        assert response.headers["Retry-After"] == "7"
+
+    @pytest.mark.parametrize(
+        "at", ["1797999000000", "1798000010000"], ids=["the start", "the newest"]
+    )
+    def test_a_moment_at_either_bound_is_answered(self, at: str) -> None:
+        response = client_of().get(MOMENTS, params={"at": at})
+
+        assert response.status_code == 200
+
+    def test_a_moment_when_nothing_is_recorded_answers_503_with_retry_after(self) -> None:
+        response = client_of(read_gaps=read_empty_history).get(MOMENTS, params=INSIDE)
+
+        assert response.status_code == 503
+        assert response.headers["Retry-After"] == "7"
+
+
+class TestMomentRouteConcurrency:
+    def test_a_request_while_one_is_being_answered_is_refused_at_once(self) -> None:
+        reader = HeldMomentReader()
+        client = client_of(reader)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(client.get, MOMENTS, params=INSIDE)
+            assert reader.entered.wait(timeout=5)
+            second = client.get(MOMENTS, params=INSIDE)
+            reader.release.set()
+
+        assert second.status_code == 503
+        assert second.headers["Retry-After"] == "7"
+        assert first.result().status_code == 200
+
+    def test_a_read_that_failed_gives_its_place_back(self) -> None:
+        client = client_of(FailingOnceMomentReader())
+        with pytest.raises(OSError, match="did not answer"):
+            client.get(MOMENTS, params=INSIDE)
+
+        response = client.get(MOMENTS, params=INSIDE)
+
+        assert response.status_code == 200
+
+
+class TestGapsRoute:
+    def test_the_route_answers_the_history_s_bounds_and_gaps_in_the_contract_s_shape(
+        self,
+    ) -> None:
+        response = client_of().get("/api/v1/history-gaps")
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "history_start": "2026-12-23T04:10:00Z",
+            "recorded_until": "2026-12-23T04:26:50Z",
+            "gaps": [
+                {
+                    "start_time": "2026-12-23T04:11:40Z",
+                    "end_time": "2026-12-23T04:13:20.500000Z",
+                }
+            ],
+        }
+
+    def test_the_route_answers_nulls_when_nothing_is_recorded(self) -> None:
+        response = client_of(read_gaps=read_empty_history).get("/api/v1/history-gaps")
+
+        assert response.status_code == 200
+        assert response.json() == {"history_start": None, "recorded_until": None, "gaps": []}
