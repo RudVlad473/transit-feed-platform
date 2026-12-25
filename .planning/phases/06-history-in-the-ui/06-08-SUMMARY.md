@@ -187,3 +187,9 @@ None that reaches a user. `momentAt` returns empty halt lists and has no caller;
 ## Self-Check: PASSED
 
 The three commits are ancestors of HEAD, the four created files exist, and no commit deletes a file.
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-08 (Router verbs):** `StreamBacklogBuffer.momentAt` does not start with a verb of the Router's table.

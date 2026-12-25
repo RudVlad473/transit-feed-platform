@@ -314,3 +314,10 @@ Option 1 is taken for Q1 to Q17. What that leaves to do:
 | Q4, Q5, Q7, Q8, Q11, Q16, Q17 | nothing to change | - |
 
 If the 4.3.2 jar fails the integration or stack tests, Q3 falls back to its option 2 (accept both advisories, narrowed to that jar, with an expiry).
+
+### Q18. The `EP-01` override for `test_read_history_moment_service.py` (added at the phase close)
+
+The unit cases for the past-moment use case pass a recorder where it takes its outbound ports (`HistoryRowsRecorder`). The override line in `ENGINEERING_PREFERENCES.md` was written by the executor, and **the user has not confirmed it**. In force until they say otherwise, as option 1.
+
+1. **Keep the override:** the ports are plain callables, the cases ask which window each was asked for, and `test_history_rows.py` runs the real queries behind them.
+2. **Revert it** and bring the test under `EP-01` as written: run the use case over the real queries on an in-memory database, or drop the unit file and let the integration cases hold the windows.

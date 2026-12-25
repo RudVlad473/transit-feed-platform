@@ -71,7 +71,7 @@ What Task 3 uses, written before any reading.
 
 **Replay load.** A pod of the ingest's image publishes the capture to the test broker at 1,200 reports a second, event times moved onto the run by a linear map, every 60th report sent again as an `ars` stop event (20 a second), as SPIKE-05. The deployed ingest and processor take it through their own code. Its rows land in `lake.history` with `feed_source` `test`, like every test run's, and are not removed by this plan: they age out with the upkeep's 7 days.
 
-**Harness.** In `build/06-measure/`, gitignored and never committed; every query in a `.sql` file there.
+**Harness.** In `build/06-measure/`, gitignored and never committed; every query in a `.sql` file there. Its downloaded extensions were removed at the close of phase 6 (2026-12-25).
 
 - The reader pod `c046-measure-reader`: `python:3.13.18-slim-bookworm` at the digest of the processor's Dockerfile; `duckdb` 1.5.6 installed with its wheel pinned by SHA-256; the `iceberg`, `httpfs` and `avro` extensions copied in from files whose SHA-256 the user was shown at Task 2; the processor's `domain/cleaning_rules.py` copied unchanged. The store's keys come from the Secret `seaweedfs-credentials` by reference and are written to no file.
 - CPU request 500m, limit 1 (2 in rule 1's repeat); memory request and limit 1 GiB. DuckDB `threads` equals the CPU limit and `memory_limit` is 256MB, as the research measured. One process attaches the catalog once; one moment before the measured ones is not counted; no answer is cached. Two at once are two threads of that process, each with its own cursor.

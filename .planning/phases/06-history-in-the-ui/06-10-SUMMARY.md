@@ -201,3 +201,9 @@ None.
 ## Self-Check: PASSED
 
 The four task commits are ancestors of HEAD and the three new files exist.
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-08 (Router verbs):** `HaltedVehiclesBuffer.haltsAt` and `endedAt` do not start with a verb.

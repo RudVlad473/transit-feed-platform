@@ -157,3 +157,10 @@ A reboot of the server with a timer armed.
 
 The five commits are ancestors of HEAD; `live_feed.fish`, `feed_flag.fish` and the completed todo exist; the
 pending todo is gone.
+
+## Review warnings left unfixed (added at the close of phase 6, 2026-12-25)
+
+From phase 6's `06-REVIEW.md`:
+
+- **WR-05 (`EP-10`):** `cluster_broker_switch_limit` and `cluster_live_feed_ssh_limit` sit in `live_feed.fish`, beside their users.
+- **WR-10 (`EP-02`):** the fix that keeps the off-timer's `ssh` calls away from the terminal (`911bd2a3`, `ssh -n`) has no test that fails without it.

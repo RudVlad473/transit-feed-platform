@@ -243,3 +243,12 @@ The four created files exist and the six commits `8ba9977d`, `a1702ef9`, `1a2dfe
 ---
 *Phase: 06-history-in-the-ui*
 *Completed: 2026-12-25*
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-05 (`EP-10`):** `INGEST_BUCKET_MS` sits in `domain/recording_gaps.py` and is read by `settings.py` and `history_rows.py`.
+- **WR-06 (`EP-08`):** the lint switches of `ingest_buckets.sql` and the test's `history_tables.sql` carry no reason, on their line or elsewhere in the file.
+- **WR-08 (Router verbs):** `_refusal`, `_moment_response`, `now_ms`, `buckets` and `appended_to_ms` do not start with a verb.
+- **WR-09:** `IngestScan`, what one append scan returned, sits in `domain` and not beside the port that carries it.

@@ -191,9 +191,16 @@ None.
 
 ## Left on disk
 
-- The throwaway scripts and the raw sample logs are in `build/06-upkeep/` (gitignored). The 3.0 GB of copied rows were moved to the trash, which is not emptied automatically.
+- The throwaway scripts and the raw sample logs were in `build/06-upkeep/` (gitignored), moved to the trash at the phase close (2026-12-25). The 3.0 GB of copied rows were moved to the trash, which is not emptied automatically.
 - Nonprod runs this plan's commits, and both `lake.history` tables carry the 4 MiB row-group property.
 
 ## Self-Check: PASSED
 
 `set_row_group_size.sql`, the C-046 record and this file exist; `a1a6148f`, `6e70442e`, `251f2f7d` and `6b0df88e` are ancestors of HEAD.
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-05 (`EP-10`):** `cluster_upkeep_wait_limit` sits in `scripts/cluster/lifecycle/upkeep.fish`, beside its user.
+- **WR-06 (`EP-08`):** the lint switch of `set_row_group_size.sql` carries no reason, on its line or elsewhere in the file.

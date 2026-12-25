@@ -239,3 +239,12 @@ The created files and the six commits are present.
 ---
 *Phase: 06-history-in-the-ui*
 *Completed: 2026-12-25*
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-06 (`EP-08`):** the lint switch of `halt_rows.sql` carries no reason on its line, and the file states none since the comment review removed its copy.
+- **WR-07 (`X-01`):** `age_limit_ms` (`domain/past_moment.py`, `settings.py`) drops the glossary's "vehicle".
+- **WR-08 (Router verbs):** `_instant` in `history_api.py` does not start with a verb.
+- **WR-09:** `HaltRead`, the bounds of one halt query, sits in `domain` and not beside the port that carries it.

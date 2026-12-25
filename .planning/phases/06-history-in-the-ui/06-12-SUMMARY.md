@@ -296,3 +296,17 @@ None.
 ## Self-Check: PASSED
 
 The nine commits in the table are ancestors of `HEAD`; the six created files and the four failing-run records exist.
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md`:
+
+- **WR-05 (`EP-10`):** `GAPS_PLACES` (`history_api.py`) and `CLOCK_LEAD` (`HistoryMomentsController`) sit beside their users.
+- **WR-08 (Router verbs):** `_gaps_response`, `HistoryGapsRecord.reachingAtLeast` and `HistoryMomentsController.momentOf` do not start with a verb.
+
+From `06-FIX-REVIEW.md`, on the phase-close fixes to the past moments this plan serves (`c8c9e33d`, `ae5712bb`):
+
+- **WR-02 (`EP-10`):** the lookup's `PATH` sits in `HistoryMomentsController` and is imported by `HistoryConfig`.
+- **WR-03 (`X-06`):** `HistoryMomentsLimitFilterTest` covers the places and the write deadline without `@Nested` groups.
+- **WR-04 (Router names):** `requireTimeLeft`, `fillTheBuffer`, `readEveryAnswer`, `holdUnread`, `ask` and the bean method `historyMomentsLimitFilter` start with no verb of the Router; `DeadlineResponseWrapper` ends in no role word.
+- **WR-05 (comments):** three comments copy values the code holds (`deploy/stacks/front/middleware.yaml` above the past-moment limit, `HistorySettingsRecord`, the class comment of `HistoryMomentsLimitFilterTest`); the review's verdict for each is rewrite.

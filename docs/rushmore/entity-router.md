@@ -47,7 +47,7 @@ Stacks: **Java** (`console-server`, `:event-log-client`, `shared/configs/java/bu
 
 ## Role words
 
-A type's name ends in one of these, role before construct. Exempt: glossary nouns (they still take a construct word), generated code, the entry class, names a framework requires. A module of functions is named by its concept, except a Python use case module, which ends in `_service`.
+A type's name ends in one of these, role before construct. Exempt: glossary nouns (they still take a construct word), generated code, the entry class, names a framework requires. A module of functions is named by its concept, except a Python use case module, which ends in `_service`. One use case module of the ingest departs from that: `ingest_message.py` keeps its name (Q10 of `06-14-SUMMARY.md`; a rename would move its tests' `EP-01` override).
 
 | Word          | Language   | Means                                          | Not                          |
 | ------------- | ---------- | ---------------------------------------------- | ---------------------------- |
@@ -90,7 +90,7 @@ A type's name ends in one of these, role before construct. Exempt: glossary noun
 | `Handler`     | Python     | answers the requests of an HTTP server         | a use case                   |
 | `Server`      | Python     | listens on a port and holds its handler's data | the handler                  |
 | `Handler`     | Java       | hands one record a consumer read to the core   | the consumer                 |
-| `Reader`      | Java       | asks a service outside for one value           | a consumer (unapproved)      |
+| `Reader`      | Java       | asks a service outside for one value           | a consumer                   |
 | `Recorder`    | Python     | keeps what a test's subject handed it          | metrics                      |
 | `Page`        | TypeScript | one screen, or its page object                 | a component                  |
 | `Window`      | TypeScript | a browser window a probe looks through         | a buffer's sweep             |

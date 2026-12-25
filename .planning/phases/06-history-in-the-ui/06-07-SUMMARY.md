@@ -248,3 +248,12 @@ The push workflow's image scan was run by hand on the new processor image with `
 ## Self-Check: PASSED
 
 The key files listed as created exist and commits `eeb1f3e2`, `b604f051` and `6fac2083` are ancestors of HEAD. "PASSED" covers the files and commits only; the full gate's two failed steps are above.
+
+## Review warnings left unfixed (added at the phase close, 2026-12-25)
+
+From `06-REVIEW.md` and, where marked, `06-FIX-REVIEW.md`:
+
+- **WR-03:** a reader whose every refresh fails after the first scan stays live and ready (`adapters/health.py`, `history_reader.py`). The cause inside DuckDB was inferred by the review, not reproduced.
+- **WR-05 (`EP-10`):** `EPOCH` (defined twice), `ROWS_PER_SLICE` and `APPENDED_SLACK` sit beside their users (`history_api.py`, `history_rows.py`).
+- **WR-06 (`EP-08`):** the lint switch of `attach_lake.sql` carries no reason on its line (the reason is on line 2), and `position_rows.sql` states none since the comment review removed its copy.
+- **Fix review, WR-04:** `RefusingOnce` in `test_history_reader.py` (the attach retry's case, `5bc8aae9`) ends in no role word of the Router.

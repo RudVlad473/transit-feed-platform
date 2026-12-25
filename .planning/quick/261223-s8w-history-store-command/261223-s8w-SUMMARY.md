@@ -130,3 +130,10 @@ None.
   (`prod:store` for prod's)."
 
 ## Self-Check: PASSED
+
+## Review warnings left unfixed (added at the close of phase 6, 2026-12-25)
+
+From phase 6's `06-REVIEW.md`:
+
+- **WR-05 (`EP-10`):** `history_store_forward_limit` sits in `scripts/cluster/lifecycle/store.fish`, beside its user.
+- **WR-06 (`EP-08`):** the lint switch of `scripts/cluster/inspect/history.sql` carries no reason, and the file states none since the comment review removed its copy.
