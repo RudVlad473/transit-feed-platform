@@ -19,11 +19,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -31,7 +34,11 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /** console-server asks a real HTTP stub for the history reader, over a path that can be closed. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ExtendWith(OutputCaptureExtension.class)
 class HistoryGapsControllerTest {
+
+    private static final String CONTROLLER_LOGGER =
+            "dev.transitfeed.console.adapter.inbound.web.HistoryGapsController";
 
     private static final String ONE_GAP =
             "{\"history_start\":\"2026-12-18T10:00:00Z\",\"recorded_until\":\"2026-12-25T09:58:40Z\","
@@ -133,6 +140,29 @@ class HistoryGapsControllerTest {
 
             assertThat(response.statusCode()).isEqualTo(503);
             assertThat(response.headers().firstValue("Retry-After")).hasValue("5");
+        }
+
+        /** The reader refuses by design while others' requests are being read. */
+        @Test
+        void historyGaps_theReaderAnswering503_logNothingAtTheDefaultLevel(CapturedOutput output) throws Exception {
+            READER.open(ONE_GAP);
+            READER.refuseWith(503);
+            int before = output.getAll().length();
+
+            HttpResponse<String> response = get();
+
+            assertThat(response.statusCode()).isEqualTo(503);
+            assertThat(output.getAll().substring(before)).doesNotContain(CONTROLLER_LOGGER);
+        }
+
+        @Test
+        void historyGaps_withNoReaderListening_logAWarning(CapturedOutput output) throws Exception {
+            int before = output.getAll().length();
+
+            get();
+
+            assertThat(output.getAll().substring(before))
+                    .contains("\"level\":\"WARN\",\"logger\":\"" + CONTROLLER_LOGGER + "\"");
         }
 
         /** Each answer breaks the contract in one way, which a lenient reading would pass to the browser. */

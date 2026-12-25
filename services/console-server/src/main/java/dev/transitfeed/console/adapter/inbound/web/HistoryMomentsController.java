@@ -1,6 +1,7 @@
 package dev.transitfeed.console.adapter.inbound.web;
 
 import dev.transitfeed.console.adapter.inbound.web.records.HistoryMomentResponseRecord;
+import dev.transitfeed.console.application.exceptions.HistoryRefusedException;
 import dev.transitfeed.console.application.exceptions.HistoryUnavailableException;
 import dev.transitfeed.console.application.exceptions.MomentBeforeHistoryException;
 import dev.transitfeed.console.application.port.inbound.ReadHistoryMomentPort;
@@ -69,12 +70,19 @@ public class HistoryMomentsController {
             return ResponseEntity.ok(HistoryMomentResponseRecord.from(readHistoryMoment.read(moment)));
         } catch (MomentBeforeHistoryException beforeHistory) {
             return ResponseEntity.notFound().build();
+        } catch (HistoryRefusedException refused) {
+            LOG.debug("history reader refused {} for now", moment);
+            return createRetryLater();
         } catch (HistoryUnavailableException unavailable) {
             LOG.warn("history reader did not answer for {}", moment, unavailable);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds)
-                    .build();
+            return createRetryLater();
         }
+    }
+
+    private ResponseEntity<HistoryMomentResponseRecord> createRetryLater() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds)
+                .build();
     }
 
     /**

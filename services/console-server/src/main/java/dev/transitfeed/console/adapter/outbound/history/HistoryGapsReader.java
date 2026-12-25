@@ -1,9 +1,11 @@
 package dev.transitfeed.console.adapter.outbound.history;
 
 import dev.transitfeed.console.adapter.outbound.history.records.ReaderGapsRecord;
+import dev.transitfeed.console.application.exceptions.HistoryRefusedException;
 import dev.transitfeed.console.application.exceptions.HistoryUnavailableException;
 import dev.transitfeed.console.application.port.outbound.FetchHistoryGapsPort;
 import dev.transitfeed.console.application.records.HistoryGapsRecord;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.core.JacksonException;
@@ -34,6 +36,8 @@ public final class HistoryGapsReader implements FetchHistoryGapsPort {
         try {
             String answer = reader.get().uri("/api/v1/recordingHistory").retrieve().body(String.class);
             return WHOLE_ANSWER.readValue(answer, ReaderGapsRecord.class).toGaps();
+        } catch (HttpServerErrorException.ServiceUnavailable refused) {
+            throw new HistoryRefusedException(refused);
         } catch (RestClientException | JacksonException | IllegalArgumentException failure) {
             throw new HistoryUnavailableException(failure);
         }

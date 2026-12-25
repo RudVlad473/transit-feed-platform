@@ -1,6 +1,7 @@
 package dev.transitfeed.console.adapter.inbound.web;
 
 import dev.transitfeed.console.adapter.inbound.web.records.HistoryGapsResponseRecord;
+import dev.transitfeed.console.application.exceptions.HistoryRefusedException;
 import dev.transitfeed.console.application.exceptions.HistoryUnavailableException;
 import dev.transitfeed.console.application.port.inbound.ReadHistoryGapsPort;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
@@ -31,11 +32,18 @@ public class HistoryGapsController {
     public ResponseEntity<HistoryGapsResponseRecord> historyGaps() {
         try {
             return ResponseEntity.ok(HistoryGapsResponseRecord.from(readHistoryGaps.read()));
+        } catch (HistoryRefusedException refused) {
+            LOG.debug("history reader refused the gaps for now");
+            return createRetryLater();
         } catch (HistoryUnavailableException unavailable) {
             LOG.warn("history reader did not answer for the gaps", unavailable);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds)
-                    .build();
+            return createRetryLater();
         }
+    }
+
+    private ResponseEntity<HistoryGapsResponseRecord> createRetryLater() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterSeconds)
+                .build();
     }
 }

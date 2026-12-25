@@ -22,11 +22,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -37,7 +40,11 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "test.clock.instant=2026-12-25T12:00:00Z")
 @Import(StoppedClockConfig.class)
+@ExtendWith(OutputCaptureExtension.class)
 class HistoryMomentsControllerTest {
+
+    private static final String CONTROLLER_LOGGER =
+            "dev.transitfeed.console.adapter.inbound.web.HistoryMomentsController";
 
     private static final String AT = "at=2026-12-23T04:26:44Z";
 
@@ -135,6 +142,19 @@ class HistoryMomentsControllerTest {
             assertThat(response.statusCode()).isEqualTo(status);
             assertThat(response.headers().firstValue("Retry-After")).isEqualTo(Optional.ofNullable(retryAfter));
         }
+
+        /** The reader refuses by design while it is busy or has not recorded that far. */
+        @Test
+        void historyMoments_theReaderRefusing503_logNothingAtTheDefaultLevel(CapturedOutput output)
+                throws Exception {
+            READER.refuseWith(503);
+            int before = output.getAll().length();
+
+            HttpResponse<String> response = get(AT);
+
+            assertThat(response.statusCode()).isEqualTo(503);
+            assertThat(output.getAll().substring(before)).doesNotContain(CONTROLLER_LOGGER);
+        }
     }
 
     /**
@@ -192,6 +212,16 @@ class HistoryMomentsControllerTest {
 
             assertThat(response.statusCode()).isEqualTo(503);
             assertThat(response.headers().firstValue("Retry-After")).hasValue("5");
+        }
+
+        @Test
+        void historyMoments_withNoReaderListening_logAWarning(CapturedOutput output) throws Exception {
+            int before = output.getAll().length();
+
+            get(AT);
+
+            assertThat(output.getAll().substring(before))
+                    .contains("\"level\":\"WARN\",\"logger\":\"" + CONTROLLER_LOGGER + "\"");
         }
 
         @ParameterizedTest
