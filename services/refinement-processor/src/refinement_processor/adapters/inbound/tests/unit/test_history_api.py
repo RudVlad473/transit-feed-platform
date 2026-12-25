@@ -123,7 +123,8 @@ INSIDE = {"at": "1798000004000"}
 
 
 class TestMomentRoute:
-    @pytest.mark.parametrize("at", ["-1", "x"])
+    # 253370764800000 is 9999-01-01 in milliseconds, the last moment the route takes.
+    @pytest.mark.parametrize("at", ["-1", "x", "253370764800001"])
     def test_the_route_refuses_a_moment_that_is_no_millisecond_count(self, at: str) -> None:
         response = client_of().get(MOMENTS, params={"at": at})
 
@@ -169,13 +170,23 @@ class TestMomentRoute:
 
 
 class TestMomentRouteBounds:
-    def test_a_moment_before_the_history_s_start_answers_404(self) -> None:
-        response = client_of().get(MOMENTS, params={"at": "1797998999999"})
+    @pytest.mark.parametrize(
+        "at", ["1797998999999", "0"], ids=["just before the start", "the least the route takes"]
+    )
+    def test_a_moment_before_the_history_s_start_answers_404(self, at: str) -> None:
+        response = client_of().get(MOMENTS, params={"at": at})
 
         assert response.status_code == 404
 
-    def test_a_moment_after_the_newest_recorded_one_answers_503_with_retry_after(self) -> None:
-        response = client_of().get(MOMENTS, params={"at": "1798000010001"})
+    @pytest.mark.parametrize(
+        "at",
+        ["1798000010001", "253370764800000"],
+        ids=["just after the newest", "the most the route takes"],
+    )
+    def test_a_moment_after_the_newest_recorded_one_answers_503_with_retry_after(
+        self, at: str
+    ) -> None:
+        response = client_of().get(MOMENTS, params={"at": at})
 
         assert response.status_code == 503
         assert response.headers["Retry-After"] == "7"
