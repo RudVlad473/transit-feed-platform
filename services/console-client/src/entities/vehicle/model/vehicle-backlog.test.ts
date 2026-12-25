@@ -247,6 +247,29 @@ describe("parseBacklog", () => {
         ]);
     });
 
+    it("takes nothing from ended_halts into a frame's reports or halts", () => {
+        const endedHalt = { ...halt, vehicle_number: "00901", end_time: "2026-11-25T10:00:30Z" };
+        const vehicles = `[${vehicle("01216", [[T0, 60.1699, 24.9384]])}]`;
+        const frame = `{"vehicles":${vehicles},"halts":[${JSON.stringify(halt)}],"ended_halts":[${JSON.stringify(endedHalt)}]}`;
+
+        const result = parseBacklog(frame);
+
+        expect(result.kind === "reports" && result.reports.map((r) => [r.vehicle_number, r.event_time])).toEqual([
+            ["01216", "2026-11-25T10:00:00.000Z"],
+        ]);
+        expect(result.kind === "reports" && result.halts).toEqual([
+            {
+                operator_id: "0055",
+                vehicle_number: "01216",
+                mode: "bus",
+                halted: true,
+                event_time: "2026-11-25T10:00:00Z",
+                latitude: 60.1699,
+                longitude: 24.9384,
+            },
+        ]);
+    });
+
     it.each([
         ["not an object", 7],
         ["without operator_id", { ...halt, operator_id: undefined }],

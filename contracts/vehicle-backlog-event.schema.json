@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:transitfeed:contracts:vehicle-backlog-event",
   "title": "VehicleBacklogEvent",
-  "description": "The recent history of every Vehicle and the Vehicles halted right now, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
-  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions, and the halts list when it holds no halted Vehicle.",
+  "description": "The recent history of every Vehicle, the Vehicles halted right now and the halts that have just ended, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).",
+  "$comment": "Transport: server-sent events on /api/v1/vehicle-positions/stream, event name vehicle-backlog, exactly one per connection and always the first event, before any vehicle-position event; the data line holds this JSON object. The vehicles list is empty when the server holds no recent positions, the halts list when it holds no halted Vehicle, and the ended_halts list when no halt it holds ended within its backlog window.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["vehicles", "halts"],
+  "required": ["vehicles", "halts", "ended_halts"],
   "properties": {
     "vehicles": {
       "description": "One entry per Vehicle that reported within the server's backlog window, in no particular order.",
@@ -74,6 +74,62 @@
           },
           "event_time": {
             "description": "The Event time, in UTC, of the ARS that began the halt.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "latitude": {
+            "description": "Latitude in degrees (WGS 84) of the ARS that began the halt.",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "description": "Longitude in degrees (WGS 84) of the ARS that began the halt.",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      }
+    },
+    "ended_halts": {
+      "description": "One entry per halt that ended within the server's backlog window before the newest Event time it holds, in no particular order, so that a browser can show the halts of the trail it draws. The list is not limited to the Vehicles listed in vehicles. The halts list is separate and holds only halts still running; no halt is in both.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operator_id",
+          "vehicle_number",
+          "mode",
+          "event_time",
+          "end_time",
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "operator_id": {
+            "description": "The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.",
+            "type": "string",
+            "minLength": 1
+          },
+          "vehicle_number": {
+            "description": "The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).",
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "description": "The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.",
+            "type": "string",
+            "minLength": 1
+          },
+          "event_time": {
+            "description": "The Event time, in UTC, of the arrival (ARS) that began the halt.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_time": {
+            "description": "The Event time, in UTC, of the departure that ended the halt.",
             "type": "string",
             "format": "date-time"
           },

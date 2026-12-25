@@ -2,23 +2,24 @@ package dev.transitfeed.console.adapter.outbound.stream.records;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import dev.transitfeed.console.application.records.HaltChangeRecord;
-import dev.transitfeed.console.application.records.VehicleTrailRecord;
+import dev.transitfeed.console.application.records.BacklogSnapshotRecord;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * The backlog frame of contracts/vehicle-backlog-event.schema.json, field for field: the recent
- * points of every vehicle and the vehicles halted, sent once as the first event of a connection.
+ * points of every vehicle, the vehicles halted and the halts just ended, sent once as the first event
+ * of a connection.
  */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record VehicleBacklogEventRecord(
         @JsonProperty("vehicles") List<BacklogVehicleRecord> vehicles,
-        @JsonProperty("halts") List<BacklogHaltRecord> halts) {
+        @JsonProperty("halts") List<BacklogHaltRecord> halts,
+        @JsonProperty("ended_halts") List<BacklogEndedHaltRecord> endedHalts) {
 
-    public static VehicleBacklogEventRecord from(List<VehicleTrailRecord> trails, List<HaltChangeRecord> halts) {
+    public static VehicleBacklogEventRecord from(BacklogSnapshotRecord snapshot) {
         return new VehicleBacklogEventRecord(
-                trails.stream()
+                snapshot.trails().stream()
                         .map(
                                 trail ->
                                         new BacklogVehicleRecord(
@@ -35,6 +36,10 @@ public record VehicleBacklogEventRecord(
                                                                                 point.longitude()))
                                                         .toList()))
                         .toList(),
-                halts.stream().map(BacklogHaltRecord::from).flatMap(Optional::stream).toList());
+                snapshot.halts().stream()
+                        .map(BacklogHaltRecord::from)
+                        .flatMap(Optional::stream)
+                        .toList(),
+                snapshot.endedHalts().stream().map(BacklogEndedHaltRecord::from).toList());
     }
 }

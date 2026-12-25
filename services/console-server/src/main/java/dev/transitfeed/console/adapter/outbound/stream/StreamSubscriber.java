@@ -251,7 +251,7 @@ final class StreamSubscriber {
                     SseEmitter.event()
                             .name(StreamEventNameEnum.VEHICLE_BACKLOG.wireName())
                             .data(
-                                    VehicleBacklogEventRecord.from(backlog.snapshot(), backlog.halts()),
+                                    VehicleBacklogEventRecord.from(backlog.snapshot()),
                                     MediaType.APPLICATION_JSON);
             case HeartbeatStreamItemRecord heartbeat -> SseEmitter.event().comment("heartbeat");
         };

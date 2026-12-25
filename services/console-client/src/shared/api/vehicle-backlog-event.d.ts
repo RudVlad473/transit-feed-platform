@@ -6,7 +6,7 @@
  */
 
 /**
- * The recent history of every Vehicle and the Vehicles halted right now, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).
+ * The recent history of every Vehicle, the Vehicles halted right now and the halts that have just ended, pushed once by console-server to a browser that has just connected. The names and meanings of the key fields are those of the vehicle-position event (contracts/vehicle-position-event.schema.json).
  */
 export interface VehicleBacklogEvent {
   /**
@@ -56,6 +56,39 @@ export interface VehicleBacklogEvent {
      * The Event time, in UTC, of the ARS that began the halt.
      */
     event_time: string;
+    /**
+     * Latitude in degrees (WGS 84) of the ARS that began the halt.
+     */
+    latitude: number;
+    /**
+     * Longitude in degrees (WGS 84) of the ARS that began the halt.
+     */
+    longitude: number;
+  }[];
+  /**
+   * One entry per halt that ended within the server's backlog window before the newest Event time it holds, in no particular order, so that a browser can show the halts of the trail it draws. The list is not limited to the Vehicles listed in vehicles. The halts list is separate and holds only halts still running; no halt is in both.
+   */
+  ended_halts: {
+    /**
+     * The Operator that owns the Vehicle, zero-padded as on the topic (example 0055). With vehicle_number it identifies the Vehicle.
+     */
+    operator_id: string;
+    /**
+     * The Vehicle's number within its owning Operator, zero-padded as on the topic (example 01216).
+     */
+    vehicle_number: string;
+    /**
+     * The Mode of the Vehicle, lowercase: bus, tram, train, metro or ferry. Not a closed enum here, so that a new mode does not make the browser reject the message.
+     */
+    mode: string;
+    /**
+     * The Event time, in UTC, of the arrival (ARS) that began the halt.
+     */
+    event_time: string;
+    /**
+     * The Event time, in UTC, of the departure that ended the halt.
+     */
+    end_time: string;
     /**
      * Latitude in degrees (WGS 84) of the ARS that began the halt.
      */

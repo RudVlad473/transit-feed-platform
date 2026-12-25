@@ -157,7 +157,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         StreamSubscriber subscriber =
                 new StreamSubscriber(
                         settings,
-                        new BacklogStreamItemRecord(snapshot.trails(), snapshot.halts()),
+                        new BacklogStreamItemRecord(snapshot),
                         points,
                         subscribers,
                         subscriberCount,
