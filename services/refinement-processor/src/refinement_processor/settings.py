@@ -135,8 +135,8 @@ class Settings(BaseSettings):
         return _HistoryFile.model_validate(document).history.days
 
     def load_moment_window(self) -> MomentWindow:
-        """Read `[trail] seconds` and `[history]`'s warm-up and look-ahead; a missing or mistyped
-        key raises."""
+        """Read `[trail]`'s length, spacing and count, `[history]`'s warm-up and look-ahead and
+        `[vehicle] age_limit_seconds`; a missing or mistyped key raises."""
         with Path(self.project_settings_path).open("rb") as file:
             document: dict[str, object] = tomllib.load(file)
         project = _MomentFile.model_validate(document)
@@ -144,9 +144,9 @@ class Settings(BaseSettings):
             trail_ms=project.trail.seconds * MILLISECONDS_PER_SECOND,
             warmup_ms=project.history.warmup_seconds * MILLISECONDS_PER_SECOND,
             lookahead_ms=project.history.lookahead_seconds * MILLISECONDS_PER_SECOND,
-            point_spacing_ms=0,
-            max_points=0,
-            age_limit_ms=0,
+            point_spacing_ms=project.trail.point_spacing_seconds * MILLISECONDS_PER_SECOND,
+            max_points=project.trail.max_points,
+            age_limit_ms=project.vehicle.age_limit_seconds * MILLISECONDS_PER_SECOND,
         )
 
     def load_cleaning_thresholds(self) -> CleaningThresholds:
@@ -191,6 +191,8 @@ class _MomentTrailTable(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
 
     seconds: int
+    point_spacing_seconds: int
+    max_points: Annotated[int, Field(ge=1)]
 
 
 class _MomentHistoryTable(BaseModel):
@@ -200,6 +202,12 @@ class _MomentHistoryTable(BaseModel):
     lookahead_seconds: int
 
 
+class _MomentVehicleTable(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    age_limit_seconds: int
+
+
 class _MomentFile(BaseModel):
     """What the history reader reads of project.toml besides the cleaning thresholds."""
 
@@ -207,6 +215,7 @@ class _MomentFile(BaseModel):
 
     trail: _MomentTrailTable
     history: _MomentHistoryTable
+    vehicle: _MomentVehicleTable
 
 
 class _HistoryTable(BaseModel):

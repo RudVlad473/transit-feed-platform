@@ -35,8 +35,9 @@ INGEST_STEPS_MS = (0, 1, 500, 1_000, 1_000, 2_000, 3_000, 4_000, 10_000, 11_000,
 # two Event times is often one of the steps above.
 BEHIND_MS = (200,) * 12 + (0, 3_000, -4_000, -5_000, -6_000, -9_000, 179_999, 180_000, 180_001)
 # Metres north and east of one point. 59.5 m and 60.5 m in 1 s lie on the two sides of the speed
-# limit, and so do the other distances in the seconds above.
-NORTH_METRES = (0.0, 0.0, 30.0, 59.5, 60.5, 119.5, 180.5, 600.0)
+# limit, and so do the other distances in the seconds above. 2 km is a jump at any of those gaps, so
+# the two sides of the longest gap a speed is checked over are drawn too.
+NORTH_METRES = (0.0, 0.0, 30.0, 59.5, 60.5, 119.5, 180.5, 600.0, 2_000.0)
 EAST_DEGREES = (0.0, 0.0, 0.0, 0.00005, 0.0011)
 BROKEN_COORDINATES = (None, math.nan, math.inf)
 
@@ -86,7 +87,7 @@ def report(
     *,
     vehicle: str = "01216",
     ingest_ms: int = 1_000_000,
-    latitude: float = 60.17,
+    latitude: float | None = 60.17,
 ) -> PositionRow:
     return ("0055", vehicle, "bus", event_ms, ingest_ms, latitude, 24.94)
 
@@ -106,8 +107,9 @@ def test_the_loop_keeps_what_decide_keeps_over_random_streams(
 
 
 def test_the_first_of_two_copies_of_a_report_is_kept() -> None:
-    first = report(1_000_000, latitude=60.17)
-    second = report(1_000_000, latitude=60.1701)
+    first = report(1_000_000)
+    # Without a position, so that no rule about positions can be the one that drops it.
+    second = report(1_000_000, latitude=None)
 
     kept = list(clean_rows([first, second], THRESHOLDS))
 

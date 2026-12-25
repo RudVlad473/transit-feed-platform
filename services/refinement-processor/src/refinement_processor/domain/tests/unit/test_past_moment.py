@@ -147,7 +147,7 @@ class TestTheAgeLimit:
         assert ingest_times(moment) == listed
 
     def test_a_report_timed_after_the_moment_does_not_move_the_newest_ingest_time(self) -> None:
-        kept = [kept_report(969_999, "B"), kept_report(1_000_001, "A", ingest_ms=999_000)]
+        kept = [kept_report(969_999, "B"), kept_report(1_000_001, "A", ingest_ms=1_000_000)]
 
         moment = build_past_moment(AT_MS, kept, WINDOW)
 

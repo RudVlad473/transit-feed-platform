@@ -163,6 +163,7 @@ python_version = "3.13"
 # variables), so no expression in them may be Any (CONVENTIONS, Totality: Python, boundary data).
 # A module name here that matches nothing passes silently.
 module = [
+    "refinement_processor.domain.cleaning_pass",
     "refinement_processor.domain.cleaning_rules",
     "refinement_processor.domain.history_retention",
     "refinement_processor.domain.past_moment",
