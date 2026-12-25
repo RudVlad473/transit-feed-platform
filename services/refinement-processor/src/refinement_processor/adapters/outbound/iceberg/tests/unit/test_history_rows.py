@@ -1,5 +1,5 @@
-"""halt_rows.sql and ingest_buckets.sql, run unmodified by an in-process DuckDB over literal
-rows."""
+"""halt_rows.sql, position_rows.sql and ingest_buckets.sql, run unmodified by an in-process DuckDB
+over literal rows."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -12,6 +12,7 @@ import pytest
 from refinement_processor.adapters.outbound.iceberg.history_rows import (
     fetch_halt_rows,
     fetch_ingest_buckets,
+    fetch_position_rows,
 )
 from refinement_processor.domain.past_moment import EndedHalt, HaltRead, Halts, RunningHalt
 from refinement_processor.domain.recording_gaps import IngestBucket, IngestScan
@@ -82,11 +83,28 @@ def stop_events(lake: duckdb.DuckDBPyConnection) -> StopEvents:
 
 
 def add_position(
-    lake: duckdb.DuckDBPyConnection, ingest_ms: int | None, *, appended_ms: int
+    lake: duckdb.DuckDBPyConnection,
+    ingest_ms: int | None,
+    *,
+    appended_ms: int,
+    vehicle: tuple[str, str] = ("0022", "01216"),
+    mode: str = "bus",
+    event_ms: int | None = 9_999_000,
+    latitude: float | None = 60.17,
+    longitude: float | None = 24.94,
+    offset: int = 0,
 ) -> None:
-    lake.table("lake.history.positions").insert(
-        [None if ingest_ms is None else _instant(ingest_ms), _instant(appended_ms)]
-    )
+    row: list[object] = [
+        *vehicle,
+        mode,
+        None if event_ms is None else _instant(event_ms),
+        None if ingest_ms is None else _instant(ingest_ms),
+        latitude,
+        longitude,
+        offset,
+        _instant(appended_ms),
+    ]
+    lake.table("lake.history.positions").insert(row)
 
 
 def running(
@@ -286,6 +304,91 @@ class TestFetchHaltRows:
         stop_events.add("DEP", AT_MS - 10_000, ingest_ms=departure_ingest_ms)
 
         assert fetch_halt_rows(lake, READ) == halts
+
+
+def ingest_times_read(lake: duckdb.DuckDBPyConnection) -> list[int]:
+    """The Ingest times of the positions read for the window 9,760,000 to 10,060,000."""
+    return [row[4] for row in fetch_position_rows(lake, 9_760_000, 10_060_000)]
+
+
+class TestFetchPositionRows:
+    @pytest.mark.parametrize(
+        ("ingest_ms", "read"),
+        [
+            (9_760_000, [9_760_000]),
+            (9_759_999, []),
+            (10_060_000, [10_060_000]),
+            (10_060_001, []),
+        ],
+        ids=["at the start", "before it", "at the end", "after it"],
+    )
+    def test_a_position_is_read_when_its_ingest_time_lies_in_the_window(
+        self, lake: duckdb.DuckDBPyConnection, ingest_ms: int, read: list[int]
+    ) -> None:
+        add_position(lake, ingest_ms, appended_ms=10_100_000)
+
+        assert ingest_times_read(lake) == read
+
+    @pytest.mark.parametrize(
+        ("appended_ms", "read"),
+        [(9_750_000, [9_760_000]), (9_749_999, [])],
+        ids=["10 s before the window", "earlier"],
+    )
+    def test_a_position_is_read_from_10_s_of_append_time_before_the_window(
+        self, lake: duckdb.DuckDBPyConnection, appended_ms: int, read: list[int]
+    ) -> None:
+        add_position(lake, 9_760_000, appended_ms=appended_ms)
+
+        assert ingest_times_read(lake) == read
+
+    def test_a_position_comes_with_its_times_in_milliseconds_and_in_the_row_s_order(
+        self, lake: duckdb.DuckDBPyConnection
+    ) -> None:
+        add_position(lake, 10_000_000, appended_ms=10_010_000, mode="tram", event_ms=9_998_000)
+
+        rows = list(fetch_position_rows(lake, 9_760_000, 10_060_000))
+
+        assert rows == [("0022", "01216", "tram", 9_998_000, 10_000_000, 60.17, 24.94)]
+
+    def test_a_column_with_no_value_comes_as_none(self, lake: duckdb.DuckDBPyConnection) -> None:
+        add_position(
+            lake, 10_000_000, appended_ms=10_010_000, event_ms=None, latitude=None, longitude=None
+        )
+
+        rows = list(fetch_position_rows(lake, 9_760_000, 10_060_000))
+
+        assert rows == [("0022", "01216", "bus", None, 10_000_000, None, None)]
+
+    @pytest.mark.parametrize(
+        "other",
+        [("0055", "01216"), ("0022", "02")],
+        ids=["the same number under another operator", "another number"],
+    )
+    def test_one_vehicle_s_positions_come_together(
+        self, lake: duckdb.DuckDBPyConnection, other: tuple[str, str]
+    ) -> None:
+        add_position(lake, 10_000_000, appended_ms=10_010_000)
+        add_position(lake, 10_001_000, appended_ms=10_020_000, vehicle=other)
+        add_position(lake, 10_002_000, appended_ms=10_030_000)
+
+        assert ingest_times_read(lake) == [10_000_000, 10_002_000, 10_001_000]
+
+    def test_positions_come_in_the_order_they_were_appended_whatever_their_offsets(
+        self, lake: duckdb.DuckDBPyConnection
+    ) -> None:
+        # A topic created again starts its offsets over.
+        add_position(lake, 10_001_000, appended_ms=10_020_000, offset=1)
+        add_position(lake, 10_000_000, appended_ms=10_010_000, offset=100)
+
+        assert ingest_times_read(lake) == [10_000_000, 10_001_000]
+
+    def test_positions_appended_together_come_in_the_order_of_their_offsets(
+        self, lake: duckdb.DuckDBPyConnection
+    ) -> None:
+        add_position(lake, 10_001_000, appended_ms=10_010_000, offset=2)
+        add_position(lake, 10_000_000, appended_ms=10_010_000, offset=1)
+
+        assert ingest_times_read(lake) == [10_000_000, 10_001_000]
 
 
 class TestFetchIngestBuckets:
