@@ -33,3 +33,9 @@ Both Python and the scripts (user, 2026-12-24).
 3. Rename. Never change a value that is stored or sent; only names.
 
 Related: `2026-12-23-split-the-refinement-processor-by-pod.md` moves the same Python files, so do the split first.
+
+## Java: constant names (user, 2026-12-25)
+
+Google Java Style, section 5.2.4, keeps `UPPER_SNAKE_CASE` for deeply immutable constants and names `static final Logger logger` as not one. Rename the `LOG` fields of `console-server` and `event-log-client` to `log`, the name Lombok's `@Slf4j` uses as far as was remembered (not checked), and add a Checkstyle `MatchXpath` check that a `Logger` field is named `log`.
+
+Checkstyle's own `google_checks.xml` has no `ConstantName` check, so it would not catch this: no linter can tell whether an object is deeply immutable. Other fields in upper case hold types that are not (`AtomicReference`, `AtomicInteger`, `HttpServer`, containers, `Generator`): read them when renaming, and decide whether the check names more types.
