@@ -2,29 +2,20 @@ package dev.transitfeed.console.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.sun.net.httpserver.HttpServer;
 import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
+import dev.transitfeed.console.testsupport.HistoryReaderStub;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
-import dev.transitfeed.console.testsupport.TcpForwarder;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.io.UncheckedIOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -69,11 +60,9 @@ class HistoryMomentsControllerTest {
                     + "\"points\":[[1798192800000,60.17,24.94]]}],"
                     + "\"halts\":[],\"ended_halts\":[]}";
 
-    private static final AtomicReference<String> READER_ANSWER = new AtomicReference<>(MOMENT);
-    private static final AtomicInteger READER_STATUS = new AtomicInteger(200);
-    private static final List<String> ASKED_OF_THE_READER = new CopyOnWriteArrayList<>();
-    private static final HttpServer READER = startReader();
-    private static final TcpForwarder PATH = closedPathTo(READER);
+    /** Answers only the millisecond {@link #AT} names, so a wrongly converted instant gets a 404. */
+    private static final HistoryReaderStub READER =
+            HistoryReaderStub.answeringOnly("/api/v1/history-moments", "at=1798000004000");
 
     @LocalServerPort private int port;
 
@@ -83,12 +72,12 @@ class HistoryMomentsControllerTest {
 
     @DynamicPropertySource
     static void readerUrl(DynamicPropertyRegistry registry) {
-        registry.add("platform.history.reader-url", () -> "http://127.0.0.1:" + PATH.port());
+        registry.add("platform.history.reader-url", READER::url);
     }
 
     @AfterAll
-    static void stopReader() {
-        READER.stop(0);
+    static void stopReader() throws IOException {
+        READER.close();
     }
 
     @Nested
@@ -96,12 +85,12 @@ class HistoryMomentsControllerTest {
 
         @BeforeEach
         void openPath() throws IOException {
-            openReader();
+            READER.open(MOMENT);
         }
 
         @AfterEach
         void closePath() throws IOException {
-            PATH.close();
+            READER.closePath();
         }
 
         @ParameterizedTest
@@ -124,7 +113,7 @@ class HistoryMomentsControllerTest {
         void historyMoments_atAHelsinkiLocalTime_askTheReaderForThatInstant() throws Exception {
             get("local_time=2026-12-21T12:00:00");
 
-            assertThat(ASKED_OF_THE_READER).containsExactly("at=1797847200000");
+            assertThat(READER.asked()).containsExactly("at=1797847200000");
         }
 
         /** The server's clock stands at 12:00:00, and a browser's may run a little ahead of it. */
@@ -132,14 +121,14 @@ class HistoryMomentsControllerTest {
         void historyMoments_atFiveSecondsAfterTheServersClock_askTheReader() throws Exception {
             get("at=2026-12-25T12:00:05Z");
 
-            assertThat(ASKED_OF_THE_READER).containsExactly("at=1798200005000");
+            assertThat(READER.asked()).containsExactly("at=1798200005000");
         }
 
         @ParameterizedTest(name = "the reader''s {0}")
         @CsvSource({"404,", "503, 5"})
         void historyMoments_theReaderRefusing_answerItsRefusal(int status, @Nullable String retryAfter)
                 throws Exception {
-            READER_STATUS.set(status);
+            READER.refuseWith(status);
 
             HttpResponse<String> response = get(AT);
 
@@ -164,12 +153,12 @@ class HistoryMomentsControllerTest {
                     SamplePositionFactory.report("01216", Instant.parse("2026-12-25T10:04:30Z"), 60.18, 24.95),
                     OriginEnum.HISTORY);
             replay.replayReadWhole(true);
-            openReader();
+            READER.open(MOMENT);
         }
 
         @AfterEach
         void closePath() throws IOException {
-            PATH.close();
+            READER.closePath();
         }
 
         @Test
@@ -178,14 +167,14 @@ class HistoryMomentsControllerTest {
 
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo(HELD_MOMENT);
-            assertThat(ASKED_OF_THE_READER).isEmpty();
+            assertThat(READER.asked()).isEmpty();
         }
 
         @Test
         void historyMoments_oneMillisecondBeforeTheOldestCoveredMoment_askTheReader() throws Exception {
             get("at=2026-12-25T10:02:59.999Z");
 
-            assertThat(ASKED_OF_THE_READER).containsExactly("at=1798192979999");
+            assertThat(READER.asked()).containsExactly("at=1798192979999");
         }
     }
 
@@ -194,7 +183,7 @@ class HistoryMomentsControllerTest {
 
         @AfterEach
         void closePath() throws IOException {
-            PATH.close();
+            READER.closePath();
         }
 
         @Test
@@ -215,8 +204,7 @@ class HistoryMomentsControllerTest {
                             + "\"latitude\":60.17,\"longitude\":24.95}],\"ended_halts\":[]}"
                 })
         void historyMoments_withAnAnswerOfAnotherShape_answer503(String answer) throws Exception {
-            READER_ANSWER.set(answer);
-            PATH.open();
+            READER.open(answer);
 
             HttpResponse<String> response = get(AT);
 
@@ -255,60 +243,10 @@ class HistoryMomentsControllerTest {
         assertThat(violations).singleElement().asString().contains("zone");
     }
 
-    private static void openReader() throws IOException {
-        READER_ANSWER.set(MOMENT);
-        READER_STATUS.set(200);
-        ASKED_OF_THE_READER.clear();
-        PATH.open();
-    }
-
     private HttpResponse<String> get(String query) throws IOException, InterruptedException {
         URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/history-moments?" + query);
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
-        }
-    }
-
-    /**
-     * Notes what it is asked. It answers only the millisecond {@link #AT} names, so a wrongly converted
-     * instant gets a 404, and any other status than 200 it is told to give it gives to every request.
-     */
-    private static HttpServer startReader() {
-        try {
-            HttpServer server =
-                    HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            server.createContext("/api/v1/history-moments", exchange -> {
-                try (exchange) {
-                    ASKED_OF_THE_READER.add(exchange.getRequestURI().getQuery());
-                    if (READER_STATUS.get() != 200) {
-                        exchange.sendResponseHeaders(READER_STATUS.get(), -1);
-                        return;
-                    }
-                    if (!"at=1798000004000".equals(exchange.getRequestURI().getQuery())) {
-                        exchange.sendResponseHeaders(404, -1);
-                        return;
-                    }
-                    byte[] body = READER_ANSWER.get().getBytes(StandardCharsets.UTF_8);
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, body.length);
-                    try (OutputStream out = exchange.getResponseBody()) {
-                        out.write(body);
-                    }
-                }
-            });
-            server.start();
-            return server;
-        } catch (IOException unbound) {
-            throw new UncheckedIOException(unbound);
-        }
-    }
-
-    private static TcpForwarder closedPathTo(HttpServer target) {
-        try {
-            return new TcpForwarder(
-                    InetAddress.getLoopbackAddress().getHostAddress(), target.getAddress().getPort());
-        } catch (IOException unbound) {
-            throw new UncheckedIOException(unbound);
         }
     }
 }

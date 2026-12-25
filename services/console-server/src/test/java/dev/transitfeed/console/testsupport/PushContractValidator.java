@@ -23,7 +23,13 @@ public final class PushContractValidator {
 
     private static final Schema HISTORY_MOMENT_SCHEMA = load("history-moment");
 
+    private static final Schema HISTORY_GAPS_SCHEMA = load("history-gaps");
+
     private PushContractValidator() {}
+
+    public static List<String> historyGapsViolations(String json) {
+        return violations(HISTORY_GAPS_SCHEMA, json);
+    }
 
     public static List<String> historyMomentViolations(String json) {
         return violations(HISTORY_MOMENT_SCHEMA, json);
