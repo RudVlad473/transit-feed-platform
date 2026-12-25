@@ -132,6 +132,6 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Bad:** `GET /api/v1/history-moments?at=…`: a hyphenated segment, named for where the data is stored.
 - **Good:** `GET /api/v1/snapshots:lookup?at=…`. (illustrative)
 - **Severity:** WARNING
-- **Mechanical:** `review-only`
-- **Gap:** No check reads the routes yet. The routes written before this rule are renamed by the todo of 2026-12-25, not by the next diff that touches them.
+- **Mechanical:** checks 1 and 2 in `ArchitectureTest` (`console-server`) and `tests/unit/test_architecture.py` (`refinement-processor`); checks 3 to 7 `review-only`
+- **Gap:** The tests read the `@…Mapping` methods of `console-server` and the history API's OpenAPI paths, so a `RouterFunction` route or a second FastAPI app is not seen. `ArchitectureTest` lets the two released paths through until their removal todo is done.
 - **Source:** user, 2026-12-25: adopt AIP naming for the routes, with "a rubric to go over instead of abstract 'google api standards'"

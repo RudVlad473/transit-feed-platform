@@ -2,10 +2,10 @@
 
 Answer each check pass or fail for every route the diff adds or changes, and cite its number in a finding. The routes are the `@…Mapping` paths of `console-server` and the FastAPI paths of `refinement-processor`. Health and metrics endpoints are out of scope.
 
+Checks 1 (the path starts `/api/v1/`) and 2 (segments in `camelCase`, [AIP-122](https://google.aip.dev/122)) are not a reviewer's: the architecture tests of both services hold them.
+
 | # | Check | Pass | Fail | From |
 | --- | --- | --- | --- | --- |
-| 1 | The path starts `/api/v1/` | `/api/v1/snapshots` | `/snapshots` | this project |
-| 2 | A segment holds only ASCII letters and digits, begins lower case and joins words in `camelCase` | `vehiclePositions` | `vehicle-positions`, `vehicle_positions` | [AIP-122](https://google.aip.dev/122) |
 | 3 | A collection is a plural noun; a plural is not coined for a word without one | `snapshots` | `snapshot`, `infos` | AIP-122 |
 | 4 | A resource that exists exactly once is a singular noun with no ID | `serverTime` | `serverTimes` | [AIP-156](https://google.aip.dev/156) |
 | 5 | A segment names what the caller receives, in the glossary's words (`X-01`), not how or where it is stored | `recordingHistory` | `lakeRows`, `bufferedPositions` | this project |

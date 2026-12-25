@@ -8,6 +8,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaParameter;
@@ -17,7 +18,14 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.lang.reflect.AnnotatedElement;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 class ArchitectureTest {
 
@@ -27,6 +35,14 @@ class ArchitectureTest {
     private static final String STREAM_ADAPTER = ROOT + ".adapter.outbound.stream..";
     private static final String METRICS_ADAPTER = ROOT + ".adapter.outbound.metrics..";
     private static final String HISTORY_ADAPTER = ROOT + ".adapter.outbound.history..";
+
+    /** camelCase segments or path variables, the last with a custom method's {@code :verb} or without. */
+    private static final Pattern CAMEL_CASE_PATH =
+            Pattern.compile("(/([a-z][a-zA-Z0-9]*|\\{[a-zA-Z]+}))+(:[a-z][a-zA-Z0-9]*)?");
+
+    /** Released paths, answered for one release beside their new names; they leave with their mappings. */
+    private static final Set<String> RELEASED_PATHS =
+            Set.of("/api/v1/server-time", "/api/v1/vehicle-positions/stream");
 
     /** Only this service's classes: the generated Avro classes under dev.transitfeed.events have nested builders. */
     private static final JavaClasses CLASSES = new ClassFileImporter().importPackages(ROOT);
@@ -277,6 +293,57 @@ class ArchitectureTest {
                         .haveSimpleNameEndingWith("Filter");
 
         rule.check(CLASSES);
+    }
+
+    @Test
+    void route_outsideApiV1_failsTheBuild() {
+        ArchRule rule =
+                methods()
+                        .that(areRoutes())
+                        .should(mapOnlyPaths("start /api/v1/ (X-09 check 1)", path -> path.startsWith("/api/v1/")));
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    void route_withASegmentThatIsNotCamelCase_failsTheBuild() {
+        ArchRule rule =
+                methods()
+                        .that(areRoutes())
+                        .should(mapOnlyPaths(
+                                "hold only camelCase segments (X-09 check 2)",
+                                path -> RELEASED_PATHS.contains(path)
+                                        || CAMEL_CASE_PATH.matcher(path).matches()));
+
+        rule.check(PRODUCTION_CLASSES);
+    }
+
+    private static DescribedPredicate<JavaMethod> areRoutes() {
+        return DescribedPredicate.describe(
+                "are routes",
+                method -> AnnotatedElementUtils.hasAnnotation(method.reflect(), RequestMapping.class));
+    }
+
+    private static ArchCondition<JavaMethod> mapOnlyPaths(String description, Predicate<String> allowed) {
+        return new ArchCondition<>(description) {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                for (String prefix : mappedPaths(method.getOwner().reflect())) {
+                    for (String path : mappedPaths(method.reflect())) {
+                        if (!allowed.test(prefix + path)) {
+                            events.add(SimpleConditionEvent.violated(
+                                    method, method.getFullName() + " maps " + prefix + path));
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    /** The paths of the element's mapping, one empty path when it names none. */
+    private static List<String> mappedPaths(AnnotatedElement element) {
+        RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(element, RequestMapping.class);
+        return mapping == null || mapping.path().length == 0 ? List.of("") : List.of(mapping.path());
     }
 
     private static ArchCondition<JavaMethod> haveEveryRequestParamValidated() {
