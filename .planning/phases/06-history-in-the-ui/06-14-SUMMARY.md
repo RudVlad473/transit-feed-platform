@@ -294,3 +294,23 @@ Processor health and query health tests, and ingest health tests.
 2. **Name the ones to reopen.**
 
 PLAN-01 and PLAN-05 are not marked complete: that is left to the phase verification.
+
+## Task 3: what was decided (2026-12-25)
+
+Decided by the orchestrator under the user's instruction of 2026-12-24 (`.continue-here.md`): for every open item, take the recommended option and record it with its alternatives. The user did not answer these one by one; each alternative above is still open to them.
+
+Option 1 is taken for Q1 to Q17. What that leaves to do:
+
+| Item | Follow-up | When |
+| --- | --- | --- |
+| Q1 | push, then watch prod and revert if worse | after Q2, Q3, a green full gate, closed reviews and `prod:bootstrap` |
+| Q2 | pin `3.20`, recorded as an exception to the 7-day adoption age | before the full gate |
+| Q3 | swap the jar for `kafka-clients` 4.3.2, run processor integration and the stack test | before the full gate |
+| Q6 | quick task: cause of the evictions, and an alert | after the release; "while unpushed" no longer applies once Q1 is done |
+| Q9, Q10, Q12 | approve the role words; keep `ingest_message.py` and record it in the Router; route rows stand | at phase close |
+| Q13 | one quick task for the five smaller fixes | after the phase closes |
+| Q14 | amend the Java preset in `custom-ai-skills` | at phase close |
+| Q15 | 06.1's context says the 503 is retryable | at phase close |
+| Q4, Q5, Q7, Q8, Q11, Q16, Q17 | nothing to change | - |
+
+If the 4.3.2 jar fails the integration or stack tests, Q3 falls back to its option 2 (accept both advisories, narrowed to that jar, with an expiry).
