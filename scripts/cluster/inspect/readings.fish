@@ -5,7 +5,8 @@
 # lock and while the cluster is unhealthy. It needs the tunnel, which the entry point opens first.
 #
 # The kubeconfig context that names the cluster is passed unquoted to kubectl: a missing one then
-# fails, where an empty string would read whichever context is current (tried 2026-12-24).
+# fails, where an empty string would read whichever context is current (tried 2026-12-24, and no test
+# holds it: it is kubectl's behaviour, and a wrong reading shows the other cluster's names).
 
 # Every pod with its readiness, restarts and UID. A pod being deleted still reads Running; DELETED names it.
 # Usage: cluster_status <context>

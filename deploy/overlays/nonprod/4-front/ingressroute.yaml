@@ -5,6 +5,7 @@
 # drop the older path after the first release that serves the new one.
 # The rule without caps refuses `;` (console-server ignores it, 2026-12-14) and `%3A` (console-server
 # decodes it to `:`, Traefik does not, 2026-12-25): either would reach a capped route past its caps.
+# No test holds what Traefik matches, as only the running proxy shows it.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:

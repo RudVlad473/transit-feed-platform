@@ -62,7 +62,8 @@ scrape_configs:
   # sampler of its own. The kubelet answers 401 without a token, so the job sends the pod's own
   # ServiceAccount token (statefulset.yaml, volume kube-api-access) and checks TLS against the cluster CA.
   # container_oom_events_total is left out because it stays 0 under k3d, where the kernel's path of a killed container
-  # starts with the node container's own scope (seen on Kubernetes 1.35.5, 2026-12-24).
+  # starts with the node container's own scope (seen on Kubernetes 1.35.5, 2026-12-24). No test holds that: it
+  # takes a container killed on a running cluster.
   - job_name: cadvisor
     scheme: https
     metrics_path: /metrics/cadvisor

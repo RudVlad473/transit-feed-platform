@@ -44,6 +44,7 @@ switch "$subcommand"
         set -l usage "prod.fish metric <query> [time] (quote a query that has spaces; a time is 1797840000, 2026-12-21T08:00:00Z or 2026-12-21T10:00:00+02:00)"
         contains -- (count $argv) 1 2; or usage_error $usage
         # Prometheus answers an empty time with the value of now (tried 2026-12-24), so the form is checked here.
+        # No test holds that: it is Prometheus's behaviour, seen only against a running one.
         if set -q argv[2]
             string match -qr '^([0-9]+(\.[0-9]+)?|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2}))$' -- $argv[2]
             or usage_error $usage
