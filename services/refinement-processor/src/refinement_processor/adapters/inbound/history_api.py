@@ -1,4 +1,4 @@
-"""The history reader's HTTP API, in the shapes of contracts/history-{moment,gaps}.schema.json.
+"""The history reader's HTTP API, answering contracts/{snapshot,recording-history}.schema.json.
 
 Only console-server reaches it (deploy/base/refinement-processor/networkpolicy-history-reader.yaml).
 A moment it cannot answer is refused and never answered empty, which would read as no vehicles.
@@ -191,7 +191,7 @@ def create_history_api(
     """The two routes; at most `concurrency` moments and `GAPS_PLACES` gap requests at a time."""
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_api_route(
-        "/api/v1/history-moments",
+        "/api/v1/snapshots:lookup",
         partial(
             answer_history_moment,
             read_moment,
@@ -203,7 +203,7 @@ def create_history_api(
         methods=["GET"],
     )
     api.add_api_route(
-        "/api/v1/history-gaps",
+        "/api/v1/recordingHistory",
         partial(answer_history_gaps, read_gaps, BoundedSemaphore(GAPS_PLACES), retry_after_seconds),
         response_model=HistoryGapsResponse,
         methods=["GET"],

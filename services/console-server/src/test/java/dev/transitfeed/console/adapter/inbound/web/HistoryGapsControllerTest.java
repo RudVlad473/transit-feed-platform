@@ -39,7 +39,7 @@ class HistoryGapsControllerTest {
 
     private static final String NOTHING_RECORDED = "{\"history_start\":null,\"recorded_until\":null,\"gaps\":[]}";
 
-    private static final HistoryReaderStub READER = HistoryReaderStub.of("/api/v1/history-gaps");
+    private static final HistoryReaderStub READER = HistoryReaderStub.of("/api/v1/recordingHistory");
 
     @LocalServerPort private int port;
 
@@ -73,7 +73,7 @@ class HistoryGapsControllerTest {
 
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.body()).isEqualTo(answer);
-            assertThat(PushContractValidator.historyGapsViolations(response.body())).isEmpty();
+            assertThat(PushContractValidator.recordingHistoryViolations(response.body())).isEmpty();
         }
     }
 
@@ -159,13 +159,13 @@ class HistoryGapsControllerTest {
     void historyGapsContract_answerWithAnExtraKey_isRefused() {
         String extra = "{\"history_start\":null,\"recorded_until\":null,\"gaps\":[],\"zone\":1}";
 
-        List<String> violations = PushContractValidator.historyGapsViolations(extra);
+        List<String> violations = PushContractValidator.recordingHistoryViolations(extra);
 
         assertThat(violations).singleElement().asString().contains("zone");
     }
 
     private HttpResponse<String> get() throws IOException, InterruptedException {
-        URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/history-gaps");
+        URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/recordingHistory");
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
         }

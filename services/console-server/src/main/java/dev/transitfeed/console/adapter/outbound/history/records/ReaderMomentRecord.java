@@ -5,7 +5,7 @@ import dev.transitfeed.console.application.records.HistoryMomentRecord;
 import java.time.Instant;
 import java.util.List;
 
-/** The history reader's answer, contracts/history-moment.schema.json field for field. */
+/** The history reader's answer, contracts/snapshot.schema.json field for field. */
 public record ReaderMomentRecord(
         @JsonProperty("at") Instant at,
         @JsonProperty("vehicles") List<ReaderVehicleRecord> vehicles,

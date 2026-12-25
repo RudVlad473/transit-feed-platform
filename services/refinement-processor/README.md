@@ -103,13 +103,13 @@ the two tables, with DuckDB and the live cleaning rules, and without Spark
 
 It serves two routes on `HISTORY_API_PORT` (8000), which only console-server may reach:
 
-- `GET /api/v1/history-moments?at=<ms since the Unix epoch>`, one past moment
-  (`contracts/history-moment.schema.json`). Before the history's start it answers 404, after the
+- `GET /api/v1/snapshots:lookup?at=<ms since the Unix epoch>`, one past moment
+  (`contracts/snapshot.schema.json`). Before the history's start it answers 404, after the
   newest recorded moment 503, and 503 while `HISTORY_CONCURRENCY` moments are being answered; each
   503 carries a `Retry-After`, and each refusal is logged with its reason.
-- `GET /api/v1/history-gaps`, the history's start, how far it is recorded and the stretches longer
+- `GET /api/v1/recordingHistory`, the history's start, how far it is recorded and the stretches longer
   than `[history] gap_seconds` (60) in which no report was ingested
-  (`contracts/history-gaps.schema.json`). It answers 503 with `Retry-After` while 4 such requests
+  (`contracts/recording-history.schema.json`). It answers 503 with `Retry-After` while 4 such requests
   are being answered.
 
 The history starts at the later of the first recorded report and `[history] days` before now. The

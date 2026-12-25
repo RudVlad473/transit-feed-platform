@@ -8,7 +8,7 @@
 /**
  * Where the recorded history starts, how far it reaches and where it has gaps. A moment before history_start or after recorded_until has no picture.
  */
-export interface HistoryGaps {
+export interface RecordingHistory {
   /**
    * The first moment the history can answer, in UTC: the first recorded report, or the oldest moment still kept when that report is older. Null when nothing is recorded.
    */

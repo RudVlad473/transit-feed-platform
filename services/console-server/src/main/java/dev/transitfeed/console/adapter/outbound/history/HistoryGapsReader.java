@@ -32,7 +32,7 @@ public final class HistoryGapsReader implements FetchHistoryGapsPort {
     @Override
     public HistoryGapsRecord fetch() {
         try {
-            String answer = reader.get().uri("/api/v1/history-gaps").retrieve().body(String.class);
+            String answer = reader.get().uri("/api/v1/recordingHistory").retrieve().body(String.class);
             return WHOLE_ANSWER.readValue(answer, ReaderGapsRecord.class).toGaps();
         } catch (RestClientException | JacksonException | IllegalArgumentException failure) {
             throw new HistoryUnavailableException(failure);

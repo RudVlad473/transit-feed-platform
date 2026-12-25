@@ -5,5 +5,5 @@ src/shared/api/vehicle-position-event.d.ts
 src/shared/api/vehicle-backlog-event.d.ts
 src/shared/api/vehicle-halt-event.d.ts
 src/shared/api/server-time.d.ts
-src/shared/api/history-moment.d.ts
-src/shared/api/history-gaps.d.ts
+src/shared/api/snapshot.d.ts
+src/shared/api/recording-history.d.ts

@@ -53,7 +53,7 @@ public class HistoryMomentsController {
         this.clock = clock;
     }
 
-    @GetMapping(path = "/api/v1/history-moments", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = "/api/v1/snapshots:lookup", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HistoryMomentResponseRecord> historyMoment(
             @RequestParam(name = "at", required = false) @Pattern(regexp = INSTANT) @Nullable String at,
             @RequestParam(name = "local_time", required = false) @Pattern(regexp = LOCAL_TIME) @Nullable

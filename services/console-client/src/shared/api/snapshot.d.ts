@@ -8,7 +8,7 @@
 /**
  * The picture at one past moment: the recent positions of every Vehicle then reporting, the Vehicles then halted and the halts that had just ended. The names and meanings of the key fields are those of the vehicle-backlog event (contracts/vehicle-backlog-event.schema.json).
  */
-export interface HistoryMoment {
+export interface Snapshot {
   /**
    * The moment the picture is of, in UTC.
    */

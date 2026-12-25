@@ -27,7 +27,7 @@ public class HistoryGapsController {
         this.retryAfterSeconds = Long.toString(settings.history().retryAfter().toSeconds());
     }
 
-    @GetMapping(path = "/api/v1/history-gaps", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = "/api/v1/recordingHistory", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HistoryGapsResponseRecord> historyGaps() {
         try {
             return ResponseEntity.ok(HistoryGapsResponseRecord.from(readHistoryGaps.read()));

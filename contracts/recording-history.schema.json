@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:transitfeed:contracts:history-gaps",
-  "title": "HistoryGaps",
+  "$id": "urn:transitfeed:contracts:recording-history",
+  "title": "RecordingHistory",
   "description": "Where the recorded history starts, how far it reaches and where it has gaps. A moment before history_start or after recorded_until has no picture.",
-  "$comment": "Two hops carry this object, both a GET of /api/v1/history-gaps with no parameter: history-reader's answer to console-server and console-server's answer to the browser.",
+  "$comment": "Two hops carry this object, both a GET of /api/v1/recordingHistory with no parameter: history-reader's answer to console-server and console-server's answer to the browser.",
   "type": "object",
   "additionalProperties": false,
   "required": ["history_start", "recorded_until", "gaps"],

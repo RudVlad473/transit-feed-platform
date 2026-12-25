@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** The answer of contracts/history-gaps.schema.json, field for field. */
+/** The answer of contracts/recording-history.schema.json, field for field. */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record HistoryGapsResponseRecord(
         @JsonProperty("history_start") @Nullable Instant historyStart,

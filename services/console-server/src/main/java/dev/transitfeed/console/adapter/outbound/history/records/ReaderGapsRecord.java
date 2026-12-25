@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** The history reader's answer, contracts/history-gaps.schema.json field for field. */
+/** The history reader's answer, contracts/recording-history.schema.json field for field. */
 public record ReaderGapsRecord(
         @JsonProperty("history_start") @Nullable Instant historyStart,
         @JsonProperty("recorded_until") @Nullable Instant recordedUntil,

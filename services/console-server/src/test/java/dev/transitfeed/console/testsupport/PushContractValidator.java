@@ -21,18 +21,18 @@ public final class PushContractValidator {
 
     private static final Schema SERVER_TIME_SCHEMA = load("server-time");
 
-    private static final Schema HISTORY_MOMENT_SCHEMA = load("history-moment");
+    private static final Schema SNAPSHOT_SCHEMA = load("snapshot");
 
-    private static final Schema HISTORY_GAPS_SCHEMA = load("history-gaps");
+    private static final Schema RECORDING_HISTORY_SCHEMA = load("recording-history");
 
     private PushContractValidator() {}
 
-    public static List<String> historyGapsViolations(String json) {
-        return violations(HISTORY_GAPS_SCHEMA, json);
+    public static List<String> recordingHistoryViolations(String json) {
+        return violations(RECORDING_HISTORY_SCHEMA, json);
     }
 
-    public static List<String> historyMomentViolations(String json) {
-        return violations(HISTORY_MOMENT_SCHEMA, json);
+    public static List<String> snapshotViolations(String json) {
+        return violations(SNAPSHOT_SCHEMA, json);
     }
 
     public static List<String> serverTimeViolations(String json) {

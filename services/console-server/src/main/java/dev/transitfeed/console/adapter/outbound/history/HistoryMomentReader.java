@@ -36,7 +36,7 @@ public final class HistoryMomentReader implements FetchHistoryMomentPort {
     public HistoryMomentRecord fetch(Instant at) {
         try {
             String answer = reader.get()
-                    .uri(uri -> uri.path("/api/v1/history-moments")
+                    .uri(uri -> uri.path("/api/v1/snapshots:lookup")
                             .queryParam("at", at.toEpochMilli())
                             .build())
                     .retrieve()

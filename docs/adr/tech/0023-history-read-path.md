@@ -68,7 +68,7 @@ So a report ingested after T cannot move the reference. C-046 read a moment with
 
 **Helsinki time.** `console-server` takes an instant or a Helsinki local date and time, and resolves the second with `java.time` (PLAN-01).
 
-**Hand-off contract.** `contracts/history-moment.schema.json` and `contracts/history-gaps.schema.json`, used by both hops.
+**Hand-off contract.** `contracts/snapshot.schema.json` and `contracts/recording-history.schema.json`, used by both hops.
 
 **`console-server` never reads the lake.** An `ArchitectureTest` rule, added in plan 06-07, fails the build when `console-server` depends on DuckDB, Iceberg, Parquet, Hadoop or the AWS SDK.
 

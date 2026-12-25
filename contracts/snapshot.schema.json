@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:transitfeed:contracts:history-moment",
-  "title": "HistoryMoment",
+  "$id": "urn:transitfeed:contracts:snapshot",
+  "title": "Snapshot",
   "description": "The picture at one past moment: the recent positions of every Vehicle then reporting, the Vehicles then halted and the halts that had just ended. The names and meanings of the key fields are those of the vehicle-backlog event (contracts/vehicle-backlog-event.schema.json).",
-  "$comment": "Two hops carry this object, both a GET of /api/v1/history-moments with the moment in the query parameter at: history-reader's answer to console-server (at in milliseconds since the Unix epoch) and console-server's answer to the browser (at as an ISO 8601 instant).",
+  "$comment": "Two hops carry this object, both a GET of /api/v1/snapshots:lookup with the moment in the query parameter at: history-reader's answer to console-server (at in milliseconds since the Unix epoch) and console-server's answer to the browser (at as an ISO 8601 instant).",
   "type": "object",
   "additionalProperties": false,
   "required": ["at", "vehicles", "halts", "ended_halts"],

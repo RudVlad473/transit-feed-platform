@@ -180,14 +180,14 @@ def history_moment_reader(history_reader_address: str) -> Callable[[int], "HttpA
     Not the reader of history_reader.py, which reads the tables' rows with Spark.
     """
     return lambda at_ms: answer_to(
-        f"http://{history_reader_address}/api/v1/history-moments?at={at_ms}"
+        f"http://{history_reader_address}/api/v1/snapshots:lookup?at={at_ms}"
     )
 
 
 @pytest.fixture(scope="module")
 def history_gaps_reader(history_reader_address: str) -> Callable[[], "HttpAnswer"]:
     """One request for the history's bounds and gaps."""
-    return lambda: answer_to(f"http://{history_reader_address}/api/v1/history-gaps")
+    return lambda: answer_to(f"http://{history_reader_address}/api/v1/recordingHistory")
 
 
 def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:

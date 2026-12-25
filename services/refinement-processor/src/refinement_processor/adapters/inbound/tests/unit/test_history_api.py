@@ -117,7 +117,7 @@ def client_of(
     return TestClient(api)
 
 
-MOMENTS = "/api/v1/history-moments"
+MOMENTS = "/api/v1/snapshots:lookup"
 # A moment inside the history of read_one_gap_history.
 INSIDE = {"at": "1798000004000"}
 
@@ -224,7 +224,7 @@ class TestGapsRoute:
     def test_the_route_answers_the_history_s_bounds_and_gaps_in_the_contract_s_shape(
         self,
     ) -> None:
-        response = client_of().get("/api/v1/history-gaps")
+        response = client_of().get("/api/v1/recordingHistory")
 
         assert response.status_code == 200
         assert response.json() == {
@@ -239,7 +239,7 @@ class TestGapsRoute:
         }
 
     def test_the_route_answers_nulls_when_nothing_is_recorded(self) -> None:
-        response = client_of(read_gaps=read_empty_history).get("/api/v1/history-gaps")
+        response = client_of(read_gaps=read_empty_history).get("/api/v1/recordingHistory")
 
         assert response.status_code == 200
         assert response.json() == {"history_start": None, "recorded_until": None, "gaps": []}
@@ -251,9 +251,9 @@ class TestGapsRouteConcurrency:
         client = client_of(read_gaps=reader)
 
         with ThreadPoolExecutor(max_workers=4) as pool:
-            held = [pool.submit(client.get, "/api/v1/history-gaps") for _ in range(4)]
+            held = [pool.submit(client.get, "/api/v1/recordingHistory") for _ in range(4)]
             assert all(reader.entered.acquire(timeout=5) for _ in range(4))
-            fifth = client.get("/api/v1/history-gaps")
+            fifth = client.get("/api/v1/recordingHistory")
             reader.release.set()
 
         assert fifth.status_code == 503
@@ -264,8 +264,8 @@ class TestGapsRouteConcurrency:
         client = client_of(read_gaps=FailingGapsReader(failures=4))
         for _ in range(4):
             with pytest.raises(OSError, match="did not answer"):
-                client.get("/api/v1/history-gaps")
+                client.get("/api/v1/recordingHistory")
 
-        response = client.get("/api/v1/history-gaps")
+        response = client.get("/api/v1/recordingHistory")
 
         assert response.status_code == 200

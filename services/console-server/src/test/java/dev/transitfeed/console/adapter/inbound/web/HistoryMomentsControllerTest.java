@@ -62,7 +62,7 @@ class HistoryMomentsControllerTest {
 
     /** Answers only the millisecond {@link #AT} names, so a wrongly converted instant gets a 404. */
     private static final HistoryReaderStub READER =
-            HistoryReaderStub.answeringOnly("/api/v1/history-moments", "at=1798000004000");
+            HistoryReaderStub.answeringOnly("/api/v1/snapshots:lookup", "at=1798000004000");
 
     @LocalServerPort private int port;
 
@@ -106,7 +106,7 @@ class HistoryMomentsControllerTest {
         void historyMoments_answerMatchesItsContract() throws Exception {
             HttpResponse<String> response = get(AT);
 
-            assertThat(PushContractValidator.historyMomentViolations(response.body())).isEmpty();
+            assertThat(PushContractValidator.snapshotViolations(response.body())).isEmpty();
         }
 
         @Test
@@ -238,13 +238,13 @@ class HistoryMomentsControllerTest {
     void historyMomentContract_answerWithAnExtraKey_isRefused() {
         String extra = "{\"at\":\"2026-12-23T04:26:44Z\",\"vehicles\":[],\"halts\":[],\"ended_halts\":[],\"zone\":1}";
 
-        List<String> violations = PushContractValidator.historyMomentViolations(extra);
+        List<String> violations = PushContractValidator.snapshotViolations(extra);
 
         assertThat(violations).singleElement().asString().contains("zone");
     }
 
     private HttpResponse<String> get(String query) throws IOException, InterruptedException {
-        URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/history-moments?" + query);
+        URI uri = URI.create("http://127.0.0.1:" + port + "/api/v1/snapshots:lookup?" + query);
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
         }

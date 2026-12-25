@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-/** The answer of contracts/history-moment.schema.json, field for field. */
+/** The answer of contracts/snapshot.schema.json, field for field. */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record HistoryMomentResponseRecord(
         @JsonProperty("at") Instant at,
