@@ -26,6 +26,9 @@ spec:
       middlewares:
         - name: visitor-rate
         - name: visitor-moments
+      # A total, where console-server's own deadline is checked only between two writes.
+      respondingTimeouts:
+        writeTimeout: 60s
       services:
         - name: console-server
           port: 8080

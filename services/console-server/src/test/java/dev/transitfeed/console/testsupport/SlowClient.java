@@ -57,6 +57,12 @@ public final class SlowClient implements AutoCloseable {
         return socket.getInputStream();
     }
 
+    /** Reads that many bytes of the answer, or all there is, and stops again. */
+    public void fetchPart(int bytes) throws IOException {
+        socket.setReceiveBufferSize(65_536);
+        socket.getInputStream().readNBytes(bytes);
+    }
+
     /** Reads what is left of the answer, to the end of the connection. */
     public void fetchRest() throws IOException {
         socket.setReceiveBufferSize(65_536);

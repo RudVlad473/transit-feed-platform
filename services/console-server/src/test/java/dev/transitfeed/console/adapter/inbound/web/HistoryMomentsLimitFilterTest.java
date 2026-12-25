@@ -1,6 +1,7 @@
 package dev.transitfeed.console.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
@@ -8,6 +9,8 @@ import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SlowClient;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,13 +33,14 @@ import org.springframework.test.annotation.DirtiesContext;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "test.clock.instant=2026-12-25T12:00:00Z")
+        properties = {"test.clock.instant=2026-12-25T12:00:00Z", "platform.history.moment-write-deadline=2s"})
 @Import({StoppedClockConfig.class, ThrowingRequestConfig.class})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class HistoryMomentsLimitFilterTest {
 
     private static final String LOOKUP = "/api/v1/snapshots:lookup";
     private static final String MOMENT = "?at=2026-12-25T10:03:00Z";
+    private static final Duration PAST_THE_DEADLINE = Duration.ofSeconds(3);
 
     private final List<SlowClient> clients = new ArrayList<>();
 
@@ -104,6 +108,33 @@ class HistoryMomentsLimitFilterTest {
         List<String> head = ask(LOOKUP);
 
         assertThat(head.getFirst()).startsWith("HTTP/1.1 200");
+    }
+
+    /**
+     * A part that lets the server's blocked write go on, and less than the answer, so that without a
+     * deadline the write blocks again and keeps its place.
+     */
+    @Test
+    void historyMoments_withAnswersReadInPartPastTheDeadline_freeTheirPlaces() throws Exception {
+        holdUnread(4);
+        Thread.sleep(PAST_THE_DEADLINE);
+
+        for (SlowClient client : List.copyOf(clients)) {
+            client.fetchPart(2_000_000);
+        }
+
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(ask(LOOKUP).getFirst()).startsWith("HTTP/1.1 200"));
+    }
+
+    @Test
+    void historyMoments_withAnAnswerReadPastTheDeadline_endWithoutTheLastChunk() throws Exception {
+        holdUnread(1);
+        Thread.sleep(PAST_THE_DEADLINE);
+
+        byte[] rest = clients.getFirst().fetchStream(Duration.ofSeconds(30)).readAllBytes();
+
+        assertThat(new String(rest, StandardCharsets.US_ASCII)).doesNotEndWith("\r\n0\r\n\r\n");
     }
 
     private void holdUnread(int count) throws IOException {

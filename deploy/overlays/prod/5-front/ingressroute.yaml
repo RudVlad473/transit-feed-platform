@@ -25,6 +25,8 @@ spec:
       middlewares:
         - name: visitor-rate
         - name: visitor-moments
+      respondingTimeouts:
+        writeTimeout: 60s
       services:
         - name: console-server
           port: 8080
