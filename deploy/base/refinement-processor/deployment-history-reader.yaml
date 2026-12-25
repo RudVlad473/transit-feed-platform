@@ -10,6 +10,9 @@ metadata:
     app.kubernetes.io/name: history-reader
 spec:
   replicas: 1
+  # The node has no room for a second reader beside the old one.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: history-reader
