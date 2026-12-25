@@ -19,6 +19,7 @@ public final class TcpForwarder implements AutoCloseable {
     private final int targetPort;
     private final int port;
     private final List<Socket> relayed = new ArrayList<>();
+    private final List<Thread> blocked = new ArrayList<>();
     private @Nullable ServerSocket listening;
 
     public TcpForwarder(String targetHost, int targetPort) throws IOException {
@@ -38,12 +39,26 @@ public final class TcpForwarder implements AutoCloseable {
         server.setReuseAddress(true);
         server.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), port));
         listening = server;
-        Thread.ofVirtual().name("tcp-forwarder-accept").start(() -> accept(server));
+        blocked.add(Thread.ofVirtual().name("tcp-forwarder-accept").start(() -> accept(server)));
     }
 
-    /** Stops listening and cuts every relayed connection. */
+    /**
+     * Stops listening and cuts every relayed connection. Returns once no thread is still blocked on one of
+     * them: until then the JDK has not finished closing its socket, and the port cannot be bound again.
+     */
     @Override
-    public synchronized void close() throws IOException {
+    public void close() throws IOException {
+        for (Thread thread : cut()) {
+            try {
+                thread.join();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted while closing", interrupted);
+            }
+        }
+    }
+
+    private synchronized List<Thread> cut() throws IOException {
         ServerSocket server = listening;
         listening = null;
         if (server != null) {
@@ -53,6 +68,9 @@ public final class TcpForwarder implements AutoCloseable {
             socket.close();
         }
         relayed.clear();
+        List<Thread> ending = List.copyOf(blocked);
+        blocked.clear();
+        return ending;
     }
 
     private void accept(ServerSocket server) {
@@ -73,12 +91,12 @@ public final class TcpForwarder implements AutoCloseable {
         Socket target = new Socket(targetHost, targetPort);
         relayed.add(client);
         relayed.add(target);
-        copy(client, target);
-        copy(target, client);
+        blocked.add(copy(client, target));
+        blocked.add(copy(target, client));
     }
 
-    private static void copy(Socket from, Socket to) {
-        Thread.ofVirtual().name("tcp-forwarder-copy").start(() -> {
+    private static Thread copy(Socket from, Socket to) {
+        return Thread.ofVirtual().name("tcp-forwarder-copy").start(() -> {
             try (from; to) {
                 from.getInputStream().transferTo(to.getOutputStream());
             } catch (IOException closed) {
