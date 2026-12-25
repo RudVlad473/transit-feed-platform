@@ -137,6 +137,17 @@ class HistoryMomentsLimitFilterTest {
         assertThat(new String(rest, StandardCharsets.US_ASCII)).doesNotEndWith("\r\n0\r\n\r\n");
     }
 
+    /** Reading starts half the deadline in, so a deadline much shorter than the set one cuts it. */
+    @Test
+    void historyMoments_withAnAnswerReadWithinTheDeadline_endWithTheLastChunk() throws Exception {
+        holdUnread(1);
+        Thread.sleep(Duration.ofSeconds(1));
+
+        byte[] rest = clients.getFirst().fetchStream(Duration.ofSeconds(30)).readAllBytes();
+
+        assertThat(new String(rest, StandardCharsets.US_ASCII)).endsWith("\r\n0\r\n\r\n");
+    }
+
     private void holdUnread(int count) throws IOException {
         for (int i = 0; i < count; i++) {
             assertThat(ask(LOOKUP).getFirst()).startsWith("HTTP/1.1 200");
