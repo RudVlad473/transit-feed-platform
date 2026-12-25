@@ -66,6 +66,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Avro schemas are generated for Java and Python from one source file in `schemas/`; a service never hand-writes a record class.
 - The console's message types are generated from the `contracts/` schemas; `check_schema_regen.fish` fails on drift.
 - Request-rate and stream limits are Traefik middlewares in `deploy/stacks/front/`, never a servlet filter in `console-server` (amended `ADR-tech-0016`).
+- The one exception is a filter that bounds the heap which answers still being written hold, whoever asks and however often: `HistoryMomentsLimitFilter`, for past moments (`ADR-tech-0016`).
 - Metrics go through Micrometer in Java and the Prometheus client in Python (`docs/stack/DEFAULTS.md` C-032, C-033).
 - Logs are structured lines to standard output; console-server writes one Elastic Common Schema JSON object per line (`logging.structured.format.console: ecs`), message in `message`, level in `log.level`.
 - console-server's metrics are on management port 8081, never on the published NodePort.
@@ -372,6 +373,7 @@ No check enforces these naming and grouping agreements.
 - `live-feed off` takes no lock either, so the feed can be ended at any time.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
 - `deploy/base/`, `deploy/components/` and `deploy/stacks/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
+- A change to a field the API server fills in, such as a Deployment's `strategy`, is tried by applying it over the old object: a new object accepts what a live one refuses.
 - What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).
 - Prod is checked by the `page-load` cases against its public URL ([how](PROD.md#looking-at-it)); the cases that need the test broker stay on nonprod.
 - Prod comes back from a server reboot with no command ([what it loses](PROD.md#a-reboot)).
