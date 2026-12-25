@@ -105,7 +105,7 @@ mise run browser:building-tiles
 - Unit and logic: JUnit 5, pytest, Vitest.
 - Topology: Kafka Streams test driver, no broker.
 - Integration: Testcontainers.
-- Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, and the event schemas in the integration tests of the services that write and read the topics.
+- Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, the event schemas in the integration tests of the services that write and read the topics, and the history read path (`console-server` against the real history reader and store, `ADR-tech-0023`) in the integration tests of `refinement-processor`, run by `gate.fish --full`.
 - End-to-end: Playwright in `tests/browser`, driving the page against the nonprod cluster.
 - Tier choices: `docs/stack/DEFAULTS.md` C-024 to C-028.
 
@@ -133,7 +133,7 @@ mise run browser:building-tiles
 
 ### Setup
 
-- The ingest's integration tests need the `mosquitto:dev` image; the processor's need the `refinement-processor:dev` image and about 2.5 GB of free memory.
+- The ingest's integration tests need the `mosquitto:dev` image; the processor's need the `refinement-processor:dev` and `console-server:dev` images and about 2.5 GB of free memory.
 - Container fixtures that both Python services use live in `shared/libs/container-fixtures/python` (`transit_testing`); each `integration/conftest.py` imports them by name.
 - A browser spec belongs to a Playwright project by its folder under `tests/browser/specs/`; one outside these folders runs in none.
 - `mise run browser:<project>` runs one project (`playwright test --project=<project>` through `cluster.fish run --`).

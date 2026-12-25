@@ -8,6 +8,16 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 2. This file holds t
 
 `tests/browser` follows the four-layer testing preset, `docs/reference/architecture-presets/four-layer-testing/typescript.md` in `custom-ai-skills`. The boundary tier's contracts are those of `ADR-tech-0017`, amended 2026-12-10.
 
+## The history read path's boundary test
+
+`test_history_boundary_integration.py`, in the integration tests of `refinement-processor`, runs `console-server`'s built image, its consumer off, against the built image's history reader and the real history store (`ADR-tech-0023`). `gate.fish --full` runs it in its `processor-integration` part, which builds both images first:
+
+```bash
+fish scripts/checks/gate.fish --full --part processor-integration src/refinement_processor/tests/integration/test_history_boundary_integration.py
+```
+
+A plain `pytest -m integration` of the processor needs both images, `fish scripts/cluster/deploy/build_images.fish refinement-processor console-server`, and builds neither: after a change to either service, build them again first.
+
 ## Running from the repository root
 
 `uv run pytest` from the repository root runs the scenario model's tests only, because the root `pyproject.toml` sets `testpaths`.
