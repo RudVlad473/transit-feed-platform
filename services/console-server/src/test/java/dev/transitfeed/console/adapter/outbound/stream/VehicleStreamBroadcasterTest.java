@@ -13,13 +13,12 @@ import dev.transitfeed.console.domain.records.StopEventRecord;
 import dev.transitfeed.console.domain.records.VehicleIdRecord;
 import dev.transitfeed.console.testsupport.PushContractValidator;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
+import dev.transitfeed.console.testsupport.SlowClient;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.records.SseFrameRecord;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -85,7 +84,7 @@ class VehicleStreamBroadcasterTest {
     @Test
     void slowClient_neverReading_doesNotDelayAnotherClient() throws Exception {
         int before = broadcaster.subscriberCount();
-        try (Socket stalled = openClientThatNeverReads(port);
+        try (SlowClient stalled = openClientThatNeverReads(port);
                 SseTestClient reader = SseTestClient.open(port)) {
             reader.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 2);
@@ -103,7 +102,7 @@ class VehicleStreamBroadcasterTest {
     @Test
     void slowClient_neverReading_isClosedAndItsSlotInTheCapGivenBack() throws Exception {
         int before = broadcaster.subscriberCount();
-        try (Socket stalled = openClientThatNeverReads(port)) {
+        try (SlowClient stalled = openClientThatNeverReads(port)) {
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 1);
 
             publishUntilTheStalledClientsSendBlocks();
@@ -130,7 +129,7 @@ class VehicleStreamBroadcasterTest {
     @Test
     void queue_clientThatStopsReading_keepsTheNewestAndDropsTheOldest() throws Exception {
         int before = broadcaster.subscriberCount();
-        try (Socket stalled = openClientThatNeverReads(port)) {
+        try (SlowClient stalled = openClientThatNeverReads(port)) {
             await().atMost(WAIT).until(() -> broadcaster.subscriberCount() == before + 1);
 
             String bulky = "x".repeat(100_000);
@@ -140,10 +139,9 @@ class VehicleStreamBroadcasterTest {
             }
             positions.handle(SamplePositionFactory.report("MARKER", null), OriginEnum.LIVE);
 
-            stalled.setSoTimeout(5_000);
             List<String> received = new ArrayList<>();
-            BufferedReader reader =
-                    new BufferedReader(new InputStreamReader(stalled.getInputStream(), StandardCharsets.UTF_8));
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(stalled.fetchStream(Duration.ofSeconds(5)), StandardCharsets.UTF_8));
             Pattern vehicle = Pattern.compile("\"vehicle_number\":\"([^\"]+)\"");
             String event = "message";
             String line = reader.readLine();
@@ -237,7 +235,7 @@ class VehicleStreamBroadcasterTest {
 
         @Test
         void send_stuckOnAClientThatNeverReads_isGivenUpSoAnotherClientStillReceives() throws Exception {
-            try (Socket stalled = openClientThatNeverReads(watchdogPort);
+            try (SlowClient stalled = openClientThatNeverReads(watchdogPort);
                     SseTestClient reader = SseTestClient.open(watchdogPort)) {
                 reader.awaitFrame(VehicleStreamBroadcasterTest::isHeartbeat, WAIT);
                 await().atMost(WAIT).until(() -> watchdogBroadcaster.subscriberCount() == 2);
@@ -439,17 +437,7 @@ class VehicleStreamBroadcasterTest {
         }
     }
 
-    /** Sends the request and then never reads, with a small receive buffer so that the server's send blocks. */
-    private static Socket openClientThatNeverReads(int port) throws IOException {
-        Socket socket = new Socket();
-        socket.setReceiveBufferSize(1024);
-        socket.connect(new InetSocketAddress("127.0.0.1", port));
-        socket.getOutputStream()
-                .write(
-                        ("GET " + SseTestClient.STREAM_PATH + " HTTP/1.1\r\nHost: localhost\r\n"
-                                        + "Accept: text/event-stream\r\n\r\n")
-                                .getBytes(StandardCharsets.US_ASCII));
-        socket.getOutputStream().flush();
-        return socket;
+    private static SlowClient openClientThatNeverReads(int port) throws IOException {
+        return SlowClient.send(port, SseTestClient.STREAM_PATH, "text/event-stream");
     }
 }

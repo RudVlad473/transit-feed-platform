@@ -1,5 +1,7 @@
 package dev.transitfeed.console.config;
 
+import dev.transitfeed.console.adapter.inbound.web.HistoryMomentsController;
+import dev.transitfeed.console.adapter.inbound.web.HistoryMomentsLimitFilter;
 import dev.transitfeed.console.adapter.outbound.history.HistoryGapsReader;
 import dev.transitfeed.console.adapter.outbound.history.HistoryMomentReader;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
@@ -12,6 +14,7 @@ import dev.transitfeed.console.application.service.ReadHistoryMomentService;
 import dev.transitfeed.console.config.records.HistorySettingsRecord;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
 import java.net.http.HttpClient;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -40,6 +43,16 @@ public class HistoryConfig {
     ReadHistoryGapsPort readHistoryGapsPort(
             StreamBacklogBuffer streamBacklog, FetchHistoryGapsPort fetchHistoryGaps) {
         return new ReadHistoryGapsService(streamBacklog, fetchHistoryGaps);
+    }
+
+    // Registered by URL pattern: the container matches the decoded path without its `;` parts, as the
+    // controller's mapping does, so another spelling of the path is counted too.
+    @Bean
+    FilterRegistrationBean<HistoryMomentsLimitFilter> historyMomentsLimitFilter(PlatformSettingsRecord settings) {
+        FilterRegistrationBean<HistoryMomentsLimitFilter> registration =
+                new FilterRegistrationBean<>(new HistoryMomentsLimitFilter(settings.history()));
+        registration.addUrlPatterns(HistoryMomentsController.PATH);
+        return registration;
     }
 
     private static RestClient historyReader(HistorySettingsRecord history) {

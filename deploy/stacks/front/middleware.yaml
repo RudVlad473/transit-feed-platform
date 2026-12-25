@@ -1,6 +1,6 @@
 # The limits of the public routes; each answers 429 past its limit. `ipStrategy` with depth 0
 # is the connection's address, which the PROXY protocol makes the visitor's. A route that names a
-# middleware counts on its own, so an address has visitor-rate once on each of the two routes
+# middleware counts on its own, so an address has visitor-rate once on each route that names it
 # (measured 2026-12-14).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -23,6 +23,19 @@ spec:
   inFlightReq:
     amount: 4
     # Written out: inFlightReq groups by the request's host when nothing is named.
+    sourceCriterion:
+      ipStrategy:
+        depth: 0
+---
+# Past moments of one visitor. console-server answers 4 at a time in all
+# (platform.history.max-moments-in-flight), so one slow client cannot take every place.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: visitor-moments
+spec:
+  inFlightReq:
+    amount: 2
     sourceCriterion:
       ipStrategy:
         depth: 0

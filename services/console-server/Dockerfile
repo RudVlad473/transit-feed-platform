@@ -22,4 +22,6 @@ RUN apt-get update \
 COPY --from=build /workspace/services/console-server/build/libs/console-server-0.0.1-SNAPSHOT.jar /app/console-server.jar
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/console-server.jar"]
+# A JVM that ran out of heap may have lost a thread of its own and still answer its probes, so it
+# exits and is restarted.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/console-server.jar"]

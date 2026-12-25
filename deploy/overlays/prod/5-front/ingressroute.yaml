@@ -1,6 +1,6 @@
-# prod's public routes, the same as nonprod's but for the host. Why the rule without the stream caps
-# refuses a `;` and a `%3A`, why the stream rule names two paths, and why there is no buffering or
-# compression middleware:
+# prod's public routes, the same as nonprod's but for the host. Why the rule without caps refuses a
+# `;` and a `%3A`, why the stream rule names two paths, and why there is no buffering or compression
+# middleware:
 # deploy/overlays/nonprod/4-front/ingressroute.yaml.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -17,6 +17,14 @@ spec:
         - name: visitor-streams
         - name: total-streams-key
         - name: total-streams
+      services:
+        - name: console-server
+          port: 8080
+    - kind: Rule
+      match: Host(`hsl-rudvlad473.duckdns.org`) && Path(`/api/v1/snapshots:lookup`)
+      middlewares:
+        - name: visitor-rate
+        - name: visitor-moments
       services:
         - name: console-server
           port: 8080

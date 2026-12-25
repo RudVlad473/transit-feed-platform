@@ -32,12 +32,14 @@ The platform has no state-changing endpoint: the Drills were descoped on 2026-11
 
 | Limit | In force | Counted per | Past it |
 | --- | --- | --- | --- |
-| Request rate (`visitor-rate`) | 10 a second, burst 40 | address and route: there are two routes, the stream and everything else | 429 |
+| Request rate (`visitor-rate`) | 10 a second, burst 40 | address and route: there are three routes, the stream, a past moment and everything else | 429 |
 | Streams of one visitor (`visitor-streams`) | 4 | address, on the stream route | 429 |
 | Streams in total (`total-streams`) | 50 | a header with one constant value, on the stream route | 429 |
+| Past moments of one visitor (`visitor-moments`, since 2026-12-25) | 2 | address, on the past-moment route | 429 |
 
 The numbers were chosen as assumptions (05-RESEARCH.md, Pattern 6) and checked through the public URL on 2026-12-14 (plan 05-18's SUMMARY): each limit rejected, one address at its limit left another served, and the console's page-load tests met no 429. No number was changed.
 
+- The limit of 2 past moments is not among the numbers checked on 2026-12-14. It keeps one visitor from taking every one of `console-server`'s places for past moments, which bound its heap and are not a limit per visitor ([ADR-tech-0023](0023-history-read-path.md), "Capacity").
 - The total is keyed by `X-Stream-Cap: all`, which the `total-streams-key` middleware sets over whatever the client sent. Without a named key `inFlightReq` groups by the `Host` header, port included, so a client could open a fresh total by writing another port.
 - The route without the stream caps refuses a path with `;`, because `console-server` ignores `;...` in a path and such a spelling would reach the stream past both caps. The gate step `exposed-services` holds that.
 - Since 2026-12-25 it also refuses `%3A`: the stream's path holds a `:`, which `console-server` reads from `%3A` while Traefik 3.8.2 matches no `Path` with it (measured with the pinned image on 2026-12-25). The same gate step holds that. The stream route names two paths for one release, `/api/v1/vehiclePositions:stream` and the released one, in one rule, so both count against one set of caps.

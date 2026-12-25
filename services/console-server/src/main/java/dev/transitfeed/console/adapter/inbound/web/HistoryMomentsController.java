@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HistoryMomentsController {
 
+    public static final String PATH = "/api/v1/snapshots:lookup";
+
     private static final String DATE_AND_TIME =
             "(19[7-9][0-9]|2[0-9]{3})-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}";
 
@@ -53,7 +55,7 @@ public class HistoryMomentsController {
         this.clock = clock;
     }
 
-    @GetMapping(path = "/api/v1/snapshots:lookup", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = PATH, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HistoryMomentResponseRecord> historyMoment(
             @RequestParam(name = "at", required = false) @Pattern(regexp = INSTANT) @Nullable String at,
             @RequestParam(name = "local_time", required = false) @Pattern(regexp = LOCAL_TIME) @Nullable

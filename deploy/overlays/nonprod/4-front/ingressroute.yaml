@@ -1,8 +1,8 @@
 # nonprod's public routes, to console-server only (the gate holds that). No buffering or compression
 # middleware: Traefik passes an event stream on as it is written.
 # One stream rule for both paths, so they share the caps; the older path goes after one release.
-# The other rule refuses `;` (console-server ignores it, 2026-12-14) and `%3A` (console-server
-# decodes it to `:`, Traefik does not, 2026-12-25): either would reach the stream past the caps.
+# The rule without caps refuses `;` (console-server ignores it, 2026-12-14) and `%3A` (console-server
+# decodes it to `:`, Traefik does not, 2026-12-25): either would reach a capped route past its caps.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -18,6 +18,14 @@ spec:
         - name: visitor-streams
         - name: total-streams-key
         - name: total-streams
+      services:
+        - name: console-server
+          port: 8080
+    - kind: Rule
+      match: Host(`nonprod.hsl-rudvlad473.duckdns.org`) && Path(`/api/v1/snapshots:lookup`)
+      middlewares:
+        - name: visitor-rate
+        - name: visitor-moments
       services:
         - name: console-server
           port: 8080
