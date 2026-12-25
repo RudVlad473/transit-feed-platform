@@ -2,9 +2,11 @@ package dev.transitfeed.console.adapter.outbound.history;
 
 import dev.transitfeed.console.adapter.outbound.history.records.ReaderMomentRecord;
 import dev.transitfeed.console.application.exceptions.HistoryUnavailableException;
+import dev.transitfeed.console.application.exceptions.MomentBeforeHistoryException;
 import dev.transitfeed.console.application.port.outbound.FetchHistoryMomentPort;
 import dev.transitfeed.console.application.records.HistoryMomentRecord;
 import java.time.Instant;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.core.JacksonException;
@@ -40,6 +42,8 @@ public final class HistoryMomentReader implements FetchHistoryMomentPort {
                     .retrieve()
                     .body(String.class);
             return WHOLE_ANSWER.readValue(answer, ReaderMomentRecord.class).toMoment();
+        } catch (HttpClientErrorException.NotFound beforeHistory) {
+            throw new MomentBeforeHistoryException(beforeHistory);
         } catch (RestClientException | JacksonException | IllegalArgumentException failure) {
             throw new HistoryUnavailableException(failure);
         }

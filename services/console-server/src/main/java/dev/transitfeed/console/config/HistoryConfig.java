@@ -1,6 +1,7 @@
 package dev.transitfeed.console.config;
 
 import dev.transitfeed.console.adapter.outbound.history.HistoryMomentReader;
+import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.inbound.ReadHistoryMomentPort;
 import dev.transitfeed.console.application.port.outbound.FetchHistoryMomentPort;
 import dev.transitfeed.console.application.service.ReadHistoryMomentService;
@@ -32,7 +33,8 @@ public class HistoryConfig {
     }
 
     @Bean
-    ReadHistoryMomentPort readHistoryMomentPort(FetchHistoryMomentPort fetchHistoryMoment) {
-        return new ReadHistoryMomentService(fetchHistoryMoment);
+    ReadHistoryMomentPort readHistoryMomentPort(
+            StreamBacklogBuffer streamBacklog, FetchHistoryMomentPort fetchHistoryMoment) {
+        return new ReadHistoryMomentService(streamBacklog, fetchHistoryMoment);
     }
 }
