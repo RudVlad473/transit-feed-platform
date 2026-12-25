@@ -18,15 +18,10 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The halts of every Vehicle: the one running, when its newest Arrival or Departure by Event time is
- * an Arrival, and those before it.
- *
- * <p>The history reader's halt_rows.sql pairs by the same rule, so both sources answer a moment alike:
- * a stop event counts only when newer than every one before it of its Vehicle, an Arrival begins a
- * halt, and the next stop event that counts closes it.
- *
- * <p>A closed halt is dropped once older than the retention. A Vehicle is dropped by its silence, since
- * dropping by the stop event's age would lose every halt longer than the retention. Event times are not
+ * The running and past halts of every Vehicle, paired as the history reader's halt_rows.sql does: a
+ * stop event counts only when newer than every earlier one of its Vehicle, an Arrival begins a halt
+ * and the next counted event closes it. A closed halt is dropped once older than the retention, a
+ * Vehicle only by its silence, so a halt longer than the retention survives. Event times are not
  * bounded here: one far in the future empties the buffer. Not thread-safe: the caller serialises.
  */
 public final class HaltedVehiclesBuffer {

@@ -657,7 +657,7 @@ Recent decisions affecting current work:
 - [2026-12-24] [cluster] Trial Ansible for the server's setup scripts, starting with the front proxy — [todo file](.planning/todos/pending/2026-12-24-trial-ansible-for-the-servers-setup-scripts.md)
 - [2026-12-24] [naming] Bring Python and the scripts under the naming rules and check them in the gate (Phase 7) — [todo file](.planning/todos/pending/2026-12-24-enforce-the-naming-rules-in-python-and-scripts.md)
 - [2026-12-25] [tooling] Introduce Lombok to console-server — [todo file](.planning/todos/pending/2026-12-25-introduce-lombok-to-console-server.md)
-- [2026-12-25] [api] Rename the HTTP routes to the adopted AIPs (Phase 6) — [todo file](.planning/todos/pending/2026-12-25-rename-the-http-routes-to-the-adopted-aips.md)
+- [2026-12-25] [api] Remove the released old paths of server-time and the vehicle stream — [todo file](.planning/todos/pending/2026-12-25-remove-the-released-paths-of-server-time-and-the-stream.md)
 - [2026-12-25] [api] Adopt OpenAPI and RFC 9457 problem details (Phase 7) — [todo file](.planning/todos/pending/2026-12-25-adopt-openapi-and-rfc-9457-problem-details.md)
 
 ### Blockers/Concerns
