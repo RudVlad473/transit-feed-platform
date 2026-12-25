@@ -54,6 +54,39 @@ def test_a_first_scan_that_failed_is_tried_again_on_a_new_attach() -> None:
     assert (lake.number, [made.closed for made in lakes.made]) == (2, [True, False])
 
 
+class RefusingOnce:
+    """Raises `refusal` at the first attach and hands out an attach at the second."""
+
+    def __init__(self, refusal: Exception) -> None:
+        self._refusals = [refusal]
+
+    def attach(self) -> Attach:
+        if self._refusals:
+            raise self._refusals.pop()
+        return Attach(2)
+
+
+def test_an_attach_that_failed_is_logged_and_tried_again(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    store = RefusingOnce(OSError("the store did not answer"))
+
+    lake = attach_and_scan(store.attach, lambda _: None, seconds=0)
+
+    assert lake.number == 2
+    assert json.loads(capsys.readouterr().out) == {
+        "event": "history_refresh_failed",
+        "error": "the store did not answer",
+    }
+
+
+def test_an_attach_that_lacks_a_setting_is_not_tried_again() -> None:
+    settings = RefusingOnce(ValueError("CATALOG_URI must be set"))
+
+    with pytest.raises(ValueError, match="CATALOG_URI must be set"):
+        attach_and_scan(settings.attach, lambda _: None, seconds=0)
+
+
 def test_a_refresh_that_failed_is_logged_and_tried_again(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

@@ -64,17 +64,23 @@ class Closable(Protocol):
 def attach_and_scan[Lake: Closable](
     attach: Callable[[], Lake], scan: Callable[[Lake], None], *, seconds: float
 ) -> Lake:
-    """A lake whose first scan succeeded; attached anew `seconds` after each scan that failed.
+    """A lake whose first scan succeeded; attached anew `seconds` after each attach or scan that
+    failed.
 
-    An attach made before the processor made the history's schema never sees it.
+    An attach made before the processor made the history's schema never sees it. A ValueError from
+    `attach` is a setting that is missing or malformed, which no waiting mends, so it is raised.
     """
     while True:
-        lake = attach()
+        lake = None
         try:
+            lake = attach()
             scan(lake)
-        except Exception as error:  # noqa: BLE001  # the history is not there yet, or no answer
+        except Exception as error:  # the history is not there yet, or no answer
+            if lake is None and isinstance(error, ValueError):
+                raise
             log_event(LogEvent.HISTORY_REFRESH_FAILED, error=str(error))
-            lake.close()
+            if lake is not None:
+                lake.close()
             sleep(seconds)
         else:
             return lake
