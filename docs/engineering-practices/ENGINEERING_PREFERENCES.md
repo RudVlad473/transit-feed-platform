@@ -123,3 +123,15 @@ The mechanical half of a rule lives in the tool's config and is not restated her
 - **Mechanical:** `review-only`
 - **Gap:** No check knows which unit a test file is about. The files that break the rule when it is written are moved by the Phase 7 todo, not by the next diff that touches them.
 - **Source:** user, 2026-12-17: "wouldnt it be smarter to have something closer to 1 to 1 and manage split through nested groups?", then "make an engineering preference now"
+
+### X-09 http-routes-follow-the-adopted-aips
+
+- **Rule:** An HTTP route that serves the console or another service passes every check in [`references/X-09-detail.md`](references/X-09-detail.md). That list is the whole standard: a Google AIP point it does not name is not a finding.
+- **Why:** "Follow Google's API standard" leaves each reviewer to recall it and to choose what counts, so two reviews of one route disagree.
+- **Accomplishes:** A route's name says what it returns, and a finding cites a numbered check.
+- **Bad:** `GET /api/v1/history-moments?at=…`: a hyphenated segment, named for where the data is stored.
+- **Good:** `GET /api/v1/snapshots:lookup?at=…`. (illustrative)
+- **Severity:** WARNING
+- **Mechanical:** `review-only`
+- **Gap:** No check reads the routes yet. The routes written before this rule are renamed by the todo of 2026-12-25, not by the next diff that touches them.
+- **Source:** user, 2026-12-25: adopt AIP naming for the routes, with "a rubric to go over instead of abstract 'google api standards'"
