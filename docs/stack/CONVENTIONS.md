@@ -22,7 +22,7 @@ Imperative, checkable constraints derived from the confirmed stack decisions in 
 ## Lanes and public surface
 
 - Drills write only to `drill.*` topics and the Drill subject and run only in `drill-processor`; after every Drill the Live lane's counters and output topics are unchanged. Enforcement: an integration test per Drill that records the Live lane counters before and after and compares them.
-- The public URL is limited by Traefik's `rateLimit` and `inFlightReq` middlewares, and `console-server` has no state-changing endpoint (`ADR-tech-0016`, amended 2026-12-14). (ASVS: V8 Authorization, L2) Enforcement: the gate step `exposed-services` holds that every public route leads to `console-server` and that the route without the stream caps refuses `;`; the limits' numbers have no automatic check.
+- The public URL is limited by Traefik's `rateLimit` and `inFlightReq` middlewares, and `console-server` has no state-changing endpoint (`ADR-tech-0016`, amended 2026-12-14). (ASVS: V8 Authorization, L2) Enforcement: the gate step `exposed-services` holds that every public route leads to `console-server` and that the route without the stream caps refuses `;` and `%3A`; the limits' numbers have no automatic check.
 - Secrets live in Kubernetes Secret objects, never in images or the repository. Enforcement: none — secret scanning is chosen in the engineering-hygiene step (`rushmore`) that follows this one.
 
 ## Accessibility
