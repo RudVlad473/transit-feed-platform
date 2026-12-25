@@ -22,6 +22,11 @@ class MomentWindow:
     warmup_ms: int
     # How long after the moment a report may be ingested and still be read.
     lookahead_ms: int
+    # The least time between two points of a Vehicle's trail, and the most points it holds.
+    point_spacing_ms: int
+    max_points: int
+    # How far a Vehicle's newest Ingest time may lie behind the newest of all before it is left out.
+    age_limit_ms: int
 
 
 class TrailPoint(NamedTuple):

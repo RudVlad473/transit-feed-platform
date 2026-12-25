@@ -144,6 +144,9 @@ class Settings(BaseSettings):
             trail_ms=project.trail.seconds * MILLISECONDS_PER_SECOND,
             warmup_ms=project.history.warmup_seconds * MILLISECONDS_PER_SECOND,
             lookahead_ms=project.history.lookahead_seconds * MILLISECONDS_PER_SECOND,
+            point_spacing_ms=0,
+            max_points=0,
+            age_limit_ms=0,
         )
 
     def load_cleaning_thresholds(self) -> CleaningThresholds:

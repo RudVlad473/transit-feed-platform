@@ -4,7 +4,22 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from refinement_processor.domain.cleaning_rules import CleaningThresholds
+from refinement_processor.domain.past_moment import MomentWindow
 from refinement_processor.settings import Settings
+
+MOMENT_PROJECT_TOML = """\
+[trail]
+seconds = 170
+point_spacing_seconds = 2
+max_points = 100
+
+[history]
+warmup_seconds = 50
+lookahead_seconds = 40
+
+[vehicle]
+age_limit_seconds = 20
+"""
 
 PROJECT_TOML = """\
 [trail]
@@ -57,6 +72,25 @@ class TestLoadCleaningThresholds:
 
         with pytest.raises(ValidationError, match=key):
             settings(project_settings_path=str(path)).load_cleaning_thresholds()
+
+
+class TestLoadMomentWindow:
+    def test_the_trail_history_and_age_keys_load_as_the_literal_window(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "project.toml"
+        path.write_text(MOMENT_PROJECT_TOML, encoding="utf-8")
+
+        window = settings(project_settings_path=str(path)).load_moment_window()
+
+        assert window == MomentWindow(
+            trail_ms=170_000,
+            warmup_ms=50_000,
+            lookahead_ms=40_000,
+            point_spacing_ms=2_000,
+            max_points=100,
+            age_limit_ms=20_000,
+        )
 
 
 class TestLoadHistoryDays:
