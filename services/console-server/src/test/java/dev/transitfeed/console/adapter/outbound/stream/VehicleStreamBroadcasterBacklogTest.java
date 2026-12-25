@@ -27,6 +27,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -122,6 +124,34 @@ class VehicleStreamBroadcasterBacklogTest {
             JsonNode backlog = JSON.readTree(client.nextFrame(WAIT).data());
 
             assertThat(backlog.get("halts").findValuesAsText("vehicle_number")).containsExactly("RT003");
+        }
+    }
+
+    /** The retention is the default 270 s and the window 180 s; the Departure ends up 190 s back. */
+    @Test
+    @DirtiesContext
+    void connect_haltEndedMoreThanAWindowAgoButWithinTheRetention_backlogLeavesItOut() throws Exception {
+        Instant six = Instant.parse("2026-12-07T18:00:00Z");
+        VehicleIdRecord vehicle = new VehicleIdRecord("0055", "RT005");
+        stops.handle(
+                new StopEventRecord(vehicle, StopEventTypeEnum.ARRIVAL, "tram", six, six, 60.17, 24.94),
+                OriginEnum.LIVE);
+        stops.handle(
+                new StopEventRecord(
+                        vehicle,
+                        StopEventTypeEnum.DEPARTURE,
+                        "tram",
+                        six.plusSeconds(10),
+                        six.plusSeconds(10),
+                        60.17,
+                        24.94),
+                OriginEnum.LIVE);
+        positions.handle(SamplePositionFactory.report("RT006", six.plusSeconds(200), 60.1, 24.9), OriginEnum.LIVE);
+
+        try (SseTestClient client = SseTestClient.open(port)) {
+            JsonNode backlog = JSON.readTree(client.nextFrame(WAIT).data());
+
+            assertThat(backlog.get("ended_halts")).isEqualTo(JSON.readTree("[]"));
         }
     }
 
@@ -303,18 +333,22 @@ class VehicleStreamBroadcasterBacklogTest {
                 SseFrameRecord first = client.nextFrame(WAIT);
 
                 assertThat(first.event()).isEqualTo("vehicle-backlog");
-                assertThat(first.data()).isEqualTo("{\"vehicles\":[],\"halts\":[]}");
+                assertThat(first.data()).isEqualTo("{\"vehicles\":[],\"halts\":[],\"ended_halts\":[]}");
             }
         }
     }
 
-    @Test
-    void backlogContract_messageWithoutHalts_isRefused() {
-        String withoutHalts = "{\"vehicles\":[]}";
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "{\"vehicles\":[],\"ended_halts\":[]} | 'halts'",
+                "{\"vehicles\":[],\"halts\":[]}       | 'ended_halts'",
+            })
+    void backlogContract_messageWithoutAHaltList_isRefused(String frame, String missing) {
+        List<String> violations = PushContractValidator.backlogViolations(frame);
 
-        List<String> violations = PushContractValidator.backlogViolations(withoutHalts);
-
-        assertThat(violations).singleElement().asString().contains("halts");
+        assertThat(violations).singleElement().asString().contains(missing);
     }
 
     @Test
@@ -322,7 +356,7 @@ class VehicleStreamBroadcasterBacklogTest {
         String withoutIngestTime =
                 """
                 {"vehicles":[{"operator_id":"0055","vehicle_number":"01216","mode":"bus",
-                              "points":[[1796666400000,60.17,24.94]]}],"halts":[]}
+                              "points":[[1796666400000,60.17,24.94]]}],"halts":[],"ended_halts":[]}
                 """;
 
         List<String> violations = PushContractValidator.backlogViolations(withoutIngestTime);
@@ -379,13 +413,21 @@ class VehicleStreamBroadcasterBacklogTest {
         }
 
         @Test
-        void connect_afterTheDepartureOfThatHalt_backlogListsNoHalt() throws Exception {
+        void connect_afterTheDepartureOfThatHalt_backlogListsItAsEndedAndNoHalt() throws Exception {
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.ARRIVAL, SIX), OriginEnum.LIVE);
             haltStops.handle(stopEvent(TRAM, StopEventTypeEnum.DEPARTURE, SIX.plusSeconds(30)), OriginEnum.LIVE);
 
             String backlog = backlogOf(haltPort);
 
+            assertThat(PushContractValidator.backlogViolations(backlog)).isEmpty();
             assertThat(JSON.readTree(backlog).get("halts")).isEqualTo(JSON.readTree("[]"));
+            assertThat(JSON.readTree(backlog).get("ended_halts"))
+                    .isEqualTo(JSON.readTree(
+                            """
+                            [{"operator_id":"0055","vehicle_number":"01216","mode":"tram",
+                              "event_time":"2026-12-07T18:00:00Z","end_time":"2026-12-07T18:00:30Z",
+                              "latitude":60.17,"longitude":24.94}]
+                            """));
         }
 
         /**
