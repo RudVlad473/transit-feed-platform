@@ -61,6 +61,8 @@ Run at most 2 subagents at a time; this machine has limited resources. A wave wi
 | Closing a plan | browser specs only if the console client, console server or deploy changed, and only the matching project or spec file |
 | Closing a phase | everything once; after a fix, rerun only what failed or what the fix touched |
 
+When the checks take too long here, push a branch other than `main` to GitHub and watch `gate` there, which is faster and free (user instruction 2026-12-25). The repository is public, so scan the unpushed commits for secrets first.
+
 ## Engineering preferences
 
 A reviewer reads `docs/engineering-practices/ENGINEERING_PREFERENCES.md` and the preset it names (`/home/andre/dev/custom-ai-skills/docs/reference/engineering-preferences/ENGINEERING_PREFERENCES.md`) before judging a diff; those rules have no runnable check.
