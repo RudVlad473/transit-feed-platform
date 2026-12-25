@@ -433,3 +433,69 @@ The scaled figure of 4.2 GB in "What the later plans must change" was close: 4.4
 
 - The source days' data files were first copied whole to this machine. Spark reading them through the `kubectl` port-forward stalled it, and a plain copy stalled it once too, so the copy was retried on a new forward.
 - Afterwards: the scratch tables were dropped with their files and the namespace dropped; the catalog's namespaces read only `history`; every object of the `history` bucket was under the two real tables' directories; no trial pod, sampler, forward or local container remained.
+
+## After the build
+
+Read on 2026-12-25 (UTC) for plan 06-14, on the built reader in nonprod at commit `41d6b811` and, read-only, on prod. `live-feed` was off, no day was built and no setting was changed.
+
+### The day that was timed
+
+**Nonprod holds no sorted day of full size.** Rows and Ingest time range of each data file of `lake.history.positions`' current snapshot (`iceberg_metadata` for the files, `parquet_metadata` for `num_rows` and the `ingest_time` statistics, at 16:04:17). A day is sorted when no two of its files' ranges overlap; C-046's day size is 68,400,000 rows.
+
+| Day        | Rows       | Files | Files overlapping an earlier one |
+| ---------- | ---------- | ----- | -------------------------------- |
+| 2026-12-18 | 13         | 1     | 0                                |
+| 2026-12-19 | 2,225,493  | 1     | 0                                |
+| 2026-12-20 | 31,592,746 | 7     | 5                                |
+| 2026-12-21 | 20,543,429 | 5     | 2                                |
+| 2026-12-22 | 15,200,528 | 4     | 3                                |
+| 2026-12-23 | 144,051    | 1     | 0                                |
+| 2026-12-24 | 245        | 1     | 0                                |
+
+So the largest sorted day, 2026-12-19 (one file of one row group, written before the 4 MiB row groups), was taken for the memory reading, and **its times get no verdict**. The 5 s of rule 1 has not been read on the built service.
+
+2026-12-20, the largest day nonprod holds and not sorted, was then read the same way. The plan did not ask for it; it is here because a day compacted before the release stays unsorted on prod.
+
+### The moments
+
+20 moments, one at a time, through `GET https://nonprod.hsl-rudvlad473.duckdns.org/api/v1/snapshots:lookup?at=<instant>` from the developer's machine, spread as rule 1 spreads them over the day's first and last `ingest_time`, `history-reader` restarted before each set.
+
+| Reading                                   | 2026-12-19 (sorted)  | 2026-12-20 (unsorted) |
+| ----------------------------------------- | -------------------- | --------------------- |
+| Asked                                     | 16:18:49 to 16:19:28 | 16:21:11 to 16:23:01  |
+| Rows of the day                           | 2,225,493            | 31,592,746            |
+| Moments holding a Vehicle                 | 5                    | 14                    |
+| p50                                       | 0.48 s               | 2.87 s                |
+| p95 (19th smallest)                       | 1.86 s               | 7.30 s                |
+| Slowest                                   | 4.72 s               | 12.59 s               |
+| Answers of 503                            | 0                    | 0                     |
+| `memory.peak`, after the start's scan     | 476,397,568          | 417,906,688           |
+| `memory.peak`, after the 20 moments       | 566,747,136          | 757,796,864           |
+| Left under 896 MiB (rule 3 wants 300 MiB) | 355 MiB              | **173 MiB**           |
+| Reader's working set, at rest             | 364,392,448          | not read              |
+| Reader's working set, largest in the run  | 462,127,104          | 591,790,080           |
+| `console-server`'s working set, at rest   | 185,212,928          | not read              |
+| `console-server`'s working set, largest   | 187,584,512          | 214,298,624           |
+| Node's working set, largest in the run    | 5,638,696,960        | 5,791,969,280         |
+
+`memory.peak` is `/sys/fs/cgroup/memory.peak` in the reader's pod. The working sets are `max_over_time(container_memory_working_set_bytes{...}[75s])`, `[150s]` for the second set, from nonprod's Prometheus just after each set; at rest is one reading 60 s after the start (5,519,740,928 for the node). No pod restarted and `memory.events` counted no `max` and no OOM.
+
+**The limit of 896 MiB stands on the reading the plan named, and not on the unsorted day**, where 173 MiB were left. Nothing was changed; the user decides.
+
+### Rule 6 for prod, redone
+
+Prod was read at 16:09 through `mise run prod:metric`, read-only. Its newest release is of 2026-12-21 (replicas created 15:36:58).
+
+| Term                                     | Bytes             | From                                                                                                                                      |
+| ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Node's largest working set since release | 7,457,894,400     | `max_over_time(container_memory_working_set_bytes{id="/"}[5792m])`; reached 2026-12-23T02:56:15Z                                          |
+| The reader's limit                       | 939,524,096       | 896 MiB                                                                                                                                   |
+| What the sort adds to the upkeep         | 60,817,408        | 58 MiB, "The upkeep's sort at prod's row count" above                                                                                     |
+| `console-server` at 270 s, upper bound   | 308,523,008       | Its limit of 536,870,912 less its 228,347,904 at the node's peak. A bound, not a measurement                                              |
+| **Sum**                                  | **8,766,758,912** | Against 7,972,533,043: **missed by 794,225,869**                                                                                          |
+
+- Without the `console-server` term the sum is 8,458,235,904, still over by 485,702,861: the verdict does not depend on the bound.
+- At the node's peak the processor held 1,685,913,600, `history-upkeep` 1,276,813,312 and `console-server` 228,347,904. Against that upkeep figure the trial's job holds 79 MiB more, not 58, which changes no verdict.
+- The node's peak leaves 514,638,643 bytes under the line, less than the reader held after the unsorted day.
+- Over the last 7 days, as rule 6 words it, the peak is still 7,909,277,696 (2026-12-19).
+- The processor was evicted several times in this period for its checkpoint volume, so the figures include stretches soon after a start.
