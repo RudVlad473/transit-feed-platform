@@ -3,9 +3,12 @@ from dataclasses import replace
 import pytest
 
 from refinement_processor.domain.past_moment import (
+    EndedHalt,
+    Halts,
     MomentWindow,
     PastMoment,
     PositionRow,
+    RunningHalt,
     TrailPoint,
     VehicleTrail,
     build_past_moment,
@@ -18,6 +21,7 @@ WINDOW = MomentWindow(
     point_spacing_ms=3_000,
     max_points=300,
     age_limit_ms=30_000,
+    halt_lookback_ms=3_600_000,
 )
 AT_MS = 1_000_000
 
@@ -169,3 +173,23 @@ class TestTheAgeLimit:
         moment = build_past_moment(AT_MS, kept, WINDOW)
 
         assert ingest_times(moment) == {"A": 1_000_000, "B": 1_000_000}
+
+
+class TestHalts:
+    def test_only_the_halts_of_a_listed_vehicle_are_taken(self) -> None:
+        # "B" is over the age limit; "01216" of another operator is another vehicle.
+        kept = [kept_report(900_000, "B"), kept_report(999_000, "A")]
+        listed = RunningHalt("0055", "A", "bus", 990_000, 60.17, 24.94)
+        ended = EndedHalt("0055", "A", "bus", 970_000, 980_000, 60.17, 24.94)
+        halts = Halts(
+            running=(
+                listed,
+                RunningHalt("0055", "B", "bus", 890_000, 60.17, 24.94),
+                RunningHalt("0022", "A", "bus", 990_000, 60.17, 24.94),
+            ),
+            ended=(ended, EndedHalt("0055", "B", "bus", 880_000, 890_000, 60.17, 24.94)),
+        )
+
+        moment = build_past_moment(AT_MS, kept, WINDOW).with_halts(halts)
+
+        assert (moment.halts, moment.ended_halts) == ((listed,), (ended,))

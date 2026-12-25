@@ -147,6 +147,7 @@ class Settings(BaseSettings):
             point_spacing_ms=project.trail.point_spacing_seconds * MILLISECONDS_PER_SECOND,
             max_points=project.trail.max_points,
             age_limit_ms=project.vehicle.age_limit_seconds * MILLISECONDS_PER_SECOND,
+            halt_lookback_ms=0,
         )
 
     def load_cleaning_thresholds(self) -> CleaningThresholds:

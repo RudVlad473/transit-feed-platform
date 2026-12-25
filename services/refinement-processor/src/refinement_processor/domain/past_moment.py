@@ -27,6 +27,8 @@ class MomentWindow:
     max_points: int
     # How far a Vehicle's newest Ingest time may lie behind the newest of all before it is left out.
     age_limit_ms: int
+    # How long before the moment a stop event may be ingested and still be read.
+    halt_lookback_ms: int
 
 
 class TrailPoint(NamedTuple):
@@ -93,9 +95,12 @@ class HaltRead:
 class PastMoment:
     at_ms: int
     vehicles: tuple[VehicleTrail, ...]
-    # Both empty: the reader reads no stop event yet.
-    halts: tuple[()] = ()
-    ended_halts: tuple[()] = ()
+    halts: tuple[RunningHalt, ...] = ()
+    ended_halts: tuple[EndedHalt, ...] = ()
+
+    def with_halts(self, halts: Halts) -> "PastMoment":
+        """This moment with those of the halts whose Vehicle it lists."""
+        return self
 
 
 @dataclass

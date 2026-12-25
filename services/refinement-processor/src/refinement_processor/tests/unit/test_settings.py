@@ -16,6 +16,7 @@ max_points = 100
 [history]
 warmup_seconds = 50
 lookahead_seconds = 40
+halt_lookback_seconds = 3000
 
 [vehicle]
 age_limit_seconds = 20
@@ -90,6 +91,7 @@ class TestLoadMomentWindow:
             point_spacing_ms=2_000,
             max_points=100,
             age_limit_ms=20_000,
+            halt_lookback_ms=3_000_000,
         )
 
 

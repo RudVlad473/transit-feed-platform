@@ -29,11 +29,24 @@ class VehicleResponse(BaseModel):
     points: list[tuple[int, float, float]]
 
 
+class HaltResponse(BaseModel):
+    operator_id: str
+    vehicle_number: str
+    mode: str
+    event_time: datetime
+    latitude: float
+    longitude: float
+
+
+class EndedHaltResponse(HaltResponse):
+    end_time: datetime
+
+
 class HistoryMomentResponse(BaseModel):
     at: datetime
     vehicles: list[VehicleResponse]
-    halts: tuple[()]
-    ended_halts: tuple[()]
+    halts: list[HaltResponse]
+    ended_halts: list[EndedHaltResponse]
 
 
 def answer_history_moment(
@@ -59,8 +72,8 @@ def answer_history_moment(
             )
             for vehicle in moment.vehicles
         ],
-        halts=moment.halts,
-        ended_halts=moment.ended_halts,
+        halts=[],
+        ended_halts=[],
     )
 
 
