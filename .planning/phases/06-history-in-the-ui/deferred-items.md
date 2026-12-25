@@ -26,3 +26,7 @@ Read on prod, read-only: `refinement-processor-584b759d99-qfbzl` (created 2026-1
 ## A history-reader integration case failed once on the live path's 30 s deadline (found by 06-11, 2026-12-25)
 
 `test_a_past_moment_holds_the_points_the_live_path_kept` waits `REPORT_TIMEOUT_SECONDS` (30 s) for its last report on the Clean topic. In one run through `gate.fish --full --part processor-integration` the report did not come out; the processor's log shows micro-batches of up to 46 s, and a mutation run of 06-11 shared the machine. The same file then passed 3 of 3 with nothing else running (121 s), on the same image. The wait is 06-09's; whether it should be longer was not looked into.
+
+## `checkstyleMain` fails on three comment blocks of console-server (found by the route rename, 2026-12-25)
+
+`gradlew :console-server:check` stops on "Comment block over 8 lines" in `HaltedVehiclesBuffer.java` (line 20), `RecentPositionsBuffer.java` (line 15) and `BacklogSettingsRecord.java` (line 8), so `gate.fish --full` part `java` fails until they are shortened. The rename did not touch these files; the other checks of `check` passed with `checkstyleMain` excluded.

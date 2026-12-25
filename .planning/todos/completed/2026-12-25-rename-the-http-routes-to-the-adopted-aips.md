@@ -10,6 +10,8 @@ files:
   - contracts
   - services/console-client/src
   - docs/adr/tech/0023-history-read-path.md
+completed: 2026-12-25
+status: completed
 ---
 
 ## Problem
