@@ -5,16 +5,16 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-08-PLAN.md
-last_updated: "2026-12-24T22:19:25.848Z"
+stopped_at: Completed 06-09-PLAN.md
+last_updated: "2026-12-25T10:52:51.009Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 23038495e120fc3b225d7b1ed655dde451229fd6
+state_head: bca2f70654d80a1f47c225591ba1d7cdc8f698ea
 progress:
   total_phases: 15
   completed_phases: 6
   total_plans: 217
-  completed_plans: 211
+  completed_plans: 212
   percent: 40
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 6 (History read path) — EXECUTING
-Plan: 9 of 15
+Plan: 10 of 15
 Status: Ready to execute
 Last activity: 2026-12-23 — Phase 6 execution started
 
@@ -255,6 +255,7 @@ Progress: [████░░░░░░] 40%
 | Phase 06 P06 | 63 min | 2 tasks | 17 files |
 | Phase 06 P07 | 109min | 3 tasks | 56 files |
 | Phase 6 P08 | 46min | 2 tasks | 22 files |
+| Phase 06 P09 | 71min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -606,6 +607,9 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-07: console-server takes the history reader's answer whole over HTTP/1.1, else 503 with Retry-After
 - [Phase 6]: console-server keeps positions for platform.backlog.retention (270 s) and the live frame keeps platform.backlog.window (180 s); the frame now drops a Vehicle as soon as it is a window behind
 - [Phase 6]: A past moment's trail takes the newest Ingest time of its own points, and a point from the history reader carries its Vehicle's; covers() does not know whether a replay has finished (deferred-items.md)
+- [Phase 06]: 06-09: a past moment thins over the trail's points only, not from the warm-up on; neither is point for point equal to the live trail
+- [Phase 06]: 06-09: an ended halt takes its departure's mode, as console-server's HaltedVehiclesBuffer does
+- [Phase 06]: 06-09: the history reader skips an arrival whose coordinates are NaN or infinite, as one with none
 
 ### Pending Todos
 
@@ -717,6 +721,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T22:19:21.368Z
-Stopped at: Completed 06-08-PLAN.md
+Last session: 2026-12-25T10:52:47.507Z
+Stopped at: Completed 06-09-PLAN.md
 Resume file: None
