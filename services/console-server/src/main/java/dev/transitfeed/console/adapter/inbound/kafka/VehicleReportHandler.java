@@ -68,6 +68,16 @@ public class VehicleReportHandler implements RecordHandler {
         return true;
     }
 
+    @Override
+    public void replayStarted() {
+        followReplay.replayReadWhole(false);
+    }
+
+    @Override
+    public void replayFinished() {
+        followReplay.replayReadWhole(true);
+    }
+
     /** A failure of the metrics must not end the consumer thread, which would stop the live stream. */
     private void observe(ConsumerRecord<String, ?> record, CleanVehiclePosition position) {
         @Nullable Instant brokerAppendTime = record.timestampType() == TimestampType.LOG_APPEND_TIME && record.timestamp() >= 0

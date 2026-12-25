@@ -32,6 +32,7 @@ public final class RecentPositionsBuffer {
     private final SweepWindow sweepWindow;
     private long newestEventMillis = Long.MIN_VALUE;
     private long oldestIngestMillis = Long.MAX_VALUE;
+    private boolean isReplayReadWhole;
 
     public RecentPositionsBuffer(
             Duration retention,
@@ -66,11 +67,20 @@ public final class RecentPositionsBuffer {
                 .ifPresent(oldestKept -> trails.values().removeIf(held -> held.newestPointMillis() < oldestKept));
     }
 
-    /** A replay begins: until it has been read whole, what is kept may miss reports. */
-    public void replayStarted() {}
+    /**
+     * A replay begins: until it has been read whole, what is kept may miss reports. A replay that
+     * could read nothing leaves a hole after what was kept before, so coverage starts over at the
+     * oldest Ingest time given from here on.
+     */
+    public void replayStarted() {
+        isReplayReadWhole = false;
+        oldestIngestMillis = Long.MAX_VALUE;
+    }
 
     /** The replay begun last has been read whole. */
-    public void replayFinished() {}
+    public void replayFinished() {
+        isReplayReadWhole = true;
+    }
 
     /**
      * The live snapshot: every Vehicle whose newest point is within the window of the newest Event time
@@ -106,12 +116,14 @@ public final class RecentPositionsBuffer {
     }
 
     /**
-     * Whether the picture at a moment is complete: the moment is not after the newest Event time, and
-     * its whole window is within the retention and after the oldest Ingest time given since start. The
-     * Ingest time and not the Event time, since one late report carries an old Event time.
+     * Whether the picture at a moment is complete: the last replay has been read whole, the moment is
+     * not after the newest Event time, and its whole window is within the retention and after the oldest
+     * Ingest time given since that replay began. The Ingest time and not the Event time, since one late
+     * report carries an old Event time.
      */
     public boolean covers(long atMillis) {
-        return atMillis <= newestEventMillis
+        return isReplayReadWhole
+                && atMillis <= newestEventMillis
                 && atMillis - windowMillis >= oldestIngestMillis
                 && atMillis - windowMillis >= newestEventMillis - retentionMillis;
     }

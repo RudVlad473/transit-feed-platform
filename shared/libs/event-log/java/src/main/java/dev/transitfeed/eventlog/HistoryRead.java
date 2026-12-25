@@ -60,16 +60,24 @@ final class HistoryRead {
         replayed++;
     }
 
-    void reportWhenCaughtUp(KafkaConsumer<?, ?> kafka) {
+    /** Whether every partition's history has been read; true from the start when there is none. */
+    boolean isRead() {
+        return unread.isEmpty();
+    }
+
+    /** True on the one call that finds the last partition with history read, which is also logged. */
+    boolean reportWhenCaughtUp(KafkaConsumer<?, ?> kafka) {
         if (unread.isEmpty()) {
-            return;
+            return false;
         }
         unread.removeIf(partition -> kafka.position(partition) >= endOffsets.getOrDefault(partition, 0L));
-        if (unread.isEmpty()) {
-            LOG.info(
-                    "replayed {} record(s) of history in {} ms",
-                    replayed,
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
+        if (!unread.isEmpty()) {
+            return false;
         }
+        LOG.info(
+                "replayed {} record(s) of history in {} ms",
+                replayed,
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos));
+        return true;
     }
 }

@@ -172,7 +172,11 @@ public class ReplayingConsumer implements SmartLifecycle {
                 return;
             }
             kafka.assign(partitions);
+            handler.replayStarted();
             HistoryRead history = seekToBacklogStart(kafka, partitions);
+            if (history.isRead()) {
+                handler.replayFinished();
+            }
             while (running) {
                 pollOnce(kafka, history);
             }
@@ -281,7 +285,9 @@ public class ReplayingConsumer implements SmartLifecycle {
                 history.counted();
             }
         }
-        history.reportWhenCaughtUp(kafka);
+        if (history.reportWhenCaughtUp(kafka)) {
+            handler.replayFinished();
+        }
     }
 
     /**

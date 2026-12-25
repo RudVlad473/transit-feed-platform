@@ -52,6 +52,7 @@ So a report ingested after T cannot move the reference. C-046 read a moment with
 
 - A moment the buffer covers is answered from it, every other one from the reader, at one boundary.
 - The buffer covers T when T is at most its newest Event time, and T minus the trail is at least both the oldest Ingest time it was given since start and its newest Event time minus the retention. It is the Ingest time because one late report carries an old Event time.
+- The buffer covers nothing while a replay runs, and a rebuilt consumer starts its coverage over: until then one partition's old reports can be in and another's not, and a replay that timed out leaves a hole (plan 06-12, 2026-12-25). Those moments go to the reader.
 - A moment neither source covers gets 503 with `Retry-After`.
 - The buffer keeps what the age limit needs (plan 06-08) and every halt that ended within the retention (06-PATTERNS.md, finding 4).
 
