@@ -87,7 +87,7 @@ class ReportIntakeTest {
                                 backlog.maxPointsPerVehicle(),
                                 backlog.minPointSpacing(),
                                 backlog.vehicleAgeLimit()),
-                        new HaltedVehiclesBuffer(backlog.retention()));
+                        new HaltedVehiclesBuffer(backlog.retention(), backlog.window()));
         VehicleStreamBroadcaster broadcaster =
                 new VehicleStreamBroadcaster(
                         new StreamSettingsRecord(

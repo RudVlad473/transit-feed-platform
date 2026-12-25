@@ -22,13 +22,14 @@ class HandleStopEventServiceTest {
             new StreamBacklogBuffer(
                     new RecentPositionsBuffer(
                             Duration.ofMinutes(3), Duration.ofMinutes(3), 300, Duration.ZERO, Duration.ofSeconds(30)),
-                    new HaltedVehiclesBuffer(Duration.ofMinutes(3)));
+                    new HaltedVehiclesBuffer(Duration.ofMinutes(3), Duration.ofMinutes(3)));
     private final List<HaltChangeRecord> published = new ArrayList<>();
     private final HandleStopEventService service =
             new HandleStopEventService(backlog, published::add, Duration.ofSeconds(5));
 
     private static List<String> haltedVehicles(StreamBacklogBuffer buffer) {
-        return buffer.attach((trails, halts) -> halts.stream().map(halt -> halt.vehicle().vehicleNumber()).toList());
+        return buffer.attach(
+                snapshot -> snapshot.halts().stream().map(halt -> halt.vehicle().vehicleNumber()).toList());
     }
 
     @Test
@@ -93,7 +94,8 @@ class HandleStopEventServiceTest {
         StopEventRecord ahead = arrival(Instant.parse("2026-12-07T19:00:00Z"), Instant.parse("2026-12-07T18:00:01Z"));
         service.handle(ahead, OriginEnum.HISTORY);
 
-        List<Instant> kept = backlog.attach((trails, halts) -> halts.stream().map(HaltChangeRecord::eventTime).toList());
+        List<Instant> kept =
+                backlog.attach(snapshot -> snapshot.halts().stream().map(HaltChangeRecord::eventTime).toList());
 
         assertThat(kept).containsExactly(Instant.parse("2026-12-07T18:00:06Z"));
     }

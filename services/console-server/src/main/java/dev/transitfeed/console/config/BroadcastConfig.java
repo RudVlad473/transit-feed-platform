@@ -27,7 +27,7 @@ public class BroadcastConfig {
                         backlog.maxPointsPerVehicle(),
                         backlog.minPointSpacing(),
                         backlog.vehicleAgeLimit()),
-                new HaltedVehiclesBuffer(backlog.retention()));
+                new HaltedVehiclesBuffer(backlog.retention(), backlog.window()));
     }
 
     @Bean

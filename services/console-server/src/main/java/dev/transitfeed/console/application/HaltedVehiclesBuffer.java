@@ -24,8 +24,20 @@ public final class HaltedVehiclesBuffer {
     private final SweepWindow window;
     private final Map<VehicleIdRecord, HeldStopEventRecord> vehicles = new HashMap<>();
 
-    public HaltedVehiclesBuffer(Duration window) {
-        this.window = new SweepWindow(window.toMillis());
+    public HaltedVehiclesBuffer(Duration retention, Duration window) {
+        this.window = new SweepWindow(retention.toMillis());
+    }
+
+    public List<dev.transitfeed.console.application.records.EndedHaltRecord> endedSnapshot() {
+        return List.of();
+    }
+
+    public List<HaltChangeRecord> haltsAt(Instant at) {
+        return List.of();
+    }
+
+    public List<dev.transitfeed.console.application.records.EndedHaltRecord> endedAt(Instant at) {
+        return List.of();
     }
 
     /**

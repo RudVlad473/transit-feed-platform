@@ -1,15 +1,15 @@
 package dev.transitfeed.console.application;
 
+import dev.transitfeed.console.application.records.BacklogSnapshotRecord;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
 import dev.transitfeed.console.application.records.HistoryMomentRecord;
-import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * What the next viewer's backlog is made of: the recent positions and the halted Vehicles, behind one
@@ -58,12 +58,14 @@ public final class StreamBacklogBuffer {
     }
 
     /**
-     * Takes both snapshots and hands them to the registration, which attaches the viewer, before any
-     * report is kept; returns what the registration returns. A registration that throws attaches nobody.
+     * Takes one snapshot of the buffers and hands it to the registration, which attaches the viewer,
+     * before any report is kept; returns what the registration returns. A registration that throws
+     * attaches nobody.
      */
-    public <T> T attach(BiFunction<List<VehicleTrailRecord>, List<HaltChangeRecord>, T> register) {
+    public <T> T attach(Function<BacklogSnapshotRecord, T> register) {
         synchronized (lock) {
-            return register.apply(history.snapshot(), halts.snapshot());
+            return register.apply(
+                    new BacklogSnapshotRecord(history.snapshot(), halts.snapshot(), halts.endedSnapshot()));
         }
     }
 

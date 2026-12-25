@@ -27,11 +27,12 @@ class HandlePositionReportServiceTest {
         return new StreamBacklogBuffer(
                 new RecentPositionsBuffer(
                         Duration.ofMinutes(3), Duration.ofMinutes(3), 300, Duration.ZERO, Duration.ofSeconds(30)),
-                new HaltedVehiclesBuffer(Duration.ofMinutes(3)));
+                new HaltedVehiclesBuffer(Duration.ofMinutes(3), Duration.ofMinutes(3)));
     }
 
     private static List<String> keptVehicles(StreamBacklogBuffer buffer) {
-        return buffer.attach((trails, halts) -> trails.stream().map(trail -> trail.vehicleId().vehicleNumber()).toList());
+        return buffer.attach(
+                snapshot -> snapshot.trails().stream().map(trail -> trail.vehicleId().vehicleNumber()).toList());
     }
 
     @Test

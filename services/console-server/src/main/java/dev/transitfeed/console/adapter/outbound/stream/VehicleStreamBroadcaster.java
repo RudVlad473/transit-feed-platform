@@ -11,8 +11,8 @@ import dev.transitfeed.console.adapter.outbound.stream.records.VehiclePositionEv
 import dev.transitfeed.console.application.StreamBacklogBuffer;
 import dev.transitfeed.console.application.port.outbound.PublishHaltPort;
 import dev.transitfeed.console.application.port.outbound.PublishPositionPort;
+import dev.transitfeed.console.application.records.BacklogSnapshotRecord;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
-import dev.transitfeed.console.application.records.VehicleTrailRecord;
 import dev.transitfeed.console.config.records.StreamSettingsRecord;
 import dev.transitfeed.console.domain.records.PositionReportRecord;
 import java.util.List;
@@ -145,8 +145,8 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
     }
 
     /** Runs with the backlog's lock held, so that no report falls between the snapshot and the registration. */
-    private StreamSubscriber register(List<VehicleTrailRecord> snapshot, List<HaltChangeRecord> halts) {
-        long points = snapshot.stream().mapToLong(trail -> trail.points().size()).sum();
+    private StreamSubscriber register(BacklogSnapshotRecord snapshot) {
+        long points = snapshot.trails().stream().mapToLong(trail -> trail.points().size()).sum();
         if (backlogPointsHeld.get() + points > backlogBudgetPoints) {
             // Every connection holds its own copy of the snapshot until its backlog is sent, so the
             // memory of a burst of connections is bounded here and not only by max-emitters.
@@ -157,7 +157,7 @@ public class VehicleStreamBroadcaster implements SmartLifecycle, PublishPosition
         StreamSubscriber subscriber =
                 new StreamSubscriber(
                         settings,
-                        new BacklogStreamItemRecord(snapshot, halts),
+                        new BacklogStreamItemRecord(snapshot.trails(), snapshot.halts()),
                         points,
                         subscribers,
                         subscriberCount,
