@@ -649,6 +649,7 @@ Recent decisions affecting current work:
 - [2026-12-24] [refinement-processor] Stop prod's processor being evicted over its checkpoint volume — [todo file](.planning/todos/pending/2026-12-24-stop-prods-processor-being-evicted-over-its-checkpoint-volume.md)
 - [2026-12-24] [cluster] Trial Ansible for the server's setup scripts, starting with the front proxy — [todo file](.planning/todos/pending/2026-12-24-trial-ansible-for-the-servers-setup-scripts.md)
 - [2026-12-24] [naming] Bring Python and the scripts under the naming rules and check them in the gate (Phase 7) — [todo file](.planning/todos/pending/2026-12-24-enforce-the-naming-rules-in-python-and-scripts.md)
+- [2026-12-25] [tooling] Introduce Lombok to console-server — [todo file](.planning/todos/pending/2026-12-25-introduce-lombok-to-console-server.md)
 
 ### Blockers/Concerns
 
