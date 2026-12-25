@@ -6,6 +6,7 @@ from pyspark.sql import DataFrame
 from pyspark.sql.streaming.query import StreamingQuery
 
 from refinement_processor.domain.past_moment import HaltRead, Halts, PositionRow
+from refinement_processor.domain.recording_gaps import IngestScan
 
 # Takes the kept reports (`key`, `payload`, `time_ms`), writes them out, and returns the query.
 WriteCleanPositionsPort = Callable[[DataFrame], StreamingQuery]
@@ -18,3 +19,6 @@ WriteHistoryPort = Callable[[DataFrame], StreamingQuery]
 FetchPositionRowsPort = Callable[[int, int], Iterator[PositionRow]]
 # The halts running at the moment and those that ended in the trail before it.
 FetchHaltRowsPort = Callable[[HaltRead], Halts]
+# Takes an append time in milliseconds, or none, and gives the buckets of Ingest time of the
+# positions appended after it (every position with none), with the newest append time among them.
+FetchIngestBucketsPort = Callable[[int | None], IngestScan]
