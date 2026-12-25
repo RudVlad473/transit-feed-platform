@@ -5,11 +5,11 @@ milestone_name: Live map and history (In Progress)
 current_phase: 6
 current_phase_name: History read path
 status: executing
-stopped_at: Completed 06-13-PLAN.md
-last_updated: "2026-12-25T15:51:21.313Z"
+stopped_at: 06-14 Tasks 1 and 2 done; Task 3 checkpoint pending
+last_updated: "2026-12-25T17:07:17.518Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 6 execution started
-state_head: 03c61bd94a1e92fa8ea7c2ae79fe3785d0f68249
+state_head: 4eb58c4937b9d95c412e2588a0ae7ac6bd820eac
 progress:
   total_phases: 15
   completed_phases: 6
@@ -638,10 +638,8 @@ Recent decisions affecting current work:
 - [2026-12-10] [ui] Add a "Tactical map" button that shows the map flat, in 2D (Phase 06.1) — [todo file](.planning/todos/pending/2026-12-10-add-a-tactical-map-button.md)
 - [2026-12-10] [images] Remove the service images' package upgrades once their base images have them — [todo file](.planning/todos/pending/2026-12-10-remove-the-image-package-upgrades-once-the-bases-have-them.md)
 - [2026-12-12] [console-server] Adopt a Java formatter, refactor what it exposes, and reformat in one commit that blame ignores — [todo file](.planning/todos/pending/2026-12-12-adopt-a-java-formatter.md)
-- [2026-12-12] [tooling] Ban nested types in Java tests and nested functions in Python (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-ban-nested-java-types-in-tests-and-nested-python-functions.md)
 - [2026-12-12] [console-client] Give the live page an error boundary for an unexpected basemap error (Phase 06.1) — [todo file](.planning/todos/pending/2026-12-12-catch-an-unexpected-basemap-error.md)
 - [2026-12-12] [console-client] Correct the latency meter's statement about the playback delay (Phase 06.1) — [todo file](.planning/todos/pending/2026-12-12-say-what-the-latency-meter-includes.md)
-- [2026-12-12] [refinement-processor] Simplify the refinement processor, staying hexagonal like the other services (Phase 6) — [todo file](.planning/todos/pending/2026-12-12-simplify-the-refinement-processor-within-hexagonal.md)
 - [2026-12-16] [console-server] The console consumer does not sleep its retry waits after a stop and start — [todo file](.planning/todos/pending/2026-12-16-consumer-does-not-wait-after-a-stop-and-start.md)
 - [2026-12-17] [tests] Bring the test files to one per source file (X-08, Phase 7) — [todo file](.planning/todos/pending/2026-12-17-bring-test-files-to-one-per-source-file.md)
 - [2026-12-18] [analytics] Add a batch punctuality layer with Airflow and dbt marts (Phase 8) — [todo file](.planning/todos/pending/2026-12-18-add-a-batch-punctuality-layer-with-airflow-and-dbt-marts.md)
@@ -737,6 +735,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T15:51:08.404Z
-Stopped at: Completed 06-13-PLAN.md
+Last session: 2026-12-25T17:07:12.904Z
+Stopped at: 06-14 Tasks 1 and 2 done; Task 3 checkpoint pending
 Resume file: None

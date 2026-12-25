@@ -9,6 +9,20 @@ Found while executing this phase's plans, outside their scope, and not fixed.
 
 Read on prod, read-only: `refinement-processor-584b759d99-qfbzl` (created 2026-12-21T15:37Z) and `-rjnpf` (created 2026-12-22T00:32Z) both ended `Evicted`, "Usage of EmptyDir volume \"checkpoint\" exceeds the limit \"512Mi\"". `rjnpf` was evicted at 11:56:01Z on 12-22 and `-mkblj` replaced it. No cause was looked for, and no alert exists for it (C-045).
 
+Read again by 06-14 on 2026-12-25 16:09: seven `Evicted` pods of the same kind were there (started 12-21 to 12-24), so it goes on.
+
+## console-server's image can no longer be built from a clean cache (found by 06-14, 2026-12-25)
+
+The final stage of `services/console-server/Dockerfile` pins `libc6`, `libc-bin` and `locales` at `2.35-0ubuntu3.19`, and Ubuntu's mirrors no longer serve that version: `2.35-0ubuntu3.20` replaced it (jammy-security, 2026-12-23T21:45:06Z). On GitHub `gate`'s `images` job and its three `processor-integration` shards fail on it (run 51810574412), so no push to `main` can release. This machine still builds from its cached layer. The pin was not moved: `3.20` was two days old, under the 7 days of [SECURITY.md](../../../docs/engineering-practices/SECURITY.md#adopting-a-new-version).
+
+## Two Critical advisories against the processor image's `kafka-clients` fail `gate:images` (found by 06-14, 2026-12-25)
+
+`trivy-images` on `refinement-processor:dev`: CVE-2026-111108 and CVE-2026-111115 in `pyspark/jars/kafka-clients-3.9.2.jar`, fixed in 4.2.2 and 4.3.2, with no 3.9 release listed. Apache's [CVE list](https://kafka.apache.org/community/cve-list/) describes both as a broker running out of memory while it parses a request; the processor uses the jar as a client. Nothing was swapped or accepted: [SECURITY.md](../../../docs/engineering-practices/SECURITY.md#exceptions-to-fix-never-accept) says a standalone jar with a patched release is swapped, the swap is a new major version that needs approval, and whether Spark 4.1.4's Kafka connector works with a 4.x client was not tried. The same list names CVE-2026-114349, whose advice also sets `max.decompressed.message.bytes` on the broker; whether this cluster's brokers set it was not looked at.
+
+## One processor adapter module is outside the independence contract (found by 06-14, 2026-12-25)
+
+`adapters/outbound/query_progress/offsets_behind.py` (added by quick task 261223-s8u, `a8475811`) is not listed in the `adapters are independent` contract of `services/refinement-processor/pyproject.toml`. `progress_log.py` imports from it, so listing it as it is would break the contract.
+
 ## A Critical advisory against console-server's Tomcat fails the full gate (found by 06-07, 2026-12-23)
 
 `gate.fish --full` fails on `osv-scanner` and `trivy-fs` with one finding: `tomcat-embed-core` 11.0.27 in `services/console-server/gradle.lockfile`, CVE-2026-118028 (GHSA-hjgg-fgrg-v37h, 9.1), fixed in 11.0.29. The lockfile has not changed since 2026-12-19, so no plan of this phase brought it. The version is Spring Boot 4.2.0's managed one. Whether the console's configuration is exposed was not looked into; the advisory's title names `RewriteValve`. The push workflow runs the same scans, so a push is expected to fail on it.
