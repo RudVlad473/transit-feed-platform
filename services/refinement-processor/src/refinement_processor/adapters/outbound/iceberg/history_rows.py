@@ -11,7 +11,13 @@ from urllib.parse import urlsplit
 
 import duckdb
 
-from refinement_processor.domain.past_moment import HaltRead, Halts, PositionRow
+from refinement_processor.domain.past_moment import (
+    EndedHalt,
+    HaltRead,
+    Halts,
+    PositionRow,
+    RunningHalt,
+)
 from refinement_processor.settings import DUCKDB, Settings
 
 # The rows turned into Python objects at a time, so the column arrays and all their objects are
@@ -68,8 +74,41 @@ def connect_lake(settings: Settings) -> duckdb.DuckDBPyConnection:
 
 
 def fetch_halt_rows(connection: duckdb.DuckDBPyConnection, read: HaltRead) -> Halts:
-    """The halts running at the moment and those ended in the trail, paired by halt_rows.sql."""
-    return Halts()
+    """The halts running at the moment and those ended in the trail, paired by halt_rows.sql.
+
+    Each call has a cursor of its own, as fetch_position_rows has.
+    """
+    ingest_from = EPOCH + timedelta(milliseconds=read.ingest_from_ms)
+    parameters = {
+        "appended_from": ingest_from - APPENDED_SLACK,
+        "ingest_from": ingest_from,
+        "ingest_to": EPOCH + timedelta(milliseconds=read.ingest_to_ms),
+        "at_ms": read.at_ms,
+        "ended_from_ms": read.ended_from_ms,
+        "max_event_ahead_ms": read.max_event_ahead_ms,
+    }
+    with connection.cursor() as cursor:
+        rows = cursor.execute(_read_query("halt_rows.sql"), parameters).fetchall()
+    running: list[RunningHalt] = []
+    ended: list[EndedHalt] = []
+    for operator_id, vehicle_number, mode, arrival_ms, departure_ms, latitude, longitude in rows:
+        if departure_ms is None:
+            running.append(
+                RunningHalt(operator_id, vehicle_number, mode, arrival_ms, latitude, longitude)
+            )
+        else:
+            ended.append(
+                EndedHalt(
+                    operator_id,
+                    vehicle_number,
+                    mode,
+                    arrival_ms,
+                    departure_ms,
+                    latitude,
+                    longitude,
+                )
+            )
+    return Halts(tuple(running), tuple(ended))
 
 
 def fetch_position_rows(
