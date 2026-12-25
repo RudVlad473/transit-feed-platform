@@ -3,7 +3,7 @@
 
 # Entity Router: HSL transit event platform
 
-Stacks: **Java** (`console-server`, `:event-log-client`, `shared/configs/java/buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.4), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Flux 2.10.2, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
+Stacks: **Java** (`console-server`, `:event-log-client`, `shared/configs/java/buildSrc/`: Java 17 baseline, Spring Boot 4.2.0, Kafka Streams 4.3.2), **Python** (`hfp-feed-ingest`, `refinement-processor`, the `shared/` members, `scripts/`: uv, pydantic 2.14.4, PySpark 4.1.4, DuckDB 1.5.6, FastAPI 0.168.0), **TypeScript** (`console-client`: React 19.3.1, `strict`), **Platform** (deploy, pipeline and contract files, fish scripts and task names: Strimzi 1.3.1, Kustomize 5.8.3, Flux 2.10.2, Airflow 3.4.0, dbt-duckdb 1.11.1, Avro, mise).
 
 **Spelling rule:** a name is its words, cased the language's way. Only departures get a row.
 
@@ -25,8 +25,9 @@ Stacks: **Java** (`console-server`, `:event-log-client`, `shared/configs/java/bu
 | record key         | `<operator id> <vehicle number>` | same: `<operator_id>/<vehicle_number>`     | same                        | same       | same                    |
 | topic              | `<namespace> <noun> <version>`   | same: `<namespace>.<noun>[.<window>].v<N>` | same                        | N/A        | same                    |
 | drill topic        | `drill` + topic                  | same: `drill.<topic>`                      | same                        | N/A        | same                    |
-| read route         | `<noun>`, plural                 | same: `/api/v1/<kebab-noun>s`              | same                        | same       | N/A                     |
-| action route       | `<noun> <action>`                | same: `/api/v1/<noun>/<action>`            | same                        | same       | N/A                     |
+| read route         | `<noun>`, plural                 | same: `/api/v1/<camelNoun>s`               | same                        | same       | N/A                     |
+| singleton route    | `<noun>`                         | same: `/api/v1/<camelNoun>`                | same                        | same       | N/A                     |
+| action route       | `<noun> <action>`                | same: `/api/v1/<camelNoun>s:<action>`      | same                        | same       | N/A                     |
 | pushed event       | `<noun> <event>`                 | same: `<noun>-<event>`                     | same                        | same       | N/A                     |
 | integration test   | `<noun>` + `integration`         | `<Noun>IT`                                 | `test_<noun>_integration`   | N/A        | N/A                     |
 | property test      | `<noun>` + `properties`          | `<Noun>PropertyTest`                       | `test_<noun>_properties`    | N/A        | N/A                     |

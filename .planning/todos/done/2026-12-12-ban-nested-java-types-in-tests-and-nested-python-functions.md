@@ -48,3 +48,9 @@ allowed.
 
 The test's name and `because` text say tests are exempt, and the Java preset in `custom-ai-skills` ("No nested
 types") may say the same; check both.
+
+## Resolution (plans 06-03 and 06-06, 2026-12-23)
+
+Java test code is plan 06-03 (`ArchitectureTest.nestedType_inTestCode_failsTheBuild`); nested Python functions are plan
+06-06 (the `ast-grep` rule `no-nested-function`). The Java preset in `custom-ai-skills` still exempts tests: it is in
+another repository and was not edited.

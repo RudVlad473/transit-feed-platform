@@ -14,13 +14,13 @@ flowchart TB
     subgraph prod["k3d cluster hsl-prod: prod"]
       prodlb("serverlb<br/>API&nbsp;on&nbsp;loopback&nbsp;6551")
       prodtraefik("Traefik<br/>in&nbsp;hsl-front")
-      prodapp("hsl-platform<br/>services,&nbsp;Kafka,&nbsp;stores")
+      prodapp("hsl-platform<br/>services,<br/>history-reader,<br/>Kafka,&nbsp;stores")
     end
 
     subgraph nonprod["k3d cluster hsl: nonprod"]
       nonprodlb("serverlb<br/>console&nbsp;18473,&nbsp;API&nbsp;6550,<br/>loopback&nbsp;only")
       nonprodtraefik("Traefik<br/>in&nbsp;hsl-front")
-      nonprodapp("hsl-platform<br/>services,&nbsp;Kafka,&nbsp;stores")
+      nonprodapp("hsl-platform<br/>services,<br/>history-reader,<br/>Kafka,&nbsp;stores")
       flipt("Flipt<br/>flag&nbsp;live-feed")
       testfeed["Test&nbsp;broker<br/>Eclipse&nbsp;Mosquitto<br/>TEST&nbsp;ONLY"]
     end

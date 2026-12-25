@@ -70,3 +70,9 @@ adapters/outbound/
 - Tests follow their module, each folder with its own `tests/unit/` or `tests/integration/`.
 - Open: `topic_identity.py` both asks Kafka for a topic's id and lays out checkpoint directories; split if the two
   change apart.
+
+## Resolution (plans 06-02 and 06-05, 2026-12-21)
+
+Verdicts 2, 3, 4, 5, 6, 7 and 8 are plan 06-02; verdict 1 and the grouping of `outbound/` are plan 06-05. Verdict 2 was
+adjusted: the session is built in `spark_session.py` at the entry layer, since `upkeep.py` builds one too. The open
+point on `topic_identity.py` stays open and is tracked here only.

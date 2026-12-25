@@ -36,6 +36,23 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 - `mise run nonprod:run-upkeep <YYYY-MM-DD>` runs it again for a past day under the cluster lock and prints its log.
 - `mise run nonprod:store -- duckdb -init scripts/cluster/inspect/history.sql` opens DuckDB with the tables attached as `lake`; add `-c '<query>'` for one answer. Any other program runs the same way (`mise run nonprod:store -- aws s3 ls s3://history/`): it gets the store's addresses and admin keys in its environment (`scripts/cluster/lifecycle/store.fish`). The DuckDB session cannot write, but other programs can write and delete. The forward stalls under Spark, and a stalled one does not recover.
 
+### The history reader
+
+`history-reader` answers past moments and the recording's gaps from those tables ([ADR-tech-0023](../adr/tech/0023-history-read-path.md)). Only `console-server` may call it, so ask a moment from its pod or from inside the reader's own. These commands need the tunnel (`mise run nonprod:open`):
+
+```bash
+# Its log: history_scanned and history_reader_started at its start, one line per moment read or refused, history_refresh_failed
+kubectl --context hsl-nonprod -n hsl-platform logs deployment/history-reader
+
+# Readiness: it is Ready only after its first scan of the history
+kubectl --context hsl-nonprod -n hsl-platform get pods -l app.kubernetes.io/name=history-reader
+
+# The newest recorded moment, asked inside the cluster; on a quiet test feed "a minute ago" is not recorded yet
+kubectl --context hsl-nonprod -n hsl-platform exec deployment/history-reader -- python -c 'import json, urllib.request as r; from datetime import datetime; api = "http://127.0.0.1:8000/api/v1/"; until = json.load(r.urlopen(api + "recordingHistory", timeout=30))["recorded_until"]; print(until, r.urlopen(api + f"snapshots:lookup?at={int(datetime.fromisoformat(until).timestamp() * 1000)}", timeout=30).read()[:600])'
+```
+
+A 503 means that the moment is after the newest recorded one, or that another request holds the reader's one place; a 404 means it is older than the kept days.
+
 ## Using it
 
 - The two local ports are `console_port` and `test_broker_port` of the `[nonprod]` table in `project.toml`, read by the fish scripts with `yq -p toml` and by the Python scripts with `tomllib`.

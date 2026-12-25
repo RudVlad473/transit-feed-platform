@@ -26,7 +26,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Release 2 adds `history-processor` and `marts-processor` (Python).
 - `services/mosquitto/` is not a service of the platform: it holds the Dockerfile of the test broker, which nonprod always runs (Section 6).
 - Shared artifacts sit outside `services/`: `schemas/` (Avro source), `contracts/`, `deploy/`, `skaffold.yaml` (the services stage of the deploy), `tests/` (`browser/`, the Playwright project), `docs/` and `scripts/`.
-- `contracts/` holds JSON Schema for the pushed messages, the server-time answer and a scenario, the event-log record, and OpenAPI when a document exists.
+- `contracts/` holds JSON Schema for the pushed messages, the server-time and history answers and a scenario, the event-log record, and OpenAPI when a document exists.
 - `deploy/` holds the Kustomize bases, components, stacks and overlays, and under `deploy/server/` what runs outside Kubernetes: the k3d cluster files in `deploy/server/k3d/` and the front proxy's routes and networks in `deploy/server/front-proxy/`.
 - Prod's stages are `deploy/overlays/prod/`; what both environments share is `deploy/stacks/`.
 - `scripts/cluster/prod.fish` sets prod's cluster up and reads it, and `scripts/cluster/deploy/publish.fish` publishes its releases.
@@ -44,8 +44,9 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - Python keeps its package under `src/<package>/` with `domain`, `application` and `adapters`: role words are class suffixes, modules are named by concept (a use case module ends in `_service`) and there are no kind folders.
 - Python splits `adapters/` into `inbound/` and `outbound/`, and keeps its ports in `ports/inbound.py` and `ports/outbound.py` inside the core folder. These direction folders are not kind folders.
 - Inbound is what a service consumes as its work and what it is asked (reading Kafka, a health probe). Outbound is what it produces and what it asks (writing Kafka, a schema registry lookup).
-- Setup shared by both adapter sides sits directly in `adapters/` (`sql_query.py`). `refinement-processor`'s Spark session is wiring at the entry layer (`spark_session.py`), since both of its entry points build one.
+- Setup shared by both adapter sides sits directly in `adapters/` (`sql_query.py`). `refinement-processor`'s Spark session is wiring at the entry layer (`spark_session.py`), since `__main__` and `upkeep` both build one.
 - `refinement-processor`'s `application` may use DataFrame operations and import PySpark, deliberately. Kafka and storage input and output stay in `adapters/inbound` and `adapters/outbound`.
+- A new adapter module of `refinement-processor` is added to the `adapters are independent` contract in its `pyproject.toml`, which names modules one by one.
 - `refinement-processor`'s Kafka adapter in `adapters/inbound` reads and decodes, and calls the use case it is given with the frame. The use case hands its result to the write port it is given and starts no query itself (check: `ast-grep` rule `use-case-starts-no-query`).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
@@ -105,7 +106,8 @@ mise run browser:building-tiles
 - Unit and logic: JUnit 5, pytest, Vitest.
 - Topology: Kafka Streams test driver, no broker.
 - Integration: Testcontainers.
-- Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, the event schemas in the integration tests of the services that write and read the topics, and the history read path (`console-server` against the real history reader and store, `ADR-tech-0023`) in the integration tests of `refinement-processor`, run by `gate.fish --full`.
+- Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, and the event schemas in the integration tests of the services that write and read the topics.
+- Boundary, the history read path: `console-server` against the real history reader and store (`ADR-tech-0023`), in the integration tests of `refinement-processor`, run by `gate.fish --full`.
 - End-to-end: Playwright in `tests/browser`, driving the page against the nonprod cluster.
 - Tier choices: `docs/stack/DEFAULTS.md` C-024 to C-028.
 
@@ -200,7 +202,7 @@ pnpm --dir shared/configs/typescript exec tsc6 --noEmit
 - The Java formatter is not chosen: Spotless with google-java-format is the proposal.
 - A Python core takes no adapter or transport library through `importlib` or `__import__`, which the contracts do not see.
 - A new library console-server's core must not see is added to `ArchitectureTest`.
-- PySpark code writes set-based reshaping in `.sql` files beside the adapter that runs them, run through `adapters/sql_query.py`.
+- PySpark and DuckDB code writes set-based reshaping in `.sql` files beside the adapter that runs them; PySpark's run through `adapters/sql_query.py`, which imports Spark, so DuckDB's adapter reads its own.
 - The `ast-grep` rules in `sgconfig.yml` refuse SQL text in a Python string; what they do not see is listed in that file's header, and a review reads for it.
 - `shared/configs/typescript/` is the private workspace package `@transit-feed/config`, which the two TypeScript packages import by name (`workspace:*`, `tsconfig.base.json` by `extends`), adding only what is their own.
 - The frontend uses no `innerHTML` and no `dangerouslySetInnerHTML`.
@@ -336,6 +338,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 - Read the archived history with `mise run nonprod:store -- <command>` or `mise run prod:store -- <command>`, which give the command the store's addresses and admin keys (`duckdb -init scripts/cluster/inspect/history.sql` attaches the tables).
 - `mise run nonprod:open` also forwards Flipt's page to `127.0.0.1:18080`, and `close` ends it.
 - Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again. `mise run prod:status` and `mise run prod:metric '<query>' [time]` look at it.
+- A release whose workload needs a Secret that `prod:bootstrap` makes is pushed only after that command has run again.
 - Prod's only deploy is a push to `main`: Flux in `hsl-prod` pulls the release and applies `operators`, `platform`, `jobs`, `services` and `front` in turn.
 - Roll prod back with `git revert` and a push ([what that keeps](PROD.md#rolling-back)).
 
@@ -365,7 +368,8 @@ No check enforces these naming and grouping agreements.
 - The CronJob `history-upkeep` compacts and expires the tables daily; `[history] days` in `project.toml` is how many days it keeps.
 - `deploy`, `run`, `run-upkeep`, `live-feed on` and `prod:bootstrap` share one lock, so a deploy never changes the cluster under a test run or the upkeep.
 - `close` does not look at the lock and ends the tunnel under a running `run`.
-- `status`, `metric`, `stream` and `store`, and prod's `status`, `metric` and `store`, take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy; of these only the command `store` runs may write. `live-feed off` takes none either, so the feed can be ended at any time.
+- `status`, `metric`, `stream` and `store`, and prod's `status`, `metric` and `store`, take no lock, so they work while a deploy or test run holds it and while the cluster is unhealthy; of these only the command `store` runs may write.
+- `live-feed off` takes no lock either, so the feed can be ended at any time.
 - Nothing recovers nonprod without a deploy, and there are other [known limits](NONPROD.md#known-limits), none fixed.
 - `deploy/base/`, `deploy/components/` and `deploy/stacks/` are both environments': try a Kubernetes, operator or Traefik change on nonprod before pushing it.
 - What prod may run is held by the gate steps `no-flag-service-in-prod`, `no-ephemeral-kafka-in-prod` and `no-prunable-data-in-prod` ([GATE.md](GATE.md#gate-modes)).

@@ -53,6 +53,21 @@ The `kubectl` commands below need the tunnel: `mise run nonprod:open` opens the 
 CONSOLE_BASE_URL=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
 ```
 
+The history reader, `history-reader`, which answers past moments for `console-server` ([ADR-tech-0023](../adr/tech/0023-history-read-path.md)). It is in prod from the first release that holds it (see [Its data](#its-data) for what that release needs). All three commands only read the history:
+
+```bash
+# Its log: history_scanned and history_reader_started at its start, one line per moment read or refused, history_refresh_failed
+kubectl --context hsl-prod -n hsl-platform logs deployment/history-reader
+
+# Readiness and restarts: it is Ready only after its first scan of the history
+kubectl --context hsl-prod -n hsl-platform get pods -l app.kubernetes.io/name=history-reader
+
+# A moment, asked inside the cluster (at is epoch milliseconds; this one is an hour ago). It costs the node the memory of one moment's read
+kubectl --context hsl-prod -n hsl-platform exec deployment/history-reader -- python -c 'import time, urllib.request; print(urllib.request.urlopen(f"http://127.0.0.1:8000/api/v1/snapshots:lookup?at={int((time.time() - 3600) * 1000)}", timeout=30).read()[:600])'
+```
+
+**The first release with the reader** puts 896 MiB more on prod's node, and the node lacks that headroom: rule 6 of [C-046](../spikes/C-046-history-read-path.md#after-the-build) is not met. After such a release, watch `mise run prod:status` until every stage is Ready, look for `Evicted` or OOM-killed pods, and read the node's working set (`mise run prod:metric 'container_memory_working_set_bytes{id="/"}'`). If prod is worse than before, [roll back](#rolling-back).
+
 The history upkeep, for its first night after a release that changes it and for any later doubt. It runs at 02:30 UTC, and all four commands only read:
 
 ```bash
