@@ -115,7 +115,8 @@ class VehicleReportHandlerDispatchTest {
         VehicleReportHandler reading = new VehicleReportHandler(
                 (report, origin) -> positions.add(report.vehicleId().vehicleNumber()),
                 (event, origin) -> stops.add(event.vehicle().vehicleNumber() + " " + origin),
-                new ObserveStageAgeService(new StageAgeMetrics(registry)));
+                new ObserveStageAgeService(new StageAgeMetrics(registry)),
+                isReadWhole -> {});
 
         reading.handle(departure(vehicleNumber), isHistory);
 

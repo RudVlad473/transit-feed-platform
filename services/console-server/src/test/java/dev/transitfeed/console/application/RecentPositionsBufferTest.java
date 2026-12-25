@@ -25,7 +25,14 @@ class RecentPositionsBufferTest {
                 Duration.ofSeconds(180), Duration.ofSeconds(180), 300, spacing, Duration.ofSeconds(30));
     }
 
+    /** Its replay is read whole: only then does it cover any moment. */
     private static RecentPositionsBuffer bufferRetaining270Seconds() {
+        RecentPositionsBuffer positions = unreadBufferRetaining270Seconds();
+        positions.replayFinished();
+        return positions;
+    }
+
+    private static RecentPositionsBuffer unreadBufferRetaining270Seconds() {
         return new RecentPositionsBuffer(
                 Duration.ofSeconds(270), Duration.ofSeconds(180), 300, Duration.ZERO, Duration.ofSeconds(30));
     }
@@ -523,6 +530,50 @@ class RecentPositionsBufferTest {
             boolean covers = positions.covers(1795600980000L);
 
             assertThat(covers).isTrue();
+        }
+
+        /** While the replay runs, one partition's old reports can be in and another's not yet. */
+        @Test
+        void covers_beforeTheReplayIsReadWhole_isFalse() {
+            RecentPositionsBuffer positions = unreadBufferRetaining270Seconds();
+            positions.add(report("01216", TEN));
+            positions.add(report("01216", TEN.plusSeconds(200)));
+
+            boolean covers = positions.covers(1795601000000L);
+
+            assertThat(covers).isFalse();
+        }
+
+        @Test
+        void covers_whileAnotherReplayRuns_isFalse() {
+            RecentPositionsBuffer positions = bufferRetaining270Seconds();
+            positions.add(report("01216", TEN));
+            positions.add(report("01216", TEN.plusSeconds(200)));
+            positions.replayStarted();
+
+            boolean covers = positions.covers(1795601000000L);
+
+            assertThat(covers).isFalse();
+        }
+
+        /**
+         * A replay that could read nothing leaves a hole after what was already kept, so coverage starts
+         * over at the first report given since it began, at 10:06:40 here.
+         */
+        @ParameterizedTest
+        @CsvSource({"1795601379999, false", "1795601380000, true"})
+        void covers_afterALaterReplayThatGaveNothing_startsOverAtTheNextReport(long atMillis, boolean covered) {
+            RecentPositionsBuffer positions = bufferRetaining270Seconds();
+            positions.add(report("01216", TEN));
+            positions.add(report("01216", TEN.plusSeconds(200)));
+            positions.replayStarted();
+            positions.replayFinished();
+            positions.add(report("01216", TEN.plusSeconds(400)));
+            positions.add(report("01216", TEN.plusSeconds(600)));
+
+            boolean covers = positions.covers(atMillis);
+
+            assertThat(covers).isEqualTo(covered);
         }
     }
 }

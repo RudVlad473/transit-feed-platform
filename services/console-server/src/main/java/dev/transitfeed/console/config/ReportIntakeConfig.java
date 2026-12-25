@@ -3,6 +3,7 @@ package dev.transitfeed.console.config;
 import dev.transitfeed.console.adapter.inbound.kafka.VehicleReportHandler;
 import dev.transitfeed.console.adapter.outbound.stream.VehicleStreamBroadcaster;
 import dev.transitfeed.console.application.StreamBacklogBuffer;
+import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
@@ -41,8 +42,9 @@ public class ReportIntakeConfig {
     VehicleReportHandler vehicleReportHandler(
             HandlePositionReportPort handlePositionReport,
             HandleStopEventPort handleStopEvent,
-            ObserveStageAgePort observeStageAge) {
-        return new VehicleReportHandler(handlePositionReport, handleStopEvent, observeStageAge);
+            ObserveStageAgePort observeStageAge,
+            FollowReplayPort followReplay) {
+        return new VehicleReportHandler(handlePositionReport, handleStopEvent, observeStageAge, followReplay);
     }
 
     @Bean

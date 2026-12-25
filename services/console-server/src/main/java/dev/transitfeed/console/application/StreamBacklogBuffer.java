@@ -1,5 +1,6 @@
 package dev.transitfeed.console.application;
 
+import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.records.BacklogSnapshotRecord;
 import dev.transitfeed.console.application.records.HaltChangeRecord;
 import dev.transitfeed.console.application.records.HistoryMomentRecord;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
  * caller's registration, each run under that one lock, so a report is in an attaching viewer's
  * snapshot or sent to it live, never both and never neither. Actions must not block.
  */
-public final class StreamBacklogBuffer {
+public final class StreamBacklogBuffer implements FollowReplayPort {
 
     private final Object lock = new Object();
     private final RecentPositionsBuffer history;
@@ -31,6 +32,17 @@ public final class StreamBacklogBuffer {
     public StreamBacklogBuffer(RecentPositionsBuffer history, HaltedVehiclesBuffer halts) {
         this.history = history;
         this.halts = halts;
+    }
+
+    @Override
+    public void replayReadWhole(boolean isReadWhole) {
+        synchronized (lock) {
+            if (isReadWhole) {
+                history.replayFinished();
+            } else {
+                history.replayStarted();
+            }
+        }
     }
 
     public void keep(PositionReportRecord report) {

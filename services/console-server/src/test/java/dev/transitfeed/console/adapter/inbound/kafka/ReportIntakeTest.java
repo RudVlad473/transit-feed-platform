@@ -100,7 +100,8 @@ class ReportIntakeTest {
                 new VehicleReportHandler(
                         new HandlePositionReportService(streamBacklog, broadcaster),
                         new HandleStopEventService(streamBacklog, broadcaster, Duration.ofSeconds(5)),
-                        new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())));
+                        new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())),
+                        streamBacklog);
         return new ReplayingConsumer(
                 bootstrapServers,
                 "http://localhost:8081",

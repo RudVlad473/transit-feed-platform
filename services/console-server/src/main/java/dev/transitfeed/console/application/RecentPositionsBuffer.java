@@ -66,6 +66,12 @@ public final class RecentPositionsBuffer {
                 .ifPresent(oldestKept -> trails.values().removeIf(held -> held.newestPointMillis() < oldestKept));
     }
 
+    /** A replay begins: until it has been read whole, what is kept may miss reports. */
+    public void replayStarted() {}
+
+    /** The replay begun last has been read whole. */
+    public void replayFinished() {}
+
     /**
      * The live snapshot: every Vehicle whose newest point is within the window of the newest Event time
      * seen, each with its own copy of the points; no order.

@@ -27,8 +27,9 @@ class StreamBacklogBufferTest {
     private static final VehicleIdRecord TRAM = new VehicleIdRecord("0055", "01216");
     private static final VehicleIdRecord OTHER = new VehicleIdRecord("0055", "00901");
 
+    /** Its replay is read whole: only then does it answer a past moment. */
     private static StreamBacklogBuffer backlog() {
-        return new StreamBacklogBuffer(
+        StreamBacklogBuffer backlog = new StreamBacklogBuffer(
                 new RecentPositionsBuffer(
                         Duration.ofSeconds(270),
                         Duration.ofSeconds(180),
@@ -36,6 +37,8 @@ class StreamBacklogBufferTest {
                         Duration.ZERO,
                         Duration.ofSeconds(30)),
                 new HaltedVehiclesBuffer(Duration.ofSeconds(270), Duration.ofSeconds(180)));
+        backlog.replayReadWhole(true);
+        return backlog;
     }
 
     @Nested
@@ -114,6 +117,18 @@ class StreamBacklogBufferTest {
             backlog.keep(report(TRAM, SIX.plusSeconds(200)));
 
             Optional<HistoryMomentRecord> moment = backlog.momentAt(Instant.parse("2026-12-07T18:02:59.999Z"));
+
+            assertThat(moment).isEmpty();
+        }
+
+        @Test
+        void momentAt_whileAReplayRuns_givesNothing() {
+            StreamBacklogBuffer backlog = backlog();
+            backlog.keep(report(TRAM, SIX));
+            backlog.keep(report(TRAM, SIX.plusSeconds(200)));
+            backlog.replayReadWhole(false);
+
+            Optional<HistoryMomentRecord> moment = backlog.momentAt(Instant.parse("2026-12-07T18:03:00Z"));
 
             assertThat(moment).isEmpty();
         }

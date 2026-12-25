@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.transitfeed.console.adapter.inbound.kafka.records.EventLogContainersRecord;
 import dev.transitfeed.console.adapter.outbound.metrics.StageAgeMetrics;
+import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.service.ObserveStageAgeService;
 import dev.transitfeed.console.config.records.PlatformSettingsRecord;
@@ -82,12 +83,27 @@ class ReportIntakeIT {
     private static final String OUTAGE_STOP_TOPIC = "outage.stop-event.v1";
     private static final String WAIT_TOPIC = "registry-wait.vehicle-position.clean.v1";
     private static final String WAIT_STOP_TOPIC = "registry-wait.stop-event.v1";
+    private static final String REPLAY_TOPIC = "replay.vehicle-position.clean.v1";
+    private static final String REPLAY_STOP_TOPIC = "replay.stop-event.v1";
+    private static final String EMPTY_TOPIC = "empty.vehicle-position.clean.v1";
+    private static final String EMPTY_STOP_TOPIC = "empty.stop-event.v1";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     // Closed by JUnit after Spring's own after-all callback has closed the context.
     @AutoClose
     private static final EventLogContainersRecord EVENT_LOG = EventLogContainersRecord.start(
-            List.of(TOPIC, STOP_TOPIC, OUTAGE_TOPIC, OUTAGE_STOP_TOPIC, WAIT_TOPIC, WAIT_STOP_TOPIC), PATIENCE);
+            List.of(
+                    TOPIC,
+                    STOP_TOPIC,
+                    OUTAGE_TOPIC,
+                    OUTAGE_STOP_TOPIC,
+                    WAIT_TOPIC,
+                    WAIT_STOP_TOPIC,
+                    REPLAY_TOPIC,
+                    REPLAY_STOP_TOPIC,
+                    EMPTY_TOPIC,
+                    EMPTY_STOP_TOPIC),
+            PATIENCE);
 
     @AutoClose
     private final Producer<String, CleanVehiclePosition> producer =
@@ -286,6 +302,59 @@ class ReportIntakeIT {
         }
     }
 
+    // A moment is answered from the buffer only once its replay is read whole, so what is said and when matters.
+    @Test
+    void consumer_startingOverARecordAlreadyOnTheTopic_saysTheReplayIsReadWholeAfterTakingIt() throws Exception {
+        produce(REPLAY_TOPIC, report("0055", "01016").build());
+        BlockingQueue<String> said = new LinkedBlockingQueue<>();
+        ReplayingConsumer starting = consumerHandingTo(
+                settings.kafka().schemaRegistryUrl(),
+                List.of(REPLAY_TOPIC, REPLAY_STOP_TOPIC),
+                settings.consumerTiming(),
+                (report, origin) -> said.add("a " + origin + " report"),
+                isReadWhole -> said.add("read whole: " + isReadWhole));
+
+        starting.start();
+
+        try {
+            assertThat(nextOf(said, 3)).containsExactly("read whole: false", "a HISTORY report", "read whole: true");
+        } finally {
+            starting.stop();
+        }
+    }
+
+    @Test
+    void consumer_startingOverEmptyTopics_saysTheReplayIsReadWholeAtOnce() throws Exception {
+        BlockingQueue<String> said = new LinkedBlockingQueue<>();
+        ReplayingConsumer starting = consumerHandingTo(
+                settings.kafka().schemaRegistryUrl(),
+                List.of(EMPTY_TOPIC, EMPTY_STOP_TOPIC),
+                settings.consumerTiming(),
+                (report, origin) -> said.add("a " + origin + " report"),
+                isReadWhole -> said.add("read whole: " + isReadWhole));
+
+        starting.start();
+
+        try {
+            assertThat(nextOf(said, 2)).containsExactly("read whole: false", "read whole: true");
+        } finally {
+            starting.stop();
+        }
+    }
+
+    /** The next entries of the queue, fewer when none arrives within the broker's wait. */
+    private static List<String> nextOf(BlockingQueue<String> queue, int count) throws InterruptedException {
+        List<String> taken = new ArrayList<>();
+        while (taken.size() < count) {
+            String next = queue.poll(BROKER_WAIT.toSeconds(), TimeUnit.SECONDS);
+            if (next == null) {
+                break;
+            }
+            taken.add(next);
+        }
+        return taken;
+    }
+
     // The consumer under test is new, so it holds no schema yet: a schema already read is not asked for again.
     // Its topics hold only this case's record, so the record it fails on during the outage is that one.
     @ExtendWith(OutputCaptureExtension.class)
@@ -427,6 +496,15 @@ class ReportIntakeIT {
             List<String> topics,
             ConsumerTimingSettingsRecord timing,
             HandlePositionReportPort handlePositionReport) {
+        return consumerHandingTo(schemaRegistryUrl, topics, timing, handlePositionReport, isReadWhole -> {});
+    }
+
+    private ReplayingConsumer consumerHandingTo(
+            String schemaRegistryUrl,
+            List<String> topics,
+            ConsumerTimingSettingsRecord timing,
+            HandlePositionReportPort handlePositionReport,
+            FollowReplayPort followReplay) {
         return new ReplayingConsumer(
                 settings.kafka().bootstrapServers(),
                 schemaRegistryUrl,
@@ -437,7 +515,8 @@ class ReportIntakeIT {
                 new VehicleReportHandler(
                         handlePositionReport,
                         (event, origin) -> {},
-                        new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry()))));
+                        new ObserveStageAgeService(new StageAgeMetrics(new SimpleMeterRegistry())),
+                        followReplay));
     }
 
     private static CleanVehiclePosition.Builder report(String operatorId, String vehicleNumber) {

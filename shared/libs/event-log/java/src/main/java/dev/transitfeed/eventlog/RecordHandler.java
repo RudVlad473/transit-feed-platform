@@ -11,4 +11,16 @@ public interface RecordHandler {
      * record was skipped: a skipped record is not counted as replayed history.
      */
     boolean handle(ConsumerRecord<String, ?> record, boolean isHistory);
+
+    /**
+     * A read of the history begins, on every new consumer: until {@link #replayFinished}, what earlier
+     * calls gave may miss records.
+     */
+    default void replayStarted() {}
+
+    /**
+     * Every record of history that the last start found has been taken. Also called when that start
+     * found none, or could not ask for any.
+     */
+    default void replayFinished() {}
 }

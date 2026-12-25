@@ -38,7 +38,8 @@ class VehicleReportHandlerTest {
     private final VehicleReportHandler handler = new VehicleReportHandler(
             (report, origin) -> handedOn.add(report.vehicleId().vehicleNumber() + " " + origin),
             (event, origin) -> handedOn.add(event.vehicle().vehicleNumber() + " " + origin),
-            stageAge);
+            stageAge,
+            isReadWhole -> {});
 
     @Nested
     class Observation {

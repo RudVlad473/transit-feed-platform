@@ -1,5 +1,6 @@
 package dev.transitfeed.console.adapter.inbound.kafka;
 
+import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.application.port.inbound.HandleStopEventPort;
 import dev.transitfeed.console.application.port.inbound.ObserveStageAgePort;
@@ -25,14 +26,17 @@ public class VehicleReportHandler implements RecordHandler {
     private final HandlePositionReportPort handlePositionReport;
     private final HandleStopEventPort handleStopEvent;
     private final ObserveStageAgePort observeStageAge;
+    private final FollowReplayPort followReplay;
 
     public VehicleReportHandler(
             HandlePositionReportPort handlePositionReport,
             HandleStopEventPort handleStopEvent,
-            ObserveStageAgePort observeStageAge) {
+            ObserveStageAgePort observeStageAge,
+            FollowReplayPort followReplay) {
         this.handlePositionReport = handlePositionReport;
         this.handleStopEvent = handleStopEvent;
         this.observeStageAge = observeStageAge;
+        this.followReplay = followReplay;
     }
 
     /**
