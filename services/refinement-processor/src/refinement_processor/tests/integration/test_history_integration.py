@@ -18,13 +18,14 @@ from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
 from refinement_processor.tests.integration.conftest import (
-    REPO_ROOT,
     T0,
     Platform,
     Record,
+    framed_stop_events,
     history_processor,
     key_of,
     raw_report,
+    stop_event,
     topic_id_in,
     with_added_field,
 )
@@ -202,43 +203,30 @@ class TestADecodedRecord:
         self, platform: Platform, kafka_bootstrap: str, registry_url: str
     ) -> None:
         vehicle = "04003"
-        serialize = AvroSerializer(
-            SchemaRegistryClient({"url": registry_url}),
-            (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8"),
-            conf={"auto.register.schemas": False, "use.latest.version": True},
+        record = stop_event(
+            vehicle,
+            "ARS",
+            event_time=T0,
+            ingest_time=T0 + timedelta(seconds=1),
+            operating_contractor_id=17,
+            route_id="1007",
+            designation="7",
+            direction=1,
+            headsign="Kamppi",
+            start_time="12:00",
+            scheduled_time=T0 - timedelta(seconds=30),
+            delay_seconds=30,
         )
-        arrival = serialize(
-            {
-                "event_type": "ARS",
-                "operator_id": "0055",
-                "vehicle_number": vehicle,
-                "operating_contractor_id": 17,
-                "mode": "bus",
-                "route_id": "1007",
-                "designation": "7",
-                "direction": 1,
-                "headsign": "Kamppi",
-                "operating_day": date(2026, 12, 1),
-                "start_time": "12:00",
-                "stop_id": "1020450",
-                "event_time": T0,
-                "ingest_time": T0 + timedelta(seconds=1),
-                "scheduled_time": T0 - timedelta(seconds=30),
-                "delay_seconds": 30,
-                "latitude": 60.17,
-                "longitude": 24.94,
-            },
-            SerializationContext(Topic.STOP_EVENT, MessageField.VALUE),
-        )
+        [arrival] = framed_stop_events(registry_url, [record])
 
         stop_offset = platform.send(
             key_of(vehicle), arrival, topic=Topic.STOP_EVENT, headers=[("feed_source", b"live")]
         )
         position_offset = platform.publish(vehicle, raw_report(vehicle, 0))
 
-        [stop_event] = platform.archived(STOP_EVENTS, [stop_offset])
+        [archived] = platform.archived(STOP_EVENTS, [stop_offset])
         platform.archived(POSITIONS, [position_offset])
-        assert decoded_of(stop_event) == {
+        assert decoded_of(archived) == {
             "event_type": "ARS",
             "operator_id": "0055",
             "vehicle_number": "04003",
@@ -258,7 +246,7 @@ class TestADecodedRecord:
             "latitude": 60.17,
             "longitude": 24.94,
         }
-        assert (stop_event["feed_source"], stop_event["undecoded_value"]) == ("live", None)
+        assert (archived["feed_source"], archived["undecoded_value"]) == ("live", None)
         # Each table holds its own topic's records only.
         assert {row["kafka_topic_id"] for row in platform.history_rows(STOP_EVENTS)} == {
             topic_id_in(kafka_bootstrap, Topic.STOP_EVENT)

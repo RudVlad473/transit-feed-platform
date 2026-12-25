@@ -13,7 +13,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Collection, Iterator, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import NamedTuple, NoReturn
@@ -62,6 +62,10 @@ REPO_ROOT = Path(__file__).resolve().parents[6]
 PROCESSOR_MEMORY_LIMIT = "2g"
 # The port the image serves /healthz/* and /metrics on (its default HEALTH_PORT).
 HEALTH_PORT = 8080
+# The port the image's history reader answers on (its default HISTORY_API_PORT).
+HISTORY_API_PORT = 8000
+# The reader pod's limit (deploy/base/refinement-processor/deployment-history-reader.yaml).
+HISTORY_READER_MEMORY_LIMIT = "896m"
 # The arguments of deploy/base/seaweedfs/deployment.yaml.
 SEAWEEDFS_ARGUMENTS = (
     "server -dir=/data -filer -s3 -s3.port.iceberg=8181 -s3.port.lance=0 -ip=127.0.0.1 "
@@ -147,6 +151,30 @@ def history_processor(
             str(archive_checkpoints), ARCHIVE_CHECKPOINT_DIR, "rw"
         )
     return container
+
+
+@pytest.fixture(scope="module")
+def history_moment_reader(
+    container_network: Network, history_store: DockerContainer
+) -> Iterator[Callable[[int], "HttpAnswer"]]:
+    """The image's history reader as the cluster runs it, with its read-only keys; answers one
+    request for the past moment of a millisecond since the Unix epoch.
+
+    Not the reader of history_reader.py, which reads the tables' rows with Spark.
+    """
+    container = (
+        DockerContainer("refinement-processor:dev")
+        .with_command("python -m refinement_processor.history_reader")
+        .with_network(container_network)
+        .with_exposed_ports(HISTORY_API_PORT, HEALTH_PORT)
+        .with_envs(**HISTORY_READER_ENVIRONMENT)
+        .with_kwargs(mem_limit=HISTORY_READER_MEMORY_LIMIT)
+        .waiting_for(HttpWaitStrategy(HEALTH_PORT, "/healthz/ready"))
+    )
+    with container:
+        host = container.get_container_host_ip()
+        address = f"{host}:{container.get_exposed_port(HISTORY_API_PORT)}"
+        yield lambda at_ms: answer_to(f"http://{address}/api/v1/history-moments?at={at_ms}")
 
 
 def topic_id_in(kafka_bootstrap: str, topic: Topic) -> str:
@@ -310,6 +338,54 @@ def frames(registry_url: str, schema: str, vehicle: str, count: int) -> list[byt
     )
     context = SerializationContext(Topic.RAW, MessageField.VALUE)
     framed = [serialize(raw_report(vehicle, seconds), context) for seconds in range(count)]
+    return [value for value in framed if value is not None]
+
+
+STOP_EVENT_SCHEMA = (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8")
+
+
+def stop_event(
+    vehicle: str,
+    event_type: str,
+    *,
+    event_time: datetime,
+    ingest_time: datetime,
+    **fields: object,
+) -> Record:
+    """A stop event of the Vehicle; `fields` sets any field over what is given here."""
+    record: Record = {
+        "event_type": event_type,
+        "operator_id": OPERATOR,
+        "vehicle_number": vehicle,
+        "operating_contractor_id": None,
+        "mode": "bus",
+        "route_id": None,
+        "designation": None,
+        "direction": None,
+        "headsign": None,
+        "operating_day": date(2026, 12, 1),
+        "start_time": None,
+        "stop_id": "1020450",
+        "event_time": event_time,
+        "ingest_time": ingest_time,
+        "scheduled_time": None,
+        "delay_seconds": None,
+        "latitude": 60.17,
+        "longitude": 24.94,
+    }
+    record.update(fields)
+    return record
+
+
+def framed_stop_events(registry_url: str, records: Sequence[Record]) -> list[bytes]:
+    """The records framed for the stop event topic, under its newest registered schema."""
+    serialize = AvroSerializer(
+        SchemaRegistryClient({"url": registry_url}),
+        STOP_EVENT_SCHEMA,
+        conf={"auto.register.schemas": False, "use.latest.version": True},
+    )
+    context = SerializationContext(Topic.STOP_EVENT, MessageField.VALUE)
+    framed = [serialize(record, context) for record in records]
     return [value for value in framed if value is not None]
 
 
@@ -678,7 +754,8 @@ def with_added_field(schema_file: str, name: str) -> Schema:
 
 
 class HttpAnswer(NamedTuple):
-    """What the port answered; status 0 is no answer at all (not listening, or reset)."""
+    """What the port answered; status 0 is no answer at all (not listening, reset or timed out),
+    with the reason as the body."""
 
     status: int
     body: str
@@ -694,8 +771,8 @@ def answer_to(request: str | urllib.request.Request) -> HttpAnswer:
             )
     except urllib.error.HTTPError as error:
         return HttpAnswer(error.code, error.read().decode(), error.headers["Content-Type"])
-    except OSError:
-        return HttpAnswer(0, "", "")
+    except OSError as error:
+        return HttpAnswer(0, repr(error), "")
 
 
 def get_from_processor(container: DockerContainer, path: str) -> HttpAnswer:

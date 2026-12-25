@@ -7,7 +7,7 @@ on the days they name. The fixtures and the `Platform` helper are in conftest.py
 from collections import Counter
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,23 +15,21 @@ from confluent_kafka.admin import AdminClient
 
 # The package re-exports these without saying so, which `mypy --strict` does not accept.
 from confluent_kafka.admin._config import AlterConfigOpType, ConfigEntry, ConfigResource
-from confluent_kafka.schema_registry import SchemaRegistryClient
-from confluent_kafka.schema_registry.avro import AvroSerializer
-from confluent_kafka.serialization import MessageField, SerializationContext
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.network import Network
 
 from refinement_processor.tests.integration.conftest import (
     RAW_SCHEMA,
-    REPO_ROOT,
     STARTUP_TIMEOUT_SECONDS,
     T0,
     Platform,
+    framed_stop_events,
     frames,
     parse_logged_events,
     recreate_topic,
     remove_newest_commit,
     running_processor,
+    stop_event,
     topic_id_in,
 )
 from refinement_processor.tests.topic import Topic
@@ -50,7 +48,6 @@ DAYS = range(11, 21)
 CHUNKS = (4, 3, 3)
 # One past `retain_last` of expire_snapshots.sql, whatever the archive committed.
 SNAPSHOTS_PAST_RETENTION = 101
-STOP_EVENT_SCHEMA = (REPO_ROOT / "schemas" / "StopEvent.avsc").read_text(encoding="utf-8")
 # Kafka refuses a CreateTime this far ahead of its clock; the days run to 2026-12-20.
 ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000
 
@@ -96,39 +93,18 @@ def keep_records_of_any_date(kafka_bootstrap: str, topics: Collection[Topic]) ->
 
 
 def stop_event_frames(registry_url: str, count: int) -> list[bytes]:
-    serialize = AvroSerializer(
-        SchemaRegistryClient({"url": registry_url}),
-        STOP_EVENT_SCHEMA,
-        conf={"auto.register.schemas": False, "use.latest.version": True},
+    return framed_stop_events(
+        registry_url,
+        [
+            stop_event(
+                "08002",
+                "ARS",
+                event_time=T0 + timedelta(seconds=seconds),
+                ingest_time=T0 + timedelta(seconds=seconds + 1),
+            )
+            for seconds in range(count)
+        ],
     )
-    context = SerializationContext(Topic.STOP_EVENT, MessageField.VALUE)
-    serialized = [
-        serialize(
-            {
-                "event_type": "ARS",
-                "operator_id": "0055",
-                "vehicle_number": "08002",
-                "operating_contractor_id": None,
-                "mode": "bus",
-                "route_id": None,
-                "designation": None,
-                "direction": None,
-                "headsign": None,
-                "operating_day": date(2026, 12, 1),
-                "start_time": None,
-                "stop_id": "1020450",
-                "event_time": T0 + timedelta(seconds=seconds),
-                "ingest_time": T0 + timedelta(seconds=seconds + 1),
-                "scheduled_time": None,
-                "delay_seconds": None,
-                "latitude": 60.17,
-                "longitude": 24.94,
-            },
-            context,
-        )
-        for seconds in range(count)
-    ]
-    return [value for value in serialized if value is not None]
 
 
 @pytest.fixture

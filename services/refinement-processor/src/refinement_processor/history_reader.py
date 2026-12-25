@@ -15,6 +15,7 @@ from refinement_processor.adapters.health import ReaderHealthState
 from refinement_processor.adapters.inbound.history_api import create_history_api
 from refinement_processor.adapters.outbound.iceberg.history_rows import (
     connect_lake,
+    fetch_halt_rows,
     fetch_position_rows,
 )
 from refinement_processor.application.read_history_moment_service import read_history_moment
@@ -39,6 +40,7 @@ def main() -> None:
         thresholds=thresholds,
         window=window,
         fetch_position_rows=partial(fetch_position_rows, lake),
+        fetch_halt_rows=partial(fetch_halt_rows, lake),
     )
     # Listening before the reader says it is ready, so a request sent the moment it does is queued
     # and not refused. Every interface, as a container needs.

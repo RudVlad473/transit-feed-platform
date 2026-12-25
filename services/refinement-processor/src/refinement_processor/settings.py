@@ -135,8 +135,8 @@ class Settings(BaseSettings):
         return _HistoryFile.model_validate(document).history.days
 
     def load_moment_window(self) -> MomentWindow:
-        """Read `[trail]`'s length, spacing and count, `[history]`'s warm-up and look-ahead and
-        `[vehicle] age_limit_seconds`; a missing or mistyped key raises."""
+        """Read `[trail]`'s length, spacing and count, `[history]`'s warm-up, look-ahead and halt
+        look-back and `[vehicle] age_limit_seconds`; a missing or mistyped key raises."""
         with Path(self.project_settings_path).open("rb") as file:
             document: dict[str, object] = tomllib.load(file)
         project = _MomentFile.model_validate(document)
@@ -147,7 +147,7 @@ class Settings(BaseSettings):
             point_spacing_ms=project.trail.point_spacing_seconds * MILLISECONDS_PER_SECOND,
             max_points=project.trail.max_points,
             age_limit_ms=project.vehicle.age_limit_seconds * MILLISECONDS_PER_SECOND,
-            halt_lookback_ms=0,
+            halt_lookback_ms=project.history.halt_lookback_seconds * MILLISECONDS_PER_SECOND,
         )
 
     def load_cleaning_thresholds(self) -> CleaningThresholds:
@@ -201,6 +201,7 @@ class _MomentHistoryTable(BaseModel):
 
     warmup_seconds: int
     lookahead_seconds: int
+    halt_lookback_seconds: int
 
 
 class _MomentVehicleTable(BaseModel):

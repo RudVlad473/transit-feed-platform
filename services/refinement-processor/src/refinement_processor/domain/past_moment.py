@@ -5,7 +5,7 @@ Pure: no clock. Times are integer milliseconds.
 
 import math
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 # One row of the history's positions: operator id, vehicle number, mode, Event time or none, Ingest
@@ -100,7 +100,16 @@ class PastMoment:
 
     def with_halts(self, halts: Halts) -> "PastMoment":
         """This moment with those of the halts whose Vehicle it lists."""
-        return self
+        listed = {(vehicle.operator_id, vehicle.vehicle_number) for vehicle in self.vehicles}
+        return replace(
+            self,
+            halts=tuple(
+                halt for halt in halts.running if (halt.operator_id, halt.vehicle_number) in listed
+            ),
+            ended_halts=tuple(
+                halt for halt in halts.ended if (halt.operator_id, halt.vehicle_number) in listed
+            ),
+        )
 
 
 @dataclass

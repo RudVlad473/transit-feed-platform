@@ -49,6 +49,10 @@ class HistoryMomentResponse(BaseModel):
     ended_halts: list[EndedHaltResponse]
 
 
+def _instant(time_ms: int) -> datetime:
+    return EPOCH + timedelta(milliseconds=time_ms)
+
+
 def answer_history_moment(
     read_moment: ReadHistoryMomentPort, at: Annotated[int, Query(ge=0, le=MAX_AT_MS)]
 ) -> HistoryMomentResponse:
@@ -61,7 +65,7 @@ def answer_history_moment(
         seconds=f"{monotonic() - started:.1f}",
     )
     return HistoryMomentResponse(
-        at=EPOCH + timedelta(milliseconds=moment.at_ms),
+        at=_instant(moment.at_ms),
         vehicles=[
             VehicleResponse(
                 operator_id=vehicle.operator_id,
@@ -72,8 +76,29 @@ def answer_history_moment(
             )
             for vehicle in moment.vehicles
         ],
-        halts=[],
-        ended_halts=[],
+        halts=[
+            HaltResponse(
+                operator_id=halt.operator_id,
+                vehicle_number=halt.vehicle_number,
+                mode=halt.mode,
+                event_time=_instant(halt.arrival_ms),
+                latitude=halt.latitude,
+                longitude=halt.longitude,
+            )
+            for halt in moment.halts
+        ],
+        ended_halts=[
+            EndedHaltResponse(
+                operator_id=halt.operator_id,
+                vehicle_number=halt.vehicle_number,
+                mode=halt.mode,
+                event_time=_instant(halt.arrival_ms),
+                end_time=_instant(halt.departure_ms),
+                latitude=halt.latitude,
+                longitude=halt.longitude,
+            )
+            for halt in moment.ended_halts
+        ],
     )
 
 
