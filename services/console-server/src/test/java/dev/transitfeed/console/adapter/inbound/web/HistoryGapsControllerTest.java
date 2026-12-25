@@ -2,7 +2,6 @@ package dev.transitfeed.console.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
 import dev.transitfeed.console.testsupport.HistoryReaderStub;
@@ -26,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -45,8 +45,6 @@ class HistoryGapsControllerTest {
 
     @Autowired private HandlePositionReportPort positions;
 
-    @Autowired private FollowReplayPort replay;
-
     @DynamicPropertySource
     static void readerUrl(DynamicPropertyRegistry registry) {
         registry.add("platform.history.reader-url", READER::url);
@@ -62,14 +60,9 @@ class HistoryGapsControllerTest {
         READER.closePath();
     }
 
-    /** A replay is running, so the buffer covers no moment whatever it already holds. */
+    /** No report has reached the buffer, so the answer is the reader's alone. */
     @Nested
-    class ABufferThatCoversNothing {
-
-        @BeforeEach
-        void startAReplay() {
-            replay.replayReadWhole(false);
-        }
+    class ABufferThatHoldsNoPosition {
 
         @ParameterizedTest(name = "[{index}]")
         @ValueSource(strings = {ONE_GAP, NOTHING_RECORDED})
@@ -84,9 +77,13 @@ class HistoryGapsControllerTest {
         }
     }
 
-    /** One Vehicle reported at 10:00:00 and 10:04:30, in a replay read whole: the buffer covers 10:04:30. */
+    /**
+     * One Vehicle reported at 10:00:00 and 10:04:30. No report ever leaves the buffer, so the context is
+     * dropped after these cases.
+     */
     @Nested
-    class ABufferThatCoversItsNewestMoment {
+    @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+    class ABufferThatHoldsPositions {
 
         @BeforeEach
         void fillTheBuffer() {
@@ -96,7 +93,6 @@ class HistoryGapsControllerTest {
             positions.handle(
                     SamplePositionFactory.report("01216", Instant.parse("2026-12-25T10:04:30Z"), 60.18, 24.95),
                     OriginEnum.HISTORY);
-            replay.replayReadWhole(true);
         }
 
         @ParameterizedTest(name = "the reader has recorded until {0}: {1}")
