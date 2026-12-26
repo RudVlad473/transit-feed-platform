@@ -11,7 +11,7 @@ export const LatencyMeter = ({
 }: LatencyAverages & { readonly isPast: boolean }) => {
     if (isPast) {
         return (
-            <div className="text-label">
+            <div className="flex flex-col text-label wide:gap-1">
                 <p className="text-ink-soft">Latency applies to the live view only.</p>
 
                 <p className="text-ink-faint">Back to live resumes it.</p>
@@ -23,7 +23,7 @@ export const LatencyMeter = ({
     const delay = String(PROJECT_SETTINGS.playhead.delay_seconds);
 
     return (
-        <div className="text-label">
+        <div className="flex flex-col text-label wide:gap-1">
             <p className="text-ink-soft">
                 {`Event to screen ${formatLatency(eventToScreenSeconds)} · Received to screen ${formatLatency(ingestToScreenSeconds)}`}
             </p>
