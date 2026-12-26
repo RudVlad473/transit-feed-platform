@@ -41,10 +41,10 @@ export const VehicleMap = ({
     const viewRef = useRef<View>(VIEW);
     useFrameLoop({ deckRef, viewRef, trailSeconds, isFlat });
     const basemap = useBasemapStyle(styleUrl);
-    useFlatView({ deckRef, viewRef, isFlat, basemap });
+    const { initialViewState, controller } = useFlatView({ viewRef, isFlat });
 
     /*
-     * Only a new basemap rebuilds the element. For each new element
+     * Only a new basemap or a new view from the button rebuilds the element. For each new element
      * @deck.gl/react 9.4.2 calls deck.setProps with the `layers` prop, which is empty here, over the
      * layers the frame loop handed to the same deck, so a snapshot, a slider move or a debug line must
      * not reach DeckGL. This was read in its src/deckgl.ts and no test holds it.
@@ -55,8 +55,8 @@ export const VehicleMap = ({
                 ref={deckRef}
                 layers={NO_LAYERS}
                 effects={LIGHTING_EFFECTS}
-                initialViewState={VIEW}
-                controller={true}
+                initialViewState={initialViewState}
+                controller={controller}
                 onViewStateChange={({ viewState }) => {
                     const { longitude, latitude, zoom, pitch = 0, bearing = 0 } = viewState as MapViewState;
                     viewRef.current = { longitude, latitude, zoom, pitch, bearing };
@@ -66,7 +66,7 @@ export const VehicleMap = ({
                 {isNil(basemap) ? null : <MapView reuseMaps={true} mapStyle={basemap} attributionControl={false} />}
             </DeckGL>
         ),
-        [basemap],
+        [basemap, initialViewState, controller],
     );
 
     return deck;
