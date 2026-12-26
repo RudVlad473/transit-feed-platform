@@ -1,6 +1,9 @@
-import type { SnapshotOutcome } from "@/entities/vehicle";
+import { isNil } from "es-toolkit";
 
-import type { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
+import { SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
+
+import { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
+import { LOOKUP_TIMING } from "./lookup-timing";
 
 export type LookupSchedule = {
     /** The past moment the cursor is at; null while it is live. */
@@ -31,13 +34,58 @@ export type LookupStep = {
 
 export const IDLE_SCHEDULE: LookupSchedule = { selectedMs: null, runningMs: null, waitingUntilMs: null, refusals: 0 };
 
+/** Asks the selected moment if its wait is over and nothing is under way, else says when to look again. */
+const resolveStep = (schedule: LookupSchedule, nowMs: number, outcome: SnapshotOutcome | null = null): LookupStep => {
+    const { selectedMs, runningMs, waitingUntilMs } = schedule;
+    if (isNil(selectedMs) || isNil(waitingUntilMs) || !isNil(runningMs)) {
+        return { schedule, askMs: null, wakeAtMs: null, outcome };
+    }
+    if (nowMs < waitingUntilMs) {
+        return { schedule, askMs: null, wakeAtMs: waitingUntilMs, outcome };
+    }
+    return {
+        schedule: { ...schedule, runningMs: selectedMs, waitingUntilMs: null },
+        askMs: selectedMs,
+        wakeAtMs: null,
+        outcome,
+    };
+};
+
+const applySelection = (schedule: LookupSchedule, atMs: number | null, nowMs: number): LookupStep => {
+    if (atMs === schedule.selectedMs) {
+        return resolveStep(schedule, nowMs);
+    }
+    // A new selection owes nothing to the wait or the refusals of the one before it.
+    const waitingUntilMs = isNil(atMs) ? null : nowMs + LOOKUP_TIMING.SETTLE_MS;
+    return resolveStep({ selectedMs: atMs, runningMs: schedule.runningMs, waitingUntilMs, refusals: 0 }, nowMs);
+};
+
+const applyAnswer = (schedule: LookupSchedule, outcome: SnapshotOutcome, nowMs: number): LookupStep => {
+    const idle = { ...schedule, runningMs: null };
+    if (schedule.runningMs !== schedule.selectedMs) {
+        return resolveStep(idle, nowMs);
+    }
+    if (outcome.kind === SNAPSHOT_OUTCOME.TRY_AGAIN) {
+        const refused = { ...idle, waitingUntilMs: nowMs + outcome.retryAfterMs, refusals: idle.refusals + 1 };
+        return resolveStep(refused, nowMs, outcome);
+    }
+    return resolveStep({ ...idle, waitingUntilMs: null, refusals: 0 }, nowMs, outcome);
+};
+
 /**
  * The rules of the lookups: one at a time, the newest selection next, and a refused moment asked again for as long
  * as it stays selected.
  */
-export const applyLookupEvent = (schedule: LookupSchedule, _event: LookupEvent): LookupStep => ({
-    schedule,
-    askMs: null,
-    wakeAtMs: null,
-    outcome: null,
-});
+export const applyLookupEvent = (schedule: LookupSchedule, event: LookupEvent): LookupStep => {
+    switch (event.kind) {
+        case LOOKUP_EVENT_KIND.SELECTED: {
+            return applySelection(schedule, event.atMs, event.nowMs);
+        }
+        case LOOKUP_EVENT_KIND.ELAPSED: {
+            return resolveStep(schedule, event.nowMs);
+        }
+        case LOOKUP_EVENT_KIND.ANSWERED: {
+            return applyAnswer(schedule, event.outcome, event.nowMs);
+        }
+    }
+};

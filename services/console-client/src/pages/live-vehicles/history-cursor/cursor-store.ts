@@ -29,19 +29,18 @@ export const useCursorStore = create<CursorStore>()((set) => ({
         set((state) => {
             const presentMs = Math.floor(serverNowMs / 1000) * 1000;
             const atMs = (state.target.kind === CURSOR_KIND.PAST ? state.target.atMs : presentMs) + stepMs;
-            return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs } };
+            return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs }, refusals: 0 };
         });
     },
     returnToLive: () => {
         set(LIVE);
     },
-    receiveOutcome: (outcome) => {
-        if (outcome.kind === SNAPSHOT_OUTCOME.PICTURE) {
-            set({ picture: outcome.picture });
-        }
+    receiveOutcome: (outcome, refusals) => {
         // Only a browser clock running ahead before the first clock sample asks for the future.
         if (outcome.kind === SNAPSHOT_OUTCOME.IN_THE_FUTURE) {
             set(LIVE);
+            return;
         }
+        set(outcome.kind === SNAPSHOT_OUTCOME.PICTURE ? { picture: outcome.picture, refusals } : { refusals });
     },
 }));
