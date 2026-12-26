@@ -4,8 +4,8 @@ export const CURSOR_LIMITS = {
     /** What the track spans, back from the present: the days the history is kept. */
     SPAN_MS: PROJECT_SETTINGS.history.days * 86_400_000,
     /*
-     * How far past the history's start a move to the start goes. That start moves forward with the present, so the
-     * one last read can be some seconds gone.
+     * How far past the history's start a move to the start goes. That start moves forward with the present, so it
+     * moves on while the picture is asked for.
      */
     START_MARGIN_MS: 60_000,
     SHORT_STEP_MS: 10_000,

@@ -49,7 +49,9 @@ const moveToTypedTime = (target: CursorTarget, date: string, time: string, prese
  */
 export const moveCursor = (target: CursorTarget, move: CursorMove, context: MoveContext): CursorTarget => {
     const presentMs = Math.floor(context.serverNowMs / 1000) * 1000;
-    const startMs = context.historyStartMs ?? presentMs - CURSOR_LIMITS.SPAN_MS;
+    // The start moves on with the present, and the one read last can be as old as the page.
+    const oldestKeptMs = presentMs - CURSOR_LIMITS.SPAN_MS;
+    const startMs = Math.max(context.historyStartMs ?? oldestKeptMs, oldestKeptMs);
     const toTarget = (atMs: number): CursorTarget => (atMs >= presentMs ? LIVE : { kind: CURSOR_KIND.PAST, atMs });
     const afterStartMs = startMs + CURSOR_LIMITS.START_MARGIN_MS;
 

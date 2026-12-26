@@ -98,6 +98,20 @@ describe("moveCursor to a moment", () => {
         expect(result).toEqual(moved);
     });
 
+    // Read on a page opened 10 minutes ago: by the present, that start is no longer kept.
+    it.each([
+        ["for the start of the history", { kind: "start" }],
+        ["for a step below the start", { kind: "step", stepMs: -3_600_000 }],
+    ] as const)("counts a start read long ago from the present, %s", (_name, move) => {
+        // 7 days and 10 minutes before the present.
+        const context = { serverNowMs: SERVER_NOW_MS, historyStartMs: 1796473327000 };
+
+        const result = moveCursor(past(1796474000000), move, context);
+
+        // 60 s after 2026-12-05T12:32:07Z, the oldest moment still kept.
+        expect(result).toEqual(past(1796473987000));
+    });
+
     it("goes live for the start of a history younger than the margin", () => {
         const context = { serverNowMs: SERVER_NOW_MS, historyStartMs: 1797078700000 };
 
