@@ -831,11 +831,11 @@ Plans:
   4. [SC-6] A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
 **Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
-**Plans**: 0/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
+**Plans**: 1/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
 
 Plans:
 **Wave 1**
-- [ ] 06.1-01-PLAN.md — tracer: one colour from a DTCG token to a Base UI button tested in Chromium, then all tokens, the mode colours, the drift check and both viewports with axe (D-07, D-10, D-11, D-13)
+- [x] 06.1-01-PLAN.md — tracer: one colour from a DTCG token to a Base UI button tested in Chromium, then all tokens, the mode colours, the drift check and both viewports with axe (D-07, D-10, D-11, D-13)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 06.1-02-PLAN.md — visual regression of shared components, the lint gates seen to refuse, `DESIGN-SYSTEM-RULES.md`, the empty rubric and ADR-tech-0024 to 0029 (D-08, D-09, D-12)
@@ -926,7 +926,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History read path | v1.0 | 15/15 | Complete    | 2026-12-26 |
-| 06.1. History cursor in the console | v1.0 | 0/11 | Not started | - |
+| 06.1. History cursor in the console | v1.0 | 1/11 | In Progress | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |

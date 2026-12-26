@@ -4,17 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
+current_plan: 2
 status: executing
-stopped_at: Phase 6 complete, ready to execute Phase 06.1
-last_updated: "2026-12-26T03:15:35.452Z"
+stopped_at: Completed 06.1-01-PLAN.md
+last_updated: "2026-12-26T04:03:05.132Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 06facbf798129f5e93e17ab9ce01f9dbcff09fcb
+state_head: b9d431065dffee702191fe84b0dddb359b777603
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 228
-  completed_plans: 217
+  completed_plans: 218
   percent: 47
 ---
 
@@ -30,7 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Plan: Not started
+Current Plan: 2
+Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
 
@@ -261,6 +263,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06 P11 | 48min | 3 tasks | 26 files |
 | Phase 06 P12 | 78min | 2 tasks | 52 files |
 | Phase 06 P13 | 40min | 2 tasks | 10 files |
+| Phase 06.1 P01 | 35min | 3 tasks | 46 files |
 
 ## Accumulated Context
 
@@ -624,6 +627,9 @@ Recent decisions affecting current work:
 - [Phase 06]: console-server adds no concurrency limit or size cap of its own; the reader's gaps route has four places and refuses the rest with 503
 - [Phase 06]: 06-13: the boundary test reads the history reader's log, because with console-server's consumer on its buffer answers the same five points
 - [Phase 06]: 06-13: the boundary test's fixture waits on the history reader, not on console-server, so a console-server defect fails the case that asks it
+- [Phase 06.1]: 06.1-01: each storybook project names its viewport through storybookTest's initialGlobals and the preview fails a story whose window has another width
+- [Phase 06.1]: 06.1-01: the page's old values are page- tokens, so ink and panel mean the design's colours; 06.1-07/08 remove them
+- [Phase 06.1]: 06.1-01: resolveClasses reads the project's class names from tokens/*.json; glob 13.0.7 is overridden to 14.0.9
 
 ### Pending Todos
 
@@ -736,6 +742,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T17:07:12.904Z
-Stopped at: Phase 6 complete, ready to execute Phase 06.1
+Last session: 2026-12-26T04:02:50.241Z
+Stopped at: Completed 06.1-01-PLAN.md
 Resume file: None
