@@ -1,8 +1,8 @@
 import { useVehicleStream } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
+import { ConnectedStalenessBanner } from "../feed-health/connected-staleness-banner";
 import { FeedStatus } from "../feed-health/feed-status";
-import { StalenessBanner } from "../feed-health/staleness-banner";
 import { StepButtons } from "../history-cursor/step-buttons";
 import { useRecordingHistory } from "../history-cursor/use-recording-history";
 import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
@@ -39,7 +39,7 @@ export const LiveVehiclesPage = () => {
                 <section className="relative h-page-map min-h-80" aria-label="Vehicle map">
                     {HAS_WEBGL2 ? <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} /> : <MapUnavailable />}
 
-                    <StalenessBanner />
+                    <ConnectedStalenessBanner />
                 </section>
             </main>
         </>
