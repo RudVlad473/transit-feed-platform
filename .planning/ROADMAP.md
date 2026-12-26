@@ -831,7 +831,41 @@ Plans:
   4. [SC-6] A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
 **Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
-**Plans**: TBD
+**Plans**: 0/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
+
+Plans:
+**Wave 1**
+- [ ] 06.1-01-PLAN.md — tracer: one colour from a DTCG token to a Base UI button tested in Chromium, then all tokens, the mode colours, the drift check and both viewports with axe (D-07, D-10, D-11, D-13)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06.1-02-PLAN.md — visual regression of shared components, the lint gates seen to refuse, `DESIGN-SYSTEM-RULES.md`, the empty rubric and ADR-tech-0024 to 0029 (D-08, D-09, D-12)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06.1-03-PLAN.md — a step into the past and back to live, end to end on nonprod: lookup, frozen picture, one request at a time, patience with a 503 (SC-1, SC-2, D-01, D-24)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06.1-04-PLAN.md — past halts as very small rings on the trail, live and in the past, their size chosen on a full map (SC-5)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06.1-05-PLAN.md — the cursor's rules as tested functions: Helsinki time, gaps and the history's start, track, keys, "Go to" (SC-1, SC-2, D-06)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 06.1-06-PLAN.md — the primitives: slider, select, time field, toggle, panel, icons, each with stories and images (D-10 to D-13)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 06.1-07-PLAN.md — variant B's full-window page with status, banner, attribution and the map's error boundary at both sizes; the latency sentence made true (D-04, D-16, two todos)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 06.1-08-PLAN.md — the time bar: 7-day track, steps, "Go to", Back to live, trail and legend, desktop and phone (SC-1, SC-2, D-04)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 06.1-09-PLAN.md — the past marked as past, loading, gap, before-history and waiting states, each reached on nonprod (SC-2, D-06, D-24)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 06.1-10-PLAN.md — Tactical map, Hide interface and the vehicle-kind toggles (SC-6, D-05, two todos)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 06.1-11-PLAN.md — everything once, the look with real data, frame time, the three reviews, CI on a branch, the records and the final list of choices (D-08, D-23)
 **UI hint**: yes
 
 ### Phase 06.2: Console on Vercel (INSERTED)
@@ -892,7 +926,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History read path | v1.0 | 14/15 | In Progress | - |
-| 06.1. History cursor in the console | v1.0 | 0/TBD | Not started | - |
+| 06.1. History cursor in the console | v1.0 | 0/11 | Not started | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |
