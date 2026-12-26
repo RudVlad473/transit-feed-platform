@@ -8,6 +8,8 @@ type CursorStore = {
     readonly target: CursorTarget;
     /** The last picture answered since the cursor left live, with its moment; null while live and before one. */
     readonly picture: PastPicture | null;
+    /** How often the moment the cursor is at has been refused. */
+    readonly refusals: number;
     /**
      * Moves the cursor by `stepMs`. A step from live starts at the server's present time in whole seconds, and one
      * that reaches the present returns to live.
@@ -15,11 +17,11 @@ type CursorStore = {
     readonly stepBy: (stepMs: number, serverNowMs: number) => void;
     readonly returnToLive: () => void;
     /** Takes the answer for the moment the cursor is at. */
-    readonly receiveOutcome: (outcome: SnapshotOutcome) => void;
+    readonly receiveOutcome: (outcome: SnapshotOutcome, refusals: number) => void;
 };
 
 // One object, so that a return to live while live changes nothing for a subscriber.
-const LIVE = { target: { kind: CURSOR_KIND.LIVE }, picture: null } as const;
+const LIVE = { target: { kind: CURSOR_KIND.LIVE }, picture: null, refusals: 0 } as const;
 
 export const useCursorStore = create<CursorStore>()((set) => ({
     ...LIVE,

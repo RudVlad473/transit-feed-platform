@@ -21,7 +21,7 @@ export const useSnapshotLookup = (): void => {
             if (isStopped) {
                 return;
             }
-            receiveOutcome(outcome);
+            receiveOutcome(outcome, 0);
             if (outcome.kind === SNAPSHOT_OUTCOME.TRY_AGAIN) {
                 retry = setTimeout(() => void lookUp(), outcome.retryAfterMs);
             }

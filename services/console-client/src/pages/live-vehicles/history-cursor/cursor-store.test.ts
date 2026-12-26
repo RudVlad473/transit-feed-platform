@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { useCursorStore } from "./cursor-store";
+
+// 2026-12-11T06:15:00.400Z by the server's clock; in whole seconds the present is 1796969700000.
+const SERVER_NOW_MS = 1796969700400;
+
+const PICTURE = {
+    kind: "picture",
+    picture: { atMs: 1796969690000, trails: [], haltRings: [], playheadSeconds: 0 },
+} as const;
+const REFUSAL = { kind: "try-again", retryAfterMs: 5000 } as const;
+
+const held = () => useCursorStore.getState();
+
+beforeEach(() => {
+    held().returnToLive();
+});
+
+describe("useCursorStore stepBy", () => {
+    it("starts a step from live at the server's present in whole seconds", () => {
+        held().stepBy(-10_000, SERVER_NOW_MS);
+
+        expect(held().target).toEqual({ kind: "past", atMs: 1796969690000 });
+    });
+
+    it("starts a step from a past moment at that moment", () => {
+        held().stepBy(-60_000, SERVER_NOW_MS);
+
+        held().stepBy(-10_000, SERVER_NOW_MS + 30_000);
+
+        expect(held().target).toEqual({ kind: "past", atMs: 1796969630000 });
+    });
+
+    it("returns to live when a step reaches the present", () => {
+        held().stepBy(-10_000, SERVER_NOW_MS);
+
+        held().stepBy(10_000, SERVER_NOW_MS);
+
+        expect(held().target).toEqual({ kind: "live" });
+    });
+});
+
+describe("useCursorStore receiveOutcome", () => {
+    beforeEach(() => {
+        held().stepBy(-10_000, SERVER_NOW_MS);
+    });
+
+    it("holds the picture answered for the moment", () => {
+        held().receiveOutcome(PICTURE, 0);
+
+        expect(held().picture).toEqual(PICTURE.picture);
+    });
+
+    it("holds how often the moment has been refused", () => {
+        held().receiveOutcome(REFUSAL, 3);
+
+        expect(held().refusals).toBe(3);
+    });
+
+    it("returns to live for a moment the server holds to be in the future", () => {
+        held().receiveOutcome({ kind: "in-the-future" }, 0);
+
+        expect(held().target).toEqual({ kind: "live" });
+    });
+});
+
+describe("useCursorStore returnToLive", () => {
+    beforeEach(() => {
+        held().stepBy(-10_000, SERVER_NOW_MS);
+        held().receiveOutcome(PICTURE, 0);
+    });
+
+    it("drops the picture, so that the next step holds the live frame until it is answered", () => {
+        held().returnToLive();
+
+        expect(held().picture).toBeNull();
+    });
+
+    it("counts the next moment's refusals from 0", () => {
+        held().receiveOutcome(REFUSAL, 2);
+
+        held().stepBy(-10_000, SERVER_NOW_MS);
+
+        expect(held().refusals).toBe(0);
+    });
+});
