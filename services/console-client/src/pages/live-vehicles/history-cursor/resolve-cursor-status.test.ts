@@ -72,6 +72,35 @@ describe("resolveCursorStatus before the history", () => {
     });
 });
 
+/** The cursor at a typed day and time, whose instant is not known yet. */
+const typed = (answer: "before-history" | null) => ({
+    target: { kind: "past", localTime: "2026-12-09T03:12:00", fromAtMs: null } as const,
+    answer,
+    refusals: 0,
+});
+
+describe("resolveCursorStatus of a typed time", () => {
+    it.each([
+        ["leaves it to the lookup, whatever the gaps", null, HISTORY, { kind: "loading" }],
+        [
+            "takes the server's word that it is before the history",
+            "before-history",
+            HISTORY,
+            { kind: "before-history", startMs: 1796472000000 },
+        ],
+        [
+            "puts it before a history with nothing recorded",
+            null,
+            { historyStartMs: null, gaps: [] },
+            { kind: "before-history", startMs: null },
+        ],
+    ] as const)("%s", (_name, answer, history, resolved) => {
+        const status = resolveCursorStatus(typed(answer), history);
+
+        expect(status).toEqual(resolved);
+    });
+});
+
 describe("resolveCursorStatus by the lookup", () => {
     it.each([
         ["loading while nothing has been answered or refused", null, 0, "loading"],

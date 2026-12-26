@@ -1,0 +1,15 @@
+import { PROJECT_SETTINGS } from "@/shared/config";
+
+/** How far and by how much the time cursor moves. */
+export const CURSOR_LIMITS = {
+    /** What the track spans, back from the present: the days the history is kept. */
+    SPAN_MS: PROJECT_SETTINGS.history.days * 86_400_000,
+    /*
+     * How far past the history's start a move to the start goes. That start moves forward with the present, so the
+     * one last read can be some seconds gone.
+     */
+    START_MARGIN_MS: 60_000,
+    SHORT_STEP_MS: 10_000,
+    MIDDLE_STEP_MS: 60_000,
+    LONG_STEP_MS: 3_600_000,
+} as const;

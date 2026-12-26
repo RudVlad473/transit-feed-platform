@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useCursorStore } from "./cursor-store";
+import { useRecordingHistoryStore } from "./recording-history-store";
 
 // 2026-12-11T06:15:00.400Z by the server's clock; in whole seconds the present is 1796969700000.
 const SERVER_NOW_MS = 1796969700400;
@@ -13,37 +14,83 @@ const REFUSAL = { kind: "try-again", retryAfterMs: 5000 } as const;
 
 const held = () => useCursorStore.getState();
 
+const stepBy = (stepMs: number, serverNowMs: number) => {
+    held().move({ kind: "step", stepMs }, serverNowMs);
+};
+const goTo = (date: string, time: string) => {
+    held().move({ kind: "local-time", date, time }, SERVER_NOW_MS);
+};
+
 beforeEach(() => {
     held().returnToLive();
+    useRecordingHistoryStore.setState({ history: null });
 });
 
-describe("useCursorStore stepBy", () => {
+describe("useCursorStore move", () => {
     it("starts a step from live at the server's present in whole seconds", () => {
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
 
         expect(held().target).toEqual({ kind: "past", atMs: 1796969690000 });
     });
 
     it("starts a step from a past moment at that moment", () => {
-        held().stepBy(-60_000, SERVER_NOW_MS);
+        stepBy(-60_000, SERVER_NOW_MS);
 
-        held().stepBy(-10_000, SERVER_NOW_MS + 30_000);
+        stepBy(-10_000, SERVER_NOW_MS + 30_000);
 
         expect(held().target).toEqual({ kind: "past", atMs: 1796969630000 });
     });
 
     it("returns to live when a step reaches the present", () => {
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
 
-        held().stepBy(10_000, SERVER_NOW_MS);
+        stepBy(10_000, SERVER_NOW_MS);
 
         expect(held().target).toEqual({ kind: "live" });
+    });
+
+    it("moves to the start of the history that was read last", () => {
+        useRecordingHistoryStore.getState().receiveHistory({ historyStartMs: 1796688000000, gaps: [] });
+
+        held().move({ kind: "start" }, SERVER_NOW_MS);
+
+        expect(held().target).toEqual({ kind: "past", atMs: 1796688060000 });
+    });
+
+    it("keeps the answer of the moment a move does not leave", () => {
+        goTo("2026-12-11", "08:00:00");
+        held().receiveOutcome({ kind: "before-history" }, 0);
+
+        goTo("2026-12-11", "08:00:00");
+
+        expect(held().answer).toBe("before-history");
+    });
+});
+
+describe("useCursorStore receiveOutcome for a typed time", () => {
+    beforeEach(() => {
+        goTo("2026-12-11", "08:14:50");
+    });
+
+    it("turns the typed time into the instant of the picture answered for it", () => {
+        held().receiveOutcome(PICTURE, 0);
+
+        expect(held()).toMatchObject({ target: { kind: "past", atMs: 1796969690000 }, answer: "picture" });
+    });
+
+    it.each([
+        ["before the history", { kind: "before-history" } as const],
+        ["refused for now", REFUSAL],
+    ])("leaves the typed time as it is when it is %s", (_name, outcome) => {
+        held().receiveOutcome(outcome, 0);
+
+        expect(held().target).toEqual({ kind: "past", localTime: "2026-12-11T08:14:50", fromAtMs: null });
     });
 });
 
 describe("useCursorStore receiveOutcome", () => {
     beforeEach(() => {
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
     });
 
     it("holds the picture answered for the moment", () => {
@@ -77,7 +124,7 @@ describe("useCursorStore receiveOutcome", () => {
     it("forgets the answer when the cursor moves on", () => {
         held().receiveOutcome(PICTURE, 0);
 
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
 
         expect(held().answer).toBeNull();
     });
@@ -85,7 +132,7 @@ describe("useCursorStore receiveOutcome", () => {
 
 describe("useCursorStore dropPicture", () => {
     beforeEach(() => {
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
         held().receiveOutcome(PICTURE, 0);
     });
 
@@ -106,7 +153,7 @@ describe("useCursorStore dropPicture", () => {
 
 describe("useCursorStore returnToLive", () => {
     beforeEach(() => {
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
         held().receiveOutcome(PICTURE, 0);
     });
 
@@ -119,7 +166,7 @@ describe("useCursorStore returnToLive", () => {
     it("counts the next moment's refusals from 0", () => {
         held().receiveOutcome(REFUSAL, 2);
 
-        held().stepBy(-10_000, SERVER_NOW_MS);
+        stepBy(-10_000, SERVER_NOW_MS);
 
         expect(held().refusals).toBe(0);
     });

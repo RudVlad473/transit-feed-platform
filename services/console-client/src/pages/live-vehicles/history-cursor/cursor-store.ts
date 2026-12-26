@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { type PastPicture, SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
 
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
+import type { CursorMove } from "./move-cursor";
 import type { CursorAnswer } from "./resolve-cursor-status";
 
 type CursorStore = {
@@ -23,6 +24,7 @@ type CursorStore = {
      * that reaches the present returns to live.
      */
     readonly stepBy: (stepMs: number, serverNowMs: number) => void;
+    readonly move: (move: CursorMove, serverNowMs: number) => void;
     readonly returnToLive: () => void;
     /** Takes the answer for the moment the cursor is at. */
     readonly receiveOutcome: (outcome: SnapshotOutcome, refusals: number) => void;
@@ -44,10 +46,11 @@ export const useCursorStore = create<CursorStore>()((set) => ({
     stepBy: (stepMs, serverNowMs) => {
         set((state) => {
             const presentMs = Math.floor(serverNowMs / 1000) * 1000;
-            const atMs = (state.target.kind === CURSOR_KIND.PAST ? state.target.atMs : presentMs) + stepMs;
+            const atMs = ("atMs" in state.target ? state.target.atMs : presentMs) + stepMs;
             return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs }, answer: null, refusals: 0 };
         });
     },
+    move: () => undefined,
     returnToLive: () => {
         set(LIVE);
     },

@@ -43,7 +43,7 @@ export const resolveCursorStatus = (
     if (target.kind === CURSOR_KIND.LIVE) {
         return { kind: CURSOR_STATUS.LIVE };
     }
-    const recorded = isNil(history) ? null : resolveRecordedStatus(target.atMs, history);
+    const recorded = isNil(history) || !("atMs" in target) ? null : resolveRecordedStatus(target.atMs, history);
     if (!isNil(recorded)) {
         return recorded;
     }

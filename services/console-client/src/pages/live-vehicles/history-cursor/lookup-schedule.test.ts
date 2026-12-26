@@ -34,7 +34,7 @@ const applyEvents = (events: readonly LookupEvent[]) => {
         const step = applyLookupEvent(schedule, event);
         schedule = step.schedule;
         if (!isNil(step.ask)) {
-            asked.push(step.ask.atMs);
+            asked.push("atMs" in step.ask ? step.ask.atMs : Number.NaN);
         }
     }
     return { schedule, asked };
@@ -170,6 +170,14 @@ describe("selectLookupMoment", () => {
             expect(moment).toEqual({ atMs: FIRST });
         },
     );
+
+    it("selects a typed time by the words it was typed as", () => {
+        const target = { kind: "past", localTime: "2026-12-11T08:15:00", fromAtMs: FIRST } as const;
+
+        const moment = selectLookupMoment(target, { kind: "loading" });
+
+        expect(moment).toEqual({ localTime: "2026-12-11T08:15:00" });
+    });
 
     it.each([
         { kind: "live" },

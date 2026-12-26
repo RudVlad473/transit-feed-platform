@@ -5,7 +5,7 @@ import { SNAPSHOT_REQUEST } from "./snapshot-request";
 
 /** Asks console-server for the picture at a past moment; an expected failure is part of the outcome. */
 export const fetchSnapshot = async (moment: PastMoment): Promise<SnapshotOutcome> => {
-    const query = new URLSearchParams({ at: new Date(moment.atMs).toISOString() });
+    const query = new URLSearchParams("atMs" in moment ? { at: new Date(moment.atMs).toISOString() } : {});
     try {
         const response = await fetch(`${SNAPSHOT_REQUEST.PATH}?${query.toString()}`, { cache: "no-store" });
         return await parseSnapshotResponse(response);
