@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 06.1-01-PLAN.md
-last_updated: "2026-12-26T04:03:05.132Z"
+stopped_at: Completed 06.1-02-PLAN.md
+last_updated: "2026-12-26T04:30:33.271Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: b9d431065dffee702191fe84b0dddb359b777603
+state_head: 65af2eed97c9831604a5ae4fe6c5d5dc4ffd92bb
 progress:
   total_phases: 15
   completed_phases: 7
-  total_plans: 228
-  completed_plans: 218
+  total_plans: 233
+  completed_plans: 219
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -264,6 +264,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06 P12 | 78min | 2 tasks | 52 files |
 | Phase 06 P13 | 40min | 2 tasks | 10 files |
 | Phase 06.1 P01 | 35min | 3 tasks | 46 files |
+| Phase 06.1 P02 | 30min | 3 tasks | 36 files |
 
 ## Accumulated Context
 
@@ -630,6 +631,9 @@ Recent decisions affecting current work:
 - [Phase 06.1]: 06.1-01: each storybook project names its viewport through storybookTest's initialGlobals and the preview fails a story whose window has another width
 - [Phase 06.1]: 06.1-01: the page's old values are page- tokens, so ink and panel mean the design's colours; 06.1-07/08 remove them
 - [Phase 06.1]: 06.1-01: resolveClasses reads the project's class names from tokens/*.json; glob 13.0.7 is overridden to 14.0.9
+- [Phase 06.1]: 06.1-02: the visual comparison of shared components runs at threshold 0 and two device pixels per CSS pixel; at one, a 2 px radius change of a filled button passed (CH-51)
+- [Phase 06.1]: 06.1-02: visual baselines are made and compared on this machine, by dev:check-screenshots and gate:browser; CI and the commit hook do not compare them (CH-07)
+- [Phase 06.1]: 06.1-02: a hex colour in any string of the console's src, tests left out, fails lint (CH-53)
 
 ### Pending Todos
 
@@ -742,6 +746,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T04:02:50.241Z
-Stopped at: Completed 06.1-01-PLAN.md
+Last session: 2026-12-26T04:30:29.108Z
+Stopped at: Completed 06.1-02-PLAN.md
 Resume file: None
