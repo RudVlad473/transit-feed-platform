@@ -78,6 +78,17 @@ export const formatTypedMoment = (localTime: string): string => {
     return joinMoment(Date.parse(`${date}T12:00:00Z`), time);
 };
 
+/**
+ * The instant a typed day and time stands for, for what is shown before or without the server's answer; the server
+ * reads the time for the lookup itself. Of an hour that a clock change writes twice it gives one of the two.
+ */
+export const readTypedInstant = (localTime: string): number => {
+    const asUtcMs = Date.parse(`${localTime}Z`);
+    const readOffsetMs = (atMs: number): number => Date.parse(`${formatHelsinkiLocalTime(atMs)}Z`) - atMs;
+    // The offset at a first guess can be that of the other side of a clock change; at the second guess it is not.
+    return asUtcMs - readOffsetMs(asUtcMs - readOffsetMs(asUtcMs));
+};
+
 /** `Fri` */
 export const formatHelsinkiWeekday = (atMs: number): string => toParts(WORDS, atMs)("weekday");
 

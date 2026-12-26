@@ -8,6 +8,7 @@ import {
     formatHelsinkiWeekday,
     formatTrackStart,
     formatTypedMoment,
+    readTypedInstant,
 } from "./format-helsinki-time";
 
 describe("formatHelsinkiMoment", () => {
@@ -56,6 +57,20 @@ describe("formatTypedMoment", () => {
         const text = formatTypedMoment(localTime);
 
         expect(text).toBe(written);
+    });
+});
+
+describe("readTypedInstant", () => {
+    it.each([
+        ["a winter time, two hours ahead of UTC", "2026-12-11T08:15:00", "2026-12-11T06:15:00Z"],
+        ["a summer time, three hours ahead of UTC", "2026-07-01T12:00:00", "2026-07-01T09:00:00Z"],
+        ["the last hour before the clocks go forward", "2027-03-28T02:30:00", "2027-03-28T00:30:00Z"],
+        ["the first hours after the clocks went forward", "2027-03-28T05:00:00", "2027-03-28T02:00:00Z"],
+        ["the first hours after the clocks went back", "2026-10-25T05:00:00", "2026-10-25T03:00:00Z"],
+    ])("reads %s", (_name, localTime, instant) => {
+        const atMs = readTypedInstant(localTime);
+
+        expect(atMs).toBe(Date.parse(instant));
     });
 });
 

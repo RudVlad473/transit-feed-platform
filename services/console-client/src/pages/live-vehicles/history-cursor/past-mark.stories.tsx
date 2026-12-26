@@ -1,8 +1,11 @@
 import { expect, waitFor } from "storybook/test";
 
 import preview from "#.storybook/preview";
+import { SNAPSHOT_OUTCOME } from "@/entities/vehicle";
 
 import { CursorAnnouncement } from "./cursor-announcement";
+import { CURSOR_MOVE } from "./cursor-move-kind";
+import { useCursorStore } from "./cursor-store";
 import { answerWithPicture, moveCursorTo, resetCursor } from "./cursor-story-setup";
 import { PastMark } from "./past-mark";
 import { TimeReadout } from "./time-readout";
@@ -59,6 +62,19 @@ export const DayAgo = meta.story({
             await expect(line.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
             await expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
         }
+    },
+});
+
+/** A day before the history, gone to by typing it: the server's answer names no instant for it. */
+export const TypedBeforeHistory = meta.story({
+    beforeEach: () => {
+        useCursorStore
+            .getState()
+            .move({ kind: CURSOR_MOVE.LOCAL_TIME, date: "2026-12-04", time: "08:15:07" }, START_MS);
+        useCursorStore.getState().receiveOutcome({ kind: SNAPSHOT_OUTCOME.BEFORE_HISTORY }, 0);
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText("7 days 6 h 17 min before now")).toBeVisible();
     },
 });
 

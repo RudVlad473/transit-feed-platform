@@ -2,6 +2,7 @@ import { PastIcon } from "@/shared/ui";
 
 import { CURSOR_KIND } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
+import { readTypedInstant } from "./format-helsinki-time";
 import { PastDistance } from "./past-distance";
 import { isUnanswered } from "./resolve-cursor-status";
 import { useCursorStatus } from "./use-cursor-status";
@@ -28,7 +29,7 @@ export const PastMark = ({ readNowMs }: { readonly readNowMs: () => number }) =>
 
             <PastDistance
                 readNowMs={readNowMs}
-                atMs={"atMs" in target ? target.atMs : null}
+                atMs={"atMs" in target ? target.atMs : readTypedInstant(target.localTime)}
                 isLoading={isUnanswered(status)}
             />
         </div>
