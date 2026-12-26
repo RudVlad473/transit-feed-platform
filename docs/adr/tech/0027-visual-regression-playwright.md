@@ -19,7 +19,7 @@ A story's assertions name a few properties, so a changed radius or spacing of a 
 ## Decision
 
 - One test for each story of `shared/ui`, read from the built Storybook's `index.json`, at 1440×900 and 390×844. A component of the page is not compared.
-- `threshold: 0`, two device pixels per CSS pixel. Measured 2026-12-26 with the radius of a control raised from 3px to 5px: at one device pixel the filled button passed, since Playwright never counts an anti-aliased pixel.
+- `threshold: 0`, two device pixels per CSS pixel. Measured 2026-12-26 with the radius of a control raised from 3px to 5px: at one device pixel the filled button passed, since Playwright never counts an anti-aliased pixel. It was read once; no test re-checks it.
 - A story with no image fails; `--update-snapshots` writes one.
 - The images are in `services/console-client/visual/baselines/`; Playwright's failure images go to `test-results/`, which is ignored.
 - `mise run dev:check-screenshots` runs it, and it is the first step of `gate.fish --browser`.

@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { VIEWPORTS } from "./.storybook/viewports";
 
-const SERVER = "http://127.0.0.1:18480";
+const ADDRESS = { host: "127.0.0.1", port: "18480" } as const;
+const SERVER = `http://${ADDRESS.host}:${ADDRESS.port}`;
 
 /*
  * The visual comparison of the shared components: each story of shared/ui against its committed image,
@@ -24,7 +25,7 @@ export default defineConfig({
     reporter: "list",
     use: { baseURL: SERVER },
     webServer: {
-        command: "pnpm exec vite preview --outDir storybook-static --host 127.0.0.1 --port 18480 --strictPort",
+        command: `pnpm exec vite preview --outDir storybook-static --host ${ADDRESS.host} --port ${ADDRESS.port} --strictPort`,
         url: `${SERVER}/index.json`,
         // A server that is already there could be serving another build.
         reuseExistingServer: false,
