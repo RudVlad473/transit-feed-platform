@@ -10,6 +10,7 @@ type ProjectSettings = {
     readonly halt: { readonly departure_metres: number };
     readonly vehicle: { readonly age_limit_seconds: number };
     readonly staleness: { readonly threshold_seconds: number };
+    readonly history: { readonly days: number };
 };
 
 declare const __PROJECT_SETTINGS__: ProjectSettings;

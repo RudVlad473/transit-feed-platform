@@ -1,5 +1,84 @@
-export const formatHelsinkiMoment = (_atMs: number): string => "";
-export const formatHelsinkiDay = (_atMs: number): string => "";
-export const formatHelsinkiTime = (_atMs: number): string => "";
-export const formatTrackStart = (_atMs: number): string => "";
-export const formatDistanceBeforeNow = (_atMs: number, _nowMs: number): string => "";
+/*
+ * Every form in which the page writes a time. All are Helsinki's, whatever the visitor's own zone, and in the page's own
+ * words and order, so the locale is fixed and the parts are put together here.
+ */
+
+const WORDS = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Helsinki",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+});
+
+const DIGITS = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Helsinki",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+});
+
+// As wide as a digit, so the full form does not change its width from the 9th to the 10th of a month.
+const FIGURE_SPACE = "\u2007";
+
+const toParts = (formatter: Intl.DateTimeFormat, atMs: number) => {
+    const parts = new Map(formatter.formatToParts(atMs).map((part) => [part.type, part.value]));
+    return (type: Intl.DateTimeFormatPartTypes): string => parts.get(type) ?? "";
+};
+
+/** The Helsinki date and wall-clock time of an instant, each number as the two or four digits it is written with. */
+export const toHelsinkiClock = (atMs: number) => {
+    const part = toParts(DIGITS, atMs);
+    return {
+        date: `${part("year")}-${part("month")}-${part("day")}`,
+        hour: part("hour"),
+        minute: part("minute"),
+        second: part("second"),
+    };
+};
+
+/** `Fri 11 Dec` */
+export const formatHelsinkiDay = (atMs: number): string => {
+    const part = toParts(WORDS, atMs);
+    return `${part("weekday")} ${part("day")} ${part("month")}`;
+};
+
+/** `08:15:00` */
+export const formatHelsinkiTime = (atMs: number): string => {
+    const { hour, minute, second } = toHelsinkiClock(atMs);
+    return `${hour}:${minute}:${second}`;
+};
+
+/** `Fri 11 Dec, 08:15:00` */
+export const formatHelsinkiMoment = (atMs: number): string => {
+    const part = toParts(WORDS, atMs);
+    const day = part("day").padStart(2, FIGURE_SPACE);
+    return `${part("weekday")} ${day} ${part("month")}, ${formatHelsinkiTime(atMs)}`;
+};
+
+/** `Fri 11, 08:15`, where the time track begins. */
+export const formatTrackStart = (atMs: number): string => {
+    const part = toParts(WORDS, atMs);
+    const { hour, minute } = toHelsinkiClock(atMs);
+    return `${part("weekday")} ${part("day")}, ${hour}:${minute}`;
+};
+
+/** How far back a moment lies: in seconds under a minute, then in days, hours and minutes. */
+export const formatDistanceBeforeNow = (atMs: number, nowMs: number): string => {
+    const seconds = Math.max(0, Math.round((nowMs - atMs) / 1000));
+    if (seconds < 60) {
+        return `${String(seconds)} s before now`;
+    }
+    const days = Math.floor(seconds / 86_400);
+    const hours = Math.floor((seconds % 86_400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const parts = [
+        days > 0 ? `${String(days)} ${days === 1 ? "day" : "days"}` : "",
+        hours > 0 ? `${String(hours)} h` : "",
+        minutes > 0 ? `${String(minutes)} min` : "",
+    ];
+    return `${parts.filter((part) => part !== "").join(" ")} before now`;
+};
