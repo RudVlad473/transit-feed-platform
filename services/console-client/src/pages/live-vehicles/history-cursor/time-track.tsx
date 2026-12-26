@@ -58,7 +58,11 @@ export const TimeTrack = ({ readNowMs, draggedTarget, onDrag, inputRef }: TimeTr
         onDrag(toTarget(value));
     };
     const handleValueCommitted = (value: number) => {
-        const released = toTarget(value);
+        /*
+         * What the readout showed: the track's start has moved on under a thumb held still. A change that was
+         * no drag, such as a screen reader's, has not been drawn yet, so its value is read now.
+         */
+        const released = draggedTarget ?? toTarget(value);
         move(
             "atMs" in released ? { kind: CURSOR_MOVE.TO, atMs: released.atMs } : { kind: CURSOR_MOVE.LIVE },
             readNowMs(),

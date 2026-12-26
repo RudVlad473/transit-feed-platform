@@ -1,6 +1,6 @@
 import { sortBy } from "es-toolkit";
 import { useEffect, useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 
 import { pressKeys } from "#.storybook/keyboard";
 import { clickPointer } from "#.storybook/pointer";
@@ -222,6 +222,45 @@ export const Dragging = meta.story({
         await user.pointer({ keys: "[/MouseLeft]", target: control, coords: rightEnd });
         await expect(input).toHaveAttribute("aria-valuetext", "Live, Fri 11 Dec, 14:32:07");
         await expect(canvas.getByText("Moments asked: 2")).toBeVisible();
+    },
+});
+
+/** A present the story moves on by hand, while a finger holds the thumb still. */
+const heldClock = { nowMs: PRESENT_MS };
+
+export const ReleasedAfterAHold = meta.story({
+    beforeEach: () => {
+        heldClock.nowMs = PRESENT_MS;
+    },
+    render: () => <TimeTrackDemo readNowMs={() => heldClock.nowMs} />,
+    play: async ({ canvas }) => {
+        const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
+        const control = findControl(input);
+        const box = control.getBoundingClientRect();
+        const middle = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+        const user = userEvent.setup();
+
+        await user.pointer({ keys: "[MouseLeft>]", target: control, coords: middle });
+        await waitFor(() => expect(input).toHaveAttribute("aria-valuenow", "302400"));
+        heldClock.nowMs = PRESENT_MS + 5000;
+        // The track's start has moved on by 5 s, and the held instant with it towards the left.
+        await waitFor(() => expect(input).toHaveAttribute("aria-valuenow", "302395"));
+        await user.pointer({ keys: "[/MouseLeft]", target: control, coords: middle });
+
+        await expect(canvas.getByText("Moments asked: 1")).toBeVisible();
+        await expect(canvas.getByText("Tue 8 Dec, 02:32:07")).toBeVisible();
+    },
+});
+
+/** A screen reader sets the input's value with no drag before it. */
+export const SetWithoutADrag = meta.story({
+    play: async ({ canvas }) => {
+        const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
+
+        await fireEvent.change(input, { target: { value: "302400" } });
+
+        await expect(canvas.getByText("Moments asked: 1")).toBeVisible();
+        await expect(canvas.getByText("Tue 8 Dec, 02:32:07")).toBeVisible();
     },
 });
 
