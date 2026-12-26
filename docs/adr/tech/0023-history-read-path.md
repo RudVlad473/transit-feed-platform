@@ -59,7 +59,7 @@ So a report ingested after T cannot move the reference. C-046 read a moment with
 - A moment neither source covers gets 503 with `Retry-After`.
 - The buffer keeps what the age limit needs (plan 06-08) and every halt that ended within the retention (06-PATTERNS.md, finding 4).
 
-**No band between the two sources in normal operation.** The retention minus the trail (270 - 180 = 90 s) is at least the lake's lag plus the time the reader's newest recorded moment can be stale (72.6 + 10 = 82.6 s), so the oldest moment the buffer covers is at or before the newest the reader answers. Outside normal operation the band between them answers 503 with `Retry-After`:
+**No band between the two sources in normal operation** (no longer so since [the amendment of 2026-12-26](#amendment-2026-12-26-the-reader-answers-only-complete-moments)). The retention minus the trail (270 - 180 = 90 s) is at least the lake's lag plus the time the reader's newest recorded moment can be stale (72.6 + 10 = 82.6 s), so the oldest moment the buffer covers is at or before the newest the reader answers. Outside normal operation the band between them answers 503 with `Retry-After`:
 
 - an archive that is catching up,
 - the upkeep running,
@@ -89,3 +89,13 @@ Sources:
 - `.planning/phases/06-history-in-the-ui/06-CONTEXT.md`: D-02, D-03, D-06 and D-17 to D-22 (this repository).
 - `.planning/phases/06-history-in-the-ui/06-RESEARCH.md`: "The options", "How far back", "Warm-up needed for a windowed clean", "Read window" and "Gaps" (this repository).
 - `.planning/phases/06-history-in-the-ui/06-PATTERNS.md`: "Findings that change the plan", 3 to 6 (this repository).
+
+## Amendment 2026-12-26: the reader answers only complete moments
+
+The reader answered a moment T as soon as it had a report ingested at T or later, while the picture reads reports ingested up to T plus the look-ahead. The archive commits once a minute, so such an answer could lack reports, and the console asks an answered moment once. Seen on nonprod.
+
+**The newest moment the reader answers,** its `recorded_until`, is now the newest Ingest time it has recorded less the look-ahead (60 s). A later moment gets 503 with `Retry-After`.
+
+**The band.** The retention minus the trail would have to be at least the lake's lag, the reader's staleness and the look-ahead (72.6 + 10 + 60 = 142.6 s), and it is 90 s. With the lag of C-046 rule 7 (p50 42 s, p99 73 s) a moment from 90 s to about 2 minutes behind the newest report, at worst about 143 s, can be refused until the next archive commit. This is arithmetic from that rule's readings, not a reading of this change. A retention of 330 s would close the band; it is not taken, since `console-server`'s heap at it is not measured.
+
+**A quiet feed.** The newest 60 s recorded before it are not answered by the reader until a later report is archived. The buffer keeps 90 s behind its newest Event time, so it answers them, unless `console-server` was restarted meanwhile.

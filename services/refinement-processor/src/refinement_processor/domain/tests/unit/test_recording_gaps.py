@@ -14,6 +14,7 @@ NOW_MS = 1_800_000_000_000
 SEVEN_DAYS_AGO_MS = 1_799_395_200_000
 GAP_MS = 60_000
 KEPT_DAYS = 7
+LOOKAHEAD_MS = 60_000
 
 
 def bucket(first_ms: int, last_ms: int) -> IngestBucket:
@@ -21,7 +22,7 @@ def bucket(first_ms: int, last_ms: int) -> IngestBucket:
 
 
 def gaps_of(*buckets: IngestBucket) -> HistoryGaps:
-    return calculate_history_gaps(buckets, NOW_MS, GAP_MS, KEPT_DAYS)
+    return calculate_history_gaps(buckets, NOW_MS, GAP_MS, KEPT_DAYS, LOOKAHEAD_MS)
 
 
 class TestCalculateHistoryGapsStretch:
@@ -78,13 +79,15 @@ class TestCalculateHistoryGapsBounds:
 
         assert history.gaps == ()
 
-    def test_recorded_until_is_the_newest_ingest_time_of_any_bucket(self) -> None:
+    def test_recorded_until_is_a_look_ahead_before_the_newest_ingest_time_of_any_bucket(
+        self,
+    ) -> None:
         history = gaps_of(
             bucket(1_799_900_010_000, 1_799_900_017_000),
             bucket(1_799_900_001_000, 1_799_900_002_000),
         )
 
-        assert history.recorded_until_ms == 1_799_900_017_000
+        assert history.recorded_until_ms == 1_799_899_957_000
 
     def test_no_bucket_gives_no_history_start_and_no_recorded_until(self) -> None:
         history = gaps_of()

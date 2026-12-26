@@ -52,8 +52,12 @@ def scan_lake(state: IngestBucketsState, kept_days: int, lake: DuckDBPyConnectio
     )
 
 
-def read_current_gaps(state: IngestBucketsState, gap_ms: int, kept_days: int) -> HistoryGaps:
-    return read_history_gaps(state, now_ms=now_ms(), gap_ms=gap_ms, kept_days=kept_days)
+def read_current_gaps(
+    state: IngestBucketsState, gap_ms: int, kept_days: int, lookahead_ms: int
+) -> HistoryGaps:
+    return read_history_gaps(
+        state, now_ms=now_ms(), gap_ms=gap_ms, kept_days=kept_days, lookahead_ms=lookahead_ms
+    )
 
 
 class Closable(Protocol):
@@ -140,7 +144,7 @@ def main() -> None:
     log_event(LogEvent.HISTORY_READER_STARTED, port=str(settings.history_api_port))
     api = create_history_api(
         read_moment,
-        partial(read_current_gaps, buckets, gap_ms, kept_days),
+        partial(read_current_gaps, buckets, gap_ms, kept_days, window.lookahead_ms),
         concurrency=settings.history_concurrency,
         retry_after_seconds=settings.history_retry_after_seconds,
     )

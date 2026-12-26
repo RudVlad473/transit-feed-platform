@@ -14,11 +14,11 @@ export interface RecordingHistory {
    */
   history_start: string | null;
   /**
-   * The newest moment that can be asked for, in UTC. From history-reader it is the newest Ingest time recorded, which trails the feed by the time a report takes to reach the history. console-server answers the newest Event time of its buffer instead when that is later. Null when there is neither.
+   * The newest moment that can be asked for, in UTC. From history-reader it is 60 s before the newest Ingest time recorded, since the picture at a moment reads the reports ingested up to 60 s after it; it is before history_start while less than that is recorded. console-server answers the newest Event time of its buffer instead when that is later. Null when there is neither.
    */
   recorded_until: string | null;
   /**
-   * The stretches from history_start on in which no report was ingested for longer than the gap limit (60 s), oldest first. The stretch after recorded_until is not one of them.
+   * The stretches from history_start on in which no report was ingested for longer than the gap limit (60 s), oldest first. A gap may end after recorded_until; the stretch after the newest recorded report is not one of them.
    */
   gaps: {
     /**

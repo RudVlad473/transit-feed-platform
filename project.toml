@@ -66,7 +66,8 @@ max_repeat_seconds = 3
 # Shortening it deletes days that cannot be rebuilt.
 days = 7
 # How long after a past moment T the history reader still reads reports ingested, in seconds, so a late
-# report from before T is in the picture: C-046 rule 8 (99.951% of one day's reports within 60 s).
+# report from before T is in the picture: C-046 rule 8 (99.951% of one day's reports within 60 s). It also
+# holds back the newest moment the reader answers by as long, so that the picture is not read short.
 lookahead_seconds = 60
 # How long before the trail the history reader starts cleaning, in seconds, so the rules have state when the
 # trail begins. A value used by both C-046 runs and not measured since.

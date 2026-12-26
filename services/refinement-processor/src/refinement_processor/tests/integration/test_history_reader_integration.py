@@ -28,7 +28,7 @@ from refinement_processor.tests.integration.conftest import (
 )
 from refinement_processor.tests.topic import Topic
 
-# Over the default limit: the three cases took 121 s with their setup (2026-12-25), and the one that
+# Over the default limit: the four cases took 105 s with their setup (2026-12-26), and the one that
 # starts the containers may also wait STARTUP_TIMEOUT_SECONDS for the processor on a loaded host.
 # ast-grep-ignore: raised-test-limit
 pytestmark = pytest.mark.timeout(600)
@@ -48,6 +48,14 @@ def past_moment(reader: HistoryMomentReader, at: datetime) -> dict[str, Any]:
     assert answer.status == 200, answer
     moment: dict[str, Any] = json.loads(answer.body)
     return moment
+
+
+def publish_closing_report(platform: Platform, base: datetime, moment_seconds: int) -> int:
+    """Publishes a report ingested a whole look-ahead (60 s) after the moment: the reader answers
+    the moment only once it has one that late. Its Vehicle is no case's own; answers its offset."""
+    vehicle = "09010"
+    report = report_at(vehicle, base, moment_seconds + 59, latitude=60.9000)
+    return platform.publish(vehicle, report)
 
 
 def wire_instant(base: datetime, seconds: int) -> str:
@@ -93,6 +101,43 @@ def test_the_gaps_list_a_stretch_of_61_s_between_two_bursts_of_reports(
     ] == [(base + timedelta(seconds=2), base + timedelta(seconds=63))]
 
 
+def wait_until_recorded_to(reader: HistoryGapsReader, instant: datetime) -> bool:
+    """Whether the reader's `recorded_until` reaches `instant`; asked again while it does not, for
+    at most UNAVAILABLE_SECONDS."""
+    deadline = time.monotonic() + UNAVAILABLE_SECONDS
+    while True:
+        answer = reader()
+        assert answer.status == 200, answer
+        until = json.loads(answer.body)["recorded_until"]
+        if until is not None and datetime.fromisoformat(until) >= instant:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+
+
+def test_a_moment_within_a_look_ahead_of_the_newest_recorded_report_is_refused(
+    history_platform: Platform,
+    history_moment_reader: HistoryMomentReader,
+    history_gaps_reader: HistoryGapsReader,
+) -> None:
+    vehicle = "09007"
+    # Later than every other case's reports, so none of them makes this moment answerable.
+    base = base_time() + timedelta(minutes=5)
+    offsets = [
+        history_platform.publish(vehicle, report_at(vehicle, base, seconds, latitude=latitude))
+        for seconds, latitude in ((0, 60.5000), (10, 60.5003))
+    ]
+    history_platform.archived(POSITIONS, offsets)
+    # The newest Ingest time is 11 s after the base: the reader has the rows once its
+    # recorded_until reaches a look-ahead (60 s) before that.
+    assert wait_until_recorded_to(history_gaps_reader, base - timedelta(seconds=49))
+
+    answer = history_moment_reader(int((base + timedelta(seconds=10)).timestamp()) * 1000)
+
+    assert answer.status == 503, answer
+
+
 def test_a_past_moment_holds_the_points_the_live_path_kept(
     history_platform: Platform, history_moment_reader: HistoryMomentReader
 ) -> None:
@@ -118,6 +163,7 @@ def test_a_past_moment_holds_the_points_the_live_path_kept(
         history_platform.publish(vehicle, report(20, latitude=60.1710)),
         history_platform.publish(vehicle, report(140, latitude=60.1715)),
         history_platform.publish(vehicle, report(150, latitude=60.1718)),
+        publish_closing_report(history_platform, base, 150),
     ]
     live = history_platform.recorded(vehicle, base + timedelta(seconds=150))
     history_platform.archived(POSITIONS, offsets)
@@ -147,6 +193,7 @@ def test_a_past_moment_holds_the_running_and_the_ended_halt(
         history_platform.publish(departed, report_at(departed, base, 110, latitude=60.2003)),
         history_platform.publish(standing, report_at(standing, base, 118, latitude=60.3003)),
         history_platform.publish(departed, report_at(departed, base, 120, latitude=60.2006)),
+        publish_closing_report(history_platform, base, 120),
     ]
     stop_events = [
         stop_event(

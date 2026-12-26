@@ -23,8 +23,11 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-// The history archives once a minute and refuses a moment until it holds it; the console asks again every 5 s.
-const PICTURE_TIMEOUT_MS = 90_000;
+/*
+ * The history refuses a moment until it has archived the 60 s of reports after it. console-server may answer sooner,
+ * once it holds a report as new as the moment: up to 85 s after the step here. The console asks again every 5 s.
+ */
+const PICTURE_TIMEOUT_MS = 120_000;
 
 const NO_LATENCY = "Latency applies to the live view only.";
 

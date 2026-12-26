@@ -42,7 +42,7 @@ def refresh(state: IngestBucketsState, *scans: IngestScan) -> list[int | None]:
 
 
 def read(state: IngestBucketsState) -> HistoryGaps:
-    return read_history_gaps(state, now_ms=NOW_MS, gap_ms=60_000, kept_days=7)
+    return read_history_gaps(state, now_ms=NOW_MS, gap_ms=60_000, kept_days=7, lookahead_ms=60_000)
 
 
 class TestRefreshIngestBucketsMerge:
@@ -65,7 +65,7 @@ class TestRefreshIngestBucketsMerge:
             scan([IngestBucket(1_799_900_060_000, 1_799_900_061_000, 1_799_900_061_500)]),
         )
 
-        assert read(state) == HistoryGaps(1_799_900_001_000, 1_799_900_069_000, ())
+        assert read(state) == HistoryGaps(1_799_900_001_000, 1_799_900_009_000, ())
 
     def test_a_bucket_older_than_the_kept_days_and_one_more_is_dropped(self) -> None:
         state = IngestBucketsState()
@@ -82,7 +82,7 @@ class TestRefreshIngestBucketsMerge:
         )
 
         # The gap the kept bucket ends at began in the dropped one, so nothing is left of it.
-        assert read(state).recorded_until_ms == 1_799_308_802_000
+        assert read(state).recorded_until_ms == 1_799_308_742_000
         assert [held.start_ms for held in state.buckets()] == [1_799_308_800_000]
 
 

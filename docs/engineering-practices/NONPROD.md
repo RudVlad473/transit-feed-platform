@@ -47,11 +47,11 @@ kubectl --context hsl-nonprod -n hsl-platform logs deployment/history-reader
 # Readiness: it is Ready only after its first scan of the history
 kubectl --context hsl-nonprod -n hsl-platform get pods -l app.kubernetes.io/name=history-reader
 
-# The newest recorded moment, asked inside the cluster; on a quiet test feed "a minute ago" is not recorded yet
+# The newest moment the reader answers, asked inside the cluster; on a quiet test feed "two minutes ago" may be after it
 kubectl --context hsl-nonprod -n hsl-platform exec deployment/history-reader -- python -c 'import json, urllib.request as r; from datetime import datetime; api = "http://127.0.0.1:8000/api/v1/"; until = json.load(r.urlopen(api + "recordingHistory", timeout=30))["recorded_until"]; print(until, r.urlopen(api + f"snapshots:lookup?at={int(datetime.fromisoformat(until).timestamp() * 1000)}", timeout=30).read()[:600])'
 ```
 
-A 503 means that the moment is after the newest recorded one, or that another request holds the reader's one place; a 404 means it is older than the kept days.
+A 503 means that the moment is less than 60 s before the newest recorded report or after it, or that another request holds the reader's one place; a 404 means it is older than the kept days.
 
 ## Using it
 

@@ -61,6 +61,6 @@ def refresh_ingest_buckets(
 
 
 def read_history_gaps(
-    state: IngestBucketsState, *, now_ms: int, gap_ms: int, kept_days: int
+    state: IngestBucketsState, *, now_ms: int, gap_ms: int, kept_days: int, lookahead_ms: int
 ) -> HistoryGaps:
-    return calculate_history_gaps(state.buckets(), now_ms, gap_ms, kept_days)
+    return calculate_history_gaps(state.buckets(), now_ms, gap_ms, kept_days, lookahead_ms)

@@ -271,6 +271,8 @@ Processor health and query health tests, and ingest health tests.
 1. **06.1's UI treats it as retryable**, and its context says so.
 2. **Fix it in the server**, so `recorded_until` is never ahead of what is answered.
 
+The history reader's own `recorded_until` changed later: CH-87 in `06.1-DECISIONS.md`. The case of a restart, above, did not.
+
 ### Q16. Leftovers on disk
 
 `/root/mem-trial` on netcup-hsl, and 3.0 GB of 06-15's trial rows in the trash.

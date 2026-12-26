@@ -120,8 +120,8 @@ class Settings(BaseSettings):
     # The wait is console-server's own for an unreachable reader.
     history_concurrency: Annotated[int, Field(ge=1)] = 1
     history_retry_after_seconds: Annotated[int, Field(ge=1)] = 5
-    # The ADR counts this period into console-server's retention: a longer one opens a band no
-    # source answers.
+    # A longer period widens the band of moments that neither the reader nor console-server's buffer
+    # answers (docs/adr/tech/0023-history-read-path.md, amendment of 2026-12-26).
     history_refresh_seconds: Annotated[int, Field(ge=1)] = 10
     project_settings_path: str = "project.toml"
     # The history's catalog and the object store behind it. With a catalog, the endpoint and both

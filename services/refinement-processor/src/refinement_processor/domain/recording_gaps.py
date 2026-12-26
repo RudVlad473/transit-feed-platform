@@ -53,18 +53,23 @@ class RecordingGap:
 class HistoryGaps:
     # Both are none when nothing is recorded.
     history_start_ms: int | None
+    # The newest moment whose read window is all recorded, not the newest Ingest time recorded.
     recorded_until_ms: int | None
     gaps: tuple[RecordingGap, ...] = ()
 
 
 def calculate_history_gaps(
-    buckets: Iterable[IngestBucket], now_ms: int, gap_ms: int, kept_days: int
+    buckets: Iterable[IngestBucket], now_ms: int, gap_ms: int, kept_days: int, lookahead_ms: int
 ) -> HistoryGaps:
     """The history's bounds and gaps as of `now_ms`.
 
     The history starts at the first report, or `kept_days` before now when that report is older. A
     gap is a stretch longer than `gap_ms` with no ingested report; one that began before the
     history's start is cut at it.
+
+    `recorded_until_ms` is `lookahead_ms` before the newest Ingest time recorded: the picture at a
+    moment reads the reports ingested up to that long after it, so a later moment would be answered
+    without some of them.
     """
     ordered = sorted(buckets)
     if not ordered:
@@ -76,4 +81,4 @@ def calculate_history_gaps(
         if after.first_ingest_ms - before.last_ingest_ms > gap_ms
         and after.first_ingest_ms > history_start_ms
     )
-    return HistoryGaps(history_start_ms, ordered[-1].last_ingest_ms, gaps)
+    return HistoryGaps(history_start_ms, ordered[-1].last_ingest_ms - lookahead_ms, gaps)

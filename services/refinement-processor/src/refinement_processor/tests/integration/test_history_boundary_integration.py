@@ -62,14 +62,17 @@ def recorded_history(
             ("09005", 10.345, 60.1706),
             ("09005", 15.456, 60.1709),
             ("09005", 20.567, 60.1712),
+            # Ingested 60 s after the last: the reader answers a moment once it has a report that
+            # much later. No longer than the gap limit, so no gap.
+            ("09006", 80.567, 60.1500),
         )
     ]
     history_platform.archived(POSITIONS, offsets)
-    # The reader is asked for the newest Ingest time published, which it answers only once it knows
-    # every row. It is not the instant a case asks, so the reader's log of that one is
-    # console-server's doing.
-    newest_ingest_ms = int(base.timestamp()) * 1000 + 21_567
-    known = answer_once_available(partial(history_moment_reader, newest_ingest_ms))
+    # The reader is asked for the newest moment it can answer, a look-ahead before the newest Ingest
+    # time published, which it answers only once it knows every row. It is not the instant a case
+    # asks, so the reader's log of that one is console-server's doing.
+    newest_answerable_ms = int(base.timestamp()) * 1000 + 21_567
+    known = answer_once_available(partial(history_moment_reader, newest_answerable_ms))
     assert known.status == 200, known
     last_report = base + timedelta(seconds=20.567)
     first_answer = answer_once_available(partial(lookup, console_server, last_report))
