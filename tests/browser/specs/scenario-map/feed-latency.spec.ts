@@ -10,8 +10,9 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-const NO_VALUES = "Event to screen – · Received to screen – (both include the 3 s playback delay)";
-const VALUES = /^Event to screen (\d+\.\d) s · Received to screen (\d+\.\d) s \(both include the 3 s playback delay\)$/;
+const NO_VALUES = "Event to screen – · Received to screen –";
+const VALUES = /^Event to screen (\d+\.\d) s · Received to screen (\d+\.\d) s$/;
+const NOTE = "Averages over 60 s. Both include the 3 s playback delay, except for a report that arrives after it.";
 // Stops a wait that would never end.
 const METER_TIMEOUT_MS = 30_000;
 /*
@@ -41,6 +42,7 @@ test("the meter shows both latencies with the playback delay inside them", async
     await openConsole(consolePage);
     // Only live reports count, so a page that has had only the backlog states no value.
     await expect(consolePage.latencyMeter).toHaveText(NO_VALUES);
+    await expect(consolePage.latencyNote).toHaveText(NOTE);
 
     const { published } = await startPublishingAndWaitForTrail(consolePage, testInfo, messages, vehicle);
     await published;

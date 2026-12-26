@@ -28,7 +28,9 @@ export type FocusedStop = {
     stop: string | null;
     isFocusVisible: boolean;
     hasOutline: boolean;
+    outlineColour: string;
     isOutlineClipped: boolean;
+    isOutlineInWindow: boolean;
 };
 
 type RecordingWindow = Window & { __violations: string[]; __shaderSources: string[] };
@@ -38,7 +40,10 @@ export class ConsolePage {
     readonly banner: Locator;
     /** The label that says how old the newest data is, or that there is none yet. */
     readonly lastDataLabel: Locator;
+    /** The line of the two latencies, or in a past view the line that says why there is none. */
     readonly latencyMeter: Locator;
+    /** The sentence under the two latencies that says what they include. */
+    readonly latencyNote: Locator;
     /** The first frame line that `?debug=1` shows on the map. */
     readonly frameReadout: Locator;
     // deck.gl creates the canvas, so it has no role, label or test id to be selected by.
@@ -51,10 +56,11 @@ export class ConsolePage {
         this.#page = page;
         this.#map = page.getByRole("region", { name: "Vehicle map" });
         this.mapCanvas = this.#map.locator("canvas").first();
-        // The trail slider's <output> has the status role too; its text is the trail's seconds.
-        this.banner = page.getByRole("status").filter({ hasNotText: /^\d+ s$/ });
+        this.banner = page.getByRole("alert");
         this.lastDataLabel = page.getByText(/^(No data yet|Last data \d+ s ago)$/);
-        this.latencyMeter = page.getByText(/^Event to screen /);
+        // Both lines in one locator, so that a page showing both fails on finding two.
+        this.latencyMeter = page.getByText(/^(Event to screen |Latency applies to the live view only\.)/);
+        this.latencyNote = page.getByText(/^Averages over /);
         this.frameReadout = page.getByText(/^frame p95 /).first();
     }
 
@@ -84,24 +90,39 @@ export class ConsolePage {
         return this.#map.getByText(text);
     }
 
-    findMapLink(name: string): Locator {
-        return this.#map.getByRole("link", { name });
+    /** Text anywhere on the page: what lies over the map is no part of its region. */
+    findText(text: string): Locator {
+        return this.#page.getByText(text);
+    }
+
+    findLink(name: string): Locator {
+        return this.#page.getByRole("link", { name });
     }
 
     async readMapBox() {
         return this.#map.boundingBox();
     }
 
-    async readMapLinkBox(name: string) {
-        return this.findMapLink(name).boundingBox();
+    async readLinkBox(name: string) {
+        return this.findLink(name).boundingBox();
     }
 
-    async readMapTextBox(text: string) {
-        return this.findMapText(text).boundingBox();
+    async readTextBox(text: string) {
+        return this.findText(text).boundingBox();
     }
 
     async readLegendBox() {
-        return this.#map.getByRole("list", { name: "Vehicle kinds" }).boundingBox();
+        return this.#page.getByRole("list", { name: "Vehicle kinds" }).boundingBox();
+    }
+
+    /** The boxes of every button, of the trail slider and of the legend. */
+    async readControlBoxes() {
+        const controls = [
+            ...(await this.#page.getByRole("button").all()),
+            this.#page.getByRole("slider", { name: "Trail" }),
+            this.#page.getByRole("list", { name: "Vehicle kinds" }),
+        ];
+        return Promise.all(controls.map((control) => control.boundingBox()));
     }
 
     /**
@@ -296,8 +317,10 @@ export class ConsolePage {
 
     // Two of the stops are third-party elements with no role or name of their own to select them by.
     async readFocus(): Promise<FocusedStop> {
-        return this.#page.evaluate(() => {
+        return this.#page.evaluate(async () => {
             const element = document.activeElement as HTMLElement;
+            // A control may ease its outline's colour in, so the outline is read once that has ended.
+            await Promise.all(element.getAnimations().map((animation) => animation.finished));
             const style = getComputedStyle(element);
             const names: [string, string][] = [
                 [".deck-events-root", "deck-events-root"],
@@ -326,7 +349,13 @@ export class ConsolePage {
                 stop: name ?? element.textContent,
                 isFocusVisible: element.matches(":focus-visible"),
                 hasOutline: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0,
+                outlineColour: style.outlineColor,
                 isOutlineClipped,
+                isOutlineInWindow:
+                    box.left - reach >= 0 &&
+                    box.top - reach >= 0 &&
+                    box.right + reach <= window.innerWidth &&
+                    box.bottom + reach <= window.innerHeight,
             };
         });
     }

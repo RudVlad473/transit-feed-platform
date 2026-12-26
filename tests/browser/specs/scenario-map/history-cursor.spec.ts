@@ -26,7 +26,7 @@ test.describe.configure({ retries: 0 });
 // The history archives once a minute and refuses a moment until it holds it; the console asks again every 5 s.
 const PICTURE_TIMEOUT_MS = 90_000;
 
-const NO_LATENCY = "Event to screen – · Received to screen – (both include the 3 s playback delay)";
+const NO_LATENCY = "Latency applies to the live view only.";
 
 // Longer than the 10 s the case steps back, so nothing as new as the moment it asks for has been recorded.
 const QUIET_SECONDS = 12;

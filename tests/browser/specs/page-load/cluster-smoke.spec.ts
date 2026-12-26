@@ -1,3 +1,4 @@
+import { type ConsolePage } from "../../drivers/console/console-page";
 import { waitForVectorTile } from "../../drivers/map/map-tiles";
 import { ATTRIBUTION } from "../../dsl/console/attribution";
 import { openConsoleAndWaitForMap } from "../../dsl/console/console";
@@ -7,9 +8,31 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
+type Box = { x: number; y: number; width: number; height: number };
+
+const isOverlapping = (one: Box, other: Box): boolean =>
+    one.x < other.x + other.width &&
+    other.x < one.x + one.width &&
+    one.y < other.y + other.height &&
+    other.y < one.y + one.height;
+
+// Six steps, the trail slider and the legend. Counted, so that finding none does not read as covering none.
+const CONTROL_COUNT = 8;
+
+/** How many controls the loaded page has, and the boxes of those the attribution lies on. */
+const readCoveredControls = async (consolePage: ConsolePage): Promise<{ count: number; covered: Box[] }> => {
+    await consolePage.load();
+    await expect(consolePage.findText(ATTRIBUTION)).toBeVisible({ timeout: 30_000 });
+
+    const credit = (await consolePage.readTextBox(ATTRIBUTION)) as Box;
+    const controls = (await consolePage.readControlBoxes()) as Box[];
+
+    return { count: controls.length, covered: controls.filter((control) => isOverlapping(control, credit)) };
+};
+
 test.describe("console on nonprod", () => {
     test("attribution is visible in full", async ({ consolePage }) => {
-        const attribution = consolePage.findMapText(ATTRIBUTION);
+        const attribution = consolePage.findText(ATTRIBUTION);
 
         await consolePage.load();
 
@@ -50,8 +73,8 @@ test.describe("console on nonprod", () => {
 
     test("the attribution links are not covered by the map canvas", async ({ consolePage }) => {
         await consolePage.load();
-        await expect(consolePage.findMapLink("OpenFreeMap")).toBeVisible({ timeout: 30_000 });
-        const box = await consolePage.readMapLinkBox("OpenFreeMap");
+        await expect(consolePage.findLink("OpenFreeMap")).toBeVisible({ timeout: 30_000 });
+        const box = await consolePage.readLinkBox("OpenFreeMap");
         expect(box, "the first attribution link has a box").not.toBeNull();
 
         /*
@@ -78,20 +101,21 @@ test.describe("console on nonprod", () => {
          */
         expect(sources.some((source) => source.includes("trips.currentTime"))).toBe(true);
     });
+
+    test("the attribution covers no control", async ({ consolePage }) => {
+        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT, covered: [] });
+    });
 });
 
 test.describe("console on a phone", () => {
     // The phone of the design brief (docs/design/claude-design-live-map-mocks-prompt.md).
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("the attribution does not cover the legend", async ({ consolePage }) => {
-        const attribution = consolePage.findMapText(ATTRIBUTION);
+    test("the attribution covers no control", async ({ consolePage }) => {
+        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT, covered: [] });
 
-        await consolePage.load();
-
-        await expect(attribution).toBeVisible({ timeout: 30_000 });
         const legend = await consolePage.readLegendBox();
-        const credit = await consolePage.readMapTextBox(ATTRIBUTION);
+        const credit = await consolePage.readTextBox(ATTRIBUTION);
         expect(legend, "the legend has a box").not.toBeNull();
         expect((legend?.y ?? 0) + (legend?.height ?? 0), "the legend's bottom edge").toBeLessThanOrEqual(
             credit?.y ?? 0,

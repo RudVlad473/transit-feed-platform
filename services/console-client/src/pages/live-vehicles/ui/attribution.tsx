@@ -8,7 +8,8 @@ const ATTRIBUTION_LINK = "underline hover:text-ink-strong";
 
 /* eslint-disable react/jsx-newline -- Prettier removes the blank lines between the inline text and its `{" "}` spaces again, and the attribution test reads those spaces */
 export const Attribution = () => (
-    <p className="bg-glass px-2 py-0.5 text-right text-caption text-ink-soft">
+    // Room under the last line for a link's focus ring, which the window's edge would cut.
+    <p className="bg-glass px-2 py-1 text-right text-caption text-ink-soft wide:px-2.5">
         {/* A line for each notice on the phone, one line for both on the desktop. */}
         <span className="block wide:inline">
             Vehicle data{" "}
