@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 06.1-07-PLAN.md
-last_updated: "2026-12-26T09:43:58.356Z"
+stopped_at: Completed 06.1-08-PLAN.md
+last_updated: "2026-12-26T10:57:33.747Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 21b25894cb867ba4f04ab066bb22112d81f06c29
+state_head: e1bc5b69ddd773ca7f585bced213f3e9a35aeb8e
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 224
+  completed_plans: 225
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 8
+Current Plan: 9
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -270,6 +270,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P05 | 36min | 3 tasks | 46 files |
 | Phase 06.1 P06 | 44min | 3 tasks | 42 files |
 | Phase 06.1 P07 | 56min | 3 tasks | 42 files |
+| Phase 06.1 P08 | 70min | 3 tasks | 37 files |
 
 ## Accumulated Context
 
@@ -652,6 +653,8 @@ Recent decisions affecting current work:
 - [Phase 06.1]: Plan 06.1-07: the page is a full-window map with PageOverlay's places over it; one breakpoint, wide: at 72rem, with Tailwind's own removed (CH-30)
 - [Phase 06.1]: Plan 06.1-07: the attribution names HSL's licence; the latency sentence excepts late reports; a map that throws keeps the rest of the page (CH-28, CH-29, CH-31)
 - [Phase 06.1]: Plan 06.1-07: every tab stop must draw a white outline inside the window, checked at both sizes
+- [Phase 06.1]: Time section: the desktop row follows the mock with Go to and Live at the right; parts read the window width themselves; the time field stays 144 px (CH-80 to CH-82)
+- [Phase 06.1]: Time cursor behaviour: keys as the mock, Go to waits for Go and holds the live moment, a disabled press moves focus to the track (CH-32 to CH-35, CH-78, CH-85, CH-86)
 
 ### Pending Todos
 
@@ -764,6 +767,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T09:43:53.994Z
-Stopped at: Completed 06.1-07-PLAN.md
+Last session: 2026-12-26T10:57:30.107Z
+Stopped at: Completed 06.1-08-PLAN.md
 Resume file: None
