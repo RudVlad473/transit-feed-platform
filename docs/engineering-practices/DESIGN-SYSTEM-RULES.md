@@ -26,8 +26,8 @@ Read this on every UI task. Paths are under `services/console-client/`. Why each
 | Time slider | `track`, `track-fill`, `tick`, `thumb` |
 | Panels | `panel`, `panel-line` |
 | Modes of the feed | `mode-bus`, `mode-tram`, `mode-train`, `mode-metro`, `mode-ferry`, `mode-other` |
-| Type | `font-serif`; `font-normal`, `font-medium`, `font-semibold`; `text-caption`, `text-label`, `text-body`, `text-title`, `text-readout` |
-| Shape | `rounded-mark`, `rounded-control`, `rounded-panel`; `backdrop-blur-glass`; `text-shadow-over-map` |
+| Type | `font-serif`; `font-normal`, `font-medium`, `font-semibold`; `text-caption`, `text-label`, `text-body`, `text-title`, `text-readout`; `tracking-eyebrow` |
+| Shape | `rounded-sharp`, `rounded-mark`, `rounded-control`, `rounded-panel`; `backdrop-blur-glass`; `text-shadow-over-map`; `shadow-panel`, `shadow-thumb-halo` |
 | Images | `bg-gap-screen-hatch`, `bg-gap-mark-hatch`, `bg-status-scrim`, `bg-time-scrim` (each scrim also `-narrow`, for the phone), `bg-loading-sheen` |
 | Motion | `animate-pulse`, `animate-breathe`, `animate-sheen`, `animate-skeleton`, `animate-rise` |
 
@@ -35,14 +35,27 @@ The `page-` tokens belong to the page from before the design. Nothing new uses o
 
 ## Primitives
 
-- Import from `@/shared/ui`: `Button` (`variant` `outline`, `glass`, `warm`, `cell`; `size` `regular`, `touch`; `square`), `buttonClasses`, `resolveClasses`.
-- A primitive is a Base UI part with a `cva` variant set in its own file, merged by `resolveClasses`.
+Import each from `@/shared/ui`. `size` is `regular` or `touch`, the height the phone layout gives a finger.
+
+| Name | Use it for | Choices |
+| --- | --- | --- |
+| `Button` (`buttonClasses`) | An action | `variant`: `outline` in a panel, `glass` over the map, `warm` for the way out of the past, `cell` in a button row. `size`, `square` for an icon alone, which then needs an `aria-label` |
+| `Toggle` | An action that stays on | `look`: `glass` over the map with a `SwitchGlyph` inside, `filled` where the pressed button itself shows it, `chip` for a legend entry with a `ChipSwatch`. `size`, `square` |
+| `Slider` | A value along a range | `tone` `live` or `past`; `thumb` `line` or `square`; `size`. `getValueText` says the value in words; `onKey` takes the owner's own keys and returns true for one it has taken; `children` are marks on the track, placed by a fraction of its width |
+| `Select` | One of a short list | `options`, `value`, `size` |
+| `TimeField` | A time of day with seconds | The `label` names the time zone. It is never narrower than 144 px, so that AM or PM stays visible |
+| `Panel` | A message with its actions | `look`: `history` for a moment with nothing to show, `notice` for a part of the page that cannot work. The caller gives the `role` |
+| `ChevronIcon`, `EyeIcon`, `EyeOffIcon`, `MapIcon`, `MapOffIcon`, `NoDataIcon`, `PastIcon`, `SkipToEndIcon`, `WarningIcon` | A drawing beside a name | 16 px of the text's colour, hidden from screen readers; resize by `className` |
+| `resolveClasses` | Merging class lists | |
+
+- A primitive wraps a Base UI part where there is one; its variants are a `cva` set in its own file, merged by `resolveClasses`.
 - A class list is written in `className`, `cva`, `clsx` or `resolveClasses`. The lint reads no other string, so a class built elsewhere is not checked.
+- `Button`, `Toggle`, `Select`, `TimeField` and `Panel` set their own text size. A list drawn in the body (`Select`) relies on `#root` being a stacking context of its own (`index.html`).
 
 ## Files and names
 
 - Folders and files are kebab-case, one component to a file. Names otherwise: [the Router](../rushmore/entity-router.md).
-- A primitive is `src/shared/ui/<name>/`, with `<name>.tsx`, `<name>-classes.ts` and `<name>.stories.tsx`, exported by `src/shared/ui/index.ts`. A component of a slice sits in the slice's `ui/` with its story beside it.
+- A primitive is `src/shared/ui/<name>/`, with `<name>.tsx`, `<name>.stories.tsx` and, for variants, `<name>-classes.ts`, exported by `src/shared/ui/index.ts`. Classes two primitives share sit beside them (`cell-field-classes.ts`); the icons are one file each in `src/shared/ui/icons/`, shown by the stories of `Button`. A component of a slice sits in the slice's `ui/` with its story beside it.
 
 ## Layers (Feature-Sliced Design)
 
@@ -63,6 +76,8 @@ The `page-` tokens belong to the page from before the design. Nothing new uses o
 
 - A story imports `preview` from `#.storybook/preview`, sets no `viewport` global and asserts what the screen shows.
 - A story uses no spy (EP-01). A handler with no effect on the screen is tried through a small stateful story that shows the effect, as `button.stories.tsx` does.
+- A story whose subject is a key presses it with `pressKeys` from `#.storybook/keyboard`: a real key press under Vitest, so a native control answers too.
+- A story also runs in the built Storybook, without the browser driver. The image comparison fails on any error there, a failed play among them.
 - A new story of `shared/ui` needs its images: `mise run dev:check-screenshots -- --update-snapshots`, then look at each new PNG. A story removed or renamed leaves its images behind in `visual/baselines/`; delete them in the same change.
 
 ## Gates
