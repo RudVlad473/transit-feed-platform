@@ -23,7 +23,7 @@ APPENDED_TIME = datetime(2026, 12, 1, 12, tzinfo=UTC)
 TOPIC_ID = "filler-rows-of-the-upkeep-case"
 
 
-def append_filler(spark: SparkSession, count: int, table: str) -> None:
+def write_filler(spark: SparkSession, count: int, table: str) -> None:
     existing = spark.read.table(table).limit(1)
     row = spark.createDataFrame(existing.collect(), existing.schema)
     filler = row.withColumn("appended_time", F.lit(APPENDED_TIME)).withColumn(
@@ -38,7 +38,7 @@ def create_snapshots(count: int, tables: Sequence[str]) -> None:
     # The tables at once: the appends are most of what the upkeep case adds to a processor's run.
     with ThreadPoolExecutor(max_workers=len(tables)) as pool:
         # Read to the end, so that a failed append raises here.
-        list(pool.map(partial(append_filler, spark, count), tables))
+        list(pool.map(partial(write_filler, spark, count), tables))
     spark.stop()
 
 
