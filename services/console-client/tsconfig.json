@@ -13,6 +13,7 @@
         ".storybook/preview.tsx",
         ".storybook/viewports.ts",
         ".storybook/keyboard.ts",
+        ".storybook/motion.ts",
         "visual",
         "vite.config.ts",
         "playwright.config.ts",

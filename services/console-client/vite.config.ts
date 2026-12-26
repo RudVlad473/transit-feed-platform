@@ -7,12 +7,18 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { parse } from "smol-toml";
 import { defineConfig } from "vitest/config";
+import type { BrowserCommand } from "vitest/node";
 
 /*
  * project.toml at the repository root holds the project-wide settings; the page and the tests get it
  * as the constant __PROJECT_SETTINGS__ (src/shared/config/project-settings.ts types it).
  */
 const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"));
+
+/* For the stories of reduced motion (.storybook/motion.ts). */
+const setReducedMotion: BrowserCommand<[isAsked: boolean]> = async ({ page }, isAsked) => {
+    await page.emulateMedia({ reducedMotion: isAsked ? "reduce" : "no-preference" });
+};
 
 /*
  * The stories of .storybook/main.ts, each run as a test in a real browser at one of the viewports of
@@ -38,6 +44,7 @@ const storyProject = (viewport: "desktop" | "phone") => ({
             headless: true,
             provider: playwright(),
             instances: [{ browser: "chromium" as const }],
+            commands: { setReducedMotion },
         },
     },
 });
