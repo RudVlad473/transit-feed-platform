@@ -23,6 +23,7 @@ const mergeClasses = extendTailwindMerge({
             blur: listTokenNames(shape.blur),
             spacing: listTokenNames(shape.spacing),
             "text-shadow": listTokenNames(shape["text-shadow"]),
+            shadow: listTokenNames(shape.shadow),
         },
         classGroups: { "bg-image": [{ bg: listTokenNames(shape["background-image"]) }] },
     },

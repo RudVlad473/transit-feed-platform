@@ -119,7 +119,7 @@ export const Past = meta.story({
         max: 1000,
         step: 10,
         tone: "past",
-        pageUpStep: 25,
+        pageUpStep: 30,
         getValueText: (value: number) => `Moment ${String(value)}`,
         children: (
             <>
@@ -140,11 +140,11 @@ export const Past = meta.story({
         await expect(getComputedStyle(thumb).backgroundColor).toBe("rgb(233, 223, 200)");
 
         await pressKeys("{Tab}{PageUp}");
-        // The owner's 25, not Base UI's large step of 10, and not the two one after the other.
-        await expect(canvas.getByText("Shown 625, asked for 625")).toBeVisible();
+        // The owner's 30, not Base UI's large step of 10, and not the two one after the other.
+        await expect(canvas.getByText("Shown 630, asked for 630")).toBeVisible();
 
         await pressKeys("{ArrowLeft}");
-        await expect(input).toHaveAttribute("aria-valuetext", "Moment 610");
+        await expect(input).toHaveAttribute("aria-valuetext", "Moment 620");
     },
 });
 

@@ -21,6 +21,8 @@ const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.
 const storyProject = (viewport: "desktop" | "phone") => ({
     extends: true as const,
     plugins: [storybookTest({ configDir: ".storybook", initialGlobals: { viewport: { value: viewport } } })],
+    // A part optimised only when a story first imports it reloads the run under its own tests.
+    optimizeDeps: { include: ["@base-ui/react/button", "@base-ui/react/slider"] },
     test: {
         name: `storybook-${viewport}`,
         browser: {
