@@ -56,16 +56,24 @@ export const formatHelsinkiTime = (atMs: number): string => {
 export const formatHelsinkiLocalTime = (atMs: number): string =>
     `${toHelsinkiClock(atMs).date}T${formatHelsinkiTime(atMs)}`;
 
-/** `Fri 11 Dec, 08:15:00` */
-export const formatHelsinkiMoment = (atMs: number): string => {
+const joinMoment = (atMs: number, time: string): string => {
     const part = toParts(WORDS, atMs);
     const day = part("day").padStart(2, FIGURE_SPACE);
-    return `${part("weekday")} ${day} ${part("month")}, ${formatHelsinkiTime(atMs)}`;
+    return `${part("weekday")} ${day} ${part("month")}, ${time}`;
 };
 
-export const formatHelsinkiWeekday = (_atMs: number): string => "";
+/** `Fri 11 Dec, 08:15:00` */
+export const formatHelsinkiMoment = (atMs: number): string => joinMoment(atMs, formatHelsinkiTime(atMs));
 
-export const formatTypedMoment = (_localTime: string): string => "";
+/** The same form for a day and time as typed, `2026-12-11T08:15:00`, which has no instant yet. */
+export const formatTypedMoment = (localTime: string): string => {
+    const [date = "", time = ""] = localTime.split("T");
+    // Noon by UTC is that same day in Helsinki.
+    return joinMoment(Date.parse(`${date}T12:00:00Z`), time);
+};
+
+/** `Fri` */
+export const formatHelsinkiWeekday = (atMs: number): string => toParts(WORDS, atMs)("weekday");
 
 /** `Fri 11, 08:15`, where the time track begins. */
 export const formatTrackStart = (atMs: number): string => {

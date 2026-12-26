@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 
 import { pressKeys } from "#.storybook/keyboard";
+import { clickPointer } from "#.storybook/pointer";
 import preview from "#.storybook/preview";
 
 import type { CursorTarget } from "./cursor-kind";
@@ -214,18 +215,7 @@ export const Focused = meta.story({
         const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
         const control = findControl(input);
         const hint = canvas.getByText(/^← → 10 s/);
-        const box = control.getBoundingClientRect();
-        const user = userEvent.setup();
 
-        await user.pointer({
-            keys: "[MouseLeft]",
-            target: control,
-            coords: { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 },
-        });
-        await waitFor(() => expect(input).toHaveFocus());
-        await expect(hint).not.toBeVisible();
-
-        input.blur();
         await pressKeys("{Tab}");
         await expect(input).toHaveFocus();
         if (window.innerWidth >= 1152) {
@@ -237,5 +227,10 @@ export const Focused = meta.story({
             // The phone's mock draws none.
             await expect(hint).not.toBeVisible();
         }
+
+        input.blur();
+        await clickPointer(control);
+        await waitFor(() => expect(input).toHaveFocus());
+        await expect(hint).not.toBeVisible();
     },
 });
