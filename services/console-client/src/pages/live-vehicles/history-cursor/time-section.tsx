@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 import { useIsWide } from "../ui/use-is-wide";
 import type { CursorTarget } from "./cursor-kind";
@@ -13,6 +13,8 @@ export type TimeSectionProps = {
     /** What stands over the track: the vehicles' legend at the left, the trail's length at the right. */
     readonly legend: ReactNode;
     readonly trail: ReactNode;
+    /** The track's input, so that what stands outside the section can hand the focus to it. */
+    readonly trackRef: RefObject<HTMLInputElement | null>;
 };
 
 // A stable function, so that it takes the focus when the form appears and not on each render.
@@ -21,12 +23,11 @@ const focusFirstControl = (element: HTMLElement | null) => {
 };
 
 /** The bottom of the page: what the vehicles' marks mean, and everything that moves the time cursor. */
-export const TimeSection = ({ readNowMs, legend, trail }: TimeSectionProps) => {
+export const TimeSection = ({ readNowMs, legend, trail, trackRef }: TimeSectionProps) => {
     const isWide = useIsWide();
     // Kept here because the readout follows the drag as the track does.
     const [draggedTarget, setDraggedTarget] = useState<CursorTarget | null>(null);
     const [isGoToOpen, setIsGoToOpen] = useState(false);
-    const trackRef = useRef<HTMLInputElement>(null);
     const readoutRef = useRef<HTMLButtonElement>(null);
 
     const handleDrag = (target: CursorTarget | null) => {

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { expect, waitFor, within } from "storybook/test";
 
 import { pressKeys } from "#.storybook/keyboard";
@@ -16,15 +17,20 @@ const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 const readPresentMs = () => PRESENT_MS;
 
 /** The section with what stands beside the cursor on the page, as wide as the story or as given. */
-const TimeSectionDemo = ({ width = "full" }: { readonly width?: "full" | "narrowest-desktop" }) => (
-    <div className={width === "full" ? "w-full" : "w-276 max-w-full"}>
-        <TimeSection
-            readNowMs={readPresentMs}
-            legend={<VehicleLegend />}
-            trail={<TrailControl seconds={60} maxSeconds={180} onChange={() => null} />}
-        />
-    </div>
-);
+const TimeSectionDemo = ({ width = "full" }: { readonly width?: "full" | "narrowest-desktop" }) => {
+    const trackRef = useRef<HTMLInputElement>(null);
+
+    return (
+        <div className={width === "full" ? "w-full" : "w-276 max-w-full"}>
+            <TimeSection
+                readNowMs={readPresentMs}
+                legend={<VehicleLegend />}
+                trail={<TrailControl seconds={60} maxSeconds={180} onChange={() => null} />}
+                trackRef={trackRef}
+            />
+        </div>
+    );
+};
 
 const moveTo = (moment: string) => {
     useCursorStore.getState().move({ kind: "to", atMs: Date.parse(moment) }, PRESENT_MS);

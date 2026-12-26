@@ -1,7 +1,31 @@
-/* What the stories of the past view's parts share: the two stores they read, set as each case needs them. */
+/*
+ * What the stories of the past view's parts share: the two stores they read, set as each case needs them, and how a
+ * panel's own part of the page is found.
+ */
+
+import { isNil } from "es-toolkit";
+import { within } from "storybook/test";
 
 import { useCursorStore } from "./cursor-store";
 import { useRecordingHistoryStore } from "./recording-history-store";
+
+/** The panel's own part of the page, around its heading: its texts and its buttons. */
+export const findPanel = (heading: HTMLElement) => {
+    const column = heading.parentElement;
+    if (isNil(column)) {
+        throw new Error("the heading stands in no panel");
+    }
+    return within(column);
+};
+
+/** The place a panel stands in, which hatches the screen or leaves it as it is. */
+export const findPanelPlace = (heading: HTMLElement): Element => {
+    const place = heading.closest("[data-panel-place]");
+    if (isNil(place)) {
+        throw new Error("the panel stands in no place");
+    }
+    return place;
+};
 
 /** Puts the cursor back to live with no history read: both outlive a story. */
 export const resetCursor = (): void => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useVehicleStream } from "@/entities/vehicle";
 import { PROJECT_SETTINGS } from "@/shared/config";
@@ -36,6 +36,7 @@ export const LiveVehiclesPage = () => {
     const handleTrailSecondsChange = (seconds: number) => {
         setTrailSeconds(seconds);
     };
+    const trackRef = useRef<HTMLInputElement>(null);
 
     return (
         // The dynamic height, so that a phone's address bar does not cover what stands at the bottom.
@@ -81,6 +82,7 @@ export const LiveVehiclesPage = () => {
                                     onChange={handleTrailSecondsChange}
                                 />
                             }
+                            trackRef={trackRef}
                         />
                     ) : null
                 }
