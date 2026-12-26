@@ -32,6 +32,10 @@ When `deploy` or `run` refuses (a local port held, the server unreachable, the c
 
 `/gsd-plan-phase` runs the plan-checker once and sends its findings to the planner for at most one revision, then accepts the plans and lists what the checker left open. Do not re-run the checker after the revision: the workflow's own cap of 3 rounds is hardcoded in the shipped `plan-phase.md` (step 12) and has no config key, so this line is the project's setting. `workflow.plan_check` in `.planning/config.json` is the only switch, and it turns the checker off entirely.
 
+A plan gives each measurement a stop rule: one run, and a result it cannot settle is recorded as not verified.
+
+A phase's closing work is three plans, not one: the full test run with the look, the reviews, then CI and records.
+
 ## Judging what the page looks like or how it performs
 
 Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`mise run nonprod:open`).
@@ -43,6 +47,8 @@ Run a command whose output is worth keeping as `mise run dev:log-command <log-na
 ## Subagent concurrency
 
 Run at most 2 subagents at a time; this machine has limited resources. A wave with more plans runs 2 at a time, starting the next plan as one finishes. This overrides the workflow's default fan-out when `parallelization` is true.
+
+The orchestrator checks the longest tool calls of an executor that has run for 90 minutes.
 
 ## Test tasks
 
