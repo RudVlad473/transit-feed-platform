@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 06.1-04-PLAN.md
-last_updated: "2026-12-26T07:15:26.028Z"
+stopped_at: Completed 06.1-05-PLAN.md
+last_updated: "2026-12-26T07:56:50.902Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 11855206aa78abdb07169b3e49e79d9f90063706
+state_head: ff1cd0c441210c83fafa8d99424ca94f5a2c9b5b
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 221
+  completed_plans: 222
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -267,6 +267,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P02 | 30min | 3 tasks | 36 files |
 | Phase 06.1 P03 | 100min | 3 tasks | 32 files |
 | Phase 06.1 P04 | 62min | 3 tasks | 30 files |
+| Phase 06.1 P05 | 36min | 3 tasks | 46 files |
 
 ## Accumulated Context
 
@@ -642,6 +643,8 @@ Recent decisions affecting current work:
 - [Phase 06.1]: A past halt ring is 4 m, at most 2.75 px, outline 1.5 m at most 1.5 px; the planned 2.25 px could hardly be seen over the real fleet (CH-15)
 - [Phase 06.1]: Live motion can be looked at without prod or live-feed: record HSL's public broker and replay it into nonprod's test broker (CH-17)
 - [Phase 06.1]: A newer arrival replaces a running halt, as the server pairs them; the past fade is deck.gl's eased soft range (CH-59, CH-60)
+- [Phase 06.1]: 06.1-05: a moment the history start moves past turns to before-history even if its picture was shown (CH-62); at a moment with no data the held picture is dropped (CH-63)
+- [Phase 06.1]: 06.1-05: a typed time is sent as local_time and takes its instant from the answer; drag and gap buttons use a move that is not clamped to the history start
 
 ### Pending Todos
 
@@ -754,6 +757,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T07:15:21.734Z
-Stopped at: Completed 06.1-04-PLAN.md
+Last session: 2026-12-26T07:56:46.618Z
+Stopped at: Completed 06.1-05-PLAN.md
 Resume file: None
