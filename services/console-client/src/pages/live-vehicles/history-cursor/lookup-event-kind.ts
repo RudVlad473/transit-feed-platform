@@ -1,4 +1,3 @@
-/** What can happen to the schedule of lookups. */
 export const LOOKUP_EVENT_KIND = {
     /** The cursor moved. */
     SELECTED: "selected",

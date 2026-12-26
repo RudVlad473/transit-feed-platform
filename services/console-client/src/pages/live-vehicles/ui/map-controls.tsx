@@ -11,7 +11,6 @@ export type MapControlsProps = {
     /** Whether the map is flat and seen from above. */
     readonly isFlat: boolean;
     readonly onFlatChange: (isFlat: boolean) => void;
-    /** Whether the interface over the map is hidden. */
     readonly isHidden: boolean;
     readonly onHiddenChange: (isHidden: boolean) => void;
     /** The button that hides and shows, for the page to move the focus to. */

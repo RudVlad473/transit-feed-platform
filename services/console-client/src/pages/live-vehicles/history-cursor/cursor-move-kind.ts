@@ -1,4 +1,3 @@
-/** The ways the time cursor is moved. */
 export const CURSOR_MOVE = {
     /** By a length of time, from the moment it is at. */
     STEP: "step",
@@ -6,7 +5,6 @@ export const CURSOR_MOVE = {
     TO: "to",
     /** To a day and time as typed. */
     LOCAL_TIME: "local-time",
-    /** To the start of the history. */
     START: "start",
     LIVE: "live",
 } as const;

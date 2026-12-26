@@ -10,7 +10,6 @@ import { answerWithPicture, moveCursorTo, resetCursor } from "./cursor-story-set
 import { PastMark } from "./past-mark";
 import { TimeReadout } from "./time-readout";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki.
 const START_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 // A present that a case can move on.

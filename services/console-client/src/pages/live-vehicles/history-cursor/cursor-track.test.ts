@@ -8,7 +8,6 @@ const NOW_MS = 1797078727000;
 const at = (moment: string): number => Date.parse(moment);
 const gap = (start: string, end: string) => ({ startMs: at(start), endMs: at(end) });
 
-// A quarter, a half and three quarters of the span.
 const QUARTER = "2026-12-07T06:32:07Z";
 const HALF = "2026-12-09T00:32:07Z";
 const THREE_QUARTERS = "2026-12-10T18:32:07Z";

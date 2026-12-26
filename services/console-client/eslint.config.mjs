@@ -51,7 +51,7 @@ export default defineConfig([
         folderGlob: "src/**/",
     }),
 
-    // Storybook reads these two files' default export.
+    // Storybook reads these files' default export.
     {
         name: "project/client/storybook-default-export",
         files: [".storybook/main.ts", ".storybook/preview.tsx"],

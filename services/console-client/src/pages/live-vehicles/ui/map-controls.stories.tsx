@@ -35,7 +35,7 @@ const meta = preview.meta({
     component: MapControlsDemo,
 });
 
-// CH-30: the desktop's arrangement from 72rem, the phone's below it.
+// The desktop's arrangement starts at the `wide:` breakpoint, the phone's below it.
 const isWide = () => window.innerWidth >= 1152;
 
 export const Tilted = meta.story({

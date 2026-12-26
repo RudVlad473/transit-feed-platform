@@ -18,7 +18,6 @@ const CELL_CLASSES =
     "h-10.5 min-w-0 flex-1 px-0 tabular-nums first:rounded-l-mark last:rounded-r-mark " +
     "wide:h-8.5 wide:min-w-14 wide:flex-none wide:px-3";
 
-/** The cursor's steps back and forward, as one row of cells. */
 export const StepButtons = ({ readNowMs, onLiveReached }: StepButtonsProps) => {
     const { targetKind, move } = useCursorStore(
         useShallow((state) => ({ targetKind: state.target.kind, move: state.move })),

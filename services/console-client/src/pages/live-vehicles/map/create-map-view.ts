@@ -1,4 +1,3 @@
-/** What the map is looked at from. */
 export type MapView = {
     readonly longitude: number;
     readonly latitude: number;

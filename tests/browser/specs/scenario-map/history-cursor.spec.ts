@@ -118,7 +118,7 @@ test("the Staleness banner is down in a past view and up again after Back to liv
 });
 
 test("a past view of a moment after a departure shows the past halt", async ({ consolePage }, testInfo) => {
-    // As the step-back case: 12 s of quiet, then up to a minute until the archive commits.
+    // Measured 28 s on nonprod (2026-12-26): 12 s of quiet, then up to a minute until the archive commits.
     test.setTimeout(150_000);
     const [sentinel, halted] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const key = getVehicleKey(halted);
@@ -174,7 +174,7 @@ test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test("Go to takes the map to the day and time asked for", async ({ consolePage }, testInfo) => {
-        // As the step-back case: 12 s of quiet, then up to a minute until the archive commits.
+        // Measured 27 s on nonprod (2026-12-26): 12 s of quiet, then up to a minute until the archive commits.
         test.setTimeout(150_000);
         const [sentinel, moved] = createFreshVehicles(2) as [Vehicle, Vehicle];
         const key = getVehicleKey(moved);

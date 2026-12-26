@@ -1,6 +1,5 @@
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-/** How far and by how much the time cursor moves. */
 export const CURSOR_LIMITS = {
     /** What the track spans, back from the present: the days the history is kept. */
     SPAN_MS: PROJECT_SETTINGS.history.days * 86_400_000,

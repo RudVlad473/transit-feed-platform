@@ -10,7 +10,6 @@ import { GoToForm } from "./go-to-form";
 import { useRecordingHistoryStore } from "./recording-history-store";
 import { TimeReadout } from "./time-readout";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const readPresentMs = () => PRESENT_MS;

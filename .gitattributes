@@ -21,6 +21,9 @@ shared/configs/java/gradlew.bat linguist-generated=true
 shared/configs/java/gradle/wrapper/** linguist-generated=true
 .planning/** linguist-generated=true
 services/console-client/src/shared/api/*.d.ts linguist-generated=true
+services/console-client/.storybook/storybook.lock linguist-generated=true
+services/console-client/src/app/tokens.css linguist-generated=true
+services/console-client/src/shared/config/mode-colours.ts linguist-generated=true
 
 vendor/** linguist-vendored=true
 third_party/** linguist-vendored=true

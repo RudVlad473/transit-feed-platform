@@ -11,7 +11,6 @@ import { useCursorStore } from "./cursor-store";
 import { useRecordingHistoryStore } from "./recording-history-store";
 import { TimeSection } from "./time-section";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const readPresentMs = () => PRESENT_MS;
@@ -77,7 +76,6 @@ export const Live = meta.story({
         await expect(canvas.getByRole("button", { name: "Live" })).toBeDisabled();
         if (window.innerWidth >= 1152) {
             const { whole, steps } = await expectOneRow(region);
-            // The steps stand in the middle of the window.
             const middle = (steps?.left ?? 0) + (steps?.width ?? 0) / 2;
             await expect(Math.abs(middle - whole.left - whole.width / 2)).toBeLessThan(8);
         } else {

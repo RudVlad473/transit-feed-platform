@@ -15,7 +15,7 @@ const STEP_STOPS = ["−1 h", "−1 min", "−10 s"];
 const CURSOR_STOPS = [...LEGEND_STOPS, "Trail", "Time cursor, last 7 days"];
 const ATTRIBUTION_STOPS = ["© HSL 2026", "CC BY 4.0", "OpenFreeMap", "© OpenMapTiles", "OpenStreetMap"];
 
-// The page has one arrangement from 1152px and another below it; the second size is the design brief's phone.
+// One size for each of the page's arrangements; the second is the design brief's phone.
 const SIZES = [
     {
         name: "on a desktop",

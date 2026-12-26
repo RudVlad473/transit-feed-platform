@@ -1,6 +1,5 @@
 import { WarningIcon } from "@/shared/ui";
 
-/** Says that the map's positions are old. */
 export const StalenessBanner = ({ isUp }: { readonly isUp: boolean }) => (
     // Stays mounted and only its text comes and goes, so a screen reader announces the change. No seconds in it.
     <div role="alert" className="w-full text-body wide:w-100">

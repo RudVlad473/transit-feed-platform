@@ -1,6 +1,5 @@
 import type { PastPicture } from "../model/past-picture";
 
-/** What a lookup of a past moment ends in. */
 export const SNAPSHOT_OUTCOME = {
     PICTURE: "picture",
     BEFORE_HISTORY: "before-history",

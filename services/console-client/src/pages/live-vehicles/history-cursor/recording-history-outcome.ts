@@ -12,7 +12,6 @@ export type RecordingHistory = {
     readonly gaps: readonly RecordingGap[];
 };
 
-/** What a reading of the recording history ends in. */
 export const RECORDING_HISTORY_OUTCOME = {
     HISTORY: "history",
     /** No history yet: it may be asked again. */

@@ -8,7 +8,6 @@ import { CursorAnnouncement } from "./cursor-announcement";
 import { answerWithPicture, moveCursorTo, resetCursor } from "./cursor-story-setup";
 import { PastVeil } from "./past-veil";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 const MOMENT = "2026-12-11T08:15:00+02:00";
 

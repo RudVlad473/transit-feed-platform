@@ -33,7 +33,7 @@ const FLAT = { pitch: 0, bearing: 0 };
  */
 const DRAWN = { timeout: 30_000 };
 
-// The page has one arrangement from 1152px and another below it; the second size is the design brief's phone.
+// One size for each of the page's arrangements; the second is the design brief's phone.
 const SIZES = [
     // "Go to" is on screen on the desktop and behind the readout on the phone.
     { name: "on a desktop", viewport: { width: 1280, height: 720 }, showGoTo: () => Promise.resolve() },

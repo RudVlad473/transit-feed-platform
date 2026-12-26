@@ -30,7 +30,7 @@ export const AllPlaces = meta.story({
         </div>
     ),
     play: async ({ canvas }) => {
-        // CH-30: the desktop's arrangement from 72rem, the phone's below it.
+        // The desktop's arrangement starts at the `wide:` breakpoint, the phone's below it.
         const isWide = window.innerWidth >= 1152;
         const map = canvas.getByRole("button", { name: "The map" });
         const status = measure(canvas.getByText("The status"));

@@ -26,7 +26,7 @@ const BEFORE_HISTORY_HEADING = "This is before history begins";
 // Long enough that steps of 10 s land well inside it.
 const SHORTEST_GAP_MS = 90_000;
 
-// The page has one arrangement from 1152px and another below it, where the gap's second button is shorter.
+// One size for each of the page's arrangements; the gap's second button is shorter below the breakpoint.
 const SIZES = [
     { name: "on a desktop", viewport: { width: 1280, height: 720 }, resumes: /^Data resumes, \d\d:\d\d:\d\d$/ },
     { name: "on a phone", viewport: { width: 390, height: 844 }, resumes: /^Resumes, \d\d:\d\d:\d\d$/ },

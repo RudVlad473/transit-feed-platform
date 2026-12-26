@@ -4,7 +4,6 @@ import { CursorAnnouncement } from "./cursor-announcement";
 import { PastPanel } from "./past-panel";
 import { TimeSection } from "./time-section";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki, which the stories of the panels take as the present.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const readPresentMs = () => PRESENT_MS;

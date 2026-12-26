@@ -7,7 +7,6 @@ import { findPanel, findPanelPlace, moveCursorTo, resetCursor } from "./cursor-s
 import { PastPanelStoryDemo } from "./past-panel-story-demo";
 import { useRecordingHistoryStore } from "./recording-history-store";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const standBeforeHistory = (historyStartMs: number | null) => {
@@ -35,7 +34,7 @@ export const StartKnown = meta.story({
         await clickPointer(panel.getByRole("button", { name: "Go to start of history" }));
 
         await expect(canvas.queryByRole("heading")).not.toBeInTheDocument();
-        // A minute past the start, which moves on with the present (CH-21).
+        // A minute past the start, which moves on with the present.
         await expect(canvas.getByText("Sat 5 Dec, 14:33:07")).toBeVisible();
         await expect(canvas.getByRole("slider", { name: "Time cursor, last 7 days" })).toHaveFocus();
     },

@@ -16,14 +16,10 @@ const isOverlapping = (one: Box, other: Box): boolean =>
     one.y < other.y + other.height &&
     other.y < one.y + one.height;
 
-/*
- * Counted, so that finding none does not read as covering none. On the desktop: the map's two buttons, the legend's six
- * and the legend itself, six steps, Go, Live, the track and the trail, the day and the time. On the phone "Go to" is
- * behind the readout, a button of its own.
- */
+// Counted, so that finding none does not read as covering none.
 const CONTROL_COUNT = { desktop: 21, phone: 19 };
 
-// The panels' place on the phone ends this far above the bottom (plan 06.1-07's table of places over the map).
+// The panels' place on the phone ends this far above the bottom, as the design draws it.
 const PHONE_PANELS_BOTTOM = 322;
 
 /** How many controls the loaded page has, and the boxes of those the attribution lies on. */

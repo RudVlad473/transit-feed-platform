@@ -1,7 +1,4 @@
-/*
- * What the stories of the past view's parts share: the two stores they read, set as each case needs them, and how a
- * panel's own part of the page is found.
- */
+// What the stories of the past view's parts share: setting the stores they read, and finding a panel on the page.
 
 import { isNil } from "es-toolkit";
 import { within } from "storybook/test";

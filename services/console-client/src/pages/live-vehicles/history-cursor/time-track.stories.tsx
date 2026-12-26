@@ -12,7 +12,6 @@ import { useRecordingHistoryStore } from "./recording-history-store";
 import { TimeReadout } from "./time-readout";
 import { TimeTrack } from "./time-track";
 
-// Fri 11 Dec 2026, 14:32:07 in Helsinki: the present the track is drawn for.
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const readPresentMs = () => PRESENT_MS;
@@ -90,6 +89,7 @@ export const Running = meta.story({
         const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
 
         await waitFor(() => expect(input).toHaveAttribute("aria-valuetext", "Live, Fri 11 Dec, 14:32:09"), {
+            // Measured 2.1 s (2026-12-26): the readout needs two seconds of the story's own clock.
             timeout: 4000,
         });
         await expect(canvas.getByText("Fri 11 Dec, 14:32:09")).toBeVisible();

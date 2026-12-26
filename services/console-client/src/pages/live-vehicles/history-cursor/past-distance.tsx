@@ -5,7 +5,6 @@ import { usePresentTime } from "./use-present-time";
 
 export type PastDistanceProps = {
     readonly readNowMs: () => number;
-    /** The moment's instant. */
     readonly atMs: number;
     readonly isLoading: boolean;
 };
