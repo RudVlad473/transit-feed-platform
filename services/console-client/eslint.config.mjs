@@ -20,6 +20,9 @@ import pkg from "./package.json" with { type: "json" };
 const CONST_OBJECT_STATEMENT =
     ":has(TSAsExpression[typeAnnotation.typeName.name='const'] > ObjectExpression):not(:has(:function))";
 
+// A hex colour as a whole word of a string: "#fff", "1px solid #0e1014", "linear-gradient(#000, #fff)".
+const HEX_COLOUR = String.raw`/(^|[\s(,])#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})($|[\s),;])/i`;
+
 export default defineConfig([
     // The generated contract types are regenerated, never edited, and have their own gate.
     {
@@ -128,15 +131,21 @@ export default defineConfig([
     { ...youMightNotNeedAnEffect.configs.recommended, files: ["src/**/*.{ts,tsx}"] },
 
     /*
-     * 11. One `as const` object per source file (X-05): each top-level statement declaring one after the
+     * The restricted syntax of the client's source.
+     *
+     * Flat config replaces a rule's options, so another one for these files joins this list.
+     *
+     * One `as const` object per source file (X-05): each top-level statement declaring one after the
      * first is reported. Not seen: an object without `as const`, an `as const` array, an `as const` object
      * that holds a function, a re-export that gathers objects, and test files (a test may hold several
-     * typed fixtures). `tests/browser` has its own config and is not checked. Flat config replaces a
-     * rule's options, so another restricted syntax for these files joins this list.
+     * typed fixtures). `tests/browser` has its own config and is not checked.
+     *
+     * No hex colour in a string: the Tailwind rules read class lists only, so an inline style would pass.
+     * Not seen: rgb(), hsl(), a colour's name and a number.
      */
     {
         files: ["src/**/*.{ts,tsx}"],
-        ignores: ["src/**/*.test.{ts,tsx}"],
+        ignores: ["src/**/*.test.{ts,tsx}", "src/shared/config/mode-colours.ts"],
         rules: {
             "no-restricted-syntax": [
                 "error",
@@ -145,6 +154,11 @@ export default defineConfig([
                     selector: `Program > ${CONST_OBJECT_STATEMENT} ~ ${CONST_OBJECT_STATEMENT}`,
                     message:
                         "This file already declares an `as const` object: move this one into its own kebab-case file named for it (X-05).",
+                },
+                {
+                    selector: `Literal[value=${HEX_COLOUR}], TemplateElement[value.raw=${HEX_COLOUR}]`,
+                    message:
+                        "A colour is a token: add it to tokens/colour.json and use its class (DESIGN-SYSTEM-RULES.md).",
                 },
             ],
         },

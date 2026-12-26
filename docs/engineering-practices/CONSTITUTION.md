@@ -49,6 +49,7 @@ Why the layers are drawn this way: [LAYOUT.md](LAYOUT.md).
 - A new adapter module of `refinement-processor` is added to the `adapters are independent` contract in its `pyproject.toml`, which names modules one by one.
 - `refinement-processor`'s Kafka adapter in `adapters/inbound` reads and decodes, and calls the use case it is given with the frame. The use case hands its result to the write port it is given and starts no query itself (check: `ast-grep` rule `use-case-starts-no-query`).
 - `console-client` is laid out in Feature-Sliced Design under `src/`.
+- A UI task of `console-client` reads [DESIGN-SYSTEM-RULES.md](DESIGN-SYSTEM-RULES.md) first.
 - Project-wide numbers, each with the sample it was sized from, live in the root `project.toml`, as does the map style URL (`[map] style_url`). `vite.config.ts` reads the file and the code uses it directly.
 - `console-server` does not read `project.toml` at run time: its own `platform.stop-event.max-event-ahead` is held equal by `StopEventSettingsTest`.
 - Code and settings that several build units use sit in `shared/`, split into `configs/` and `libs/` as its [router](../../shared/router.md) says.
@@ -95,6 +96,7 @@ uv --directory services/refinement-processor run pytest -m integration
 uv --directory shared/libs/observability/python run pytest
 shared/configs/java/gradlew -p shared/configs/java check
 pnpm --dir services/console-client run test
+mise run dev:check-screenshots
 uv run pytest scripts/feed/tests
 mise run browser:page-load
 mise run browser:scenario-map
@@ -105,6 +107,8 @@ mise run browser:building-tiles
 ### Tiers
 
 - Unit and logic: JUnit 5, pytest, Vitest.
+- Console components: their stories, run by Vitest in Chromium at 1440×900 and 390×844 with axe, inside `pnpm run test` (`ADR-tech-0026`).
+- Console looks: each story of `shared/ui` against a committed image of this machine, by hand and in `gate:browser`, never in CI (`ADR-tech-0027`).
 - Topology: Kafka Streams test driver, no broker.
 - Integration: Testcontainers.
 - Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, and the event schemas in the integration tests of the services that write and read the topics.
@@ -119,6 +123,7 @@ mise run browser:building-tiles
 - A Python `tests/` folder keeps its cases in `unit/` or `integration/`, and the `conftest.py` of an `integration/` folder marks its cases.
 - A test of shared code lives in its library.
 - The console keeps `<Unit>.test.ts(x)` beside its unit.
+- A console component keeps `<unit>.stories.tsx` beside it; the images of the visual comparison are in `services/console-client/visual/baselines/<viewport>/`.
 - A service's integration tests live inside the service.
 - Cross-service tests are end-to-end only and live in the top-level `tests/` tree, one project per toolchain: `tests/browser`, a Node project.
 - An end-to-end test sends its input through the test broker and asserts only what the page shows or receives (EP-16, review-only).
@@ -138,6 +143,7 @@ mise run browser:building-tiles
 
 - The ingest's integration tests need the `mosquitto:dev` image; the processor's need the `refinement-processor:dev` and `console-server:dev` images and about 2.5 GB of free memory.
 - Container fixtures that both Python services use live in `shared/libs/container-fixtures/python` (`transit_testing`); each `integration/conftest.py` imports them by name.
+- The console's suite needs Playwright's Chromium: `pnpm --dir services/console-client exec playwright install --only-shell chromium`.
 - A browser spec belongs to a Playwright project by its folder under `tests/browser/specs/`; one outside these folders runs in none.
 - `mise run browser:<project>` runs one project (`playwright test --project=<project>` through `cluster.fish run --`).
 - Browser specs are run by hand, and by `mise run gate:browser` for the files it names, never by CI.

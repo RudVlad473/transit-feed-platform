@@ -46,6 +46,7 @@ The class and method order seed of console-server and of `:event-log-client` is 
 | Java library, the suite  | `shared/configs/java/gradlew -p shared/configs/java :event-log-client:test`                                                                       |
 | Console, one file        | `pnpm --dir services/console-client exec vitest run <file>`                                                                                       |
 | Console, the suite       | `pnpm --dir services/console-client run test`                                                                                                     |
+| Console, shared images   | `mise run dev:check-screenshots`; `mise run dev:check-screenshots -- --update-snapshots` accepts a wanted change                                   |
 | Browser specs, one file  | `mise run nonprod:run -- pnpm --dir tests/browser exec playwright test <file>`                                                                    |
 | Browser specs, a project | `mise run browser:<project>`                                                                                                                      |
 
@@ -65,6 +66,7 @@ How an agent verifies a change, by what changed (`docs/stack/DEFAULTS.md` C-039)
 - A service against real Kafka, registry and PostgreSQL: Testcontainers.
 - The path from the feed to the map: `mise run nonprod:deploy` plus the browser specs (`mise run browser:<project>`).
 - The console: `mise run browser:<project>`, once for each project. It saves a screenshot of the map, the attribution element and the table under `tests/browser/test-results/`.
+- A component or a token of the console: its stories (the console's suite), `mise run dev:check-screenshots`, and before the user looks, the [handover rubric](HANDOVER_RUBRIC.md).
 - Any change to the console's dependencies or to the Content-Security-Policy: the same browser runs, because the unit tests cannot see it.
 - What console-server reads from Kafka at startup or sends on connect: the running nonprod cluster, through the tunnel. Read the first event of `mise run nonprod:stream 15` after the replay line is in the pod's log; it must be `vehicle-backlog`.
 - The observer, the topic's timestamp type or the management port: the reading itself, either the exposition of `console-server-metrics` on port 8081 or the Prometheus query `mise run nonprod:metric '<query>'` ([PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings").
