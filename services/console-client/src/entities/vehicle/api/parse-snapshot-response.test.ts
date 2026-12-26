@@ -51,8 +51,17 @@ describe("parseSnapshotResponse", () => {
         { body: '{"vehicles":[],"halts":[]}', what: "a frame with no moment" },
         { body: '{"at":"yesterday","vehicles":[],"halts":[]}', what: "a moment that is no instant" },
         { body: '{"at":"2026-12-11T06:15:00Z","halts":[]}', what: "no vehicles list" },
+        { body: '{"at":2026,"vehicles":[],"halts":[]}', what: "a moment that is not text" },
     ])("asks again after 5000 ms for a 200 whose body is $what", async ({ body }) => {
         const response = new Response(body, { status: 200 });
+
+        const outcome = await parseSnapshotResponse(response);
+
+        expect(outcome).toEqual({ kind: "try-again", retryAfterMs: 5000 });
+    });
+
+    it("asks again for a 503 that carries a Snapshot", async () => {
+        const response = new Response(SNAPSHOT, { status: 503 });
 
         const outcome = await parseSnapshotResponse(response);
 

@@ -59,6 +59,8 @@ describe("parseRecordingHistoryResponse of an answer without a history", () => {
         ["a 200 that is JSON null", new Response("null"), 5000],
         ["a 200 without gaps", new Response('{"history_start":null}'), 5000],
         ["a 200 with an unreadable start", new Response('{"history_start":"soon","gaps":[]}'), 5000],
+        ["a 200 with a start that is not text", new Response('{"history_start":2026,"gaps":[]}'), 5000],
+        ["a 503 that carries a history", new Response('{"history_start":null,"gaps":[]}', { status: 503 }), 5000],
     ])("asks again for %s", async (_name, response, retryAfterMs) => {
         const outcome = await parseRecordingHistoryResponse(response);
 
