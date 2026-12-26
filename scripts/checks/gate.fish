@@ -756,7 +756,7 @@ end
 
 if test $mode = browser
     step visual-regression pnpm --dir services/console-client run test:visual
-    step browser-clustermise exec -- fish scripts/cluster/cluster.fish deploy
+    step browser-cluster mise exec -- fish scripts/cluster/cluster.fish deploy
     step browser-specs run_browser_specs
     step browser-report fish scripts/checks/check_browser_report.fish $browser_report $browser_required_titles
 end
