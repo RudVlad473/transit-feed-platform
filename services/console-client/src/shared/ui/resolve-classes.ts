@@ -22,7 +22,6 @@ const mergeClasses = extendTailwindMerge({
             tracking: listTokenNames(typography.tracking),
             radius: listTokenNames(shape.radius),
             blur: listTokenNames(shape.blur),
-            spacing: listTokenNames(shape.spacing),
             "text-shadow": listTokenNames(shape["text-shadow"]),
             shadow: listTokenNames(shape.shadow),
         },

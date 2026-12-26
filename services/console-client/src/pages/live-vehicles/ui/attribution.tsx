@@ -8,7 +8,7 @@ const ATTRIBUTION_LINK = "text-page-attribution-link";
 
 /* eslint-disable react/jsx-newline -- Prettier removes the blank lines between the inline text and its `{" "}` spaces again, and the attribution test reads those spaces */
 export const Attribution = () => (
-    <p className="absolute right-0 bottom-0 z-1 m-0 bg-page-surface/75 px-1.25 font-page-attribution text-page-note/5">
+    <p className="m-0 bg-page-surface/75 px-1.25 font-page-attribution text-page-note/5 text-page-ink">
         <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">
             OpenFreeMap
         </a>{" "}

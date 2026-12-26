@@ -1,6 +1,6 @@
 import { type DeckGLRef } from "@deck.gl/react";
 import { isNil } from "es-toolkit";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 import {
     selectHaltRings,
@@ -15,6 +15,7 @@ import {
 } from "@/entities/vehicle";
 
 import { DEBUG_REQUESTED } from "../debug/debug-flag";
+import { useDebugLineStore } from "../debug/debug-line-store";
 import { createFrameWindow, formatFrameWindow } from "../debug/frame-stats";
 import { CURSOR_KIND, type CursorTarget } from "../history-cursor/cursor-kind";
 import { useCursorStore } from "../history-cursor/cursor-store";
@@ -41,7 +42,7 @@ const applySnapshotToPlayhead = (state: VehicleStore) => {
     playhead.anchor({ newestEventSeconds: selectNewestEventSeconds(state), takenAtMs: selectSnapshotAtMs(state) });
 };
 
-/** Draws the layers into `deckRef` on every animation frame, and returns the debug frame line. */
+/** Draws the layers into `deckRef` on every animation frame, and writes the debug frame line. */
 export const useFrameLoop = ({
     deckRef,
     zoomRef,
@@ -50,9 +51,8 @@ export const useFrameLoop = ({
     readonly deckRef: RefObject<DeckGLRef | null>;
     readonly zoomRef: RefObject<number>;
     readonly trailSeconds: number;
-}): string => {
+}): void => {
     const trailSecondsRef = useRef(trailSeconds);
-    const [frameLine, setFrameLine] = useState("");
     useEffect(() => {
         trailSecondsRef.current = trailSeconds;
     }, [trailSeconds]);
@@ -142,7 +142,7 @@ export const useFrameLoop = ({
                     // One state update per 5 s window, so the overlay does not itself cost frames.
                     const line = formatFrameWindow(closed);
                     console.log(line);
-                    setFrameLine(line);
+                    useDebugLineStore.getState().receiveFrameLine(line);
                 }
             }
             frame = requestAnimationFrame(tick);
@@ -166,6 +166,4 @@ export const useFrameLoop = ({
         };
         // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.
     }, [deckRef, zoomRef]);
-
-    return frameLine;
 };

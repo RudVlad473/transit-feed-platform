@@ -11,11 +11,11 @@
         "$type": "dimension",
         "glass": { "$value": "10px" }
     },
-    "spacing": {
+    "breakpoint": {
         "$type": "dimension",
-        "page-map": {
-            "$value": "60vh",
-            "$description": "DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so the map region has a height of its own: 60% of the viewport."
+        "wide": {
+            "$value": "72rem",
+            "$description": "From this width the page takes the desktop's arrangement, below it the phone's (ADR-tech-0028)."
         }
     },
     "text-shadow": {
@@ -28,6 +28,7 @@
     "shadow": {
         "$type": "shadow",
         "panel": { "$value": "0 24px 60px rgba(0,0,0,.45)", "$description": "Lifts a panel off the map." },
+        "banner": { "$value": "0 6px 20px rgba(0,0,0,.35)", "$description": "Lifts the Staleness banner off the map." },
         "thumb-halo": {
             "$value": "0 0 0 3px rgba(8,9,12,.7)",
             "$description": "Separates a slider's thumb from its track and the map under it."

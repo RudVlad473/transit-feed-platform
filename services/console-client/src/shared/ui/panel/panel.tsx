@@ -18,7 +18,7 @@ export type PanelProps = Omit<ComponentPropsWithoutRef<"div">, "className"> & {
 /** A message with its heading and what can be done about it. Its role is the caller's. */
 export const Panel = ({ look, heading, eyebrow, icon, actions, className, children, ...props }: PanelProps) => (
     <div {...props} className={resolveClasses(panelClasses({ look }), className)}>
-        {look === "notice" && !isNil(icon) ? <span className="shrink-0 text-ink-muted sm:mt-0.5">{icon}</span> : null}
+        {look === "notice" && !isNil(icon) ? <span className="shrink-0 text-ink-muted wide:mt-0.5">{icon}</span> : null}
 
         <div className={panelColumnClasses({ look })}>
             {isNil(eyebrow) ? null : (
