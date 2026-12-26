@@ -83,7 +83,7 @@ export const LiveVehiclesPage = () => {
 
             <PastPanel
                 readNowMs={getServerNowMs}
-                onMoved={() => {
+                onFocusLost={() => {
                     // The hidden interface's track takes no focus.
                     (isHidden ? hideButtonRef : trackRef).current?.focus();
                 }}

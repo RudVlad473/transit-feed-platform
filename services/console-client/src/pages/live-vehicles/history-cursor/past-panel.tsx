@@ -12,25 +12,29 @@ import { WaitingPanel } from "./waiting-panel";
 
 export type PastPanelProps = {
     readonly readNowMs: () => number;
-    /** A panel's button moved the cursor, and is gone with its panel. */
-    readonly onMoved: () => void;
+    /** The panel that was pressed or held the focus is going: its button moved the cursor, or an answer came. */
+    readonly onFocusLost: () => void;
 };
 
 /** The panel of a past moment without a picture: nothing while the moment is shown, first asked for, or live. */
-export const PastPanel = ({ readNowMs, onMoved }: PastPanelProps) => {
+export const PastPanel = ({ readNowMs, onFocusLost }: PastPanelProps) => {
     const status = useCursorStatus();
     const { move, returnToLive } = useCursorStore(
         useShallow((state) => ({ move: state.move, returnToLive: state.returnToLive })),
     );
     const moveBy = (asked: CursorMove) => {
         move(asked, readNowMs());
-        onMoved();
+        onFocusLost();
+    };
+    const handleFocusLost = () => {
+        onFocusLost();
     };
 
+    // Each kind's place is keyed by it, so that one panel taking another's place is the first one going.
     switch (status.kind) {
         case CURSOR_STATUS.GAP: {
             return (
-                <PanelPlace isHatched={true}>
+                <PanelPlace key={status.kind} isHatched={true} onFocusLost={handleFocusLost}>
                     <GapPanel
                         startMs={status.startMs}
                         endMs={status.endMs}
@@ -43,7 +47,7 @@ export const PastPanel = ({ readNowMs, onMoved }: PastPanelProps) => {
         }
         case CURSOR_STATUS.BEFORE_HISTORY: {
             return (
-                <PanelPlace isHatched={true}>
+                <PanelPlace key={status.kind} isHatched={true} onFocusLost={handleFocusLost}>
                     <BeforeHistoryPanel
                         startMs={status.startMs}
                         onGoToStart={() => {
@@ -55,11 +59,11 @@ export const PastPanel = ({ readNowMs, onMoved }: PastPanelProps) => {
         }
         case CURSOR_STATUS.WAITING: {
             return (
-                <PanelPlace isHatched={false}>
+                <PanelPlace key={status.kind} isHatched={false} onFocusLost={handleFocusLost}>
                     <WaitingPanel
                         onBackToLive={() => {
                             returnToLive();
-                            onMoved();
+                            onFocusLost();
                         }}
                     />
                 </PanelPlace>

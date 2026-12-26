@@ -12,6 +12,7 @@ import {
     resetCursor,
 } from "./cursor-story-setup";
 import { PastPanelStoryDemo } from "./past-panel-story-demo";
+import { useRecordingHistoryStore } from "./recording-history-store";
 
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 const MOMENT = "2026-12-11T14:31:00+02:00";
@@ -75,6 +76,54 @@ export const Answered = meta.story({
 
         await waitFor(() => expect(canvas.queryByRole("heading")).not.toBeInTheDocument());
         await expect(canvas.getByRole("status")).toHaveTextContent("Showing Fri 11 Dec, 14:31:00");
+        // The focus was not on the panel, so it is left where it was.
+        await expect(canvas.getByRole("slider", { name: "Time cursor, last 7 days" })).not.toHaveFocus();
+    },
+});
+
+/** A keyboard user who waits on the panel's button is not sent to the top of the page when it goes. */
+export const AnsweredUnderTheFocus = meta.story({
+    beforeEach: () => {
+        moveCursorTo(MOMENT, PRESENT_MS);
+        refuseLookup();
+    },
+    play: async ({ canvas }) => {
+        const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
+        const button = panel.getByRole("button", { name: "Back to live" });
+        button.focus();
+        // A history read again renders the panel anew, which must leave the focus on it.
+        useRecordingHistoryStore
+            .getState()
+            .receiveHistory({ historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"), gaps: [] });
+        await expect(button).toHaveFocus();
+
+        answerWithPicture(MOMENT);
+
+        await waitFor(() => expect(canvas.getByRole("slider", { name: "Time cursor, last 7 days" })).toHaveFocus());
+    },
+});
+
+/** Nor when a history read meanwhile puts the moment in a gap, and that panel takes this one's place. */
+export const GivesWayUnderTheFocus = meta.story({
+    beforeEach: () => {
+        moveCursorTo(MOMENT, PRESENT_MS);
+        refuseLookup();
+    },
+    play: async ({ canvas }) => {
+        const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
+        panel.getByRole("button", { name: "Back to live" }).focus();
+
+        useRecordingHistoryStore.getState().receiveHistory({
+            historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"),
+            gaps: [
+                { startMs: Date.parse("2026-12-11T14:00:00+02:00"), endMs: Date.parse("2026-12-11T14:32:00+02:00") },
+            ],
+        });
+
+        await waitFor(() => expect(canvas.getByRole("slider", { name: "Time cursor, last 7 days" })).toHaveFocus());
+        await expect(
+            canvas.getByRole("heading", { name: "This moment falls in a gap in the recording" }),
+        ).toBeInTheDocument();
     },
 });
 

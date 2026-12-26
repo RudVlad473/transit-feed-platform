@@ -19,7 +19,7 @@ export const PastPanelStoryDemo = () => {
         <div className="fixed inset-0 bg-canvas">
             <PastPanel
                 readNowMs={readPresentMs}
-                onMoved={() => {
+                onFocusLost={() => {
                     trackRef.current?.focus();
                 }}
             />
