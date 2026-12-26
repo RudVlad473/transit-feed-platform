@@ -25,3 +25,12 @@
   `LIVENESS_TIMEOUT` (120 s) and three probes the pod is restarted. Seen once, about 3 minutes after a replay of 600
   messages a second was stopped: liveness answered 503, exit 0. A live feed does not pause, and prod was not looked at.
   A fix is to poll the producer on a timer as well; the plan changed no ingest code.
+
+## From closing the review findings
+
+- **A browser case fails when it runs first after a deploy** (2026-12-26). `history-states.spec.ts`, "a moment not
+  recorded yet says so, and its picture comes with nothing pressed": `console-server` had restarted 42 s earlier with
+  no history to replay, so its buffer did not reach 180 s behind the moment, and `history-reader` needs a report
+  ingested 60 s after it, which the case does not publish. Every lookup got 503 for 120 s. The same case passed in
+  28 s a few minutes later, and passed before when other cases ran ahead of it. The case depends on a buffer that
+  something else has filled.
