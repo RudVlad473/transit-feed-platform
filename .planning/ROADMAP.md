@@ -831,7 +831,7 @@ Plans:
   4. [SC-6] A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
 **Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
-**Plans**: 8/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
+**Plans**: 9/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
 
 Plans:
 **Wave 1**
@@ -859,7 +859,7 @@ Plans:
 - [x] 06.1-08-PLAN.md — the time bar: 7-day track, steps, "Go to", Back to live, trail and legend, desktop and phone (SC-1, SC-2, D-04)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 06.1-09-PLAN.md — the past marked as past, loading, gap, before-history and waiting states, each reached on nonprod (SC-2, D-06, D-24)
+- [x] 06.1-09-PLAN.md — the past marked as past, loading, gap, before-history and waiting states, each reached on nonprod (SC-2, D-06, D-24)
 
 **Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 06.1-10-PLAN.md — Tactical map, Hide interface and the vehicle-kind toggles (SC-6, D-05, two todos)
@@ -942,7 +942,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History read path | v1.0 | 15/15 | Complete    | 2026-12-26 |
-| 06.1. History cursor in the console | v1.0 | 8/11 | In Progress | - |
+| 06.1. History cursor in the console | v1.0 | 9/11 | In Progress | - |
 | 06.2. Console on Vercel | v1.0 | 0/5 | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |
