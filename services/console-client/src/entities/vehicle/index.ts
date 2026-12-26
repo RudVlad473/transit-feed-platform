@@ -1,4 +1,5 @@
 export { fetchSnapshot } from "./api/fetch-snapshot";
+export type { PastMoment } from "./api/past-moment";
 export { SNAPSHOT_OUTCOME, type SnapshotOutcome } from "./api/snapshot-outcome";
 export { useVehicleStream } from "./api/use-vehicle-stream";
 export { type HaltRing, OPEN_END_SECONDS } from "./model/halt-state";

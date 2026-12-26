@@ -1,11 +1,11 @@
 import { isNil } from "es-toolkit";
 import { useEffect } from "react";
 
-import { fetchSnapshot } from "@/entities/vehicle";
+import { fetchSnapshot, type PastMoment } from "@/entities/vehicle";
 
 import { useCursorStore } from "./cursor-store";
 import { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
-import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMs } from "./lookup-schedule";
+import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMoment } from "./lookup-schedule";
 import { useRecordingHistoryStore } from "./recording-history-store";
 import { hasNoRecordedData, resolveCursorStatus } from "./resolve-cursor-status";
 
@@ -28,8 +28,8 @@ export const useSnapshotLookup = (): void => {
                     send({ kind: LOOKUP_EVENT_KIND.ELAPSED, nowMs: performance.now() });
                 }, step.wakeAtMs - performance.now());
             }
-            if (!isNil(step.askMs)) {
-                void ask(step.askMs);
+            if (!isNil(step.ask)) {
+                void ask(step.ask);
             }
             // Last: an answer can move the cursor, which sends the next event before this call returns.
             if (!isNil(step.outcome)) {
@@ -37,8 +37,8 @@ export const useSnapshotLookup = (): void => {
             }
         };
         // No time limit of its own: the browser's network timeout ends a lookup that never answers.
-        const ask = async (atMs: number): Promise<void> => {
-            const outcome = await fetchSnapshot(atMs);
+        const ask = async (moment: PastMoment): Promise<void> => {
+            const outcome = await fetchSnapshot(moment);
             send({ kind: LOOKUP_EVENT_KIND.ANSWERED, outcome, nowMs: performance.now() });
         };
         const select = (): void => {
@@ -47,8 +47,8 @@ export const useSnapshotLookup = (): void => {
             if (hasNoRecordedData(status)) {
                 cursor.dropPicture();
             }
-            const atMs = selectLookupMs(cursor.target, status);
-            send({ kind: LOOKUP_EVENT_KIND.SELECTED, atMs, nowMs: performance.now() });
+            const moment = selectLookupMoment(cursor.target, status);
+            send({ kind: LOOKUP_EVENT_KIND.SELECTED, moment, nowMs: performance.now() });
         };
 
         const unsubscribe = useCursorStore.subscribe(select);

@@ -1,7 +1,7 @@
 import { isNil } from "es-toolkit";
 import { describe, expect, it } from "vitest";
 
-import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMs } from "./lookup-schedule";
+import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMoment } from "./lookup-schedule";
 
 // Past moments, told apart by their value alone. The times of the events are on a clock of their own, from 0.
 const FIRST = 1_000_000;
@@ -14,7 +14,11 @@ const PICTURE = {
 } as const;
 const REFUSAL = { kind: "try-again", retryAfterMs: 5000 } as const;
 
-const createSelection = (atMs: number | null, nowMs: number): LookupEvent => ({ kind: "selected", atMs, nowMs });
+const createSelection = (atMs: number | null, nowMs: number): LookupEvent => ({
+    kind: "selected",
+    moment: isNil(atMs) ? null : { atMs },
+    nowMs,
+});
 const createWake = (nowMs: number): LookupEvent => ({ kind: "elapsed", nowMs });
 const createAnswer = (outcome: typeof PICTURE | typeof REFUSAL, nowMs: number): LookupEvent => ({
     kind: "answered",
@@ -29,8 +33,8 @@ const applyEvents = (events: readonly LookupEvent[]) => {
     for (const event of events) {
         const step = applyLookupEvent(schedule, event);
         schedule = step.schedule;
-        if (!isNil(step.askMs)) {
-            asked.push(step.askMs);
+        if (!isNil(step.ask)) {
+            asked.push(step.ask.atMs);
         }
     }
     return { schedule, asked };
@@ -47,7 +51,7 @@ describe("applyLookupEvent on a new selection", () => {
 
         const step = applyLookupEvent(schedule, createWake(249));
 
-        expect(step).toMatchObject({ askMs: null, wakeAtMs: 250 });
+        expect(step).toMatchObject({ ask: null, wakeAtMs: 250 });
     });
 
     it("asks the selection once it has stood still for 250 ms", () => {
@@ -55,7 +59,7 @@ describe("applyLookupEvent on a new selection", () => {
 
         const step = applyLookupEvent(schedule, createWake(250));
 
-        expect(step).toMatchObject({ askMs: FIRST, wakeAtMs: null });
+        expect(step).toMatchObject({ ask: { atMs: FIRST }, wakeAtMs: null });
     });
 
     it("sends one request, for the last one, when selections follow each other within 250 ms", () => {
@@ -93,7 +97,7 @@ describe("applyLookupEvent while a lookup is under way", () => {
 
         const step = applyLookupEvent(schedule, createAnswer(PICTURE, 2000));
 
-        expect(step).toMatchObject({ askMs: SECOND + 1, outcome: null });
+        expect(step).toMatchObject({ ask: { atMs: SECOND + 1 }, outcome: null });
     });
 
     it("drops the answer after a return to live and asks for nothing more", () => {
@@ -101,7 +105,7 @@ describe("applyLookupEvent while a lookup is under way", () => {
 
         const step = applyLookupEvent(schedule, createAnswer(REFUSAL, 2000));
 
-        expect(step).toMatchObject({ askMs: null, wakeAtMs: null, outcome: null });
+        expect(step).toMatchObject({ ask: null, wakeAtMs: null, outcome: null });
     });
 
     it("makes a moment selected after a return to live wait for the lookup to end", () => {
@@ -119,7 +123,7 @@ describe("applyLookupEvent on the answer for the selected moment", () => {
 
         const step = applyLookupEvent(schedule, createAnswer(PICTURE, 1000));
 
-        expect(step).toMatchObject({ askMs: null, wakeAtMs: null, outcome: PICTURE });
+        expect(step).toMatchObject({ ask: null, wakeAtMs: null, outcome: PICTURE });
     });
 
     it("counts a refusal and wakes when its wait is over", () => {
@@ -127,7 +131,15 @@ describe("applyLookupEvent on the answer for the selected moment", () => {
 
         const step = applyLookupEvent(schedule, createAnswer(REFUSAL, 1000));
 
-        expect(step).toMatchObject({ askMs: null, wakeAtMs: 6000, outcome: REFUSAL, schedule: { refusals: 1 } });
+        expect(step).toMatchObject({ ask: null, wakeAtMs: 6000, outcome: REFUSAL, schedule: { refusals: 1 } });
+    });
+
+    it("leaves the wait and the count as they were when the refused moment is selected again", () => {
+        const { schedule } = applyEvents(FIRST_REFUSED);
+
+        const step = applyLookupEvent(schedule, createSelection(FIRST, 1001));
+
+        expect(step).toMatchObject({ ask: null, wakeAtMs: 6000, schedule: { refusals: 1 } });
     });
 
     it("asks the refused moment again, again and again, counting each refusal", () => {
@@ -149,13 +161,13 @@ describe("applyLookupEvent on the answer for the selected moment", () => {
 
 const PAST = { kind: "past", atMs: FIRST } as const;
 
-describe("selectLookupMs", () => {
+describe("selectLookupMoment", () => {
     it.each([{ kind: "loading" }, { kind: "waiting" }] as const)(
         "selects the moment of a cursor whose status is $kind",
         (status) => {
-            const atMs = selectLookupMs(PAST, status);
+            const moment = selectLookupMoment(PAST, status);
 
-            expect(atMs).toBe(FIRST);
+            expect(moment).toEqual({ atMs: FIRST });
         },
     );
 
@@ -165,17 +177,18 @@ describe("selectLookupMs", () => {
         { kind: "gap", startMs: 0, endMs: 2 * FIRST },
         { kind: "before-history", startMs: 2 * FIRST },
     ] as const)("selects nothing for a cursor whose status is $kind", (status) => {
-        const atMs = selectLookupMs(PAST, status);
+        const moment = selectLookupMoment(PAST, status);
 
-        expect(atMs).toBeNull();
+        expect(moment).toBeNull();
     });
 
     it("has a moment asked once the cursor leaves a gap, and none while it is in one", () => {
         const gap = { kind: "gap", startMs: 0, endMs: 2 * FIRST } as const;
-        const events = [
-            createSelection(selectLookupMs(PAST, gap), 0),
+        const outside = { kind: "past", atMs: THIRD } as const;
+        const events: LookupEvent[] = [
+            { kind: "selected", moment: selectLookupMoment(PAST, gap), nowMs: 0 },
             createWake(250),
-            createSelection(selectLookupMs({ kind: "past", atMs: THIRD }, { kind: "loading" }), 300),
+            { kind: "selected", moment: selectLookupMoment(outside, { kind: "loading" }), nowMs: 300 },
             createWake(550),
         ];
 
@@ -191,7 +204,7 @@ describe("applyLookupEvent on a selection during the wait after a refusal", () =
 
         const step = applyLookupEvent(schedule, createWake(2250));
 
-        expect(step).toMatchObject({ askMs: SECOND });
+        expect(step).toMatchObject({ ask: { atMs: SECOND } });
     });
 
     it("counts the refusals from 0 again", () => {

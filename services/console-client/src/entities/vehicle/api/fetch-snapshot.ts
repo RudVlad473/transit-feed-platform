@@ -1,10 +1,11 @@
 import { parseSnapshotResponse } from "./parse-snapshot-response";
+import type { PastMoment } from "./past-moment";
 import { SNAPSHOT_OUTCOME, type SnapshotOutcome } from "./snapshot-outcome";
 import { SNAPSHOT_REQUEST } from "./snapshot-request";
 
-/** Asks console-server for the picture at `atMs`; an expected failure is part of the outcome. */
-export const fetchSnapshot = async (atMs: number): Promise<SnapshotOutcome> => {
-    const query = new URLSearchParams({ at: new Date(atMs).toISOString() });
+/** Asks console-server for the picture at a past moment; an expected failure is part of the outcome. */
+export const fetchSnapshot = async (moment: PastMoment): Promise<SnapshotOutcome> => {
+    const query = new URLSearchParams({ at: new Date(moment.atMs).toISOString() });
     try {
         const response = await fetch(`${SNAPSHOT_REQUEST.PATH}?${query.toString()}`, { cache: "no-store" });
         return await parseSnapshotResponse(response);
