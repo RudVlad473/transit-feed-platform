@@ -14,6 +14,24 @@ import { defineConfig } from "vitest/config";
  */
 const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"));
 
+/*
+ * The stories of .storybook/main.ts, each run as a test in a real browser at one of the viewports of
+ * .storybook/preview.tsx.
+ */
+const storyProject = (viewport: "desktop" | "phone") => ({
+    extends: true as const,
+    plugins: [storybookTest({ configDir: ".storybook", initialGlobals: { viewport: { value: viewport } } })],
+    test: {
+        name: `storybook-${viewport}`,
+        browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" as const }],
+        },
+    },
+});
+
 export default defineConfig({
     plugins: [react(), tailwindcss()],
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
@@ -28,20 +46,8 @@ export default defineConfig({
                 extends: true,
                 test: { name: "unit", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
             },
-            {
-                // The stories of .storybook/main.ts, each run as a test in a real browser.
-                extends: true,
-                plugins: [storybookTest({ configDir: ".storybook" })],
-                test: {
-                    name: "storybook",
-                    browser: {
-                        enabled: true,
-                        headless: true,
-                        provider: playwright(),
-                        instances: [{ browser: "chromium" }],
-                    },
-                },
-            },
+            storyProject("desktop"),
+            storyProject("phone"),
         ],
     },
 });

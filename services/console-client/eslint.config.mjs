@@ -92,9 +92,15 @@ export default defineConfig([
      * closed in src/app/styles.css, so a class outside it is reported as unknown.
      */
     {
-        files: ["src/**/*.{ts,tsx}"],
+        files: ["src/**/*.{ts,tsx}", ".storybook/*.tsx"],
         plugins: { tailwindcss },
-        settings: { tailwindcss: { cssConfigPath: "./src/app/styles.css" } },
+        settings: {
+            tailwindcss: {
+                cssConfigPath: "./src/app/styles.css",
+                // The calls whose strings are class lists, beside `className` itself.
+                functions: ["clsx", "cva", "resolveClasses"],
+            },
+        },
         rules: {
             ...tailwindcss.configs.recommended.rules,
             "tailwindcss/no-arbitrary-value": "error",

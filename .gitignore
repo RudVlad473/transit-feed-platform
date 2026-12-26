@@ -51,6 +51,7 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+storybook-static/
 
 # dbt
 target/

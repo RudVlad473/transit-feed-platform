@@ -708,6 +708,8 @@ if contains -- other $parts
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
     step pytest-feed uv run pytest scripts/feed/tests
     step pnpm-install pnpm install --frozen-lockfile
+    # The console client's stories run in Chromium (its vite.config.ts); a no-op where the shell is present.
+    step playwright-chromium pnpm --dir services/console-client exec playwright install --only-shell chromium
     step vitest pnpm --dir services/console-client run test
     step vite-build pnpm --dir services/console-client run build
     step schema-regen fish scripts/checks/check_schema_regen.fish
