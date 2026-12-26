@@ -12,8 +12,13 @@ const LEGEND_ENTRIES = {
     other: { label: "Other", swatch: "bg-mode-other" },
 } as const satisfies Record<keyof typeof MODE_COLOURS, { readonly label: string; readonly swatch: string }>;
 
+export type VehicleLegendProps = {
+    readonly hiddenModes: ReadonlySet<keyof typeof LEGEND_ENTRIES>;
+    readonly onModeToggle: (mode: keyof typeof LEGEND_ENTRIES) => void;
+};
+
 /** The colours of the modes, and apart from them the ring that marks a halted vehicle, which is no mode. */
-export const VehicleLegend = () => (
+export const VehicleLegend = (_props: Partial<VehicleLegendProps>) => (
     <>
         <ul
             aria-label="Modes"
