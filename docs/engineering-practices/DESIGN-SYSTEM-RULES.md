@@ -31,8 +31,6 @@ Read this on every UI task. Paths are under `services/console-client/`. Why each
 | Images | `bg-gap-screen-hatch`, `bg-gap-mark-hatch`, `bg-status-scrim`, `bg-time-scrim` (each scrim also `-narrow`, for the phone), `bg-loading-sheen` |
 | Motion | `animate-pulse`, `animate-breathe`, `animate-sheen`, `animate-skeleton`, `animate-rise` |
 
-The `page-` tokens belong to the page from before the design. Nothing new uses one.
-
 ## Primitives
 
 Import each from `@/shared/ui`. `size` is `regular` or `touch`, the height the phone layout gives a finger.

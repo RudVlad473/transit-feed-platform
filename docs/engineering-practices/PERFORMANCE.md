@@ -311,6 +311,50 @@ tried.
 The replay is a way to look at live motion without prod or the flag `live-feed`: record `mqtt.hsl.fi`, move each
 message's times to now, and publish it to the test broker inside `mise run nonprod:run`.
 
+## The history console's page (2026-12-26)
+
+Frame intervals of `frame-baseline.mjs` for the live view before and after phase 06.1: the client built at
+`dd895cfc` and the client with the history cursor, the full-window map and the map controls. Each build was served
+from disk over `http://127.0.0.1:18473`, so one nonprod server answered both, while the test broker replayed
+12 minutes of HSL's public feed recorded that afternoon. GPU: NVIDIA GeForce GTX 1660 Ti, under WSL.
+
+Headless Chromium (`HEADLESS=1`, ANGLE over OpenGL ES 3.1), 17:18 to 17:21, 1-minute load about 1. **A headless
+reading understates lag: it compares the two builds and does not show that the page is smooth.**
+
+| Build, run | Phase | Frames | p50, p95, p99, max (ms) | Frames over 33 ms | Long tasks |
+| --- | --- | --- | --- | --- | --- |
+| before, 1 | 10 s of motion | 600 | 16.7, 16.7, 16.8, 16.8 | 0 | 0 |
+| before, 2 | 10 s of motion | 600 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+| after, 1 | 10 s of motion | 596 | 16.7, 16.7, 16.8, 200 | 2 | 2 |
+| after, 2 | 10 s of motion | 582 | 16.7, 16.8, 50, 83 | 8 | 2 |
+| before, 1 | zoom out and in | 546 | 16.7, 16.8, 33, 67 | 6 | 0 |
+| before, 2 | zoom out and in | 552 | 16.7, 16.8, 33, 83 | 4 | 0 |
+| after, 1 | zoom out and in | 538 | 16.7, 16.8, 50, 100 | 10 | 0 |
+| after, 2 | zoom out and in | 519 | 16.7, 33, 50, 333 | 14 | 0 |
+| before, 1 and 2 | 10 s of motion after the zoom | 599 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+| after, 1 and 2 | 10 s of motion after the zoom | 599 | 16.7, 16.7, 16.8, 16.8 | 0 | 0 |
+| after, once | 10 s of a past view | 574 | 16.7, 16.8, 16.8, 233 | 2 | not read |
+
+The page after the phase loses a few frames more than the page before it in its first seconds and while it zooms, by
+more than the two runs of either differ. In steady motion after the zoom the two are the same.
+
+A visible window (ANGLE over OpenGL 4.6), 16:48 to 16:55, while another session loaded the machine (1-minute load
+9 to 14). The same builds, two runs each:
+
+| Build | 10 s of motion: frames, p95 (ms), long tasks | Zoom: frames over 33 ms | After the zoom: p95 (ms) |
+| --- | --- | --- | --- |
+| before | 577 and 595, 17 and 17, 0 and 0 | 50 and 54 | 33 and 33 |
+| after | 146 and 251, 217 and 100, 23 and 13 | 90 and 104 | 33 and 17 |
+
+The first column is far worse after the phase, with long tasks up to 673 ms. The quiet headless runs do not repeat
+it, and they cannot rule it out in a window.
+
+**Not verified:**
+
+- Whether the page is smooth in a window on a quiet machine, and in the user's own browser.
+- What the difference comes from. The backdrop blur lies on two elements of the live view (the map's two buttons).
+  A run with it off was made under a load of 5 to 29, with stalls of up to 24 s, and says nothing. The blur stays.
+
 ## Open questions
 
 Each question says what would answer it. Close one by moving it to "Answered" with the date, the number and
