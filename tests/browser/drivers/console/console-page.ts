@@ -52,6 +52,8 @@ export class ConsolePage {
     readonly frameReadout: Locator;
     // deck.gl creates the canvas, so it has no role, label or test id to be selected by.
     readonly mapCanvas: Locator;
+    /** The slider along the history. */
+    readonly timeTrack: Locator;
 
     readonly #page: Page;
     readonly #map: Locator;
@@ -66,6 +68,7 @@ export class ConsolePage {
         this.latencyMeter = page.getByText(/^(Event to screen |Latency applies to the live view only\.)/);
         this.latencyNote = page.getByText(/^Averages over /);
         this.frameReadout = page.getByText(/^frame p95 /).first();
+        this.timeTrack = page.getByRole("slider", { name: /^Time cursor/ });
     }
 
     /** Loads the page without waiting for its data. */
@@ -138,11 +141,10 @@ export class ConsolePage {
 
     /** Moves the keyboard focus to the time track by Tab, as a visitor without a pointer gets there. */
     async tabToTimeTrack(): Promise<void> {
-        const track = this.#page.getByRole("slider", { name: /^Time cursor/ });
         // Well over the stops before it.
         for (let presses = 0; presses < 12; presses += 1) {
             await this.#page.keyboard.press("Tab");
-            if (await track.evaluate((input) => input === document.activeElement)) {
+            if (await this.timeTrack.evaluate((input) => input === document.activeElement)) {
                 return;
             }
         }
@@ -153,14 +155,27 @@ export class ConsolePage {
         await this.#page.keyboard.press(key);
     }
 
+    /** Opens "Go to" on the phone's arrangement, where the readout hides it. */
+    async openGoTo(): Promise<void> {
+        await this.#page.getByRole("button", { name: /Go to a time$/ }).click();
+    }
+
     /**
-     * Takes the cursor to a moment with "Go to", on the phone's arrangement: the readout opens it, then a day of
-     * the list, such as "Today", and a Helsinki time `HH:MM:SS`.
+     * Takes the cursor to a moment with "Go to", which is on screen: a day of the list, such as "Today", and a
+     * Helsinki time `HH:MM:SS`.
      */
     async goTo(day: string, time: string): Promise<void> {
-        await this.#page.getByRole("button", { name: /Go to a time$/ }).click();
+        await this.#goToDay(this.#page.getByRole("option", { name: day, exact: true }), time);
+    }
+
+    /** As `goTo`, on the last day of the list. */
+    async goToOldestDay(time: string): Promise<void> {
+        await this.#goToDay(this.#page.getByRole("option").last(), time);
+    }
+
+    async #goToDay(option: Locator, time: string): Promise<void> {
         await this.#page.getByRole("combobox", { name: "Day" }).click();
-        await this.#page.getByRole("option", { name: day, exact: true }).click();
+        await option.click();
         await this.#page.getByLabel(TIME_FIELD_LABEL).fill(time);
         await this.#page.getByRole("button", { name: "Go", exact: true }).click();
     }
@@ -239,9 +254,24 @@ export class ConsolePage {
         return moments;
     }
 
-    /** Presses one of the time cursor's buttons, found by the words of its name, such as "Back 10 seconds". */
+    /** Presses one of the time section's buttons, found by the words of its name, such as "Back 10 seconds". */
     async pressTimeButton(name: string): Promise<void> {
+        await this.#page.getByRole("region", { name: "Time" }).getByRole("button", { name }).click();
+    }
+
+    /** Presses a button of a panel over the map. */
+    async pressPanelButton(name: string | RegExp): Promise<void> {
         await this.#page.getByRole("button", { name }).click();
+    }
+
+    /** Resolves once everything that moves only for a while has stopped, such as a panel coming in. */
+    async waitForFiniteAnimations(): Promise<void> {
+        await this.#page.evaluate(async () => {
+            const finite = document
+                .getAnimations()
+                .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+            await Promise.all(finite.map((animation) => animation.finished));
+        });
     }
 
     async readLatencyText(): Promise<string | null> {
