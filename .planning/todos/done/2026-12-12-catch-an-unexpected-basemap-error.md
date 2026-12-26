@@ -14,3 +14,9 @@ page could go blank. Not reproduced in a browser (04.2-FINDINGS.md, open item 2;
 ## Request
 
 Accepted as it is at the close of Phase 4.2 (user, 2026-12-12); fix it when Phase 6 reworks the live page.
+
+## Resolution (plan 06.1-07, 2026-12-26)
+
+An error boundary stands around the map: a panel says the map stopped and offers a reload, and the rest of the page
+stays (CH-31 in `.planning/phases/06.1-history-cursor-in-the-console/06.1-DECISIONS.md`). A component test throws
+inside it.

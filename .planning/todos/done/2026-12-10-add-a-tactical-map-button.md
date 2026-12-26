@@ -17,3 +17,10 @@ that's going to bring viewer in the 2-d flat mode of the map".
   (`services/console-client/src/pages/live-vehicles/config/view.ts`).
 - Whether the 3D buildings are hidden or only seen from above.
 - It is keyboard operable, like the other controls.
+
+## Resolution (plan 06.1-10, 2026-12-26)
+
+"Tactical map" is a toggle at the top right: flat, north up, no tilting or turning, and off brings back the tilt and
+direction from before (CH-40). The 3D buildings are hidden while the map is flat (CH-41). It works from the keyboard.
+How it is wired and named: CH-97 to CH-99 in
+`.planning/phases/06.1-history-cursor-in-the-console/06.1-DECISIONS.md`.

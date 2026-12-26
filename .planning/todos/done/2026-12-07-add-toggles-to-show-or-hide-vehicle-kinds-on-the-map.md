@@ -15,3 +15,9 @@ The user wants, in a future phase, toggles on the page that enable or disable th
 ## Solution
 
 TBD. The legend is a likely place for the toggles. Open: whether the choice survives a reload. SERVE-09 requires every control to be keyboard operable with a visible focus.
+
+## Resolution (plan 06.1-10, 2026-12-26)
+
+The legend's entries are the toggles. "Other" stands for every Mode the page has no colour for, and all may be off
+(CH-42). The choice does not survive a reload (CH-43). Both rows are in
+`.planning/phases/06.1-history-cursor-in-the-console/06.1-DECISIONS.md`.
