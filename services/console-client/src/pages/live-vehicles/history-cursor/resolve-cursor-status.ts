@@ -2,9 +2,9 @@ import { isNil } from "es-toolkit";
 
 import { SNAPSHOT_OUTCOME } from "@/entities/vehicle";
 
+import { calculateUnrecordedStretch } from "./calculate-unrecorded-stretch";
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
 import { CURSOR_STATUS } from "./cursor-status-kind";
-import { findUnrecordedStretch } from "./find-unrecorded-stretch";
 import type { ReadRecordingHistory, RecordingHistory } from "./recording-history-outcome";
 import { resolvePastInstant } from "./resolve-past-instant";
 
@@ -50,7 +50,7 @@ const resolveRefusedStatus = (
     target: Extract<CursorTarget, { kind: typeof CURSOR_KIND.PAST }>,
     history: ReadRecordingHistory,
 ): CursorStatus | null => {
-    const stretch = findUnrecordedStretch(history);
+    const stretch = calculateUnrecordedStretch(history);
     if (isNil(stretch)) {
         return null;
     }

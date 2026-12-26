@@ -11,7 +11,7 @@ const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 const HEADING = "This moment is after the newest recording";
 
 /** A feed silent for some hours, and the cursor at a refused moment within the silence. */
-const standAfterTheRecording = () => {
+const initSilentFeed = () => {
     useRecordingHistoryStore.getState().receiveHistory(
         {
             historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"),
@@ -30,7 +30,7 @@ const meta = preview.meta({
 });
 
 export const Silent = meta.story({
-    beforeEach: standAfterTheRecording,
+    beforeEach: initSilentFeed,
     play: async ({ canvas }) => {
         const heading = canvas.getByRole("heading", { name: HEADING });
         const panel = await findPanel(heading);
@@ -81,7 +81,7 @@ export const NothingToLeadTo = meta.story({
 
 /** Left standing, so that the accessibility scan after it meets the panel over its hatch. */
 export const Standing = meta.story({
-    beforeEach: standAfterTheRecording,
+    beforeEach: initSilentFeed,
     play: async ({ canvas }) => {
         const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
 

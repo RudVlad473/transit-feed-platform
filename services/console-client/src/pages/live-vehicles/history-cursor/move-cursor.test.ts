@@ -12,7 +12,7 @@ const CONTEXT = { serverNowMs: SERVER_NOW_MS, historyStartMs: START_MS };
 
 const LIVE: CursorTarget = { kind: "live" };
 const past = (atMs: number): CursorTarget => ({ kind: "past", atMs });
-const typed = (localTime: string): CursorTarget => ({ kind: "past", localTime });
+const createTypedTarget = (localTime: string): CursorTarget => ({ kind: "past", localTime });
 
 const step = (stepMs: number): CursorMove => ({ kind: "step", stepMs });
 const goTo = (date: string, time: string): CursorMove => ({ kind: "local-time", date, time });
@@ -57,16 +57,21 @@ describe("moveCursor by a step", () => {
             past(1796688060000),
         ],
         // 08:15:00 in Helsinki is 06:15:00Z.
-        ["from the instant a typed time stands for", typed("2026-12-10T08:15:00"), -10_000, past(1796883290000)],
+        [
+            "from the instant a typed time stands for",
+            createTypedTarget("2026-12-10T08:15:00"),
+            -10_000,
+            past(1796883290000),
+        ],
         [
             "to the start's margin back from a typed time before the history",
-            typed("2026-12-01T00:00:00"),
+            createTypedTarget("2026-12-01T00:00:00"),
             -10_000,
             past(1796688060000),
         ],
         [
             "to the start's margin forward from a typed time before the history",
-            typed("2026-12-01T00:00:00"),
+            createTypedTarget("2026-12-01T00:00:00"),
             3_600_000,
             past(1796688060000),
         ],
@@ -126,10 +131,15 @@ describe("moveCursor to a moment", () => {
 // The present is 2026-12-12 14:32:07 in Helsinki.
 describe("moveCursor to a typed day and time", () => {
     it.each([
-        ["an earlier time", "2026-12-11", "08:15:00", typed("2026-12-11T08:15:00")],
-        ["a time without seconds, at the minute's first", "2026-12-11", "08:15", typed("2026-12-11T08:15:00")],
-        ["the last second before the present", "2026-12-12", "14:32:06", typed("2026-12-12T14:32:06")],
-        ["a time before the history, unchanged", "2026-12-05", "00:00:00", typed("2026-12-05T00:00:00")],
+        ["an earlier time", "2026-12-11", "08:15:00", createTypedTarget("2026-12-11T08:15:00")],
+        [
+            "a time without seconds, at the minute's first",
+            "2026-12-11",
+            "08:15",
+            createTypedTarget("2026-12-11T08:15:00"),
+        ],
+        ["the last second before the present", "2026-12-12", "14:32:06", createTypedTarget("2026-12-12T14:32:06")],
+        ["a time before the history, unchanged", "2026-12-05", "00:00:00", createTypedTarget("2026-12-05T00:00:00")],
         ["live for the present second", "2026-12-12", "14:32:07", LIVE],
         ["live for a later time", "2026-12-12", "23:59:59", LIVE],
     ])("goes to %s", (_name, date, time, moved) => {

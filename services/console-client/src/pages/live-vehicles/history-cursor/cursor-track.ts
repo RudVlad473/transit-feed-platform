@@ -1,7 +1,7 @@
 import { clamp, isNil } from "es-toolkit";
 
+import { calculateUnrecordedStretch } from "./calculate-unrecorded-stretch";
 import { CURSOR_LIMITS } from "./cursor-limits";
-import { findUnrecordedStretch } from "./find-unrecorded-stretch";
 import { formatHelsinkiDay } from "./format-helsinki-time";
 import { calculateHelsinkiMidnights } from "./helsinki-days";
 import type { ReadRecordingHistory, RecordingGap } from "./recording-history-outcome";
@@ -36,7 +36,7 @@ export const calculateCursorTrack = (nowMs: number, history: ReadRecordingHistor
         return { startMs, endMs: nowMs, ticks, hatched: [] };
     }
     const { historyStartMs, gaps } = history;
-    const unrecorded = findUnrecordedStretch(history);
+    const unrecorded = calculateUnrecordedStretch(history);
     const unknown = isNil(historyStartMs)
         ? [{ startMs, endMs: nowMs }]
         : [{ startMs, endMs: historyStartMs }, ...gaps, ...(isNil(unrecorded) ? [] : [unrecorded])];

@@ -13,7 +13,7 @@ export type UnrecordedStretch = RecordingGap & {
  * than any lag when the history was read. Null where the recording was no further behind than that. A gap says the
  * same once data has resumed.
  */
-export const findUnrecordedStretch = ({
+export const calculateUnrecordedStretch = ({
     historyStartMs,
     recordedUntilMs,
     readAtMs,

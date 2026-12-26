@@ -113,7 +113,7 @@ const SILENT = {
     gaps: [],
 };
 
-const refused = (moment: string) => ({ target: at(moment), answer: null, refusals: 1 });
+const createRefusedCursor = (moment: string) => ({ target: at(moment), answer: null, refusals: 1 });
 
 describe("resolveCursorStatus after the newest recording", () => {
     it.each([
@@ -121,7 +121,7 @@ describe("resolveCursorStatus after the newest recording", () => {
         ["a second after it", "2026-12-11T06:00:01Z"],
         ["181 s old when the history was read", "2026-12-11T10:56:59Z"],
     ])("holds a refused moment %s to be unrecorded", (_name, moment) => {
-        const status = resolveCursorStatus(refused(moment), SILENT);
+        const status = resolveCursorStatus(createRefusedCursor(moment), SILENT);
 
         // 2026-12-11T06:00:00Z.
         expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796968800000 });
@@ -137,7 +137,7 @@ describe("resolveCursorStatus after the newest recording", () => {
         ],
         ["without a newest recording", "2026-12-11T08:00:00Z", { ...SILENT, recordedUntilMs: null }],
     ])("goes on waiting for a refused moment %s", (_name, moment, history) => {
-        const status = resolveCursorStatus(refused(moment), history);
+        const status = resolveCursorStatus(createRefusedCursor(moment), history);
 
         expect(status).toEqual({ kind: "waiting" });
     });
@@ -157,7 +157,7 @@ describe("resolveCursorStatus after the newest recording", () => {
     ])("%s", (_name, historyStart, sinceMs) => {
         const history = { ...SILENT, historyStartMs: Date.parse(historyStart) };
 
-        const status = resolveCursorStatus(refused("2026-12-11T08:00:00Z"), history);
+        const status = resolveCursorStatus(createRefusedCursor("2026-12-11T08:00:00Z"), history);
 
         expect(status).toEqual({ kind: "unrecorded", sinceMs });
     });
