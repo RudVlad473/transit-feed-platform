@@ -1,5 +1,4 @@
-import type { MODE_COLOURS } from "@/shared/config";
-
+import { type LegendMode } from "../map/legend-mode";
 import { LegendEntry } from "./legend-entry";
 
 /** Each mode's name and the class of its token, written out so that Tailwind finds it. */
@@ -10,22 +9,33 @@ const LEGEND_ENTRIES = {
     metro: { label: "Metro", swatch: "bg-mode-metro" },
     ferry: { label: "Ferry", swatch: "bg-mode-ferry" },
     other: { label: "Other", swatch: "bg-mode-other" },
-} as const satisfies Record<keyof typeof MODE_COLOURS, { readonly label: string; readonly swatch: string }>;
+} as const satisfies Record<LegendMode, { readonly label: string; readonly swatch: string }>;
 
 export type VehicleLegendProps = {
-    readonly hiddenModes: ReadonlySet<keyof typeof LEGEND_ENTRIES>;
-    readonly onModeToggle: (mode: keyof typeof LEGEND_ENTRIES) => void;
+    readonly hiddenModes: ReadonlySet<LegendMode>;
+    readonly onModeToggle: (mode: LegendMode) => void;
 };
 
-/** The colours of the modes, and apart from them the ring that marks a halted vehicle, which is no mode. */
-export const VehicleLegend = (_props: Partial<VehicleLegendProps>) => (
+/**
+ * The colours of the modes, each a button that shows or hides its Vehicles, and apart from them the ring that marks a
+ * halted vehicle, which is no mode.
+ */
+export const VehicleLegend = ({ hiddenModes, onModeToggle }: VehicleLegendProps) => (
     <>
         <ul
             aria-label="Modes"
             className="flex w-full list-none flex-wrap items-center gap-x-3 wide:w-auto wide:gap-x-4"
         >
-            {Object.entries(LEGEND_ENTRIES).map(([mode, { label, swatch }]) => (
-                <LegendEntry key={mode} label={label} swatch={swatch} />
+            {(Object.keys(LEGEND_ENTRIES) as LegendMode[]).map((mode) => (
+                <LegendEntry
+                    key={mode}
+                    label={LEGEND_ENTRIES[mode].label}
+                    swatch={LEGEND_ENTRIES[mode].swatch}
+                    isShown={!hiddenModes.has(mode)}
+                    onToggle={() => {
+                        onModeToggle(mode);
+                    }}
+                />
             ))}
         </ul>
 

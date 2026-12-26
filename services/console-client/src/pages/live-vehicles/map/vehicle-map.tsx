@@ -10,6 +10,7 @@ import { Map as MapView } from "react-map-gl/maplibre";
 import { createDeckMetricsProps } from "../debug/create-deck-metrics-props";
 import { useDebugLineStore } from "../debug/debug-line-store";
 import { type MapView as View } from "./create-map-view";
+import { type LegendMode } from "./legend-mode";
 import { LIGHTING_EFFECTS } from "./lighting-effects";
 import { useBasemapStyle } from "./use-basemap-style";
 import { useFlatView } from "./use-flat-view";
@@ -29,8 +30,11 @@ export const VehicleMap = ({
     styleUrl,
     trailSeconds,
     isFlat,
+    hiddenModes,
 }: {
     readonly styleUrl: string;
+    /** The legend entries whose Vehicles the map leaves out. */
+    readonly hiddenModes: ReadonlySet<LegendMode>;
     /** How long a trail is drawn, which the page's slider sets. */
     readonly trailSeconds: number;
     /** Whether the map is flat and seen from above, which the page's button sets. */
@@ -39,7 +43,7 @@ export const VehicleMap = ({
     const deckRef = useRef<DeckGLRef>(null);
     // The view as the last change left it: the flat view is made from it, and the 3D buildings show from a zoom.
     const viewRef = useRef<View>(VIEW);
-    useFrameLoop({ deckRef, viewRef, trailSeconds, isFlat });
+    useFrameLoop({ deckRef, viewRef, trailSeconds, isFlat, hiddenModes });
     const basemap = useBasemapStyle(styleUrl);
     const { initialViewState, controller } = useFlatView({ viewRef, isFlat });
 

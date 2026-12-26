@@ -1,9 +1,27 @@
-import { ChipSwatch, resolveClasses } from "@/shared/ui";
+import { ChipSwatch, resolveClasses, Toggle } from "@/shared/ui";
 
-export const LegendEntry = ({ label, swatch }: { readonly label: string; readonly swatch: string }) => (
-    <li className="flex items-center gap-1.25 wide:gap-1.5">
-        <ChipSwatch className={resolveClasses("w-3 wide:w-3.5", swatch)} />
+export type LegendEntryProps = {
+    readonly label: string;
+    /** The colour class of the entry's swatch. */
+    readonly swatch: string;
+    /** Whether the map shows the Vehicles under this entry. */
+    readonly isShown: boolean;
+    readonly onToggle: () => void;
+};
 
-        {label}
+export const LegendEntry = ({ label, swatch, isShown, onToggle }: LegendEntryProps) => (
+    <li className="flex">
+        <Toggle
+            look="chip"
+            pressed={isShown}
+            onPressedChange={() => {
+                onToggle();
+            }}
+        >
+            {/* Dimmed while hidden; the entry is struck through too, so colour is not the only sign. */}
+            <ChipSwatch className={resolveClasses("w-3 group-not-aria-pressed:opacity-40 wide:w-3.5", swatch)} />
+
+            {label}
+        </Toggle>
     </li>
 );

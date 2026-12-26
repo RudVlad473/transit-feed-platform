@@ -16,6 +16,7 @@ import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
 import { getServerNowMs } from "../latency/server-clock-store";
 import { useServerClockSync } from "../latency/use-server-clock-sync";
 import { isWebgl2Supported } from "../map/is-webgl2-supported";
+import { type LegendMode } from "../map/legend-mode";
 import { VehicleMap } from "../map/vehicle-map";
 import { Attribution } from "./attribution";
 import { ConnectedStatusSection } from "./connected-status-section";
@@ -43,6 +44,17 @@ export const LiveVehiclesPage = () => {
     const handleFlatChange = (next: boolean) => {
         setIsFlat(next);
     };
+    // A new set on each change: the frame loop filters again only for a new one.
+    const [hiddenModes, setHiddenModes] = useState<ReadonlySet<LegendMode>>(() => new Set());
+    const handleModeToggle = (mode: LegendMode) => {
+        setHiddenModes((hidden) => {
+            const next = new Set(hidden);
+            if (!next.delete(mode)) {
+                next.add(mode);
+            }
+            return next;
+        });
+    };
 
     return (
         // The dynamic height, so that a phone's address bar does not cover what stands at the bottom.
@@ -54,6 +66,7 @@ export const LiveVehiclesPage = () => {
                             styleUrl={PROJECT_SETTINGS.map.style_url}
                             trailSeconds={trailSeconds}
                             isFlat={isFlat}
+                            hiddenModes={hiddenModes}
                         />
                     </MapErrorBoundary>
                 ) : (
@@ -94,7 +107,7 @@ export const LiveVehiclesPage = () => {
                     HAS_WEBGL2 ? (
                         <TimeSection
                             readNowMs={getServerNowMs}
-                            legend={<VehicleLegend />}
+                            legend={<VehicleLegend hiddenModes={hiddenModes} onModeToggle={handleModeToggle} />}
                             trail={
                                 <TrailControl
                                     seconds={trailSeconds}

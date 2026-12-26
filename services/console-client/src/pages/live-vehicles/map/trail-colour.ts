@@ -1,6 +1,6 @@
 import { MODE_COLOURS } from "@/shared/config";
 
-const hasModeColour = (mode: string): mode is keyof typeof MODE_COLOURS => Object.hasOwn(MODE_COLOURS, mode);
+import { toLegendMode } from "./legend-mode";
 
 /**
  * The colour of a trail by the mode of its vehicle: one colour per mode of the feed. The contract
@@ -8,6 +8,6 @@ const hasModeColour = (mode: string): mode is keyof typeof MODE_COLOURS => Objec
  * not dropped. The page has no other carrier of the mode, so colour is the only one.
  */
 export const getTrailColour = (mode: string): [number, number, number] => {
-    const [red, green, blue] = MODE_COLOURS[hasModeColour(mode) ? mode : "other"];
+    const [red, green, blue] = MODE_COLOURS[toLegendMode(mode)];
     return [red, green, blue];
 };

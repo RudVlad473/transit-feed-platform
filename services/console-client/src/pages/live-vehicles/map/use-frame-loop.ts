@@ -26,7 +26,9 @@ import { createLatencyWindow } from "../latency/latency-window";
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
 import { createFrameLayers } from "./create-frame-layers";
 import { type MapView } from "./create-map-view";
+import { createModeFilter } from "./filter-by-mode";
 import { LATENCY_PUBLISHING } from "./latency-publishing";
+import { type LegendMode } from "./legend-mode";
 import { type FrameSource, selectFrameSource } from "./select-frame-source";
 import { createPlayhead } from "./trail-playhead";
 
@@ -49,17 +51,19 @@ export const useFrameLoop = ({
     viewRef,
     trailSeconds,
     isFlat,
+    hiddenModes,
 }: {
     readonly deckRef: RefObject<DeckGLRef | null>;
     readonly viewRef: RefObject<MapView>;
     readonly trailSeconds: number;
     readonly isFlat: boolean;
+    readonly hiddenModes: ReadonlySet<LegendMode>;
 }): void => {
     // What the visitor chose about the picture, which each frame reads without the loop starting again.
-    const choiceRef = useRef({ trailSeconds, isFlat });
+    const choiceRef = useRef({ trailSeconds, isFlat, hiddenModes });
     useEffect(() => {
-        choiceRef.current = { trailSeconds, isFlat };
-    }, [trailSeconds, isFlat]);
+        choiceRef.current = { trailSeconds, isFlat, hiddenModes };
+    }, [trailSeconds, isFlat, hiddenModes]);
     // Layers go to deck.gl directly, never through React state: docs/engineering-practices/PERFORMANCE.md.
     useEffect(() => {
         let frame = 0;
@@ -67,6 +71,7 @@ export const useFrameLoop = ({
         let drawn = selectReceivedAtMs(useVehicleStore.getState());
         let publishedAtMs = 0;
         let source: FrameSource | null = null;
+        const filterByMode = createModeFilter();
         // A subscriber hears only later changes, so what the store already holds is anchored here.
         applySnapshotToPlayhead(useVehicleStore.getState());
         const unsubscribe = useVehicleStore.subscribe((state, previous) => {
@@ -119,12 +124,14 @@ export const useFrameLoop = ({
                 }) ?? source;
             // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
             if (!isNil(source)) {
+                // After the choice of source, so that it holds for the past picture too.
+                const shown = filterByMode(source, choiceRef.current.hiddenModes);
                 deckRef.current?.deck?.setProps({
                     layers: createFrameLayers(
-                        source.trails,
-                        source.haltRings,
-                        source.pastHaltRings,
-                        source.playheadSeconds,
+                        shown.trails,
+                        shown.haltRings,
+                        shown.pastHaltRings,
+                        shown.playheadSeconds,
                         choiceRef.current.trailSeconds,
                         viewRef.current.zoom,
                         choiceRef.current.isFlat,

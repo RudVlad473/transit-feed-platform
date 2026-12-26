@@ -24,7 +24,7 @@ const TimeSectionDemo = ({ width = "full" }: { readonly width?: "full" | "narrow
         <div className={width === "full" ? "w-full" : "w-276 max-w-full"}>
             <TimeSection
                 readNowMs={readPresentMs}
-                legend={<VehicleLegend />}
+                legend={<VehicleLegend hiddenModes={new Set()} onModeToggle={() => null} />}
                 trail={<TrailControl seconds={60} maxSeconds={180} onChange={() => null} />}
                 trackRef={trackRef}
             />

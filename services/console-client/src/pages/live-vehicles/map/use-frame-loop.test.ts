@@ -7,7 +7,13 @@ import { VIEW } from "./view";
 
 test("leaves no latency figure standing once the map is gone", () => {
     const { unmount } = renderHook(() => {
-        useFrameLoop({ deckRef: { current: null }, viewRef: { current: VIEW }, trailSeconds: 30, isFlat: false });
+        useFrameLoop({
+            deckRef: { current: null },
+            viewRef: { current: VIEW },
+            trailSeconds: 30,
+            isFlat: false,
+            hiddenModes: new Set(),
+        });
     });
     useLatencyStore.getState().receiveAverages({ eventToScreenSeconds: 4.1, ingestToScreenSeconds: 3.4 });
 
