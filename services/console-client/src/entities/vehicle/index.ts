@@ -1,5 +1,8 @@
+export { fetchSnapshot } from "./api/fetch-snapshot";
+export { SNAPSHOT_OUTCOME, type SnapshotOutcome } from "./api/snapshot-outcome";
 export { useVehicleStream } from "./api/use-vehicle-stream";
 export { type HaltRing, OPEN_END_SECONDS } from "./model/halt-state";
+export type { PastPicture } from "./model/past-picture";
 export {
     selectHaltRings,
     selectLastLiveBatch,

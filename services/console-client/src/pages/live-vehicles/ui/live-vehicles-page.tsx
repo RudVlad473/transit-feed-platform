@@ -3,6 +3,8 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 
 import { FeedStatus } from "../feed-health/feed-status";
 import { StalenessBanner } from "../feed-health/staleness-banner";
+import { StepButtons } from "../history-cursor/step-buttons";
+import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
 import { LatencyMeter } from "../latency/latency-meter";
 import { useServerClockSync } from "../latency/use-server-clock-sync";
 import { isWebgl2Supported } from "../map/is-webgl2-supported";
@@ -14,6 +16,7 @@ const HAS_WEBGL2 = isWebgl2Supported();
 export const LiveVehiclesPage = () => {
     useVehicleStream();
     useServerClockSync();
+    useSnapshotLookup();
 
     return (
         <>
@@ -23,6 +26,11 @@ export const LiveVehiclesPage = () => {
                 <FeedStatus />
 
                 <LatencyMeter />
+
+                {/* The design's light text and white focus ring need its dark canvas under them. */}
+                <div className="mb-2 w-full rounded-panel bg-canvas p-2 font-serif text-body">
+                    <StepButtons />
+                </div>
             </header>
 
             <main className="px-4">

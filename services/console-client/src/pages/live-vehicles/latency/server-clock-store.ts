@@ -24,3 +24,6 @@ export const useServerClockStore = create<ServerClockStore>()((set) => ({
 }));
 
 export const selectOffsetMs = (state: ServerClockStore) => state.offsetMs;
+
+/** console-server's present time; the browser's own clock stands for it until a first sample. */
+export const getServerNowMs = (): number => Date.now() + (useServerClockStore.getState().offsetMs ?? 0);

@@ -125,6 +125,11 @@ export class ConsolePage {
         return match ? Number(match[1]) : null;
     }
 
+    /** Presses one of the time cursor's buttons, found by its accessible name, such as "Back 10 seconds". */
+    async pressTimeButton(name: string): Promise<void> {
+        await this.#page.getByRole("button", { name, exact: true }).click();
+    }
+
     async readLatencyText(): Promise<string | null> {
         return this.latencyMeter.textContent();
     }

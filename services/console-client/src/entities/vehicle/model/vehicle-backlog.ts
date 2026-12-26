@@ -130,6 +130,11 @@ export const parseBacklog = (data: string): BacklogResult => {
         }
         throw error;
     }
+    return parseBacklogValue(value);
+};
+
+/** `parseBacklog` for a frame already read from its JSON, so that a caller reading more of it parses it once. */
+export const parseBacklogValue = (value: unknown): BacklogResult => {
     if (!isPlainObject(value) || !Array.isArray(value.vehicles)) {
         return { kind: BACKLOG_KIND.REJECTED, reason: "no vehicles list" };
     }

@@ -15,11 +15,13 @@ import {
 
 import { DEBUG_REQUESTED } from "../debug/debug-flag";
 import { createFrameWindow, formatFrameWindow } from "../debug/frame-stats";
+import { useCursorStore } from "../history-cursor/cursor-store";
 import { useLatencyStore } from "../latency/latency-store";
 import { createLatencyWindow } from "../latency/latency-window";
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
 import { createFrameLayers } from "./create-frame-layers";
 import { LATENCY_PUBLISHING } from "./latency-publishing";
+import { selectFrameSource } from "./select-frame-source";
 import { createPlayhead } from "./trail-playhead";
 
 /*
@@ -74,17 +76,25 @@ export const useFrameLoop = ({
         const tick = (timestamp: number) => {
             const state = useVehicleStore.getState();
             const nowMs = Date.now();
+            // Advanced also in a past view, so that a return to live finds it where it belongs.
             const playheadSeconds = playhead.at(nowMs);
-            // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
-            deckRef.current?.deck?.setProps({
-                layers: createFrameLayers(
-                    selectTrails(state),
-                    selectHaltRings(state),
-                    playheadSeconds,
-                    trailSecondsRef.current,
-                    zoomRef.current,
-                ),
+            const source = selectFrameSource(useCursorStore.getState(), {
+                trails: selectTrails(state),
+                haltRings: selectHaltRings(state),
+                playheadSeconds,
             });
+            // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
+            if (!isNil(source)) {
+                deckRef.current?.deck?.setProps({
+                    layers: createFrameLayers(
+                        source.trails,
+                        source.haltRings,
+                        source.playheadSeconds,
+                        trailSecondsRef.current,
+                        zoomRef.current,
+                    ),
+                });
+            }
             const offsetMs = selectOffsetMs(useServerClockStore.getState());
             const serverNowMs = isNil(offsetMs) ? null : nowMs + offsetMs;
             latencyWindow.recordFrame(playheadSeconds, serverNowMs);
