@@ -3,8 +3,8 @@
 Reports go in on the raw topic, framed as the ingest frames them, and what the processor kept is
 read from the Clean topic with the Confluent deserializer. Nothing here imports pyspark. Each case
 has a Vehicle of its own and ends with a newer report of that Vehicle: it is on the Clean topic
-after everything the processor decided before it. A case that publishes no frame after that report
-reads `/metrics` instead.
+after everything the processor decided before it. The backlog's case cannot end that way, as what
+it publishes afterwards is no frame: it reads `/metrics` instead.
 """
 
 import time

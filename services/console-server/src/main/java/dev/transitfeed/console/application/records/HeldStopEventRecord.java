@@ -3,7 +3,7 @@ package dev.transitfeed.console.application.records;
 import dev.transitfeed.console.domain.records.StopEventRecord;
 import java.util.List;
 
-/** What is held of one Vehicle: anything heard from it counts as heard, and halts are newest last. */
+/** What is held of one Vehicle. lastHeardMillis: newest time of any report, not only a stop event. halts: newest last. */
 public record HeldStopEventRecord(StopEventRecord newest, long lastHeardMillis, List<HeldHaltRecord> halts) {
 
     public HeldStopEventRecord heardAt(long millis) {
