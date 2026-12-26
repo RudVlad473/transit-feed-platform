@@ -5,6 +5,7 @@ import {
     createFreshVehicles,
     createPositionReport,
     createSentinelReports,
+    createStopReport,
     getVehicleKey,
     publishScenario,
     type ScenarioMessage,
@@ -30,6 +31,8 @@ const NO_LATENCY = "Event to screen – · Received to screen – (both include 
 // Longer than the 10 s the case steps back, so nothing as new as the moment it asks for has been recorded.
 const QUIET_SECONDS = 12;
 
+const STOP_ID = 1040129;
+
 /** The newest drawn point of the Vehicle, as `[longitude, latitude]`, or null while it has no trail. */
 const readNewestPoint = async (consolePage: ConsolePage, key: string): Promise<[number, number] | null> => {
     const trails = (await consolePage.readTrails())?.filter((trail) => trail.key === key);
@@ -43,6 +46,21 @@ const readNewestPoint = async (consolePage: ConsolePage, key: string): Promise<[
 const createMovedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
     createPositionReport("earlier-1", vehicle, 40, 60.17, 24.946),
     createPositionReport("earlier-2", vehicle, 36, 60.1704, 24.946),
+    createPositionReport("later-1", vehicle, 4, 60.172, 24.946),
+    createPositionReport("later-2", vehicle, 0, 60.1724, 24.946),
+];
+
+/*
+ * A Vehicle that halted about 36 s to 24 s ago, then moved north and went on. The moment 10 s before a step is
+ * after the departure and before the last two reports.
+ */
+const createHaltedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
+    createPositionReport("earlier", vehicle, 40, 60.17, 24.946),
+    createStopReport(vehicle, "arrival", STOP_ID, 36, 60.1702, 24.946),
+    createPositionReport("standing-1", vehicle, 32, 60.17022, 24.946),
+    createPositionReport("standing-2", vehicle, 28, 60.17018, 24.946),
+    createStopReport(vehicle, "departure", STOP_ID, 24, 60.1702, 24.946),
+    createPositionReport("gone", vehicle, 20, 60.1706, 24.946),
     createPositionReport("later-1", vehicle, 4, 60.172, 24.946),
     createPositionReport("later-2", vehicle, 0, 60.1724, 24.946),
 ];
@@ -123,4 +141,33 @@ test("a step back shows where a Vehicle was at that moment, once the history has
         .toEqual([24.946, 60.1704]);
     await consolePage.pressTimeButton("Back to live");
     await expect.poll(() => readNewestPoint(consolePage, key)).toEqual([24.946, 60.1724]);
+});
+
+test("a past view of a moment after a departure shows the past halt", async ({ consolePage }, testInfo) => {
+    // As the step-back case: 12 s of quiet, then up to a minute until the archive commits.
+    test.setTimeout(150_000);
+    const [sentinel, halted] = createFreshVehicles(2) as [Vehicle, Vehicle];
+    const key = getVehicleKey(halted);
+    await openConsole(consolePage);
+    await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
+    await waitForTrail(consolePage, getVehicleKey(sentinel));
+    await waitForQuiet(consolePage);
+
+    const answered = consolePage.waitForAnsweredLookup(PICTURE_TIMEOUT_MS);
+    await consolePage.pressTimeButton("Back 10 seconds");
+    await publishScenario(testInfo, { messages: createHaltedVehicleReports(halted) });
+
+    await answered;
+    // The newest point shows that the map draws the past moment: live, the Vehicle is farther north.
+    await expect
+        .poll(async () => ({
+            newestPoint: await readNewestPoint(consolePage, key),
+            pastHalts: ((await consolePage.readPastHaltRings()) ?? [])
+                .filter((ring) => ring.key === key)
+                .map((ring) => ({
+                    position: ring.position,
+                    seconds: Math.round(ring.endSeconds - ring.startSeconds),
+                })),
+        }))
+        .toEqual({ newestPoint: [24.946, 60.1706], pastHalts: [{ position: [24.946, 60.1702], seconds: 12 }] });
 });

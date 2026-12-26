@@ -6,6 +6,7 @@ import { CURSOR_KIND, type CursorTarget } from "../history-cursor/cursor-kind";
 export type FrameSource = {
     readonly trails: readonly VehicleTrail[];
     readonly haltRings: readonly HaltRing[];
+    readonly pastHaltRings: readonly HaltRing[];
     readonly playheadSeconds: number;
 };
 

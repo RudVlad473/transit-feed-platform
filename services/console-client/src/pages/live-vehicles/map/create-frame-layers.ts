@@ -9,6 +9,8 @@ import { createTrailsLayer } from "./create-trails-layer";
 export const createFrameLayers = (
     trails: readonly VehicleTrail[],
     haltRings: readonly HaltRing[],
+    // Stub: not yet drawn.
+    _pastHaltRings: readonly HaltRing[],
     time: number,
     trailSeconds: number,
     zoom: number,

@@ -7,7 +7,10 @@ export type DrawnTrail = {
     eventSeconds: number[];
 };
 
-/** One item of the halts layer's data: where a vehicle is halted, and between which playhead times. */
+/** The layer of the rings of halts running or just ended, and that of the past halts along the trails. */
+export type RingLayerId = "halts" | "past-halts";
+
+/** One item of a ring layer's data: where a vehicle halted, and between which playhead times. */
 export type DrawnHaltRing = {
     key: string;
     /** `[longitude, latitude]`, as the layer reads it. */
@@ -18,7 +21,7 @@ export type DrawnHaltRing = {
 
 type DeckLayer = {
     id?: string;
-    props: { data?: unknown };
+    props: { data?: unknown; filterRange?: unknown };
 };
 
 /** The parts of the deck.gl instance that are read here; the object itself has the whole of it. */
@@ -51,22 +54,22 @@ export const findDeck = async (page: Page): Promise<JSHandle<Deck | null>> =>
     });
 
 /*
- * The data of one layer, or without a layer id the ids of all layers in drawing order.
+ * One prop of one layer, or without a layer the ids of all layers in drawing order.
  * Null when the instance or the named layer is not reachable.
  */
-const readDeck = async (page: Page, layerId?: string): Promise<unknown> => {
+const readDeck = async (page: Page, layer?: { id: string; prop: "data" | "filterRange" }): Promise<unknown> => {
     const deck = await findDeck(page);
     try {
-        return await deck.evaluate((instance, id) => {
+        return await deck.evaluate((instance, wanted) => {
             const layers = instance?.props?.layers;
             if (!layers) {
                 return null;
             }
-            if (!id) {
-                return layers.map((layer) => layer?.id);
+            if (!wanted) {
+                return layers.map((candidate) => candidate?.id);
             }
-            return layers.find((candidate) => candidate?.id === id)?.props.data ?? null;
-        }, layerId);
+            return layers.find((candidate) => candidate?.id === wanted.id)?.props[wanted.prop] ?? null;
+        }, layer);
     } finally {
         await deck.dispose();
     }
@@ -75,17 +78,21 @@ const readDeck = async (page: Page, layerId?: string): Promise<unknown> => {
 export const readLayerIds = async (page: Page): Promise<string[] | null> => (await readDeck(page)) as string[] | null;
 
 const readLayerData = async <Item>(page: Page, layerId: string): Promise<Item[] | null> =>
-    (await readDeck(page, layerId)) as Item[] | null;
+    (await readDeck(page, { id: layerId, prop: "data" })) as Item[] | null;
 
 export const readMapTrails = async (page: Page): Promise<DrawnTrail[] | null> => {
     const trails = await readLayerData<DrawnTrail>(page, "trails");
     return trails?.map(({ key, path, eventSeconds }) => ({ key, path, eventSeconds })) ?? null;
 };
 
-export const readHaltRings = async (page: Page): Promise<DrawnHaltRing[] | null> => {
-    const rings = await readLayerData<DrawnHaltRing>(page, "halts");
+export const readHaltRings = async (page: Page, layerId: RingLayerId): Promise<DrawnHaltRing[] | null> => {
+    const rings = await readLayerData<DrawnHaltRing>(page, layerId);
     return (
         rings?.map(({ key, position, startSeconds, endSeconds }) => ({ key, position, startSeconds, endSeconds })) ??
         null
     );
 };
+
+/** The span of playhead times that the past halts' layer shows an end from, as `[from, to]`. */
+export const readPastHaltSpan = async (page: Page): Promise<[number, number] | null> =>
+    (await readDeck(page, { id: "past-halts", prop: "filterRange" })) as [number, number] | null;

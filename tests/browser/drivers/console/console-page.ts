@@ -2,7 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page } from "@playwright/test";
 import { isNil } from "es-toolkit";
 
-import { type DrawnHaltRing, type DrawnTrail, readHaltRings, readLayerIds, readMapTrails } from "../map/map-trails";
+import {
+    type DrawnHaltRing,
+    type DrawnTrail,
+    readHaltRings,
+    readLayerIds,
+    readMapTrails,
+    readPastHaltSpan,
+} from "../map/map-trails";
 import { readMapView } from "../map/map-view";
 
 /*
@@ -156,7 +163,20 @@ export class ConsolePage {
     }
 
     async readHaltRings(): Promise<DrawnHaltRing[] | null> {
-        return readHaltRings(this.#page);
+        return readHaltRings(this.#page, "halts");
+    }
+
+    async readPastHaltRings(): Promise<DrawnHaltRing[] | null> {
+        return readHaltRings(this.#page, "past-halts");
+    }
+
+    /** The span of playhead times that past halts are shown for, as `[from, to]`, or null without their layer. */
+    async readPastHaltSpan(): Promise<[number, number] | null> {
+        return readPastHaltSpan(this.#page);
+    }
+
+    async setTrailSeconds(seconds: number): Promise<void> {
+        await this.#page.getByRole("slider", { name: "Trail" }).fill(String(seconds));
     }
 
     /** Returns the list that every error the page throws from now on is added to. */

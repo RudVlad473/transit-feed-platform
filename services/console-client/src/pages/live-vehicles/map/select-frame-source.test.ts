@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { selectFrameSource } from "./select-frame-source";
 
-const live = { trails: [], haltRings: [], playheadSeconds: 97 };
-const past = { trails: [], haltRings: [], playheadSeconds: 60 };
+const live = { trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 97 };
+const past = { trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 60 };
 
 describe("selectFrameSource", () => {
     it("draws the live arrays at the live playhead while the cursor is live", () => {
@@ -11,6 +11,7 @@ describe("selectFrameSource", () => {
 
         expect(source?.trails).toBe(live.trails);
         expect(source?.haltRings).toBe(live.haltRings);
+        expect(source?.pastHaltRings).toBe(live.pastHaltRings);
         expect(source?.playheadSeconds).toBe(97);
     });
 
@@ -19,6 +20,7 @@ describe("selectFrameSource", () => {
 
         expect(source?.trails).toBe(past.trails);
         expect(source?.haltRings).toBe(past.haltRings);
+        expect(source?.pastHaltRings).toBe(past.pastHaltRings);
         expect(source?.playheadSeconds).toBe(60);
     });
 

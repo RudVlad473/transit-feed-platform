@@ -6,6 +6,7 @@ import {
     selectHaltRings,
     selectLastLiveBatch,
     selectNewestEventSeconds,
+    selectPastHaltRings,
     selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
@@ -102,6 +103,7 @@ export const useFrameLoop = ({
             const source = selectFrameSource(useCursorStore.getState(), {
                 trails: selectTrails(state),
                 haltRings: selectHaltRings(state),
+                pastHaltRings: selectPastHaltRings(state),
                 playheadSeconds,
             });
             // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
@@ -110,6 +112,7 @@ export const useFrameLoop = ({
                     layers: createFrameLayers(
                         source.trails,
                         source.haltRings,
+                        source.pastHaltRings,
                         source.playheadSeconds,
                         trailSecondsRef.current,
                         zoomRef.current,
