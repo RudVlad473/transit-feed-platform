@@ -1,3 +1,4 @@
+import { type MapViewState } from "@deck.gl/core";
 import DeckGL, { type DeckGLRef } from "@deck.gl/react";
 import { isNil } from "es-toolkit";
 import { setWorkerUrl } from "maplibre-gl";
@@ -8,8 +9,10 @@ import { Map as MapView } from "react-map-gl/maplibre";
 
 import { createDeckMetricsProps } from "../debug/create-deck-metrics-props";
 import { useDebugLineStore } from "../debug/debug-line-store";
+import { type MapView as View } from "./create-map-view";
 import { LIGHTING_EFFECTS } from "./lighting-effects";
 import { useBasemapStyle } from "./use-basemap-style";
+import { useFlatView } from "./use-flat-view";
 import { useFrameLoop } from "./use-frame-loop";
 import { VIEW } from "./view";
 
@@ -25,16 +28,20 @@ const NO_LAYERS: never[] = [];
 export const VehicleMap = ({
     styleUrl,
     trailSeconds,
+    isFlat,
 }: {
     readonly styleUrl: string;
     /** How long a trail is drawn, which the page's slider sets. */
     readonly trailSeconds: number;
+    /** Whether the map is flat and seen from above, which the page's button sets. */
+    readonly isFlat: boolean;
 }) => {
     const deckRef = useRef<DeckGLRef>(null);
-    // The map's zoom as the last view change left it: the frame loop shows the 3D buildings from a zoom.
-    const zoomRef = useRef<number>(VIEW.zoom);
-    useFrameLoop({ deckRef, zoomRef, trailSeconds });
+    // The view as the last change left it: the flat view is made from it, and the 3D buildings show from a zoom.
+    const viewRef = useRef<View>(VIEW);
+    useFrameLoop({ deckRef, viewRef, trailSeconds, isFlat });
     const basemap = useBasemapStyle(styleUrl);
+    useFlatView({ deckRef, viewRef, isFlat, basemap });
 
     /*
      * Only a new basemap rebuilds the element. For each new element
@@ -51,9 +58,8 @@ export const VehicleMap = ({
                 initialViewState={VIEW}
                 controller={true}
                 onViewStateChange={({ viewState }) => {
-                    if ("zoom" in viewState && typeof viewState.zoom === "number") {
-                        zoomRef.current = viewState.zoom;
-                    }
+                    const { longitude, latitude, zoom, pitch = 0, bearing = 0 } = viewState as MapViewState;
+                    viewRef.current = { longitude, latitude, zoom, pitch, bearing };
                 }}
                 {...createDeckMetricsProps(useDebugLineStore.getState().receiveMetricsLine)}
             >

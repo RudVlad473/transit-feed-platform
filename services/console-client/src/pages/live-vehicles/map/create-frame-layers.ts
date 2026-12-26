@@ -14,11 +14,11 @@ export const createFrameLayers = (
     time: number,
     trailSeconds: number,
     zoom: number,
-    _isFlat?: boolean,
+    isFlat = false,
 ) => [
     createGroundLayer(),
     createTrailsLayer(trails, time, trailSeconds),
     createPastHaltsLayer(pastHaltRings, time, trailSeconds),
     createHaltsLayer(haltRings, time),
-    createBuildingsLayer(zoom),
+    createBuildingsLayer(zoom, isFlat),
 ];

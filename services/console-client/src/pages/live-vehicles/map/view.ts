@@ -6,3 +6,6 @@ export const VIEW = {
     pitch: 45,
     bearing: 0,
 } as const;
+
+/** How long the camera takes between the tilted and the flat view. */
+export const VIEW_CHANGE_MS = 400;

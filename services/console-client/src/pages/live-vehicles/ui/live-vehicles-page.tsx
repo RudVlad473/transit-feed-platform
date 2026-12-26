@@ -19,6 +19,7 @@ import { isWebgl2Supported } from "../map/is-webgl2-supported";
 import { VehicleMap } from "../map/vehicle-map";
 import { Attribution } from "./attribution";
 import { ConnectedStatusSection } from "./connected-status-section";
+import { MapControls } from "./map-controls";
 import { MapErrorBoundary } from "./map-error-boundary";
 import { MapUnavailable } from "./map-unavailable";
 import { PageOverlay } from "./page-overlay";
@@ -38,6 +39,10 @@ export const LiveVehiclesPage = () => {
         setTrailSeconds(seconds);
     };
     const trackRef = useRef<HTMLInputElement>(null);
+    const [isFlat, setIsFlat] = useState(false);
+    const handleFlatChange = (next: boolean) => {
+        setIsFlat(next);
+    };
 
     return (
         // The dynamic height, so that a phone's address bar does not cover what stands at the bottom.
@@ -45,7 +50,11 @@ export const LiveVehiclesPage = () => {
             <section className="absolute inset-0" aria-label="Vehicle map">
                 {HAS_WEBGL2 ? (
                     <MapErrorBoundary>
-                        <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} trailSeconds={trailSeconds} />
+                        <VehicleMap
+                            styleUrl={PROJECT_SETTINGS.map.style_url}
+                            trailSeconds={trailSeconds}
+                            isFlat={isFlat}
+                        />
                     </MapErrorBoundary>
                 ) : (
                     <MapUnavailable />
@@ -79,6 +88,7 @@ export const LiveVehiclesPage = () => {
                         <PastMark readNowMs={getServerNowMs} />
                     </>
                 }
+                controls={HAS_WEBGL2 ? <MapControls isFlat={isFlat} onFlatChange={handleFlatChange} /> : null}
                 time={
                     // Without a map there is nothing a moment of the past could be shown on.
                     HAS_WEBGL2 ? (

@@ -41,11 +41,12 @@ const getHiddenFlagOfBuilding = (feature: BuildingFeature): number => (isHidden3
 const BUILDING_FILTER_RANGE: [number, number] = [0, 0];
 const BUILDING_EXTENSIONS = [new DataFilterExtension({ filterSize: 1 })];
 
-export const createBuildingsLayer = (zoom: number) =>
+/** The 3D buildings. Not drawn in the flat view, where their roofs would double the basemap's own outlines. */
+export const createBuildingsLayer = (zoom: number, isFlat: boolean) =>
     new MVTLayer<BuildingProperties, DataFilterExtensionProps<BuildingFeature>>({
         id: "buildings",
         data: BUILDINGS.TILEJSON_URL,
-        visible: zoom >= BUILDINGS.VISIBLE_FROM_ZOOM,
+        visible: !isFlat && zoom >= BUILDINGS.VISIBLE_FROM_ZOOM,
         extent: [...BUILDINGS.EXTENT],
         minZoom: BUILDINGS.MIN_ZOOM,
         zoomOffset: BUILDINGS.ZOOM_OFFSET,

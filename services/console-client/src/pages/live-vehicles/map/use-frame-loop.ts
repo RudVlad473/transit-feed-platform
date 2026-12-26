@@ -25,8 +25,9 @@ import { useLatencyStore } from "../latency/latency-store";
 import { createLatencyWindow } from "../latency/latency-window";
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
 import { createFrameLayers } from "./create-frame-layers";
+import { type MapView } from "./create-map-view";
 import { LATENCY_PUBLISHING } from "./latency-publishing";
-import { selectFrameSource } from "./select-frame-source";
+import { type FrameSource, selectFrameSource } from "./select-frame-source";
 import { createPlayhead } from "./trail-playhead";
 
 /*
@@ -45,23 +46,27 @@ const applySnapshotToPlayhead = (state: VehicleStore) => {
 /** Draws the layers into `deckRef` on every animation frame, and writes the debug frame line. */
 export const useFrameLoop = ({
     deckRef,
-    zoomRef,
+    viewRef,
     trailSeconds,
+    isFlat,
 }: {
     readonly deckRef: RefObject<DeckGLRef | null>;
-    readonly zoomRef: RefObject<number>;
+    readonly viewRef: RefObject<MapView>;
     readonly trailSeconds: number;
+    readonly isFlat: boolean;
 }): void => {
-    const trailSecondsRef = useRef(trailSeconds);
+    // What the visitor chose about the picture, which each frame reads without the loop starting again.
+    const choiceRef = useRef({ trailSeconds, isFlat });
     useEffect(() => {
-        trailSecondsRef.current = trailSeconds;
-    }, [trailSeconds]);
+        choiceRef.current = { trailSeconds, isFlat };
+    }, [trailSeconds, isFlat]);
     // Layers go to deck.gl directly, never through React state: docs/engineering-practices/PERFORMANCE.md.
     useEffect(() => {
         let frame = 0;
         // The receipt times of the last snapshot whose layers went to deck.gl, to count each snapshot's once.
         let drawn = selectReceivedAtMs(useVehicleStore.getState());
         let publishedAtMs = 0;
+        let source: FrameSource | null = null;
         // A subscriber hears only later changes, so what the store already holds is anchored here.
         applySnapshotToPlayhead(useVehicleStore.getState());
         const unsubscribe = useVehicleStore.subscribe((state, previous) => {
@@ -104,12 +109,14 @@ export const useFrameLoop = ({
             const playheadSeconds = playhead.at(nowMs);
             const cursor = useCursorStore.getState();
             const status = resolveCursorStatus(cursor, useRecordingHistoryStore.getState().history);
-            const source = selectFrameSource(status, cursor.picture, {
-                trails: selectTrails(state),
-                haltRings: selectHaltRings(state),
-                pastHaltRings: selectPastHaltRings(state),
-                playheadSeconds,
-            });
+            // While a past moment has no picture the last one is drawn again, so the visitor's choices still hold.
+            source =
+                selectFrameSource(status, cursor.picture, {
+                    trails: selectTrails(state),
+                    haltRings: selectHaltRings(state),
+                    pastHaltRings: selectPastHaltRings(state),
+                    playheadSeconds,
+                }) ?? source;
             // deck.gl diffs the layers' props, so handing them over every frame does not upload unchanged data again.
             if (!isNil(source)) {
                 deckRef.current?.deck?.setProps({
@@ -118,8 +125,9 @@ export const useFrameLoop = ({
                         source.haltRings,
                         source.pastHaltRings,
                         source.playheadSeconds,
-                        trailSecondsRef.current,
-                        zoomRef.current,
+                        choiceRef.current.trailSeconds,
+                        viewRef.current.zoom,
+                        choiceRef.current.isFlat,
                     ),
                 });
             }
@@ -166,6 +174,6 @@ export const useFrameLoop = ({
             // The figures are of the frames this loop drew; with the map gone they would stand there for good.
             useLatencyStore.getState().receiveAverages({ eventToScreenSeconds: null, ingestToScreenSeconds: null });
         };
-        // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.
-    }, [deckRef, zoomRef]);
+        // deckRef and viewRef are the caller's stable ref objects, so the loop still starts once.
+    }, [deckRef, viewRef]);
 };

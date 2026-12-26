@@ -29,9 +29,10 @@ const isWide = () => window.innerWidth >= 1152;
 
 export const Tilted = meta.story({
     play: async ({ canvas }) => {
-        const button = canvas.getByRole("button", { name: "Tactical map" });
+        const button = canvas.getByRole("button", { name: /^Tactical map/u });
 
         await expect(button).toHaveAttribute("aria-pressed", "false");
+        await expect(button).toHaveAccessibleName("Tactical map, 3D");
         await expect(button).toHaveTextContent("3D");
         await expect(button.getBoundingClientRect().height).toBe(isWide() ? 36 : 44);
         // The phone's button has no room for its words.
@@ -41,11 +42,12 @@ export const Tilted = meta.story({
 
 export const Flat = meta.story({
     play: async ({ canvas }) => {
-        const button = canvas.getByRole("button", { name: "Tactical map" });
+        const button = canvas.getByRole("button", { name: /^Tactical map/u });
 
         await pressKeys("{Tab} ");
 
         await expect(button).toHaveAttribute("aria-pressed", "true");
+        await expect(button).toHaveAccessibleName("Tactical map, 2D");
         await expect(button).toHaveTextContent("2D");
         await expect(getComputedStyle(button).outlineStyle).toBe("solid");
 

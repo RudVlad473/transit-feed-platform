@@ -9,6 +9,8 @@ export type MapView = {
 
 export type Tilt = Pick<MapView, "pitch" | "bearing">;
 
-export const createFlatView = (view: MapView): MapView => view;
+/** Straight down with north up, at the same place and zoom. */
+export const createFlatView = (view: MapView): MapView => ({ ...view, pitch: 0, bearing: 0 });
 
-export const createTiltedView = (view: MapView, _tilt: Tilt): MapView => view;
+/** The same place and zoom, tilted and turned as `tilt` says. */
+export const createTiltedView = (view: MapView, { pitch, bearing }: Tilt): MapView => ({ ...view, pitch, bearing });
