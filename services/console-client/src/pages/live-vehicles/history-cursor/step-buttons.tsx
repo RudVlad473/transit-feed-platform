@@ -8,7 +8,14 @@ import { CURSOR_MOVE } from "./cursor-move-kind";
 import { CURSOR_STEPS } from "./cursor-steps";
 import { useCursorStore } from "./cursor-store";
 
-export const StepButtons = () => {
+export type StepButtonsProps = {
+    readonly readNowMs: () => number;
+    /** A step forward reached the present, and the button that took it is disabled. */
+    readonly onLiveReached: () => void;
+    readonly size?: "regular" | "touch";
+};
+
+export const StepButtons = (_props: Partial<StepButtonsProps>) => {
     const { targetKind, move, returnToLive } = useCursorStore(
         useShallow((state) => ({
             targetKind: state.target.kind,
