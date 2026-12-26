@@ -312,7 +312,7 @@ SPIKE-05 ran on 2026-12-14 and its record is `docs/spikes/SPIKE-05-iceberg-seams
 
 - [x] **PLAN-01**: `console-server` answers "where were the vehicles at time T" from the history: every query takes a moment in time as its parameter and returns the latest position per Vehicle at or before it, and Helsinki-time handling happens at this stage. Reworded 2026-12-03: `refinement-processor` reads the range from the lake, cleans it and hands it over; `console-server` never reads the lake. OPEN: the hand-off, how far back the history reaches and how playback fetches many moments are decided in phase 6. Answered 2026-12-23 by `docs/adr/tech/0023-history-read-path.md`: a history reader in `refinement-processor`'s image, its own Deployment, answers `console-server` over HTTP, and `console-server`'s buffer answers the newest moments; the history starts at the later of the first recorded report and seven days before now; there is no playback (D-01), so the cursor fetches one moment per position. OPEN (2026-12-08): playback cleans with the live rules, so it would leave out a report ingested over 180 s after its Event time, a track that was sent from a buffer but is real; whether playback applies that rule is not decided. Answered 2026-12-23: a past view applies the rule (D-02, 2026-12-17; `docs/adr/tech/0023-history-read-path.md`).
   *Src: HLA-Hist (stage 12); HLA-Bound (contract 3); user decision 2026-11-27.*
-- [ ] **PLAN-02**: The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable. Reworded 2026-11-27: the time-range control, Route picker and map-mode switch were dropped. The controls (built in phase 06.1): a time track over the kept days that is dragged or moved by keys (arrows 10 s, Shift with an arrow 1 min, Page Up and Down 1 h, Home the start of the history, End live), six step buttons (10 s, 1 min and 1 h, back and forward), "Go to" with a day and a Helsinki time, and Back to live. There is no playback; a Route filter is not required.
+- [x] **PLAN-02**: The console has a time cursor the user can move backward and forward and return to the current state, keyboard operable. Reworded 2026-11-27: the time-range control, Route picker and map-mode switch were dropped. The controls (built in phase 06.1): a time track over the kept days that is dragged or moved by keys (arrows 10 s, Shift with an arrow 1 min, Page Up and Down 1 h, Home the start of the history, End live), six step buttons (10 s, 1 min and 1 h, back and forward), "Go to" with a day and a Helsinki time, and Back to live. There is no playback; a Route filter is not required.
   *Src: HLA-Hist (Console views); HLA-Bound (contract 2); HLA-Obs (Interaction).*
 - [ ] **PLAN-03**: The Planner screens named in the prototype exist: time-range picker, heatmap, route profile, headway screen and before-and-after screen, with the text and non-colour alternatives the accessibility rules require. OPEN: the intel does not specify what each screen shows beyond the summary tables of MART-03.
   *Src: CTX-8 (Deferred); CTX-3 (Accessibility); HLA-Obs (Interaction).*
@@ -445,7 +445,7 @@ Each requirement maps to exactly one phase, or is Descoped (kept in the file, ma
 | MART-05 | Descoped | Descoped |
 | SCHED-01 | Descoped | Descoped |
 | PLAN-01 | Phase 6 | Complete |
-| PLAN-02 | Phase 06.1 | Pending |
+| PLAN-02 | Phase 06.1 | Complete |
 | PLAN-03 | Descoped | Descoped |
 | PLAN-04 | Descoped | Descoped |
 | PLAN-05 | Phase 6 | Complete |

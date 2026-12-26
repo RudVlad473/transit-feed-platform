@@ -5,17 +5,17 @@ milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
 current_plan: 11
-status: executing
-stopped_at: Completed 06.1-10-PLAN.md
-last_updated: "2026-12-26T14:42:22.837Z"
+status: verifying
+stopped_at: Completed 06.1-11-PLAN.md
+last_updated: "2026-12-26T17:18:27.924Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: ed525b3d060e1dc4e8ca677ab857a9e421fb5c73
+state_head: 7b07cdd11c0fb86ce7c6ffbe951b38fd08dc04bb
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 227
+  completed_plans: 228
   percent: 47
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 Phase: 06.1 — History cursor in the console
 Current Plan: 11
 Total Plans in Phase: 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
 
 Progress: [█████░░░░░] 47%
@@ -273,6 +273,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P08 | 70min | 3 tasks | 37 files |
 | Phase 06.1 P09 | 61min | 3 tasks | 40 files |
 | Phase 06.1 P10 | 100 min | 3 tasks | 33 files |
+| Phase 06.1 P11 | 160min | 3 tasks | 63 files |
 
 ## Accumulated Context
 
@@ -660,6 +661,8 @@ Recent decisions affecting current work:
 - [Phase 06.1]: The past view names why a moment has no picture: gap, before history, or waiting (CH-36 to CH-39, CH-89 to CH-96); a typed time's distance to now is worked out in the browser for that line only
 - [Phase 06.1]: Plan 10: Tactical map is a toggle that hides the buildings, the kind toggles are the legend entries, nothing survives a reload, Hide interface keeps the banner, past panels and attribution (CH-40 to CH-44)
 - [Phase 06.1]: Plan 10: the deck view and controller are DeckGL element props, because a value set with deck.setProps is undone at the next view change (CH-97; CH-98 to CH-103 are the other run choices)
+- [Phase 06.1]: The backdrop blur stays: smoothness against the page before is not verified on a loaded machine (CH-111)
+- [Phase 06.1]: One browser-suite invocation may take 25 minutes: scenario-map no longer fitted in 15 (CH-108)
 
 ### Pending Todos
 
@@ -772,6 +775,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T14:42:19.092Z
-Stopped at: Completed 06.1-10-PLAN.md
+Last session: 2026-12-26T17:18:23.567Z
+Stopped at: Completed 06.1-11-PLAN.md
 Resume file: None

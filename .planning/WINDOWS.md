@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 10
+open_count: 11
 waived_count: 4
 fixed_count: 11
-total_count: 25
-last_updated: 2026-12-23T18:39:29.461Z
+total_count: 26
+last_updated: 2026-12-26T17:12:40.356Z
 ---
 
 # Broken Windows Ledger
@@ -40,6 +40,7 @@ last_updated: 2026-12-23T18:39:29.461Z
 | 23 | 05 | unrun-verify | services/refinement-processor |  | 05: mutation left open: survivor _load_written_time__mutmut_6, _lake_catalog and archive_query_name without unit cases, ingest, Java and TypeScript mutation not decided or not run; accepted by the user 2026-12-16 | open |  | 2026-12-16T00:29:14.323Z |  |
 | 24 | 06 | stub | services/refinement-processor/src/refinement_processor/domain/past_moment.py |  | 06-07: the history reader's halts and ended_halts are always empty, it reads no stop event (closed by 06-09) | open |  | 2026-12-23T18:39:29.276Z |  |
 | 25 | 06 | unmet-truth | contracts/history-moment.schema.json |  | 06-07: the contract says ingest_time_ms is never after at and a Vehicle silent past the age limit is not listed; the reader does neither yet (closed by 06-09) | open |  | 2026-12-23T18:39:29.461Z |  |
+| 26 | 06.1 | unrun-verify | docs/engineering-practices/PERFORMANCE.md |  | 06.1-11: the finished console page was not judged on a real desktop or phone, and its smoothness against the page before is not settled (headless reading, visible reading under load); backdrop blur kept | open |  | 2026-12-26T17:12:40.356Z |  |
 
 ````json
 [
@@ -365,6 +366,19 @@ last_updated: 2026-12-23T18:39:29.461Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-23T18:39:29.461Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 26,
+    "kind": "unrun-verify",
+    "phase": "06.1",
+    "file": "docs/engineering-practices/PERFORMANCE.md",
+    "line": null,
+    "description": "06.1-11: the finished console page was not judged on a real desktop or phone, and its smoothness against the page before is not settled (headless reading, visible reading under load); backdrop blur kept",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-26T17:12:40.356Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
