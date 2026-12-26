@@ -9,7 +9,8 @@
 #   fish scripts/checks/gate.fish --images   build the images and scan them; the push workflow runs it as a job of its own
 #   fish scripts/checks/gate.fish --scan    the supply-chain scans alone (lockfiles, tree, built images, remote images); the scheduled workflow
 #   fish scripts/checks/gate.fish --remote-images   the third-party image scan alone; needs only kustomize, yq, trivy and network
-#   fish scripts/checks/gate.fish --browser  deploy nonprod, run the named browser tests against it, and fail one that did not run
+#   fish scripts/checks/gate.fish --browser  compare the shared components with their images (this machine's), deploy nonprod,
+#                                            run the named browser tests against it, and fail one that did not run
 #
 # fish has no `set -e`, so a failing step does not stop the run: each step records its status, one
 # PASS or FAIL line names it, and the exit status is 1 when any step failed, so one run reports
@@ -754,7 +755,8 @@ if test $mode = scan -o $mode = remote-images
 end
 
 if test $mode = browser
-    step browser-cluster mise exec -- fish scripts/cluster/cluster.fish deploy
+    step visual-regression pnpm --dir services/console-client run test:visual
+    step browser-clustermise exec -- fish scripts/cluster/cluster.fish deploy
     step browser-specs run_browser_specs
     step browser-report fish scripts/checks/check_browser_report.fish $browser_report $browser_required_titles
 end

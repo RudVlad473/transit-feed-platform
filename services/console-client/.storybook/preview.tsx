@@ -3,17 +3,15 @@ import { definePreview } from "@storybook/react-vite";
 
 import "../src/app/fonts";
 import "../src/app/styles.css";
+import { VIEWPORTS } from "./viewports";
 
-/** The two sizes every story is a test at; vite.config.ts gives each storybook project one of these names. */
-const VIEWPORTS: Partial<Record<string, { width: number; height: number }>> = {
-    desktop: { width: 1440, height: 900 },
-    phone: { width: 390, height: 844 },
-};
+// A story's `viewport` global is any string, so the lookup by it may find nothing.
+const VIEWPORT_SIZES: Partial<Record<string, { width: number; height: number }>> = VIEWPORTS;
 
 const VIEWPORT_OPTIONS = Object.fromEntries(
     Object.entries(VIEWPORTS).map(([name, size]) => [
         name,
-        { name, styles: { width: `${String(size?.width)}px`, height: `${String(size?.height)}px` } },
+        { name, styles: { width: `${String(size.width)}px`, height: `${String(size.height)}px` } },
     ]),
 );
 
@@ -41,7 +39,7 @@ export default definePreview({
             return;
         }
         const viewport = globals.viewport as { value?: string } | undefined;
-        const askedWidth = VIEWPORTS[viewport?.value ?? ""]?.width;
+        const askedWidth = VIEWPORT_SIZES[viewport?.value ?? ""]?.width;
         if (window.innerWidth !== askedWidth) {
             throw new Error(
                 `the story runs ${String(window.innerWidth)}px wide, not the width of the viewport "${String(viewport?.value)}"`,

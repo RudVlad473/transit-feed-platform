@@ -7,5 +7,14 @@
         "paths": { "@/*": ["./src/*"] },
         "types": ["vite/client"]
     },
-    "include": ["src", ".storybook/main.ts", ".storybook/preview.tsx", "vite.config.ts", "steiger.config.ts"]
+    "include": [
+        "src",
+        ".storybook/main.ts",
+        ".storybook/preview.tsx",
+        ".storybook/viewports.ts",
+        "visual",
+        "vite.config.ts",
+        "playwright.config.ts",
+        "steiger.config.ts"
+    ]
 }

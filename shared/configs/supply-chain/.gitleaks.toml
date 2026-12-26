@@ -8,3 +8,8 @@ useDefault = true
 [[allowlists]]
 description = "git-ignored HFP recordings"
 paths = ['''^data/''']
+
+# Minified Storybook code that the generic-api-key rule takes for a key; `test:visual` leaves it.
+[[allowlists]]
+description = "git-ignored Storybook build of the console client"
+paths = ['''^services/console-client/storybook-static/''']

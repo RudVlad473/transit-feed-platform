@@ -20,6 +20,8 @@
 **/node_modules
 **/build
 **/dist
+**/storybook-static
+**/test-results
 **/.gradle
 **/.venv
 **/__pycache__

@@ -124,7 +124,7 @@ description = "Scan the third-party images the rendered overlays run; needs netw
 run = "fish scripts/checks/gate.fish --remote-images"
 
 [tasks."gate:browser"]
-description = "Deploy the working tree to nonprod, run the named browser tests against it, and fail one that did not run (scripts/checks/gate.fish --browser)"
+description = "Compare the shared components with their committed images, deploy the working tree to nonprod, run the named browser tests against it, and fail one that did not run (scripts/checks/gate.fish --browser)"
 run = "fish scripts/checks/gate.fish --browser"
 
 # One browser: task per Playwright project of tests/browser/playwright.config.ts, each run against nonprod.
@@ -194,7 +194,11 @@ description = "Changes a server, run once on a fresh one after server:harden: in
 usage = 'arg "<host>" help="SSH alias of the hardened server"'
 run = 'ssh "$usage_host" bash -s < scripts/server/bootstrap.sh'
 
-# The dev: tasks are tools a working session runs around one command or one file; no gate step or deploy runs them.
+# The dev: tasks are tools a working session runs around one command or one file; no deploy runs them.
+[tasks."dev:check-screenshots"]
+description = "Compare each shared component of the console with its committed image, on this machine, whose font rendering the images hold; accept a wanted change with mise run dev:check-screenshots -- --update-snapshots and look at the changed images (services/console-client/playwright.config.ts)"
+run = "pnpm --dir services/console-client run test:visual"
+
 [tasks."dev:log-command"]
 description = "Run a command with its whole output in build/<log-name>.log; print memory and load, then exit status, seconds and the log's FAIL lines: mise run dev:log-command <log-name> -- <command> (scripts/dev/log_command.fish)"
 run = "fish scripts/dev/log_command.fish"
