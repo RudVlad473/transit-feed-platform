@@ -25,6 +25,9 @@ export type LatencyWindow = {
      * reports until its timer runs, which a browser slows in a hidden tab.
      */
     readonly reset: () => void;
+    /** Discards everything, and takes no reports until `resume`: the map shows no live report meanwhile. */
+    readonly pause: () => void;
+    readonly resume: () => void;
 };
 
 /** The sums of the reports counted in one second of server time. */
@@ -94,6 +97,12 @@ export const createLatencyWindow = (): LatencyWindow => {
             pending = [];
             skipsNextBatch = true;
             buckets.clear();
+        },
+        pause: () => {
+            // Not built yet.
+        },
+        resume: () => {
+            // Not built yet.
         },
     };
 };

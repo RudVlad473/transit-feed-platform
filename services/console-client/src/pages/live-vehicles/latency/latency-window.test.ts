@@ -185,6 +185,52 @@ describe("createLatencyWindow", () => {
 
         expect(window.averages(9000)).toEqual({ eventToScreenSeconds: 8, ingestToScreenSeconds: 7 });
     });
+
+    // Paused while the map shows a past moment, whose reports say nothing about latency.
+    describe("paused", () => {
+        it("states no average, though a report was counted before", () => {
+            const window = createLatencyWindow();
+            window.addReports([REPORT]);
+            window.recordFrame(5, 9000);
+
+            window.pause();
+
+            expect(window.averages(9000)).toEqual(NO_AVERAGES);
+        });
+
+        it("never counts a report held from before the pause, which would carry the whole pause", () => {
+            const window = createLatencyWindow();
+            window.addReports([REPORT]);
+            window.pause();
+            window.resume();
+
+            window.recordFrame(5, 9000);
+
+            expect(window.averages(9000)).toEqual(NO_AVERAGES);
+        });
+
+        it("holds no report added during the pause", () => {
+            const window = createLatencyWindow();
+            window.pause();
+            window.addReports([REPORT]);
+            window.resume();
+
+            window.recordFrame(5, 9000);
+
+            expect(window.averages(9000)).toEqual(NO_AVERAGES);
+        });
+
+        it("counts the reports added after it resumes", () => {
+            const window = createLatencyWindow();
+            window.pause();
+            window.resume();
+            window.addReports([REPORT]);
+
+            window.recordFrame(5, 9000);
+
+            expect(window.averages(9000)).toEqual({ eventToScreenSeconds: 8, ingestToScreenSeconds: 7 });
+        });
+    });
 });
 
 describe("formatLatency", () => {
