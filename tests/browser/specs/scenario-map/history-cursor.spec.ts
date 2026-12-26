@@ -25,6 +25,8 @@ test.describe.configure({ retries: 0 });
 // The history archives once a minute and refuses a moment until it holds it; the console asks again every 5 s.
 const PICTURE_TIMEOUT_MS = 90_000;
 
+const NO_LATENCY = "Event to screen – · Received to screen – (both include the 3 s playback delay)";
+
 // Longer than the 10 s the case steps back, so nothing as new as the moment it asks for has been recorded.
 const QUIET_SECONDS = 12;
 
@@ -76,6 +78,8 @@ test("a past picture stands still while the Feed goes on, and Back to live catch
     const shownLater = await consolePage.readTrails();
 
     expect(shownLater).toEqual(shown);
+    // Those reports are not on screen, so the meter states no latency for them.
+    await expect(consolePage.latencyMeter).toHaveText(NO_LATENCY);
     const pastLatitude = (await readNewestPoint(consolePage, key))?.[1] ?? Number.POSITIVE_INFINITY;
     await consolePage.pressTimeButton("Back to live");
     // The Vehicle moves north.
