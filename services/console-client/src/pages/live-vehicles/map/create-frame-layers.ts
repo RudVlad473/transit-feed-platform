@@ -14,6 +14,7 @@ export const createFrameLayers = (
     time: number,
     trailSeconds: number,
     zoom: number,
+    _isFlat?: boolean,
 ) => [
     createGroundLayer(),
     createTrailsLayer(trails, time, trailSeconds),

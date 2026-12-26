@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { expect } from "storybook/test";
+
+import { pressKeys } from "#.storybook/keyboard";
+import preview from "#.storybook/preview";
+
+import { MapControls } from "./map-controls";
+
+/** The controls with the state the page holds for them (EP-01). */
+const MapControlsDemo = ({ initiallyFlat = false }: { readonly initiallyFlat?: boolean }) => {
+    const [isFlat, setIsFlat] = useState(initiallyFlat);
+    const handleFlatChange = (next: boolean) => {
+        setIsFlat(next);
+    };
+
+    return (
+        <div className="flex gap-2">
+            <MapControls isFlat={isFlat} onFlatChange={handleFlatChange} />
+        </div>
+    );
+};
+
+const meta = preview.meta({
+    component: MapControlsDemo,
+});
+
+// CH-30: the desktop's arrangement from 72rem, the phone's below it.
+const isWide = () => window.innerWidth >= 1152;
+
+export const Tilted = meta.story({
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole("button", { name: "Tactical map" });
+
+        await expect(button).toHaveAttribute("aria-pressed", "false");
+        await expect(button).toHaveTextContent("3D");
+        await expect(button.getBoundingClientRect().height).toBe(isWide() ? 36 : 44);
+        // The phone's button has no room for its words.
+        await expect(canvas.queryAllByText("Tactical map")).toHaveLength(isWide() ? 1 : 0);
+    },
+});
+
+export const Flat = meta.story({
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole("button", { name: "Tactical map" });
+
+        await pressKeys("{Tab} ");
+
+        await expect(button).toHaveAttribute("aria-pressed", "true");
+        await expect(button).toHaveTextContent("2D");
+        await expect(getComputedStyle(button).outlineStyle).toBe("solid");
+
+        await pressKeys("{Enter}");
+        await expect(button).toHaveAttribute("aria-pressed", "false");
+        await expect(button).toHaveTextContent("3D");
+        await pressKeys("{Enter}");
+    },
+});

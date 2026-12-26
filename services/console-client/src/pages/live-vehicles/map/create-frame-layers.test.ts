@@ -72,4 +72,10 @@ describe("createFrameLayers", () => {
 
         expect(layers[4]?.props).toMatchObject({ id: "buildings", visible: true });
     });
+
+    it.each([14, 16.5])("hides the buildings in the flat view at zoom %s", (zoom) => {
+        const layers = createFrameLayers(trails, rings, pastRings, 97, 60, zoom, true);
+
+        expect(layers[4]?.props).toMatchObject({ id: "buildings", visible: false });
+    });
 });
