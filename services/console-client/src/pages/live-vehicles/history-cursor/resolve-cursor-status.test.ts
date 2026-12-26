@@ -153,12 +153,16 @@ describe("resolveCursorStatus after the newest recording", () => {
         expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796968800000 });
     });
 
-    it("counts from the history's start when the newest recording lies before it", () => {
-        const history = { ...SILENT, historyStartMs: Date.parse("2026-12-11T07:00:00Z") };
+    // The newest moment that can be asked for is 06:00:00Z.
+    it.each([
+        ["leads to the newest moment when the history starts at it", "2026-12-11T06:00:00Z", 1796968800000],
+        ["has no moment to lead to when the history starts after it", "2026-12-11T06:00:01Z", null],
+    ])("%s", (_name, historyStart, sinceMs) => {
+        const history = { ...SILENT, historyStartMs: Date.parse(historyStart) };
 
         const status = resolveCursorStatus(refused("2026-12-11T08:00:00Z"), history);
 
-        expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796972400000 });
+        expect(status).toEqual({ kind: "unrecorded", sinceMs });
     });
 
     it.each([

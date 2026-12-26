@@ -17,7 +17,7 @@ export type CursorStatus =
               | typeof CURSOR_STATUS.SHOWN;
       }
     | { readonly kind: typeof CURSOR_STATUS.GAP; readonly startMs: number; readonly endMs: number }
-    | { readonly kind: typeof CURSOR_STATUS.UNRECORDED; readonly sinceMs: number }
+    | { readonly kind: typeof CURSOR_STATUS.UNRECORDED; readonly sinceMs: number | null }
     | { readonly kind: typeof CURSOR_STATUS.BEFORE_HISTORY; readonly startMs: number | null };
 
 /** How the last lookup of the moment the cursor is at ended for good; null while none has. */
@@ -56,7 +56,7 @@ const resolveRefusedStatus = (
     }
     const atMs = resolvePastInstant(target);
     return stretch.startMs < atMs && atMs < stretch.endMs
-        ? { kind: CURSOR_STATUS.UNRECORDED, sinceMs: stretch.startMs }
+        ? { kind: CURSOR_STATUS.UNRECORDED, sinceMs: stretch.newestMs }
         : null;
 };
 

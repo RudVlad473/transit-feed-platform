@@ -52,6 +52,33 @@ export const Silent = meta.story({
     },
 });
 
+/** Under a minute was recorded before the silence: the newest moment to ask for lies before the history. */
+export const NothingToLeadTo = meta.story({
+    beforeEach: () => {
+        useRecordingHistoryStore.getState().receiveHistory(
+            {
+                historyStartMs: Date.parse("2026-12-11T09:12:00+02:00"),
+                recordedUntilMs: Date.parse("2026-12-11T09:11:40+02:00"),
+                gaps: [],
+            },
+            PRESENT_MS,
+        );
+        moveCursorTo("2026-12-11T11:32:00+02:00", PRESENT_MS);
+        refuseLookup();
+    },
+    play: async ({ canvas }) => {
+        const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
+
+        await expect(
+            panel.getByText(
+                "Nothing that can be shown has been recorded. " +
+                    "The map is empty for that reason, not because no vehicles were running.",
+            ),
+        ).toBeVisible();
+        await expect(panel.queryByRole("button")).not.toBeInTheDocument();
+    },
+});
+
 /** Left standing, so that the accessibility scan after it meets the panel over its hatch. */
 export const Standing = meta.story({
     beforeEach: standAfterTheRecording,
