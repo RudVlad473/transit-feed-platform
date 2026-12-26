@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Limits the page to its own origin plus the configured map origins, on every response. No CORS
- * header is sent: the page and the stream share one origin.
+ * Limits a page this server hosts to its own origin plus the configured map origins, on every response.
+ * No CORS header is sent here: which pages of other origins may read the API is PageConfig's.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)

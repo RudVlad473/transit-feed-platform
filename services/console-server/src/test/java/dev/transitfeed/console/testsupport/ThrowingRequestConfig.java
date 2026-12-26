@@ -1,4 +1,4 @@
-package dev.transitfeed.console.adapter.inbound.web;
+package dev.transitfeed.console.testsupport;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,7 +13,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * filter chain as one of the application's own would.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class ThrowingRequestConfig {
+public class ThrowingRequestConfig {
 
     @Bean
     WebMvcConfigurer throwingRequests() {

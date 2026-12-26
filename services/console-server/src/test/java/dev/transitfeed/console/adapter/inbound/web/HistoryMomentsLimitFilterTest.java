@@ -6,9 +6,13 @@ import static org.awaitility.Awaitility.await;
 import dev.transitfeed.console.application.port.inbound.FollowReplayPort;
 import dev.transitfeed.console.application.port.inbound.HandlePositionReportPort;
 import dev.transitfeed.console.domain.enums.OriginEnum;
+import dev.transitfeed.console.testsupport.OriginClient;
 import dev.transitfeed.console.testsupport.SamplePositionFactory;
 import dev.transitfeed.console.testsupport.SlowClient;
+import dev.transitfeed.console.testsupport.ThrowingRequestConfig;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,7 +38,11 @@ import org.springframework.test.annotation.DirtiesContext;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"test.clock.instant=2026-12-25T12:00:00Z", "platform.history.moment-write-deadline=2s"})
+        properties = {
+            "test.clock.instant=2026-12-25T12:00:00Z",
+            "platform.history.moment-write-deadline=2s",
+            "platform.page.url=https://page.example.test"
+        })
 @Import({StoppedClockConfig.class, ThrowingRequestConfig.class})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class HistoryMomentsLimitFilterTest {
@@ -86,6 +94,19 @@ class HistoryMomentsLimitFilterTest {
         assertThat(head.getFirst()).startsWith(status);
         assertThat(String.join("", head.stream().filter(line -> line.startsWith("Retry-After")).toList()))
                 .isEqualTo(retryAfter);
+    }
+
+    @Test
+    void historyMoments_refusedToThePage_canBeReadByItWithTheWait() throws Exception {
+        holdUnread(4);
+
+        HttpResponse<InputStream> response = OriginClient.ask(port, LOOKUP + MOMENT, "https://page.example.test");
+
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
+                .containsExactly("https://page.example.test");
+        assertThat(response.headers().allValues("Access-Control-Expose-Headers")).containsExactly("Retry-After");
+        assertThat(response.headers().firstValue("Retry-After")).contains("5");
     }
 
     @ParameterizedTest

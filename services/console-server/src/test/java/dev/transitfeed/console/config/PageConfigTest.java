@@ -1,0 +1,152 @@
+package dev.transitfeed.console.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.transitfeed.console.testsupport.BoundSettingsContext;
+import dev.transitfeed.console.testsupport.OriginClient;
+import dev.transitfeed.console.testsupport.SseTestClient;
+import dev.transitfeed.console.testsupport.ThrowingRequestConfig;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+
+/** Which pages of other origins may read the API, over real HTTP. */
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+            "platform.page.url=https://page.example.test",
+            "platform.page.extra-origins=https://other.example.test http://127.0.0.1:5999"
+        })
+@Import(ThrowingRequestConfig.class)
+class PageConfigTest {
+
+    private static final String PAGE = "https://page.example.test";
+    private static final String SERVER_TIME = "/api/v1/serverTime";
+
+    @LocalServerPort private int port;
+
+    @Nested
+    class AnAllowedOrigin {
+
+        @Test
+        void stream_namesThePageOriginOnceAndNoCredentials_whenThePageAsks() throws Exception {
+            HttpResponse<InputStream> response = ask(SseTestClient.STREAM_PATH, PAGE);
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
+                    .containsExactly("https://page.example.test");
+            assertThat(response.headers().allValues("Access-Control-Allow-Credentials")).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"https://other.example.test", "http://127.0.0.1:5999"})
+        void api_namesAnExtraOrigin_whenItAsks(String origin) throws Exception {
+            HttpResponse<InputStream> response = ask(SERVER_TIME, origin);
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
+                    .containsExactly(origin);
+        }
+
+        @Test
+        void api_namesThePageOrigin_whenTheRequestFails() throws Exception {
+            HttpResponse<InputStream> response = ask(SERVER_TIME + "?fail=1", PAGE);
+
+            assertThat(response.statusCode()).isEqualTo(500);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
+                    .containsExactly("https://page.example.test");
+        }
+    }
+
+    @Nested
+    class AnyOtherOrigin {
+
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "a look-alike that begins with the page's, https://page.example.test.evil.test",
+            "another port of the page's, https://page.example.test:8443",
+            "the page's over plain HTTP, http://page.example.test",
+            "an opaque origin, null"
+        })
+        void api_refusesAnOriginNotListed(String kind, String origin) throws Exception {
+            HttpResponse<InputStream> response = ask(SERVER_TIME, origin);
+
+            assertThat(response.statusCode()).isEqualTo(403);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin")).isEmpty();
+        }
+
+        @Test
+        void api_answersWithoutTheHeader_whenTheRequestNamesNoOrigin() throws Exception {
+            HttpResponse<InputStream> response = OriginClient.ask(port, SERVER_TIME);
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin")).isEmpty();
+        }
+    }
+
+    @Nested
+    @TestPropertySource(properties = {"platform.page.url=", "platform.page.extra-origins="})
+    class WithNoPageSet {
+
+        @LocalServerPort private int unsetPort;
+
+        @Test
+        void stream_refusesThePage_whenNoSettingNamesIt() throws Exception {
+            HttpResponse<InputStream> response = OriginClient.ask(unsetPort, SseTestClient.STREAM_PATH, PAGE);
+
+            assertThat(response.statusCode()).isEqualTo(403);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin")).isEmpty();
+        }
+    }
+
+    @Nested
+    class TheSetting {
+
+        private final ApplicationContextRunner server = new ApplicationContextRunner()
+                .withUserConfiguration(BoundSettingsContext.class)
+                .withPropertyValues(
+                        "platform.kafka.bootstrap-servers=localhost:9092",
+                        "platform.kafka.schema-registry-url=http://localhost:8081");
+
+        @ParameterizedTest
+        @CsvSource({
+            "url, https://page.example.test/",
+            "url, https://*.example.test",
+            "url, https://page.example.test; script-src *",
+            "url, https://page.example.test https://other.example.test",
+            "extra-origins, https://page.example.test/app",
+            "extra-origins, *",
+            "extra-origins, https://page.example.test; script-src *"
+        })
+        void startup_fails_whenASettingIsNoOrigin(String setting, String value) {
+            ApplicationContextRunner configured = server.withPropertyValues("platform.page." + setting + "=" + value);
+
+            configured.run(context -> assertThat(context)
+                    .getFailure()
+                    .hasStackTraceContaining("on field 'page." + (setting.equals("url") ? "url" : "extraOrigins") + "'"));
+        }
+
+        @Test
+        void startup_succeeds_whenBothSettingsAreOrigins() {
+            ApplicationContextRunner configured = server.withPropertyValues(
+                    "platform.page.url=https://page.example.test",
+                    "platform.page.extra-origins=https://other.example.test http://127.0.0.1:5999");
+
+            configured.run(context -> assertThat(context).hasNotFailed());
+        }
+    }
+
+    private HttpResponse<InputStream> ask(String path, String origin) throws IOException, InterruptedException {
+        return OriginClient.ask(port, path, origin);
+    }
+}
