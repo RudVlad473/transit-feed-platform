@@ -7,6 +7,7 @@ import { useCursorStore } from "./cursor-store";
 import { GapPanel } from "./gap-panel";
 import type { CursorMove } from "./move-cursor";
 import { PanelPlace } from "./panel-place";
+import { UnrecordedPanel } from "./unrecorded-panel";
 import { useCursorStatus } from "./use-cursor-status";
 import { WaitingPanel } from "./waiting-panel";
 
@@ -38,6 +39,18 @@ export const PastPanel = ({ readNowMs, onFocusLost }: PastPanelProps) => {
                     <GapPanel
                         startMs={status.startMs}
                         endMs={status.endMs}
+                        onGoTo={(atMs) => {
+                            moveBy({ kind: CURSOR_MOVE.TO, atMs });
+                        }}
+                    />
+                </PanelPlace>
+            );
+        }
+        case CURSOR_STATUS.UNRECORDED: {
+            return (
+                <PanelPlace key={status.kind} isHatched={true} onFocusLost={handleFocusLost}>
+                    <UnrecordedPanel
+                        sinceMs={status.sinceMs}
                         onGoTo={(atMs) => {
                             moveBy({ kind: CURSOR_MOVE.TO, atMs });
                         }}

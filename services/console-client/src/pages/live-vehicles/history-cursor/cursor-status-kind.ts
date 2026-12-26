@@ -9,5 +9,7 @@ export const CURSOR_STATUS = {
     SHOWN: "shown",
     /** A moment in a Recording gap. */
     GAP: "gap",
+    /** A refused moment after the newest recording, too old to be on its way. */
+    UNRECORDED: "unrecorded",
     BEFORE_HISTORY: "before-history",
 } as const;

@@ -12,6 +12,15 @@ const QUARTER = "2026-12-07T06:32:07Z";
 const HALF = "2026-12-09T00:32:07Z";
 const THREE_QUARTERS = "2026-12-10T18:32:07Z";
 
+/** A history as read at the present, from before the span and up to date, with the given parts of its own. */
+const read = (parts: Partial<NonNullable<Parameters<typeof calculateCursorTrack>[1]>>) => ({
+    historyStartMs: at("2026-12-01T00:00:00Z"),
+    recordedUntilMs: NOW_MS,
+    readAtMs: NOW_MS,
+    gaps: [],
+    ...parts,
+});
+
 describe("calculateCursorTrack span and ticks", () => {
     it("spans the seven days up to the present", () => {
         const track = calculateCursorTrack(NOW_MS, null);
@@ -48,13 +57,25 @@ describe("calculateCursorTrack hatching", () => {
         ["a gap that ends after the present", gap(THREE_QUARTERS, "2026-12-13T00:00:00Z"), [{ from: 0.75, to: 1 }]],
         ["no gap that ended before the span", gap("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"), []],
     ])("marks %s", (_name, listed, hatched) => {
-        const track = calculateCursorTrack(NOW_MS, { historyStartMs: at("2026-12-01T00:00:00Z"), gaps: [listed] });
+        const track = calculateCursorTrack(NOW_MS, read({ gaps: [listed] }));
+
+        expect(track.hatched).toEqual(hatched);
+    });
+
+    it.each([
+        // Read 180 s after three quarters of the span, so that all before them is older than any lag.
+        ["what was not recorded since the newest recording", HALF, "2026-12-10T18:35:07Z", [{ from: 0.5, to: 0.75 }]],
+        ["nothing where the recording is only as far behind as usual", THREE_QUARTERS, "2026-12-10T18:34:00Z", []],
+    ])("marks %s", (_name, recordedUntil, readAt, hatched) => {
+        const history = read({ recordedUntilMs: at(recordedUntil), readAtMs: at(readAt) });
+
+        const track = calculateCursorTrack(NOW_MS, history);
 
         expect(track.hatched).toEqual(hatched);
     });
 
     it("marks the stretch before the history begins, ahead of the gaps", () => {
-        const history = { historyStartMs: at(QUARTER), gaps: [gap(HALF, THREE_QUARTERS)] };
+        const history = read({ historyStartMs: at(QUARTER), gaps: [gap(HALF, THREE_QUARTERS)] });
 
         const track = calculateCursorTrack(NOW_MS, history);
 
@@ -65,7 +86,7 @@ describe("calculateCursorTrack hatching", () => {
     });
 
     it("marks the whole span when nothing is recorded", () => {
-        const track = calculateCursorTrack(NOW_MS, { historyStartMs: null, gaps: [] });
+        const track = calculateCursorTrack(NOW_MS, read({ historyStartMs: null }));
 
         expect(track.hatched).toEqual([{ from: 0, to: 1 }]);
     });

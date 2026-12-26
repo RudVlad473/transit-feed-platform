@@ -29,13 +29,14 @@ const toRecordingHistory = (body: unknown): RecordingHistory | null => {
     if (!isPlainObject(body)) {
         return null;
     }
-    const { history_start: start, gaps } = body as Partial<RecordingHistoryMessage>;
+    const { history_start: start, recorded_until: until, gaps } = body as Partial<RecordingHistoryMessage>;
     const historyStartMs = parseTimeMs(start);
     // An unreadable start is not the null that says nothing is recorded.
     if (!Array.isArray(gaps) || (isNil(historyStartMs) && !isNull(start))) {
         return null;
     }
-    return { historyStartMs, gaps: gaps.flatMap(extractGap) };
+    // An unreadable newest moment only leaves unsaid that nothing was recorded after it.
+    return { historyStartMs, recordedUntilMs: parseTimeMs(until), gaps: gaps.flatMap(extractGap) };
 };
 
 const parseBody = async (response: Response): Promise<unknown> => {

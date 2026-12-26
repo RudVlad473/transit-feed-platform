@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { calculateHistoryWaitMs } from "./recording-history-wait";
 
-const HISTORY = { kind: "history", history: { historyStartMs: null, gaps: [] } } as const;
+const HISTORY = { kind: "history", history: { historyStartMs: null, recordedUntilMs: null, gaps: [] } } as const;
 const REFUSAL = { kind: "try-again", retryAfterMs: 7000 } as const;
 
 describe("calculateHistoryWaitMs", () => {

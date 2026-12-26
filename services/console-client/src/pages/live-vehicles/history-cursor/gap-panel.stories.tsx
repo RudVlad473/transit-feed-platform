@@ -13,7 +13,8 @@ const HISTORY_START_MS = Date.parse("2026-12-05T14:32:07+02:00");
 /** A history with the one gap, and the cursor at a moment inside it. */
 const standInGap = (start: string, end: string, moment: string) => {
     const gaps = [{ startMs: Date.parse(start), endMs: Date.parse(end) }];
-    useRecordingHistoryStore.setState({ history: { historyStartMs: HISTORY_START_MS, gaps } });
+    const history = { historyStartMs: HISTORY_START_MS, recordedUntilMs: null, gaps };
+    useRecordingHistoryStore.getState().receiveHistory(history, PRESENT_MS);
     moveCursorTo(moment, PRESENT_MS);
 };
 

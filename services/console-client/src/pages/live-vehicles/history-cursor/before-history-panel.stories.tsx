@@ -10,7 +10,7 @@ import { useRecordingHistoryStore } from "./recording-history-store";
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 
 const standBeforeHistory = (historyStartMs: number | null) => {
-    useRecordingHistoryStore.setState({ history: { historyStartMs, gaps: [] } });
+    useRecordingHistoryStore.getState().receiveHistory({ historyStartMs, recordedUntilMs: null, gaps: [] }, PRESENT_MS);
     moveCursorTo("2026-12-05T08:00:00+02:00", PRESENT_MS);
 };
 

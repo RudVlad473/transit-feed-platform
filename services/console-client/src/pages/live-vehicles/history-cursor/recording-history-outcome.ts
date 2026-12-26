@@ -9,7 +9,17 @@ export type RecordingGap = {
 export type RecordingHistory = {
     /** The first moment the history answers; null when nothing is recorded. It moves forward with time. */
     readonly historyStartMs: number | null;
+    /**
+     * The newest moment that can be asked for; null when the server gives none. While nothing is recorded it stands
+     * still, and the stretch after it is in no gap until data resumes.
+     */
+    readonly recordedUntilMs: number | null;
     readonly gaps: readonly RecordingGap[];
+};
+
+export type ReadRecordingHistory = RecordingHistory & {
+    /** When it was read, by the server's clock: what it says of the newest moments holds for that time. */
+    readonly readAtMs: number;
 };
 
 export const RECORDING_HISTORY_OUTCOME = {

@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { resolveCursorStatus } from "./resolve-cursor-status";
 
-// A history from 2026-12-05T12:00:00Z with one Recording gap, from 2026-12-09T00:10:00Z to 02:40:00Z.
+/*
+ * A history from 2026-12-05T12:00:00Z with one Recording gap, from 2026-12-09T00:10:00Z to 02:40:00Z, read while the
+ * recording was up to date.
+ */
 const HISTORY = {
     historyStartMs: Date.parse("2026-12-05T12:00:00Z"),
+    recordedUntilMs: Date.parse("2026-12-12T11:59:00Z"),
+    readAtMs: Date.parse("2026-12-12T12:00:00Z"),
     gaps: [{ startMs: Date.parse("2026-12-09T00:10:00Z"), endMs: Date.parse("2026-12-09T02:40:00Z") }],
 };
+
+const NOTHING_RECORDED = { ...HISTORY, historyStartMs: null, recordedUntilMs: null, gaps: [] };
 
 const at = (moment: string) => ({ kind: "past", atMs: Date.parse(moment) }) as const;
 
@@ -55,7 +62,7 @@ describe("resolveCursorStatus before the history", () => {
     });
 
     it("holds every past moment to be before a history with nothing recorded", () => {
-        const status = resolveCursorStatus(unanswered("2026-12-12T12:00:00Z"), { historyStartMs: null, gaps: [] });
+        const status = resolveCursorStatus(unanswered("2026-12-12T12:00:00Z"), NOTHING_RECORDED);
 
         expect(status).toEqual({ kind: "before-history", startMs: null });
     });
@@ -91,13 +98,78 @@ describe("resolveCursorStatus of a typed time", () => {
         [
             "puts it before a history with nothing recorded",
             null,
-            { historyStartMs: null, gaps: [] },
+            NOTHING_RECORDED,
             { kind: "before-history", startMs: null },
         ],
     ] as const)("%s", (_name, answer, history, resolved) => {
         const status = resolveCursorStatus(typed(answer), history);
 
         expect(status).toEqual(resolved);
+    });
+});
+
+// The feed fell silent at 06:00:00Z, and the history was read five hours later.
+const SILENT = {
+    ...HISTORY,
+    recordedUntilMs: Date.parse("2026-12-11T06:00:00Z"),
+    readAtMs: Date.parse("2026-12-11T11:00:00Z"),
+    gaps: [],
+};
+
+const refused = (moment: string) => ({ target: at(moment), answer: null, refusals: 1 });
+
+describe("resolveCursorStatus after the newest recording", () => {
+    it.each([
+        ["hours after it", "2026-12-11T08:00:00Z"],
+        ["a second after it", "2026-12-11T06:00:01Z"],
+        ["181 s old when the history was read", "2026-12-11T10:56:59Z"],
+    ])("holds a refused moment %s to be unrecorded", (_name, moment) => {
+        const status = resolveCursorStatus(refused(moment), SILENT);
+
+        // 2026-12-11T06:00:00Z.
+        expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796968800000 });
+    });
+
+    it.each([
+        ["at it", "2026-12-11T06:00:00Z", SILENT],
+        ["180 s old when the history was read", "2026-12-11T10:57:00Z", SILENT],
+        [
+            "of which a history read at that time says nothing",
+            "2026-12-11T08:00:00Z",
+            { ...SILENT, readAtMs: Date.parse("2026-12-11T06:00:30Z") },
+        ],
+        ["without a newest recording", "2026-12-11T08:00:00Z", { ...SILENT, recordedUntilMs: null }],
+    ])("goes on waiting for a refused moment %s", (_name, moment, history) => {
+        const status = resolveCursorStatus(refused(moment), history);
+
+        expect(status).toEqual({ kind: "waiting" });
+    });
+
+    it("judges a typed time by the instant it stands for", () => {
+        const target = { kind: "past", localTime: "2026-12-11T10:00:00" } as const;
+
+        const status = resolveCursorStatus({ target, answer: null, refusals: 1 }, SILENT);
+
+        expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796968800000 });
+    });
+
+    it("counts from the history's start when the newest recording lies before it", () => {
+        const history = { ...SILENT, historyStartMs: Date.parse("2026-12-11T07:00:00Z") };
+
+        const status = resolveCursorStatus(refused("2026-12-11T08:00:00Z"), history);
+
+        expect(status).toEqual({ kind: "unrecorded", sinceMs: 1796972400000 });
+    });
+
+    it.each([
+        ["asks for it first", null, 0, "loading"],
+        ["shows the picture the server gave of it", "picture", 0, "shown"],
+    ] as const)("%s", (_name, answer, refusals, kind) => {
+        const cursor = { target: at("2026-12-11T08:00:00Z"), answer, refusals };
+
+        const status = resolveCursorStatus(cursor, SILENT);
+
+        expect(status).toEqual({ kind });
     });
 });
 

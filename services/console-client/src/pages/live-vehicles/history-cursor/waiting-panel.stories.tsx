@@ -92,9 +92,12 @@ export const AnsweredUnderTheFocus = meta.story({
         const button = panel.getByRole("button", { name: "Back to live" });
         button.focus();
         // A history read again renders the panel anew, which must leave the focus on it.
-        useRecordingHistoryStore
-            .getState()
-            .receiveHistory({ historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"), gaps: [] });
+        const history = {
+            historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"),
+            recordedUntilMs: null,
+            gaps: [],
+        };
+        useRecordingHistoryStore.getState().receiveHistory(history, PRESENT_MS);
         await expect(button).toHaveFocus();
 
         answerWithPicture(MOMENT);
@@ -113,12 +116,16 @@ export const GivesWayUnderTheFocus = meta.story({
         const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
         panel.getByRole("button", { name: "Back to live" }).focus();
 
-        useRecordingHistoryStore.getState().receiveHistory({
+        const gap = {
+            startMs: Date.parse("2026-12-11T14:00:00+02:00"),
+            endMs: Date.parse("2026-12-11T14:32:00+02:00"),
+        };
+        const history = {
             historyStartMs: Date.parse("2026-12-05T14:32:07+02:00"),
-            gaps: [
-                { startMs: Date.parse("2026-12-11T14:00:00+02:00"), endMs: Date.parse("2026-12-11T14:32:00+02:00") },
-            ],
-        });
+            recordedUntilMs: null,
+            gaps: [gap],
+        };
+        useRecordingHistoryStore.getState().receiveHistory(history, PRESENT_MS);
 
         await waitFor(() => expect(canvas.getByRole("slider", { name: "Time cursor, last 7 days" })).toHaveFocus());
         await expect(

@@ -2,6 +2,7 @@ import { isNil } from "es-toolkit";
 import { describe, expect, it } from "vitest";
 
 import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMoment } from "./lookup-schedule";
+import { resolveCursorStatus } from "./resolve-cursor-status";
 
 // Past moments, told apart by their value alone. The times of the events are on a clock of their own, from 0.
 const FIRST = 1_000_000;
@@ -203,6 +204,21 @@ describe("selectLookupMoment", () => {
         const { asked } = applyEvents(events);
 
         expect(asked).toEqual([THIRD]);
+    });
+
+    it("has a refused moment asked no more once the history holds it to be unrecorded", () => {
+        // Nothing recorded since the first millisecond, and the history read 200 s after the moment.
+        const history = { historyStartMs: 0, recordedUntilMs: 1, readAtMs: FIRST + 200_000, gaps: [] };
+        const status = resolveCursorStatus({ target: PAST, answer: null, refusals: 1 }, history);
+        const events: LookupEvent[] = [
+            ...FIRST_REFUSED,
+            { kind: "selected", moment: selectLookupMoment(PAST, status), nowMs: 1000 },
+            createWake(60_000),
+        ];
+
+        const { asked } = applyEvents(events);
+
+        expect(asked).toEqual([FIRST]);
     });
 });
 

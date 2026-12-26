@@ -7,6 +7,7 @@ const past = { trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 60
 
 const GAP = { kind: "gap", startMs: 1796775000000, endMs: 1796784000000 } as const;
 const BEFORE_HISTORY = { kind: "before-history", startMs: null } as const;
+const UNRECORDED = { kind: "unrecorded", sinceMs: 1796775000000 } as const;
 
 describe("selectFrameSource", () => {
     it("draws the live arrays at the live playhead while the cursor is live", () => {
@@ -36,7 +37,7 @@ describe("selectFrameSource", () => {
         expect(source).toBeNull();
     });
 
-    it.each([GAP, BEFORE_HISTORY])("draws an empty map for a moment whose status is $kind", (status) => {
+    it.each([GAP, BEFORE_HISTORY, UNRECORDED])("draws an empty map for a moment whose status is $kind", (status) => {
         const source = selectFrameSource(status, past, live);
 
         expect(source).toEqual({ trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 0 });

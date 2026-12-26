@@ -7,7 +7,7 @@ const answer = (body: unknown): Response => new Response(JSON.stringify(body));
 const GAPS = [{ start_time: "2026-12-09T00:10:00Z", end_time: "2026-12-09T02:40:00Z" }];
 
 describe("parseRecordingHistoryResponse of a 200", () => {
-    it("gives the history's start and gaps in milliseconds", async () => {
+    it("gives the history's start, newest moment and gaps in milliseconds", async () => {
         const response = answer({
             history_start: "2026-12-05T12:32:07.250Z",
             recorded_until: "2026-12-12T12:32:00Z",
@@ -18,16 +18,23 @@ describe("parseRecordingHistoryResponse of a 200", () => {
 
         expect(outcome).toEqual({
             kind: "history",
-            history: { historyStartMs: 1796473927250, gaps: [{ startMs: 1796775000000, endMs: 1796784000000 }] },
+            history: {
+                historyStartMs: 1796473927250,
+                recordedUntilMs: 1797078720000,
+                gaps: [{ startMs: 1796775000000, endMs: 1796784000000 }],
+            },
         });
     });
 
-    it("gives no start when nothing is recorded", async () => {
+    it("gives no start and no newest moment when nothing is recorded", async () => {
         const response = answer({ history_start: null, recorded_until: null, gaps: [] });
 
         const outcome = await parseRecordingHistoryResponse(response);
 
-        expect(outcome).toEqual({ kind: "history", history: { historyStartMs: null, gaps: [] } });
+        expect(outcome).toEqual({
+            kind: "history",
+            history: { historyStartMs: null, recordedUntilMs: null, gaps: [] },
+        });
     });
 
     it("leaves out a gap with an unreadable time", async () => {
@@ -46,7 +53,11 @@ describe("parseRecordingHistoryResponse of a 200", () => {
 
         expect(outcome).toEqual({
             kind: "history",
-            history: { historyStartMs: null, gaps: [{ startMs: 1796775000000, endMs: 1796784000000 }] },
+            history: {
+                historyStartMs: null,
+                recordedUntilMs: null,
+                gaps: [{ startMs: 1796775000000, endMs: 1796784000000 }],
+            },
         });
     });
 });

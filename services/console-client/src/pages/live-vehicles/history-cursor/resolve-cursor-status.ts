@@ -4,7 +4,9 @@ import { SNAPSHOT_OUTCOME } from "@/entities/vehicle";
 
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
 import { CURSOR_STATUS } from "./cursor-status-kind";
-import type { RecordingHistory } from "./recording-history-outcome";
+import { findUnrecordedStretch } from "./find-unrecorded-stretch";
+import type { ReadRecordingHistory, RecordingHistory } from "./recording-history-outcome";
+import { resolvePastInstant } from "./resolve-past-instant";
 
 export type CursorStatus =
     | {
@@ -15,6 +17,7 @@ export type CursorStatus =
               | typeof CURSOR_STATUS.SHOWN;
       }
     | { readonly kind: typeof CURSOR_STATUS.GAP; readonly startMs: number; readonly endMs: number }
+    | { readonly kind: typeof CURSOR_STATUS.UNRECORDED; readonly sinceMs: number }
     | { readonly kind: typeof CURSOR_STATUS.BEFORE_HISTORY; readonly startMs: number | null };
 
 /** How the last lookup of the moment the cursor is at ended for good; null while none has. */
@@ -42,13 +45,29 @@ const resolveRecordedStatus = (
     return isNil(gap) ? null : { kind: CURSOR_STATUS.GAP, ...gap };
 };
 
+/** What the history says of why a past moment was refused, or null when it may still be answered. */
+const resolveRefusedStatus = (
+    target: Extract<CursorTarget, { kind: typeof CURSOR_KIND.PAST }>,
+    history: ReadRecordingHistory,
+): CursorStatus | null => {
+    const stretch = findUnrecordedStretch(history);
+    if (isNil(stretch)) {
+        return null;
+    }
+    const atMs = resolvePastInstant(target);
+    return stretch.startMs < atMs && atMs < stretch.endMs
+        ? { kind: CURSOR_STATUS.UNRECORDED, sinceMs: stretch.startMs }
+        : null;
+};
+
 /**
  * What the page shows for the cursor: the one place that puts its target, the lookup and the recording history together.
- * The history stands over the lookup, since the server answers a moment in a gap with the picture as it was before.
+ * The history stands over the lookup, since the server answers a moment in a gap with the picture as it was before. Of
+ * what follows the newest recording it only says why the server refused: its newest moment can trail the answers.
  */
 export const resolveCursorStatus = (
     cursor: { readonly target: CursorTarget; readonly answer: CursorAnswer; readonly refusals: number },
-    history: RecordingHistory | null,
+    history: ReadRecordingHistory | null,
 ): CursorStatus => {
     const { target, answer, refusals } = cursor;
     if (target.kind === CURSOR_KIND.LIVE) {
@@ -64,7 +83,11 @@ export const resolveCursorStatus = (
     if (answer === SNAPSHOT_OUTCOME.PICTURE) {
         return { kind: CURSOR_STATUS.SHOWN };
     }
-    return { kind: refusals > 0 ? CURSOR_STATUS.WAITING : CURSOR_STATUS.LOADING };
+    if (refusals === 0) {
+        return { kind: CURSOR_STATUS.LOADING };
+    }
+    const unrecorded = isNil(history) ? null : resolveRefusedStatus(target, history);
+    return unrecorded ?? { kind: CURSOR_STATUS.WAITING };
 };
 
 /** Whether the moment's picture is still to come: asked for the first time, or refused and asked again. */
@@ -73,4 +96,6 @@ export const isUnanswered = (status: CursorStatus): boolean =>
 
 /** Whether nothing was recorded for the moment, so that there is no picture to show or to ask for. */
 export const hasNoRecordedData = (status: CursorStatus): boolean =>
-    status.kind === CURSOR_STATUS.GAP || status.kind === CURSOR_STATUS.BEFORE_HISTORY;
+    status.kind === CURSOR_STATUS.GAP ||
+    status.kind === CURSOR_STATUS.UNRECORDED ||
+    status.kind === CURSOR_STATUS.BEFORE_HISTORY;

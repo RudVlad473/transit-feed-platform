@@ -1,9 +1,10 @@
 import { clamp, isNil } from "es-toolkit";
 
 import { CURSOR_LIMITS } from "./cursor-limits";
+import { findUnrecordedStretch } from "./find-unrecorded-stretch";
 import { formatHelsinkiDay } from "./format-helsinki-time";
 import { calculateHelsinkiMidnights } from "./helsinki-days";
-import type { RecordingGap, RecordingHistory } from "./recording-history-outcome";
+import type { ReadRecordingHistory, RecordingGap } from "./recording-history-outcome";
 
 /** The time track: its span, the Helsinki midnights on it, and the stretches nothing is known of. */
 export type CursorTrack = {
@@ -15,7 +16,7 @@ export type CursorTrack = {
 };
 
 /** The track as it stands at `nowMs`; nothing is marked on it before the history has been read. */
-export const calculateCursorTrack = (nowMs: number, history: RecordingHistory | null): CursorTrack => {
+export const calculateCursorTrack = (nowMs: number, history: ReadRecordingHistory | null): CursorTrack => {
     const startMs = nowMs - CURSOR_LIMITS.SPAN_MS;
     const toFraction = (atMs: number): number => clamp((atMs - startMs) / CURSOR_LIMITS.SPAN_MS, 0, 1);
 
@@ -35,6 +36,9 @@ export const calculateCursorTrack = (nowMs: number, history: RecordingHistory | 
         return { startMs, endMs: nowMs, ticks, hatched: [] };
     }
     const { historyStartMs, gaps } = history;
-    const unknown = isNil(historyStartMs) ? [{ startMs, endMs: nowMs }] : [{ startMs, endMs: historyStartMs }, ...gaps];
+    const unrecorded = findUnrecordedStretch(history);
+    const unknown = isNil(historyStartMs)
+        ? [{ startMs, endMs: nowMs }]
+        : [{ startMs, endMs: historyStartMs }, ...gaps, ...(isNil(unrecorded) ? [] : [unrecorded])];
     return { startMs, endMs: nowMs, ticks, hatched: toHatched(unknown) };
 };

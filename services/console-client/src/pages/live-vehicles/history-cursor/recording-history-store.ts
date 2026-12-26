@@ -1,16 +1,16 @@
 import { create } from "zustand";
 
-import type { RecordingHistory } from "./recording-history-outcome";
+import type { ReadRecordingHistory, RecordingHistory } from "./recording-history-outcome";
 
 type RecordingHistoryStore = {
     /** The last recording history read; null before the first. */
-    readonly history: RecordingHistory | null;
-    readonly receiveHistory: (history: RecordingHistory) => void;
+    readonly history: ReadRecordingHistory | null;
+    readonly receiveHistory: (history: RecordingHistory, readAtMs: number) => void;
 };
 
 export const useRecordingHistoryStore = create<RecordingHistoryStore>()((set) => ({
     history: null,
-    receiveHistory: (history) => {
-        set({ history });
+    receiveHistory: (history, readAtMs) => {
+        set({ history: { ...history, readAtMs } });
     },
 }));

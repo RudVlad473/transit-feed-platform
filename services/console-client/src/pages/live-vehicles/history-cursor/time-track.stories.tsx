@@ -144,15 +144,16 @@ export const Typed = meta.story({
 /** A history that starts two days into the track, with one gap on Wed 9 Dec from 02:10 to 04:40. */
 export const GapAndYoungHistory = meta.story({
     beforeEach: () => {
-        useRecordingHistoryStore.getState().receiveHistory({
+        const gap = {
+            startMs: Date.parse("2026-12-09T02:10:00+02:00"),
+            endMs: Date.parse("2026-12-09T04:40:00+02:00"),
+        };
+        const history = {
             historyStartMs: Date.parse("2026-12-06T14:32:07+02:00"),
-            gaps: [
-                {
-                    startMs: Date.parse("2026-12-09T02:10:00+02:00"),
-                    endMs: Date.parse("2026-12-09T04:40:00+02:00"),
-                },
-            ],
-        });
+            recordedUntilMs: null,
+            gaps: [gap],
+        };
+        useRecordingHistoryStore.getState().receiveHistory(history, PRESENT_MS);
     },
     play: async ({ canvas, canvasElement }) => {
         const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });

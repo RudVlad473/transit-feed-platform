@@ -50,7 +50,8 @@ describe("useCursorStore move", () => {
     });
 
     it("moves to the start of the history that was read last", () => {
-        useRecordingHistoryStore.getState().receiveHistory({ historyStartMs: 1796688000000, gaps: [] });
+        const history = { historyStartMs: 1796688000000, recordedUntilMs: null, gaps: [] };
+        useRecordingHistoryStore.getState().receiveHistory(history, SERVER_NOW_MS);
 
         held().move({ kind: "start" }, SERVER_NOW_MS);
 

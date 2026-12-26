@@ -1,6 +1,7 @@
 import { isNil } from "es-toolkit";
 import { useEffect } from "react";
 
+import { getServerNowMs } from "../latency/server-clock-store";
 import { CURSOR_KIND } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
 import { fetchRecordingHistory } from "./fetch-recording-history";
@@ -28,7 +29,7 @@ export const useRecordingHistory = (): void => {
                 return;
             }
             if (outcome.kind === RECORDING_HISTORY_OUTCOME.HISTORY) {
-                useRecordingHistoryStore.getState().receiveHistory(outcome.history);
+                useRecordingHistoryStore.getState().receiveHistory(outcome.history, getServerNowMs());
             }
             const waitMs = calculateHistoryWaitMs(outcome, useCursorStore.getState().target.kind);
             if (!isNil(waitMs)) {
