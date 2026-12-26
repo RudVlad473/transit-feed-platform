@@ -22,6 +22,10 @@ const HISTORY_PATH = "/api/v1/recordingHistory";
 const LOOKUP_PATH = "/api/v1/snapshots:lookup";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const SECONDS_SINCE_DATA = /^Last data (\d+) s ago$/;
+const TIME_FIELD_LABEL = "Time, Helsinki";
+const MOST_EXTRA_PRESSES = 6;
+// A day of one digit is written after a figure space, which `\s` takes.
+const READOUT = /^[A-Z][a-z]{2}\s+\d{1,2} [A-Z][a-z]{2}, \d\d:\d\d:\d\d$/;
 
 /** What has the keyboard focus, and whether its outline can be seen. */
 export type FocusedStop = {
@@ -112,17 +116,53 @@ export class ConsolePage {
     }
 
     async readLegendBox() {
-        return this.#page.getByRole("list", { name: "Vehicle kinds" }).boundingBox();
+        return this.#page.getByRole("list", { name: "Modes" }).boundingBox();
     }
 
-    /** The boxes of every button, of the trail slider and of the legend. */
+    /** The boxes of every button, slider and field, and of the legend. */
     async readControlBoxes() {
         const controls = [
             ...(await this.#page.getByRole("button").all()),
-            this.#page.getByRole("slider", { name: "Trail" }),
-            this.#page.getByRole("list", { name: "Vehicle kinds" }),
+            ...(await this.#page.getByRole("slider").all()),
+            ...(await this.#page.getByRole("combobox").all()),
+            ...(await this.#page.getByLabel(TIME_FIELD_LABEL).all()),
+            this.#page.getByRole("list", { name: "Modes" }),
         ];
         return Promise.all(controls.map((control) => control.boundingBox()));
+    }
+
+    /** The moment the time readout shows, such as `Fri 11 Dec, 14:32:07`. */
+    async readTimeReadout(): Promise<string> {
+        return (await this.#page.getByRole("region", { name: "Time" }).getByText(READOUT).textContent()) ?? "";
+    }
+
+    /** Moves the keyboard focus to the time track by Tab, as a visitor without a pointer gets there. */
+    async tabToTimeTrack(): Promise<void> {
+        const track = this.#page.getByRole("slider", { name: /^Time cursor/ });
+        // Well over the stops before it.
+        for (let presses = 0; presses < 12; presses += 1) {
+            await this.#page.keyboard.press("Tab");
+            if (await track.evaluate((input) => input === document.activeElement)) {
+                return;
+            }
+        }
+        throw new Error("Tab does not reach the time track");
+    }
+
+    async pressKey(key: string): Promise<void> {
+        await this.#page.keyboard.press(key);
+    }
+
+    /**
+     * Takes the cursor to a moment with "Go to", on the phone's arrangement: the readout opens it, then a day of
+     * the list, such as "Today", and a Helsinki time `HH:MM:SS`.
+     */
+    async goTo(day: string, time: string): Promise<void> {
+        await this.#page.getByRole("button", { name: /Go to a time$/ }).click();
+        await this.#page.getByRole("combobox", { name: "Day" }).click();
+        await this.#page.getByRole("option", { name: day, exact: true }).click();
+        await this.#page.getByLabel(TIME_FIELD_LABEL).fill(time);
+        await this.#page.getByRole("button", { name: "Go", exact: true }).click();
     }
 
     /**
@@ -311,31 +351,51 @@ export class ConsolePage {
         await this.#page.screenshot({ path });
     }
 
-    async pressTab(): Promise<void> {
-        await this.#page.keyboard.press("Tab");
+    /**
+     * Presses Tab until the focus has been in `count` places, and returns them. Presses that stay in one, as between
+     * the parts of a time field, which are as many as the browser's locale writes, count once; no more than a few of
+     * those are spent, so fewer places than asked for are returned when Tab stops moving.
+     */
+    async tabThroughStops(count: number): Promise<FocusedStop[]> {
+        const stops: FocusedStop[] = [];
+        for (let press = 0; press < count + MOST_EXTRA_PRESSES && stops.length < count; press += 1) {
+            await this.#page.keyboard.press("Tab");
+            const next = await this.readFocus();
+            if (next.stop !== stops.at(-1)?.stop) {
+                stops.push(next);
+            }
+        }
+        return stops;
     }
 
     // Two of the stops are third-party elements with no role or name of their own to select them by.
     async readFocus(): Promise<FocusedStop> {
         return this.#page.evaluate(async () => {
             const element = document.activeElement as HTMLElement;
+            // A slider's focus is on an input nothing shows: its ring is drawn on the thumb around it.
+            const drawn = (element.matches("input[type=range]") ? element.parentElement : element) ?? element;
             // A control may ease its outline's colour in, so the outline is read once that has ended.
-            await Promise.all(element.getAnimations().map((animation) => animation.finished));
-            const style = getComputedStyle(element);
+            await Promise.all(drawn.getAnimations().map((animation) => animation.finished));
+            const style = getComputedStyle(drawn);
             const names: [string, string][] = [
                 [".deck-events-root", "deck-events-root"],
                 [".maplibregl-canvas", "map canvas"],
-                ["input[type=range]", "trail slider"],
+                // Its words are the moment, which changes.
+                ['[aria-label$="Go to a time"]', "time readout"],
             ];
             const name = names.find(([selector]) => element.matches(selector))?.[1];
+            // A field or a list has no words of its own that name it.
+            const words = element.matches("input, [role=combobox]")
+                ? element.getAttribute("aria-label")
+                : element.textContent;
             /*
              * An ancestor that hides its overflow cuts off an outline reaching past it, and the computed style
              * stays the same. Not seen here: an outline covered by something drawn over it.
              */
-            const box = element.getBoundingClientRect();
+            const box = drawn.getBoundingClientRect();
             const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
             let isOutlineClipped = false;
-            for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+            for (let parent = drawn.parentElement; parent; parent = parent.parentElement) {
                 if (getComputedStyle(parent).overflow !== "visible") {
                     const frame = parent.getBoundingClientRect();
                     isOutlineClipped ||=
@@ -346,7 +406,7 @@ export class ConsolePage {
                 }
             }
             return {
-                stop: name ?? element.textContent,
+                stop: name ?? words,
                 isFocusVisible: element.matches(":focus-visible"),
                 hasOutline: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0,
                 outlineColour: style.outlineColor,

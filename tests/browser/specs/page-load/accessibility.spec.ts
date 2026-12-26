@@ -1,4 +1,3 @@
-import { type FocusedStop } from "../../drivers/console/console-page";
 import { expectNoViolations, waitForMap } from "../../dsl/console/accessibility";
 import { ATTRIBUTION } from "../../dsl/console/attribution";
 import { openConsole, STALE_TEXT } from "../../dsl/console/console";
@@ -7,29 +6,29 @@ import { expect, test } from "../../fixtures";
 
 test.describe.configure({ retries: 0 });
 
-// The tab stops in DOM order.
-const TAB_STOPS = [
-    "deck-events-root",
-    "map canvas",
-    "trail slider",
-    // The time cursor's steps back; while live the steps forward are disabled and Back to live is not there.
-    "−1 h",
-    "−1 min",
-    "−10 s",
-    "© HSL 2026",
-    "CC BY 4.0",
-    "OpenFreeMap",
-    "© OpenMapTiles",
-    "OpenStreetMap",
-];
+// The tab stops in the order they are read: the map, the time section from its top, the attribution.
+const MAP_STOPS = ["deck-events-root", "map canvas"];
+// While live the steps forward and Live are disabled, so they are no stops.
+const STEP_STOPS = ["−1 h", "−1 min", "−10 s"];
+const CURSOR_STOPS = ["Trail", "Time cursor, last 7 days"];
+const ATTRIBUTION_STOPS = ["© HSL 2026", "CC BY 4.0", "OpenFreeMap", "© OpenMapTiles", "OpenStreetMap"];
 
 // The page has one arrangement from 1152px and another below it; the second size is the design brief's phone.
 const SIZES = [
-    { name: "on a desktop", viewport: { width: 1280, height: 720 } },
-    { name: "on a phone", viewport: { width: 390, height: 844 } },
+    {
+        name: "on a desktop",
+        viewport: { width: 1280, height: 720 },
+        stops: [...MAP_STOPS, ...CURSOR_STOPS, ...STEP_STOPS, "Day", "Time, Helsinki", "Go", ...ATTRIBUTION_STOPS],
+    },
+    {
+        name: "on a phone",
+        viewport: { width: 390, height: 844 },
+        // "Go to" is behind the readout.
+        stops: [...MAP_STOPS, ...CURSOR_STOPS, "time readout", ...STEP_STOPS, ...ATTRIBUTION_STOPS],
+    },
 ];
 
-for (const { name, viewport } of SIZES) {
+for (const { name, viewport, stops } of SIZES) {
     test.describe(name, () => {
         test.use({ viewport });
 
@@ -37,14 +36,10 @@ for (const { name, viewport } of SIZES) {
             await openConsole(consolePage);
             await waitForMap(consolePage);
 
-            const focused: FocusedStop[] = [];
-            for (const _stop of TAB_STOPS) {
-                await consolePage.pressTab();
-                focused.push(await consolePage.readFocus());
-            }
+            const focused = await consolePage.tabThroughStops(stops.length);
 
             expect(focused).toEqual(
-                TAB_STOPS.map((stop) => ({
+                stops.map((stop) => ({
                     stop,
                     isFocusVisible: true,
                     hasOutline: true,

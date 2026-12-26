@@ -65,6 +65,37 @@ const createHaltedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
     createPositionReport("later-2", vehicle, 0, 60.1724, 24.946),
 ];
 
+const HELSINKI = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Helsinki",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+});
+
+/** The Helsinki date, `2026-12-11`, and time, `14:32:07`, of an instant. */
+const toHelsinki = (atMs: number) => {
+    const [date = "", time = ""] = HELSINKI.format(atMs).split(", ");
+    return { date, time };
+};
+
+/** How "Go to" names the day of a moment of the last seconds: just after midnight it is yesterday's. */
+const describeDay = (atMs: number): string =>
+    toHelsinki(atMs).date === toHelsinki(Date.now()).date ? "Today" : "Yesterday";
+
+/** The seconds from the earlier time of day to the later one, `HH:MM:SS` at the end of each text. */
+const countSecondsBetween = (earlier: string, later: string): number => {
+    const toSeconds = (text: string) =>
+        text
+            .slice(-8)
+            .split(":")
+            .reduce((sum, part) => sum * 60 + Number(part), 0);
+    return (toSeconds(later) - toSeconds(earlier) + 86_400) % 86_400;
+};
+
 // Long enough that steps of 10 s land well inside it.
 const SHORTEST_GAP_MS = 90_000;
 
@@ -206,4 +237,53 @@ test("a moment in a Recording gap shows an empty map, and no lookup is sent for 
     // Well over the 250 ms a selection stands still before it is asked.
     await consolePage.observeFor(2000);
     expect(lookupMoments.filter((atMs) => atMs > gap.startMs && atMs < gap.endMs)).toEqual([]);
+});
+
+test("the keyboard alone takes the map an hour back and returns it to live", async ({ consolePage }, testInfo) => {
+    const [sentinel] = createFreshVehicles(1) as [Vehicle];
+    const key = getVehicleKey(sentinel);
+    await openConsole(consolePage);
+    await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
+    await waitForTrail(consolePage, key);
+    await consolePage.tabToTimeTrack();
+    const present = await consolePage.readTimeReadout();
+
+    await consolePage.pressKey("PageDown");
+
+    // The Vehicle reported only just now, so no moment of an hour ago holds it, recorded or not.
+    await expect.poll(() => readNewestPoint(consolePage, key)).toBeNull();
+    const past = await consolePage.readTimeReadout();
+    // An hour, less the seconds between the reading of the present and the key.
+    expect(countSecondsBetween(past, present)).toBeGreaterThanOrEqual(3590);
+    expect(countSecondsBetween(past, present)).toBeLessThanOrEqual(3600);
+    // A live readout runs; a past one stands.
+    await consolePage.observeFor(2000);
+    expect(await consolePage.readTimeReadout()).toEqual(past);
+    await consolePage.pressKey("End");
+    await expect.poll(() => readNewestPoint(consolePage, key)).not.toBeNull();
+});
+
+test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("Go to takes the map to the day and time asked for", async ({ consolePage }, testInfo) => {
+        // As the step-back case: 12 s of quiet, then up to a minute until the archive commits.
+        test.setTimeout(150_000);
+        const [sentinel, moved] = createFreshVehicles(2) as [Vehicle, Vehicle];
+        const key = getVehicleKey(moved);
+        await openConsole(consolePage);
+        await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
+        await waitForTrail(consolePage, getVehicleKey(sentinel));
+        await waitForQuiet(consolePage);
+        const momentMs = Date.now() - 10_000;
+
+        const answered = consolePage.waitForAnsweredLookup(PICTURE_TIMEOUT_MS);
+        await consolePage.goTo(describeDay(momentMs), toHelsinki(momentMs).time);
+        await publishScenario(testInfo, { messages: createMovedVehicleReports(moved) });
+
+        await answered;
+        await expect
+            .poll(() => readNewestPoint(consolePage, key), { message: "the Vehicle where it was at the moment" })
+            .toEqual([24.946, 60.1704]);
+    });
 });

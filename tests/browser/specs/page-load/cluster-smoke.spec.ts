@@ -16,8 +16,14 @@ const isOverlapping = (one: Box, other: Box): boolean =>
     one.y < other.y + other.height &&
     other.y < one.y + one.height;
 
-// Six steps, the trail slider and the legend. Counted, so that finding none does not read as covering none.
-const CONTROL_COUNT = 8;
+/*
+ * Counted, so that finding none does not read as covering none. On the desktop: six steps, Go, Live, the track and
+ * the trail, the day, the time and the legend. On the phone "Go to" is behind the readout, a button of its own.
+ */
+const CONTROL_COUNT = { desktop: 13, phone: 11 };
+
+// The panels' place on the phone ends this far above the bottom (plan 06.1-07's table of places over the map).
+const PHONE_PANELS_BOTTOM = 322;
 
 /** How many controls the loaded page has, and the boxes of those the attribution lies on. */
 const readCoveredControls = async (consolePage: ConsolePage): Promise<{ count: number; covered: Box[] }> => {
@@ -103,7 +109,7 @@ test.describe("console on nonprod", () => {
     });
 
     test("the attribution covers no control", async ({ consolePage }) => {
-        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT, covered: [] });
+        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT.desktop, covered: [] });
     });
 });
 
@@ -112,9 +118,11 @@ test.describe("console on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test("the attribution covers no control", async ({ consolePage }) => {
-        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT, covered: [] });
+        expect(await readCoveredControls(consolePage)).toEqual({ count: CONTROL_COUNT.phone, covered: [] });
 
         const legend = await consolePage.readLegendBox();
+        // The legend is the time section's highest part.
+        expect(legend?.y, "the legend's top edge").toBeGreaterThanOrEqual(844 - PHONE_PANELS_BOTTOM);
         const credit = await consolePage.readTextBox(ATTRIBUTION);
         expect(legend, "the legend has a box").not.toBeNull();
         expect((legend?.y ?? 0) + (legend?.height ?? 0), "the legend's bottom edge").toBeLessThanOrEqual(
