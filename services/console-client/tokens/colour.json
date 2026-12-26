@@ -49,20 +49,6 @@
         "mode-other": {
             "$value": "#C8C8D2",
             "$description": "A mode the client has not seen: the contract leaves the mode an open set, so it is drawn, not dropped."
-        },
-
-        "page-ink": {
-            "$value": "#1a1a1a",
-            "$description": "The page- colours are the ones of the page before variant B; they go with its components."
-        },
-        "page-surface": { "$value": "#ffffff" },
-        "page-link": { "$value": "#0b3d91" },
-        "page-border": { "$value": "#767676" },
-        "page-attribution-link": { "$value": "rgb(0 0 0 / 75%)" },
-        "page-panel": {
-            "$value": "#14161c",
-            "$description": "The controls drawn over the dark basemap: a dark translucent panel and light text, so a control reads as part of the map and not as a white card laid on it."
-        },
-        "page-panel-ink": { "$value": "#e6e8ee" }
+        }
     }
 }

@@ -6,7 +6,7 @@ export const DebugReadout = () => {
     const frameLine = useDebugLineStore((state) => state.frameLine);
 
     return (
-        <p className="mt-2 bg-page-surface/50 px-1.25 font-page-mono text-page-note/5 text-page-ink text-shadow-none">
+        <p className="mt-2 bg-panel px-1.25 text-label/5 text-ink tabular-nums text-shadow-none">
             <span className="block">{metricsLine}</span>
 
             <span className="block">{frameLine}</span>

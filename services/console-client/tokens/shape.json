@@ -4,8 +4,7 @@
         "sharp": { "$value": "1px", "$description": "A thumb or a dot that reads as square." },
         "mark": { "$value": "2px" },
         "control": { "$value": "3px" },
-        "panel": { "$value": "4px" },
-        "page": { "$value": "0.25rem" }
+        "panel": { "$value": "4px" }
     },
     "blur": {
         "$type": "dimension",

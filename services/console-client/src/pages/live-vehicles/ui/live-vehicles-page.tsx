@@ -6,8 +6,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { DEBUG_REQUESTED } from "../debug/debug-flag";
 import { DebugReadout } from "../debug/debug-readout";
 import { ConnectedStalenessBanner } from "../feed-health/connected-staleness-banner";
-import { LiveButton } from "../history-cursor/live-button";
-import { StepButtons } from "../history-cursor/step-buttons";
+import { TimeSection } from "../history-cursor/time-section";
 import { useRecordingHistory } from "../history-cursor/use-recording-history";
 import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
 import { getServerNowMs } from "../latency/server-clock-store";
@@ -23,8 +22,6 @@ import { TrailControl } from "./trail-control";
 import { VehicleLegend } from "./vehicle-legend";
 
 const HAS_WEBGL2 = isWebgl2Supported();
-
-const handleLiveShown = () => null;
 
 export const LiveVehiclesPage = () => {
     useVehicleStream();
@@ -62,19 +59,17 @@ export const LiveVehiclesPage = () => {
                 time={
                     // Without a map there is nothing a moment of the past could be shown on.
                     HAS_WEBGL2 ? (
-                        <>
-                            <VehicleLegend />
-
-                            <TrailControl
-                                seconds={trailSeconds}
-                                maxSeconds={PROJECT_SETTINGS.trail.seconds}
-                                onChange={handleTrailSecondsChange}
-                            />
-
-                            <StepButtons readNowMs={getServerNowMs} onLiveReached={handleLiveShown} />
-
-                            <LiveButton onReturned={handleLiveShown} />
-                        </>
+                        <TimeSection
+                            readNowMs={getServerNowMs}
+                            legend={<VehicleLegend />}
+                            trail={
+                                <TrailControl
+                                    seconds={trailSeconds}
+                                    maxSeconds={PROJECT_SETTINGS.trail.seconds}
+                                    onChange={handleTrailSecondsChange}
+                                />
+                            }
+                        />
                     ) : null
                 }
                 attribution={<Attribution />}

@@ -1,5 +1,5 @@
 import { clamp, isNil } from "es-toolkit";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, Ref } from "react";
 
 import { Slider } from "@/shared/ui";
 
@@ -20,6 +20,8 @@ export type TimeTrackProps = {
     /** Where the drag in progress has got to; null while there is none. The owner keeps it, for the readout too. */
     readonly draggedTarget: CursorTarget | null;
     readonly onDrag: (target: CursorTarget | null) => void;
+    /** For moving the focus to the track. */
+    readonly inputRef?: Ref<HTMLInputElement>;
 };
 
 const SPAN_SECONDS = CURSOR_LIMITS.SPAN_MS / 1000;
@@ -30,7 +32,7 @@ const toPercent = (fraction: number) => `${String(fraction * 100)}%`;
  * The last days as a slider, with its midnights and the stretches nothing was recorded in. A drag moves only the
  * thumb and the owner's `draggedTarget`; the cursor moves, and its moment is asked for, on the release or on a key.
  */
-export const TimeTrack = ({ readNowMs, draggedTarget, onDrag }: TimeTrackProps) => {
+export const TimeTrack = ({ readNowMs, draggedTarget, onDrag, inputRef }: TimeTrackProps) => {
     const size = useIsWide() ? "regular" : "touch";
     const target = useCursorStore((state) => state.target);
     const move = useCursorStore((state) => state.move);
@@ -86,6 +88,7 @@ export const TimeTrack = ({ readNowMs, draggedTarget, onDrag }: TimeTrackProps) 
                 label={`Time cursor, last ${String(SPAN_SECONDS / 86_400)} days`}
                 tone={isLive ? "live" : "past"}
                 size={size}
+                {...(isNil(inputRef) ? {} : { inputRef })}
                 min={0}
                 max={SPAN_SECONDS}
                 step={CURSOR_LIMITS.SHORT_STEP_MS / 1000}

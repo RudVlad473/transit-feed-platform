@@ -89,8 +89,14 @@ export const NarrowestDesktop = meta.story({
         if (window.innerWidth >= 1152) {
             await expectOneRow(canvas.getByRole("region", { name: "Time" }));
         }
+        // Not the scroll width: the track's thumb and end dot reach into the page's margin at the right end, as drawn.
         const region = canvas.getByRole("region", { name: "Time" });
-        await expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth);
+        const whole = region.getBoundingClientRect();
+        for (const part of within(region).getAllByRole("button")) {
+            const box = part.getBoundingClientRect();
+            await expect(box.left).toBeGreaterThanOrEqual(whole.left - 0.5);
+            await expect(box.right).toBeLessThanOrEqual(whole.right + 0.5);
+        }
     },
 });
 

@@ -13,7 +13,7 @@ describe("resolveClasses", () => {
         ["type size", "text-title", "text-ink"],
         ["text shadow", "text-shadow-over-map", "text-shadow-ink"],
         ["background image", "bg-canvas", "bg-time-scrim"],
-        ["font weight", "font-serif", "font-page-bold"],
+        ["font weight", "font-serif", "font-semibold"],
         ["shadow", "shadow-thumb-halo", "shadow-ink"],
     ])("keeps a project %s beside the colour or family that shares its prefix", (_, first, second) => {
         const classes = resolveClasses(first, second);

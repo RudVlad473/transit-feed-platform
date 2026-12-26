@@ -1,6 +1,7 @@
 import { Slider as BaseSlider } from "@base-ui/react/slider";
 import type { BaseUIEvent } from "@base-ui/react/types";
-import type { KeyboardEvent, ReactNode } from "react";
+import { isNil } from "es-toolkit";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { resolveClasses } from "../resolve-classes";
 import { sliderControlClasses, sliderFillClasses, sliderThumbClasses } from "./slider-classes";
@@ -15,6 +16,8 @@ export type SliderProps = Omit<BaseSlider.Root.Props<number>, "children" | "clas
     readonly size?: "regular" | "touch";
     /** The owner's own keys: true for a key it has taken, which the slider then leaves alone. */
     readonly onKey?: (event: KeyboardEvent<HTMLInputElement>) => boolean;
+    /** The thumb's input, which holds the focus: for an owner that moves the focus to the slider. */
+    readonly inputRef?: Ref<HTMLInputElement>;
     /** Marks on the track, under the thumb, which the owner places by their fraction of its width. */
     readonly children?: ReactNode;
     readonly className?: string;
@@ -27,6 +30,7 @@ export const Slider = ({
     thumb = "line",
     size = "regular",
     onKey,
+    inputRef,
     children,
     className,
     ...props
@@ -51,6 +55,8 @@ export const Slider = ({
                     </span>
 
                     <BaseSlider.Thumb
+                        // Left out without an owner's ref, which the input's own type does not take as undefined.
+                        {...(isNil(inputRef) ? {} : { inputRef })}
                         aria-label={label}
                         getAriaValueText={(_formatted, value) => getValueText(value)}
                         onKeyDown={handleKeyDown}
