@@ -56,6 +56,8 @@ const expectOneRow = async (region: HTMLElement) => {
     await expect(parts.at(-1)?.right).toBeLessThanOrEqual(whole.right + 0.5);
     const [readout, steps] = parts;
     await expect(Math.abs((readout?.top ?? 0) + (readout?.height ?? 0) / 2 - (steps?.top ?? 0) - 18)).toBeLessThan(2);
+    // The words before the fields stand on one line: a row too tight for them breaks them into two.
+    await expect(section.getByText("Go to").getBoundingClientRect().height).toBeLessThan(24);
     return { whole, steps };
 };
 

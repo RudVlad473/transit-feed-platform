@@ -62,7 +62,7 @@ export const GoToForm = ({ readNowMs, onDone }: GoToFormProps) => {
     return (
         <div role="group" aria-label="Go to" className="flex items-center gap-2">
             {/* The phone shows the fields alone; the group keeps the name. */}
-            <span aria-hidden="true" className="hidden text-label text-ink-muted wide:inline">
+            <span aria-hidden="true" className="hidden text-label whitespace-nowrap text-ink-muted wide:inline">
                 Go to
             </span>
 
