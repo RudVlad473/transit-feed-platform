@@ -1,6 +1,6 @@
 package dev.transitfeed.console.testsupport;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -16,16 +16,22 @@ class TcpForwarderTest {
         InetAddress loopback = InetAddress.getLoopbackAddress();
         try (ServerSocket target = new ServerSocket(0, 0, loopback);
                 TcpForwarder forwarder = new TcpForwarder(loopback.getHostAddress(), target.getLocalPort())) {
-            assertThatCode(() -> {
-                        for (int round = 0; round < 500; round++) {
-                            forwarder.open();
-                            try (Socket client = new Socket(loopback, forwarder.port());
-                                    Socket relayed = target.accept()) {
-                                forwarder.close();
-                            }
-                        }
-                    })
-                    .doesNotThrowAnyException();
+            target.setSoTimeout(5_000);
+            for (int round = 0; round < 500; round++) {
+                forwarder.open();
+                try (Socket client = new Socket(loopback, forwarder.port());
+                        Socket relayed = target.accept()) {
+                    forwarder.close();
+                }
+            }
+            forwarder.open();
+            try (Socket client = new Socket(loopback, forwarder.port());
+                    Socket relayed = target.accept()) {
+                relayed.setSoTimeout(5_000);
+                client.getOutputStream().write(42);
+
+                assertThat(relayed.getInputStream().read()).isEqualTo(42);
+            }
         }
     }
 }
