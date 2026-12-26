@@ -20,10 +20,21 @@ export type CursorStatus =
 /** How the last lookup of the moment the cursor is at ended for good; null while none has. */
 export type CursorAnswer = typeof SNAPSHOT_OUTCOME.PICTURE | typeof SNAPSHOT_OUTCOME.BEFORE_HISTORY | null;
 
-/** What the recording history says of a moment, or null when it leaves the answer to the lookup. */
-const resolveRecordedStatus = (atMs: number, history: RecordingHistory): CursorStatus | null => {
+/** What the recording history says of a past moment, or null when it leaves the answer to the lookup. */
+const resolveRecordedStatus = (
+    target: Extract<CursorTarget, { kind: typeof CURSOR_KIND.PAST }>,
+    history: RecordingHistory,
+): CursorStatus | null => {
     const { historyStartMs, gaps } = history;
-    if (isNil(historyStartMs) || atMs < historyStartMs) {
+    if (isNil(historyStartMs)) {
+        return { kind: CURSOR_STATUS.BEFORE_HISTORY, startMs: null };
+    }
+    // A typed time has no instant to compare until its lookup is answered.
+    if (!("atMs" in target)) {
+        return null;
+    }
+    const { atMs } = target;
+    if (atMs < historyStartMs) {
         return { kind: CURSOR_STATUS.BEFORE_HISTORY, startMs: historyStartMs };
     }
     // Both ends have data: the gap is what lies between them.
@@ -43,7 +54,7 @@ export const resolveCursorStatus = (
     if (target.kind === CURSOR_KIND.LIVE) {
         return { kind: CURSOR_STATUS.LIVE };
     }
-    const recorded = isNil(history) || !("atMs" in target) ? null : resolveRecordedStatus(target.atMs, history);
+    const recorded = isNil(history) ? null : resolveRecordedStatus(target, history);
     if (!isNil(recorded)) {
         return recorded;
     }

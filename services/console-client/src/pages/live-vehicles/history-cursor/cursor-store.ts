@@ -1,10 +1,11 @@
-import { isNil } from "es-toolkit";
+import { isEqual, isNil } from "es-toolkit";
 import { create } from "zustand";
 
 import { type PastPicture, SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
 
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
-import type { CursorMove } from "./move-cursor";
+import { type CursorMove, moveCursor } from "./move-cursor";
+import { useRecordingHistoryStore } from "./recording-history-store";
 import type { CursorAnswer } from "./resolve-cursor-status";
 
 type CursorStore = {
@@ -19,11 +20,7 @@ type CursorStore = {
      * picture again while the next moment is asked.
      */
     readonly dropPicture: () => void;
-    /**
-     * Moves the cursor by `stepMs`. A step from live starts at the server's present time in whole seconds, and one
-     * that reaches the present returns to live.
-     */
-    readonly stepBy: (stepMs: number, serverNowMs: number) => void;
+    /** Moves the cursor as `moveCursor` says, against the history read last. */
     readonly move: (move: CursorMove, serverNowMs: number) => void;
     readonly returnToLive: () => void;
     /** Takes the answer for the moment the cursor is at. */
@@ -43,14 +40,17 @@ export const useCursorStore = create<CursorStore>()((set) => ({
             return { picture: null, answer: state.answer === SNAPSHOT_OUTCOME.PICTURE ? null : state.answer };
         });
     },
-    stepBy: (stepMs, serverNowMs) => {
+    move: (move, serverNowMs) => {
         set((state) => {
-            const presentMs = Math.floor(serverNowMs / 1000) * 1000;
-            const atMs = ("atMs" in state.target ? state.target.atMs : presentMs) + stepMs;
-            return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs }, answer: null, refusals: 0 };
+            const historyStartMs = useRecordingHistoryStore.getState().history?.historyStartMs ?? null;
+            const target = moveCursor(state.target, move, { serverNowMs, historyStartMs });
+            // A move to where the cursor already is keeps the answer it has.
+            if (isEqual(target, state.target)) {
+                return state;
+            }
+            return target.kind === CURSOR_KIND.LIVE ? LIVE : { target, answer: null, refusals: 0 };
         });
     },
-    move: () => undefined,
     returnToLive: () => {
         set(LIVE);
     },
@@ -62,7 +62,16 @@ export const useCursorStore = create<CursorStore>()((set) => ({
                 return;
             }
             case SNAPSHOT_OUTCOME.PICTURE: {
-                set({ picture: outcome.picture, answer: outcome.kind, refusals });
+                set((state) => ({
+                    // The answer to a typed time names its instant. An answered moment is not asked again.
+                    target:
+                        "localTime" in state.target
+                            ? { kind: CURSOR_KIND.PAST, atMs: outcome.picture.atMs }
+                            : state.target,
+                    picture: outcome.picture,
+                    answer: outcome.kind,
+                    refusals,
+                }));
                 return;
             }
             case SNAPSHOT_OUTCOME.BEFORE_HISTORY: {

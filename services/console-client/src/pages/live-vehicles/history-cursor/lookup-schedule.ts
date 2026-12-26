@@ -42,7 +42,10 @@ export const IDLE_SCHEDULE: LookupSchedule = { selected: null, running: null, wa
  */
 export const selectLookupMoment = (target: CursorTarget, status: CursorStatus): PastMoment | null => {
     const isUnanswered = status.kind === CURSOR_STATUS.LOADING || status.kind === CURSOR_STATUS.WAITING;
-    return isUnanswered && target.kind === CURSOR_KIND.PAST && "atMs" in target ? { atMs: target.atMs } : null;
+    if (!isUnanswered || target.kind !== CURSOR_KIND.PAST) {
+        return null;
+    }
+    return "atMs" in target ? { atMs: target.atMs } : { localTime: target.localTime };
 };
 
 /** Asks the selected moment if its wait is over and nothing is under way, else says when to look again. */

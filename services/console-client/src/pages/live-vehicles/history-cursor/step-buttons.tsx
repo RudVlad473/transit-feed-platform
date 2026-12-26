@@ -4,20 +4,21 @@ import { Button } from "@/shared/ui";
 
 import { getServerNowMs } from "../latency/server-clock-store";
 import { CURSOR_KIND } from "./cursor-kind";
+import { CURSOR_MOVE } from "./cursor-move-kind";
 import { CURSOR_STEPS } from "./cursor-steps";
 import { useCursorStore } from "./cursor-store";
 
 export const StepButtons = () => {
-    const { targetKind, stepBy, returnToLive } = useCursorStore(
+    const { targetKind, move, returnToLive } = useCursorStore(
         useShallow((state) => ({
             targetKind: state.target.kind,
-            stepBy: state.stepBy,
+            move: state.move,
             returnToLive: state.returnToLive,
         })),
     );
 
     const handleStep = (stepMs: number) => {
-        stepBy(stepMs, getServerNowMs());
+        move({ kind: CURSOR_MOVE.STEP, stepMs }, getServerNowMs());
     };
     const handleLiveClick = () => {
         returnToLive();
