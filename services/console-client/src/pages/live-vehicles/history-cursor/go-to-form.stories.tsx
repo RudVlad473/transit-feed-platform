@@ -145,6 +145,21 @@ export const AnsweredWithAnotherTime = meta.story({
     },
 });
 
+export const PressedGo = meta.story({
+    beforeEach: () => {
+        moveTo("2026-12-09T10:00:00+02:00");
+    },
+    play: async ({ canvas }) => {
+        await pressKeys("{Tab}{Tab}");
+        await pressKeys("081500");
+
+        await clickPointer(canvas.getByRole("button", { name: "Go" }));
+
+        await expect(canvas.getByText("Wed 9 Dec, 08:15:00")).toBeVisible();
+        await expect(canvas.getByText("Done 1")).toBeVisible();
+    },
+});
+
 export const Emptied = meta.story({
     beforeEach: () => {
         moveTo("2026-12-09T10:00:00+02:00");

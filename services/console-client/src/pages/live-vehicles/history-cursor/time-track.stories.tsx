@@ -5,6 +5,7 @@ import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 import { pressKeys } from "#.storybook/keyboard";
 import { clickPointer } from "#.storybook/pointer";
 import preview from "#.storybook/preview";
+import { Button } from "@/shared/ui";
 
 import type { CursorTarget } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
@@ -262,6 +263,45 @@ export const SetWithoutADrag = meta.story({
 
         await expect(canvas.getByText("Moments asked: 1")).toBeVisible();
         await expect(canvas.getByText("Tue 8 Dec, 02:32:07")).toBeVisible();
+    },
+});
+
+/** A screen reader sets the value after a drag: what was dragged to no longer counts. */
+export const SetAfterADrag = meta.story({
+    play: async ({ canvas }) => {
+        const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
+        const control = findControl(input);
+        const box = control.getBoundingClientRect();
+        const middle = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+        const user = userEvent.setup();
+        await user.pointer({ keys: "[MouseLeft>]", target: control, coords: middle });
+        await user.pointer({ keys: "[/MouseLeft]", target: control, coords: middle });
+        await expect(canvas.getByText("Moments asked: 1")).toBeVisible();
+
+        await fireEvent.change(input, { target: { value: "518400" } });
+
+        await expect(canvas.getByText("Moments asked: 2")).toBeVisible();
+        await expect(canvas.getByText("Thu 10 Dec, 14:32:07")).toBeVisible();
+    },
+});
+
+/** The track takes its own keys only: Tab goes on to what follows it. */
+export const TabbedPast = meta.story({
+    render: () => (
+        <>
+            <TimeTrackDemo />
+
+            <Button>After the track</Button>
+        </>
+    ),
+    play: async ({ canvas }) => {
+        const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
+        await pressKeys("{Tab}");
+        await expect(input).toHaveFocus();
+
+        await pressKeys("{Tab}");
+
+        await expect(canvas.getByRole("button", { name: "After the track" })).toHaveFocus();
     },
 });
 
