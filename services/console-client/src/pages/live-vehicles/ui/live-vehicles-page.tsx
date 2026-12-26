@@ -14,6 +14,7 @@ import { isWebgl2Supported } from "../map/is-webgl2-supported";
 import { VehicleMap } from "../map/vehicle-map";
 import { Attribution } from "./attribution";
 import { ConnectedStatusSection } from "./connected-status-section";
+import { MapErrorBoundary } from "./map-error-boundary";
 import { MapUnavailable } from "./map-unavailable";
 import { PageOverlay } from "./page-overlay";
 import { TrailControl } from "./trail-control";
@@ -37,7 +38,9 @@ export const LiveVehiclesPage = () => {
         <main className="relative h-dvh overflow-hidden">
             <section className="absolute inset-0" aria-label="Vehicle map">
                 {HAS_WEBGL2 ? (
-                    <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} trailSeconds={trailSeconds} />
+                    <MapErrorBoundary>
+                        <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} trailSeconds={trailSeconds} />
+                    </MapErrorBoundary>
                 ) : (
                     <MapUnavailable />
                 )}

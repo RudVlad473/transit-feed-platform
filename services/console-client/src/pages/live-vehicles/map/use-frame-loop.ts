@@ -163,6 +163,8 @@ export const useFrameLoop = ({
             unsubscribe();
             unfollowCursor();
             document.removeEventListener("visibilitychange", discardWindows);
+            // The figures are of the frames this loop drew; with the map gone they would stand there for good.
+            useLatencyStore.getState().receiveAverages({ eventToScreenSeconds: null, ingestToScreenSeconds: null });
         };
         // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.
     }, [deckRef, zoomRef]);
