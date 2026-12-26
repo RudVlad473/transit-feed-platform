@@ -7,13 +7,13 @@ import {
     applyPositionsToHalts,
     createHaltRings,
     createPastHaltRings,
-    type Halt,
+    type Halts,
     removeOldHalts,
 } from "./halt-state";
 import type { VehicleTrail } from "./vehicle-state";
 
 const FIRST_EVENT_MS = Date.parse("2026-12-07T18:00:00Z");
-const NO_HALTS: ReadonlyMap<string, Halt> = new Map();
+const NO_HALTS: Halts = new Map();
 
 const arrival = (overrides: Partial<VehicleHaltEvent> = {}): VehicleHaltEvent => ({
     operator_id: "0055",
@@ -42,8 +42,7 @@ const report = (eventTime: string, latitude: number, longitude = 24.94): Vehicle
 const NORTH_15_METRES = 60.1701348981519;
 const NORTH_25_METRES = 60.17022483025316;
 
-const ringsOf = (halts: ReadonlyMap<string, Halt>, newestSeconds = 30) =>
-    createHaltRings(halts, FIRST_EVENT_MS, newestSeconds, 180);
+const ringsOf = (halts: Halts, newestSeconds = 30) => createHaltRings(halts, FIRST_EVENT_MS, newestSeconds, 180);
 
 const OPEN_RING = {
     key: "0055/01216",
@@ -72,8 +71,7 @@ const TWO_HALTS = [
     departure("2026-12-07T18:01:00Z"),
 ];
 
-const pastRingsOf = (halts: ReadonlyMap<string, Halt>, trails = [trailFrom(0)]) =>
-    createPastHaltRings(halts, trails, FIRST_EVENT_MS);
+const pastRingsOf = (halts: Halts, trails = [trailFrom(0)]) => createPastHaltRings(halts, trails, FIRST_EVENT_MS);
 
 describe("applyHaltEvents", () => {
     it("gives an open ring at the ars position for an arrival", () => {

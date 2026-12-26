@@ -1,4 +1,4 @@
-import { isPlainObject } from "es-toolkit";
+import { isNil, isPlainObject } from "es-toolkit";
 
 import type { VehicleBacklogEvent, VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
@@ -9,7 +9,10 @@ export type BacklogResult =
     | {
           readonly kind: "reports";
           readonly reports: readonly VehiclePositionEvent[];
-          /** The Vehicles halted at the connect, each as the event that began its halt. */
+          /**
+           * The arrivals and departures of the listed halts, each Vehicle's in time order: of the ended halts
+           * both events, then of the halts running at the connect the arrival.
+           */
           readonly halts: readonly VehicleHaltEvent[];
       }
     | { readonly kind: "rejected"; readonly reason: string };
@@ -82,25 +85,50 @@ const extractTimedPoints = (entry: unknown): readonly Timed[] => {
     return timed;
 };
 
-const extractHalt = (entry: unknown): readonly VehicleHaltEvent[] => {
-    if (isPlainObject(entry)) {
-        const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, event_time: eventTime } = entry;
-        const { latitude, longitude } = entry;
-        if (
-            typeof operatorId === "string" &&
-            typeof vehicleNumber === "string" &&
-            typeof mode === "string" &&
-            typeof eventTime === "string" &&
-            isFiniteNumber(latitude) &&
-            isFiniteNumber(longitude)
-        ) {
-            const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode };
-            return [{ ...vehicle, halted: true, event_time: eventTime, latitude, longitude }];
-        }
+/** The event that began a listed halt, or null for an entry that lacks one of its fields. */
+const createArrival = (entry: unknown): VehicleHaltEvent | null => {
+    if (!isPlainObject(entry)) {
+        return null;
     }
-    console.warn("backlog halt skipped: malformed entry");
-    return [];
+    const { operator_id: operatorId, vehicle_number: vehicleNumber, mode, event_time: eventTime } = entry;
+    const { latitude, longitude } = entry;
+    if (
+        typeof operatorId !== "string" ||
+        typeof vehicleNumber !== "string" ||
+        typeof mode !== "string" ||
+        typeof eventTime !== "string" ||
+        !isFiniteNumber(latitude) ||
+        !isFiniteNumber(longitude)
+    ) {
+        return null;
+    }
+    const vehicle = { operator_id: operatorId, vehicle_number: vehicleNumber, mode };
+    return { ...vehicle, halted: true, event_time: eventTime, latitude, longitude };
 };
+
+const extractHalt = (entry: unknown): readonly VehicleHaltEvent[] => {
+    const arrival = createArrival(entry);
+    if (isNil(arrival)) {
+        console.warn("backlog halt skipped: malformed entry");
+        return [];
+    }
+    return [arrival];
+};
+
+/** An ended halt as its arrival and its departure. */
+const extractEndedHalt = (entry: unknown): readonly VehicleHaltEvent[] => {
+    const arrival = createArrival(entry);
+    const endTime: unknown = isPlainObject(entry) ? entry.end_time : null;
+    // Without an end after its start the halt would stay running: a departure that is not later does not count.
+    if (isNil(arrival) || typeof endTime !== "string" || !(Date.parse(endTime) > Date.parse(arrival.event_time))) {
+        console.warn("backlog ended halt skipped: malformed entry");
+        return [];
+    }
+    return [arrival, { ...arrival, halted: false, event_time: endTime }];
+};
+
+const compareByEventTime = (a: VehicleHaltEvent, b: VehicleHaltEvent): number =>
+    Date.parse(a.event_time) - Date.parse(b.event_time);
 
 const compareByTimeThenKey = (a: Timed, b: Timed): number => {
     if (a.timeMs !== b.timeMs) {
@@ -142,6 +170,9 @@ export const parseBacklogValue = (value: unknown): BacklogResult => {
         return { kind: BACKLOG_KIND.REJECTED, reason: "no halts list" };
     }
     const timed = (value.vehicles as unknown[]).flatMap(extractTimedPoints).sort(compareByTimeThenKey);
-    const halts = (value.halts as unknown[]).flatMap(extractHalt);
+    // A frame from a server that lists no ended halts has none. They ended before a running halt began.
+    const endedHalts: unknown[] = Array.isArray(value.ended_halts) ? value.ended_halts : [];
+    const ended = endedHalts.flatMap(extractEndedHalt).sort(compareByEventTime);
+    const halts = [...ended, ...(value.halts as unknown[]).flatMap(extractHalt)];
     return { kind: BACKLOG_KIND.REPORTS, reports: timed.map((point) => point.report), halts };
 };

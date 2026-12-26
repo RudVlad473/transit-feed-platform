@@ -3,7 +3,15 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 import { PROJECT_SETTINGS } from "@/shared/config";
 
-import { applyHaltEvents, applyPositionsToHalts, createHaltRings, type Halt, type HaltRing } from "./halt-state";
+import {
+    applyHaltEvents,
+    applyPositionsToHalts,
+    createHaltRings,
+    createPastHaltRings,
+    type HaltRing,
+    type Halts,
+    removeOldHalts,
+} from "./halt-state";
 import {
     applyReports,
     createLiveReports,
@@ -33,9 +41,10 @@ export type VehicleStore = VehicleState & {
     readonly lastLiveBatch: readonly LiveReport[];
     /** The newest Ingest time of the held position reports, null before any; a stop event does not move it. */
     readonly newestIngestMs: number | null;
-    readonly halts: ReadonlyMap<string, Halt>;
-    /** Computed when halts or reports are taken: a selector has to return the same reference. */
+    readonly halts: Halts;
+    /** The newest halt of each Vehicle; computed when halts or reports are taken, as `trails` is. */
     readonly haltRings: readonly HaltRing[];
+    /** The halts ended on a drawn trail; computed with `haltRings`. */
     readonly pastHaltRings: readonly HaltRing[];
     /**
      * Takes a batch of arrivals and departures and computes the rings. It leaves the trails and
@@ -66,35 +75,44 @@ export type VehicleStore = VehicleState & {
 
 /*
  * Only a Vehicle held in `latest` gets a ring. A halt can arrive before the Vehicle's first report, and the
- * backlog can list one for a Vehicle that has gone silent, which no eviction would ever remove.
+ * backlog can list one for a Vehicle that has gone silent, which no eviction would ever remove. A past ring
+ * needs a trail, which only a held Vehicle has.
  */
-const createRings = (state: VehicleState, halts: ReadonlyMap<string, Halt>, limits: TrailLimits): readonly HaltRing[] =>
-    createHaltRings(
+const createRings = (
+    state: VehicleState,
+    trails: readonly VehicleTrail[],
+    halts: Halts,
+    limits: TrailLimits,
+): Pick<VehicleStore, "haltRings" | "pastHaltRings"> => ({
+    haltRings: createHaltRings(
         new Map([...halts].filter(([key]) => state.latest.has(key))),
         state.firstEventMs,
         state.newestSeconds,
         limits.trailSeconds,
-    );
+    ),
+    pastHaltRings: createPastHaltRings(halts, trails, state.firstEventMs),
+});
 
 const createSnapshot = (
     state: VehicleState,
-    halts: ReadonlyMap<string, Halt>,
+    halts: Halts,
     limits: TrailLimits,
     nowMs: number,
     receivedAtMs: readonly number[],
 ): Partial<VehicleStore> => {
     const kept = removeSilentVehicles(state, PROJECT_SETTINGS.vehicle.age_limit_seconds);
-    const keptHalts = new Map(halts);
+    const keptHalts = new Map(removeOldHalts(halts, kept.firstEventMs, kept.newestSeconds, limits.trailSeconds));
     for (const key of state.latest.keys()) {
         if (!kept.latest.has(key)) {
             keptHalts.delete(key);
         }
     }
+    const trails = createTrails(kept);
     return {
         ...kept,
-        trails: createTrails(kept),
+        trails,
         halts: keptHalts,
-        haltRings: createRings(kept, keptHalts, limits),
+        ...createRings(kept, trails, keptHalts, limits),
         snapshotAtMs: nowMs,
         receivedAtMs,
         newestIngestMs: getNewestIngestMs(kept.latest),
@@ -119,11 +137,9 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         pastHaltRings: [],
         receiveHalts: (events) => {
             set((state) => {
-                if (events.length === 0) {
-                    return state;
-                }
                 const halts = applyHaltEvents(state.halts, events);
-                return { halts, haltRings: createRings(state, halts, limits) };
+                // Nothing counted: the arrays keep their identity, so the map uploads nothing.
+                return halts === state.halts ? state : { halts, ...createRings(state, state.trails, halts, limits) };
             });
         },
         receiveReports: (reports, nowMs, receivedAtMs = []) => {

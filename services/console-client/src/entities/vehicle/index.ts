@@ -8,6 +8,7 @@ export {
     selectLastLiveBatch,
     selectNewestEventSeconds,
     selectNewestIngestMs,
+    selectPastHaltRings,
     selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
