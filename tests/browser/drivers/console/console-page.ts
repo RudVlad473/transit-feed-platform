@@ -1,16 +1,20 @@
+import { EventEmitter, once } from "node:events";
+
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page } from "@playwright/test";
 import { isNil } from "es-toolkit";
 
+import { dragWithRightButton, wheelUntilZoom } from "../map/map-gestures";
 import {
     type DrawnHaltRing,
     type DrawnTrail,
+    readBuildingsVisible,
     readHaltRings,
     readLayerIds,
     readMapTrails,
     readPastHaltSpan,
 } from "../map/map-trails";
-import { readMapView } from "../map/map-view";
+import { readMapView, watchMapPitches } from "../map/map-view";
 
 /*
  * The page object of the console's one page: how its parts are found and what can be done with it.
@@ -54,6 +58,8 @@ export class ConsolePage {
     readonly mapCanvas: Locator;
     /** The slider along the history. */
     readonly timeTrack: Locator;
+    /** The button that makes the map flat and tilts it again. */
+    readonly tacticalMap: Locator;
 
     readonly #page: Page;
     readonly #map: Locator;
@@ -69,6 +75,69 @@ export class ConsolePage {
         this.latencyNote = page.getByText(/^Averages over /);
         this.frameReadout = page.getByText(/^frame p95 /).first();
         this.timeTrack = page.getByRole("slider", { name: /^Time cursor/ });
+        this.tacticalMap = page.getByRole("button", { name: /^Tactical map/ });
+    }
+
+    /** Turns the wheel over the middle of the map until it is zoomed in to at least `zoom`. */
+    async zoomInTo(zoom: number): Promise<void> {
+        const { x, y } = await this.#readMapCentre();
+        await this.#page.mouse.move(x, y);
+        await wheelUntilZoom(this.#page, -100, (present) => present >= zoom);
+    }
+
+    /** Drags the middle of the map with the right button, which turns a tilted map. */
+    async turnMapByRightDrag(): Promise<void> {
+        await dragWithRightButton(this.#page, await this.#readMapCentre());
+    }
+
+    async #readMapCentre(): Promise<{ x: number; y: number }> {
+        const box = await this.#map.boundingBox();
+        if (isNil(box)) {
+            throw new Error("the map is not there");
+        }
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+
+    /**
+     * Presses a key with the focus on one of the map's two tab stops: deck.gl's own, which takes the gestures, or the
+     * basemap's canvas, which has key handling of its own.
+     */
+    async pressKeyOnMap(stop: "deck" | "basemap", key: string): Promise<void> {
+        // Neither has a role or a name of its own to be selected by.
+        const element = this.#map.locator(stop === "deck" ? ".deck-events-root" : ".maplibregl-canvas");
+        await element.press(key);
+    }
+
+    /** Asks the browser for reduced motion from now on. */
+    async askForReducedMotion(): Promise<void> {
+        await this.#page.emulateMedia({ reducedMotion: "reduce" });
+    }
+
+    /** Returns a reading of the pitch after each move of the map from now on. */
+    async watchMapPitches(): Promise<() => Promise<number[]>> {
+        return watchMapPitches(this.#page);
+    }
+
+    /**
+     * To be called before the page is loaded. Holds back the basemap's style, and returns what lets it through: until
+     * then the page has its deck and no basemap.
+     */
+    async holdBasemapStyle(): Promise<() => void> {
+        const held = new EventEmitter();
+        const released = once(held, "release");
+        await this.#page.route("**/styles/dark", async (route) => {
+            await released;
+            // On to the route of the context, which answers from the saved file.
+            await route.fallback();
+        });
+        return () => {
+            held.emit("release");
+        };
+    }
+
+    /** Whether the 3D buildings are drawn, or null without their layer. */
+    async readBuildingsVisible(): Promise<boolean | null> {
+        return readBuildingsVisible(this.#page);
     }
 
     /** Loads the page without waiting for its data. */

@@ -36,6 +36,19 @@ export const movePointer = async (page: Page, { x, y }: Point): Promise<void> =>
     await page.mouse.move(x, y);
 };
 
+/*
+ * A drag with the right button, to the left and down, which turns the map's bearing and pitch where turning is
+ * allowed.
+ */
+export const dragWithRightButton = async (page: Page, from: Point): Promise<void> => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down({ button: "right" });
+    await page.mouse.move(from.x - DRAG_START_PIXELS, from.y);
+    await page.mouse.move(from.x - 100, from.y + 60, { steps: 4 });
+    await page.mouse.up({ button: "right" });
+    await afterTwoAnimationFrames(page);
+};
+
 /** Turns the wheel by `deltaY` until the map's zoom is one that `done` accepts. */
 export const wheelUntilZoom = async (page: Page, deltaY: number, done: (zoom: number) => boolean): Promise<void> => {
     let zoom = Number.NaN;

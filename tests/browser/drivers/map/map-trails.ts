@@ -21,7 +21,7 @@ export type DrawnHaltRing = {
 
 type DeckLayer = {
     id?: string;
-    props: { data?: unknown; filterRange?: unknown };
+    props: { data?: unknown; filterRange?: unknown; visible?: boolean };
 };
 
 /** The parts of the deck.gl instance that are read here; the object itself has the whole of it. */
@@ -57,7 +57,10 @@ export const findDeck = async (page: Page): Promise<JSHandle<Deck | null>> =>
  * One prop of one layer, or without a layer the ids of all layers in drawing order.
  * Null when the instance or the named layer is not reachable.
  */
-const readDeck = async (page: Page, layer?: { id: string; prop: "data" | "filterRange" }): Promise<unknown> => {
+const readDeck = async (
+    page: Page,
+    layer?: { id: string; prop: "data" | "filterRange" | "visible" },
+): Promise<unknown> => {
     const deck = await findDeck(page);
     try {
         return await deck.evaluate((instance, wanted) => {
@@ -92,6 +95,10 @@ export const readHaltRings = async (page: Page, layerId: RingLayerId): Promise<D
         null
     );
 };
+
+/** Whether the 3D buildings are drawn, or null without their layer. */
+export const readBuildingsVisible = async (page: Page): Promise<boolean | null> =>
+    (await readDeck(page, { id: "buildings", prop: "visible" })) as boolean | null;
 
 /** The span of playhead times that the past halts' layer shows an end from, as `[from, to]`. */
 export const readPastHaltSpan = async (page: Page): Promise<[number, number] | null> =>
