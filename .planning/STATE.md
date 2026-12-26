@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: "06.1"
-current_phase_name: History cursor in the console
-current_plan: 11
-status: verifying
-stopped_at: Completed 06.1-11-PLAN.md
-last_updated: "2026-12-26T17:18:27.924Z"
+current_phase: "06.2"
+current_phase_name: Console on Vercel
+current_plan: 2
+status: executing
+stopped_at: Completed 06.2-01-PLAN.md
+last_updated: "2026-12-26T20:45:32.812Z"
 last_activity: 2026-12-26
-last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 7b07cdd11c0fb86ce7c6ffbe951b38fd08dc04bb
+last_activity_desc: Phase 06.2 execution started
+state_head: b729088e47f57febab7298ac60f543fd440dda0a
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 228
+  completed_plans: 229
   percent: 47
 ---
 
@@ -26,15 +26,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A visitor opens one page and sees live HSL vehicles on a map beside a pipeline-health panel, and the page says so when the data is stale.
-**Current focus:** Phase 6 — History read path
+**Current focus:** Phase 06.2 — Console on Vercel
 
 ## Current Position
 
-Phase: 06.1 — History cursor in the console
-Current Plan: 11
-Total Plans in Phase: 11
-Status: Phase complete — ready for verification
-Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
+Phase: 06.2 (Console on Vercel) — EXECUTING
+Current Plan: 2
+Total Plans in Phase: 5
+Status: Ready to execute
+Last activity: 2026-12-26 — Phase 06.2 execution started
 
 Progress: [█████░░░░░] 47%
 
@@ -274,6 +274,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P09 | 61min | 3 tasks | 40 files |
 | Phase 06.1 P10 | 100 min | 3 tasks | 33 files |
 | Phase 06.1 P11 | 160min | 3 tasks | 63 files |
+| Phase 06.2 P01 | 83min | 3 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -663,6 +664,9 @@ Recent decisions affecting current work:
 - [Phase 06.1]: Plan 10: the deck view and controller are DeckGL element props, because a value set with deck.setProps is undone at the next view change (CH-97; CH-98 to CH-103 are the other run choices)
 - [Phase 06.1]: The backdrop blur stays: smoothness against the page before is not verified on a loaded machine (CH-111)
 - [Phase 06.1]: One browser-suite invocation may take 25 minutes: scenario-map no longer fitted in 15 (CH-108)
+- [Phase 06.2]: 06.2-01: nonprod's page is on Vercel at nonprod-hsl-rudvlad473.vercel.app, following the branch console-nonprod; a check of a deployment compares the page's commit meta tag (VC-02, VC-15)
+- [Phase 06.2]: 06.2-01: console-server answers only the listed page origins under /api/; an unlisted Origin gets 403 (VC-04, VC-16)
+- [Phase 06.2]: 06.2-01: the EP-01 fetch override now covers four request test files and awaits the user's word (VC-18)
 
 ### Pending Todos
 
@@ -775,6 +779,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T17:18:23.567Z
-Stopped at: Completed 06.1-11-PLAN.md
+Last session: 2026-12-26T20:45:15.005Z
+Stopped at: Completed 06.2-01-PLAN.md
 Resume file: None
