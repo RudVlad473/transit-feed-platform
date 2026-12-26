@@ -4,8 +4,12 @@ import type { ReactNode } from "react";
 export type PageOverlayProps = {
     /** The top left corner; on the phone the top row and what hangs under it. */
     readonly status: ReactNode;
-    /** The top centre: the Staleness banner, or in a past view the past mark. */
+    /** The top centre: the Staleness banner. */
     readonly notice?: ReactNode;
+    /** Under it, in a past view, the past mark, which goes with the hidden interface. */
+    readonly mark?: ReactNode;
+    /** Whether the status, the mark and the time's place are hidden. */
+    readonly isHidden?: boolean;
     /** The top right corner: the map's controls. */
     readonly controls?: ReactNode;
     /** The bottom, over its scrim: what moves the time cursor. Absent without a map. */
@@ -18,7 +22,7 @@ export type PageOverlayProps = {
  * The places over the full-window map. A pointer goes through to the map everywhere but on the children of the
  * controls', the time's and the attribution's places.
  */
-export const PageOverlay = ({ status, notice, controls, time, attribution }: PageOverlayProps) => (
+export const PageOverlay = ({ status, notice, mark, controls, time, attribution }: PageOverlayProps) => (
     <div className="pointer-events-none absolute inset-0 z-1">
         {/* Text lies straight on the map, so the corner under it is darkened. */}
         <div
@@ -29,7 +33,11 @@ export const PageOverlay = ({ status, notice, controls, time, attribution }: Pag
         <div className="absolute inset-x-4 top-3 wide:top-5 wide:right-auto wide:left-6">{status}</div>
 
         {/* One under another: the empty banner of a past view takes no room beside the past mark. */}
-        <div className="absolute inset-x-4 top-34 flex flex-col items-center wide:top-5">{notice}</div>
+        <div className="absolute inset-x-4 top-34 flex flex-col items-center wide:top-5">
+            {notice}
+
+            {mark}
+        </div>
 
         <div className="absolute top-3 right-4 flex gap-2 *:pointer-events-auto wide:top-4">{controls}</div>
 

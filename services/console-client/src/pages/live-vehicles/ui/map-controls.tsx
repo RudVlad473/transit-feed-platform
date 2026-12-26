@@ -3,9 +3,14 @@ import { MapIcon, SwitchGlyph, Toggle } from "@/shared/ui";
 import { useIsWide } from "./use-is-wide";
 
 export type MapControlsProps = {
+    /** Without a map there is nothing to flatten or to bare. */
+    readonly hasMap?: boolean;
     /** Whether the map is flat and seen from above. */
     readonly isFlat: boolean;
     readonly onFlatChange: (isFlat: boolean) => void;
+    /** Whether the interface over the map is hidden. */
+    readonly isHidden?: boolean;
+    readonly onHiddenChange?: (isHidden: boolean) => void;
 };
 
 /** The map's own buttons, at the top right. */

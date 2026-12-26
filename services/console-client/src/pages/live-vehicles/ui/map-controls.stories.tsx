@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
@@ -6,16 +7,26 @@ import preview from "#.storybook/preview";
 
 import { MapControls } from "./map-controls";
 
-/** The controls with the state the page holds for them (EP-01). */
-const MapControlsDemo = ({ initiallyFlat = false }: { readonly initiallyFlat?: boolean }) => {
-    const [isFlat, setIsFlat] = useState(initiallyFlat);
+/** The controls with the state the page holds for them (EP-01), at the right as on the page. */
+const MapControlsDemo = ({ hasMap = true }: { readonly hasMap?: boolean }) => {
+    const [isFlat, setIsFlat] = useState(false);
     const handleFlatChange = (next: boolean) => {
         setIsFlat(next);
     };
+    const [isHidden, setIsHidden] = useState(false);
+    const handleHiddenChange = (next: boolean) => {
+        setIsHidden(next);
+    };
 
     return (
-        <div className="flex gap-2">
-            <MapControls isFlat={isFlat} onFlatChange={handleFlatChange} />
+        <div className="flex justify-end gap-2">
+            <MapControls
+                hasMap={hasMap}
+                isFlat={isFlat}
+                onFlatChange={handleFlatChange}
+                isHidden={isHidden}
+                onHiddenChange={handleHiddenChange}
+            />
         </div>
     );
 };
@@ -55,5 +66,37 @@ export const Flat = meta.story({
         await expect(button).toHaveAttribute("aria-pressed", "false");
         await expect(button).toHaveTextContent("3D");
         await pressKeys("{Enter}");
+    },
+});
+
+export const InterfaceHidden = meta.story({
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole("button", { name: "Hide interface" });
+        const tactical = canvas.getByRole("button", { name: /^Tactical map/u });
+        const before = button.getBoundingClientRect();
+
+        await expect([before.width, before.height]).toEqual(isWide() ? [164, 36] : [44, 44]);
+        button.focus();
+        await pressKeys("{Enter}");
+
+        // One element with another label, in the same place, so the focus stays on it.
+        await expect(button).toHaveAccessibleName("Show interface");
+        await expect(button).toHaveFocus();
+        const after = button.getBoundingClientRect();
+        await expect([after.left, after.top, after.width]).toEqual([before.left, before.top, before.width]);
+        const hidden = tactical.closest<HTMLElement>("[inert]");
+        await expect(isNil(hidden)).toBe(false);
+        await expect(getComputedStyle(hidden ?? tactical).opacity).toBe("0");
+
+        await pressKeys("{Enter}");
+        await expect(button).toHaveAccessibleName("Hide interface");
+        await expect(isNil(tactical.closest("[inert]"))).toBe(true);
+    },
+});
+
+export const NoMap = meta.story({
+    args: { hasMap: false },
+    play: async ({ canvas }) => {
+        await expect(canvas.queryAllByRole("button")).toHaveLength(0);
     },
 });
