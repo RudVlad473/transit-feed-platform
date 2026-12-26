@@ -5,7 +5,9 @@ import {
     formatHelsinkiDay,
     formatHelsinkiMoment,
     formatHelsinkiTime,
+    formatHelsinkiWeekday,
     formatTrackStart,
+    formatTypedMoment,
 } from "./format-helsinki-time";
 
 describe("formatHelsinkiMoment", () => {
@@ -30,8 +32,28 @@ describe("formatHelsinkiDay, formatHelsinkiTime and formatTrackStart", () => {
         ["formatHelsinkiTime", formatHelsinkiTime, "2026-12-11T06:15:00Z", "08:15:00"],
         ["formatHelsinkiTime in summer", formatHelsinkiTime, "2026-07-01T09:00:00Z", "12:00:00"],
         ["formatTrackStart", formatTrackStart, "2026-12-11T06:15:00Z", "Fri 11, 08:15"],
+        ["formatHelsinkiWeekday", formatHelsinkiWeekday, "2026-12-11T06:15:00Z", "Fri"],
+        [
+            "formatHelsinkiWeekday of a day that has not begun in UTC",
+            formatHelsinkiWeekday,
+            "2026-12-10T22:00:00Z",
+            "Fri",
+        ],
     ])("writes the form of %s", (_name, format, moment, written) => {
         const text = format(Date.parse(moment));
+
+        expect(text).toBe(written);
+    });
+});
+
+describe("formatTypedMoment", () => {
+    it.each([
+        ["a typed day and time", "2026-12-11T08:15:00", "Fri 11 Dec, 08:15:00"],
+        ["a day of one digit, held as wide as two", "2026-12-05T14:32:07", "Sat \u20075 Dec, 14:32:07"],
+        ["the first second of a day", "2026-12-11T00:00:00", "Fri 11 Dec, 00:00:00"],
+        ["a time the spring's clock change skips, as typed", "2027-03-28T03:30:00", "Sun 28 Mar, 03:30:00"],
+    ])("writes %s", (_name, localTime, written) => {
+        const text = formatTypedMoment(localTime);
 
         expect(text).toBe(written);
     });

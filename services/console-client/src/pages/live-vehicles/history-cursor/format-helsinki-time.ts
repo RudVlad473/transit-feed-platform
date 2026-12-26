@@ -63,6 +63,10 @@ export const formatHelsinkiMoment = (atMs: number): string => {
     return `${part("weekday")} ${day} ${part("month")}, ${formatHelsinkiTime(atMs)}`;
 };
 
+export const formatHelsinkiWeekday = (_atMs: number): string => "";
+
+export const formatTypedMoment = (_localTime: string): string => "";
+
 /** `Fri 11, 08:15`, where the time track begins. */
 export const formatTrackStart = (atMs: number): string => {
     const part = toParts(WORDS, atMs);
