@@ -286,6 +286,31 @@ Moving the offset itself, even by a share, halted the whole map whenever the mov
 recording of the processor's output on 2026-12-07, in a simulation, that clock stood still or leapt about 57 times a
 minute; on the same reports delivered once a second, never. The user saw both and called the second smooth.
 
+## The past halts' layer (2026-12-26)
+
+Small rings where each Vehicle halted along its drawn trail: a `ScatterplotLayer` of its own
+(`map/create-past-halts-layer.ts`), filtered on the GPU by the halt's end, so a frame changes two numbers and uploads
+nothing.
+
+Frame intervals of the live view with the layer and with it left out of the frame, 20 s each, two runs each, in one
+page, at the opening view with the trail at 180 s:
+
+| Run | Layer | Frames | p50, p95, p99, max (ms) | Frames over 33 ms | Long tasks |
+| --- | --- | --- | --- | --- | --- |
+| 1 | with | 1199 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+| 1 | without | 1199 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+| 2 | with | 1199 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+| 2 | without | 1199 | 16.7, 16.8, 16.8, 16.8 | 0 | 0 |
+
+Conditions: this host's GPU (NVIDIA GeForce GTX 1660 Ti) in a visible window inside WSL, not the user's browser;
+nonprod's test broker replaying 12 minutes of HSL's public feed recorded that morning, a Saturday and a holiday, with
+395 to 398 Vehicles and about 280 past halts within their trails. Every frame held the display's 60 Hz, so the reading
+shows that the layer drops no frame here and says nothing of its cost below one frame. A weekday peak has not been
+tried.
+
+The replay is a way to look at live motion without prod or the flag `live-feed`: record `mqtt.hsl.fi`, move each
+message's times to now, and publish it to the test broker inside `mise run nonprod:run`.
+
 ## Open questions
 
 Each question says what would answer it. Close one by moving it to "Answered" with the date, the number and

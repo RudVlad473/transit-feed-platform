@@ -22,3 +22,12 @@
   `ff5524da`). It can fail the gate's `vitest` step at random.
 - **A story run can time out on a loaded machine.** Once in six runs of the client's suite, while `mise run gate:scan`
   ran beside it, Storybook's test frame "did not become ready within 60000ms". No story failed.
+
+## From plan 06.1-04
+
+- **The ingest can restart once after a burst on the test broker** (nonprod, 2026-12-26). The producer serves delivery
+  reports only inside `produce()` (`poll(0)` in `shared/libs/event-log/python/src/event_log_client/producer.py`), so when
+  messages stop the last reports can stay unread. `HealthState` then counts a message as waiting, and after
+  `LIVENESS_TIMEOUT` (120 s) and three probes the pod is restarted. Seen once, about 3 minutes after a replay of 600
+  messages a second was stopped: liveness answered 503, exit 0. A live feed does not pause, and prod was not looked at.
+  A fix is to poll the producer on a timer as well; the plan changed no ingest code.
