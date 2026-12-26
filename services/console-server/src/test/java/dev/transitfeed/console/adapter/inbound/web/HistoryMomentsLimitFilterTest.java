@@ -28,8 +28,9 @@ import org.springframework.test.annotation.DirtiesContext;
 
 /**
  * Clients that ask for a moment of the buffer and do not read the answer, which keeps each request
- * being written. The buffer holds 4,000 Vehicles over a whole trail, so one answer is about 8 MiB,
- * more than the kernel's socket buffers take.
+ * being written.
+ *
+ * <p>The buffer is filled so that one answer is larger than the kernel's socket buffers take.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

@@ -27,8 +27,8 @@ spec:
       ipStrategy:
         depth: 0
 ---
-# Past moments of one visitor. console-server answers 4 at a time in all
-# (platform.history.max-moments-in-flight), so it takes four addresses to hold every place.
+# Past moments of one visitor, kept below the places console-server has over all visitors
+# (platform.history.max-moments-in-flight), so that one address cannot hold them all.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

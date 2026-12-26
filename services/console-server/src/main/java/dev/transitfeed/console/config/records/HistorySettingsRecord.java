@@ -8,12 +8,11 @@ import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * How console-server answers past moments. The timeouts towards the history reader are
- * ADR-tech-0023's; {@code retryAfter} is what a browser is told to wait when a moment or the gaps are
- * refused. {@code maxMomentsInFlight}: past moments answered at a time. One answer held 9.6 MiB of
- * heap at 80,520 points, so four hold an eighth of the pod's 307 MiB. {@code momentWriteDeadline}:
- * how long a client has to read one, from its first byte. Within 30 s an answer of 3.4 MB needs about
- * 1 Mbit/s.
+ * How console-server answers past moments; ADR-tech-0023 holds the timeouts and the capacity.
+ *
+ * <p>retryAfter: what a browser is told to wait when a moment or the gaps are refused.
+ * maxMomentsInFlight: bounds the past moments answered at a time, and so the heap they hold.
+ * momentWriteDeadline: from an answer's first byte, so it sets the slowest link that gets it whole.
  */
 public record HistorySettingsRecord(
         @NotNull @DefaultValue("http://history-reader:8000") URI readerUrl,
