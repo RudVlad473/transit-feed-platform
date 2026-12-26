@@ -36,7 +36,7 @@
     {
       "number": "6",
       "name": "History read path",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "06.1",
@@ -62,7 +62,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 11 of 15 · 40% · executing"
+    "reason": "Phase 12 of 15 · 47% · executing"
   },
-  "updated_at": "2026-12-25T15:50:54.114Z"
+  "updated_at": "2026-12-26T03:15:35.490Z"
 }

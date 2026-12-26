@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: History capture** - Every raw position is kept in an Iceberg lake on SeaweedFS, written by `refinement-processor` (completed 2026-12-16)
 - [x] **Phase 05.1: Shared Kafka and Schema Registry library** (INSERTED) - The Java and Python services share their Kafka and Schema Registry code, without pass-through methods (completed 2026-12-17)
 - [x] **Phase 05.3: Prod environment** (INSERTED) - A prod server exists beside nonprod, for the prod frontend to call (completed 2026-12-21)
-- [ ] **Phase 6: History read path** - The server answers where the vehicles were at any moment of the history
+- [x] **Phase 6: History read path** - The server answers where the vehicles were at any moment of the history (completed 2026-12-26)
 - [ ] **Phase 06.1: History cursor in the console** (INSERTED) - A user moves a time cursor back and forth, up to the current state, and sees where vehicles were on the map
 - [ ] **Phase 06.2: Console on Vercel** (INSERTED) - Vercel serves the console for prod and nonprod
 - [ ] **Phase 7: Measurement and acceptance** - The platform is measured against the host budget and passes its acceptance test
@@ -779,7 +779,7 @@ Plans:
   2. [SC-3] How `refinement-processor` hands a cleaned range to `console-server` (open in the system diagram) is decided from a measurement and recorded before the query code exists, along with how far back the history reaches; `console-server` never reads the lake.
   3. [SC-4] A boundary test between `console-server` and the real `refinement-processor` passes in a service's own tests; the `gate.fish --browser` list does not name it (reworded 2026-12-10, EP-16).
   4. [SC-5, server side] The answer for a moment, and the live stream, carry the halts that had already ended within the trail's length.
-**Plans**: 14/15 plans executed, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer. Nothing of this phase is pushed until the reader fits prod's memory (user, 2026-12-22; C-046 rule 6)
+**Plans**: 15/15 plans complete, at most 2 run at a time; plan 06-01 leads instead of a tracer, because SC-3 forbids query code before the record, and 06-07 is the tracer. Nothing of this phase is pushed until the reader fits prod's memory (user, 2026-12-22; C-046 rule 6)
 
 Plans:
 **Wave 1**
@@ -817,7 +817,7 @@ Plans:
 - [x] 06-13-PLAN.md — PLAN-05 boundary test in the processor's integration suite with a console-server container (SC-4)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 06-14-PLAN.md — everything once, the built reader's memory and times, rushmore update, refactor todos closed, the user decides how the held release goes on and the halt restart limit
+- [x] 06-14-PLAN.md — everything once, the built reader's memory and times, rushmore update, refactor todos closed, the user decides how the held release goes on and the halt restart limit
 
 ### Phase 06.1: History cursor in the console (INSERTED)
 
@@ -925,7 +925,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 4. Live map hardening | v1.0 | 38/38 | Complete    | 2026-12-10 |
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
-| 6. History read path | v1.0 | 14/15 | In Progress | - |
+| 6. History read path | v1.0 | 15/15 | Complete    | 2026-12-26 |
 | 06.1. History cursor in the console | v1.0 | 0/11 | Not started | - |
 | 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |

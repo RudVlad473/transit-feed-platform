@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: Live map and history (In Progress)
-current_phase: 6
-current_phase_name: History read path
+current_phase: "06.1"
+current_phase_name: History cursor in the console
 status: executing
-stopped_at: 06-14 Tasks 1 and 2 done; Task 3 checkpoint pending
-last_updated: "2026-12-25T17:07:17.518Z"
-last_activity: 2026-12-23
-last_activity_desc: Phase 6 execution started
-state_head: 4eb58c4937b9d95c412e2588a0ae7ac6bd820eac
+stopped_at: Phase 6 complete, ready to execute Phase 06.1
+last_updated: "2026-12-26T03:15:35.452Z"
+last_activity: 2026-12-26
+last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
+state_head: 06facbf798129f5e93e17ab9ce01f9dbcff09fcb
 progress:
   total_phases: 15
-  completed_phases: 6
-  total_plans: 217
-  completed_plans: 216
-  percent: 40
+  completed_phases: 7
+  total_plans: 228
+  completed_plans: 217
+  percent: 47
 ---
 
 # Project State
@@ -29,17 +29,17 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 6 (History read path) — EXECUTING
-Plan: 14 of 15
+Phase: 06.1 — History cursor in the console
+Plan: Not started
 Status: Ready to execute
-Last activity: 2026-12-23 — Phase 6 execution started
+Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
 
-Progress: [████░░░░░░] 40%
+Progress: [█████░░░░░] 47%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 203
+- Total plans completed: 218
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -57,6 +57,7 @@ Progress: [████░░░░░░] 40%
 | 05 | 18 | - | - |
 | 05.1 | 18 | - | - |
 | 05.3 | 11 | - | - |
+| 6 | 15 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none yet
@@ -736,5 +737,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25T17:07:12.904Z
-Stopped at: 06-14 Tasks 1 and 2 done; Task 3 checkpoint pending
+Stopped at: Phase 6 complete, ready to execute Phase 06.1
 Resume file: None
