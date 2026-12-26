@@ -18,7 +18,7 @@ export const LiveVehiclesPage = () => {
     return (
         <>
             <header className="flex flex-wrap items-baseline gap-x-4 px-4">
-                <h1 className="my-5 text-3xl font-bold">HSL live vehicles</h1>
+                <h1 className="my-5 text-page-title font-page-bold">HSL live vehicles</h1>
 
                 <FeedStatus />
 
@@ -26,7 +26,7 @@ export const LiveVehiclesPage = () => {
             </header>
 
             <main className="px-4">
-                <section className="relative h-map min-h-80" aria-label="Vehicle map">
+                <section className="relative h-page-map min-h-80" aria-label="Vehicle map">
                     {HAS_WEBGL2 ? <VehicleMap styleUrl={PROJECT_SETTINGS.map.style_url} /> : <MapUnavailable />}
 
                     <StalenessBanner />

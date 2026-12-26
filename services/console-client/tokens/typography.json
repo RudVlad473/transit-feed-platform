@@ -1,0 +1,36 @@
+{
+    "font": {
+        "$type": "fontFamily",
+        "serif": { "$value": "'IBM Plex Serif', Georgia, 'Times New Roman', serif" },
+        "page-mono": {
+            "$value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
+        },
+        "page-attribution": {
+            "$value": "'Helvetica Neue', Arial, Helvetica, sans-serif",
+            "$description": "The font of MapLibre's own attribution control, which the attribution element imitates."
+        }
+    },
+    "font-weight": {
+        "$type": "fontWeight",
+        "normal": { "$value": "400" },
+        "medium": { "$value": "500" },
+        "semibold": { "$value": "600" },
+        "page-bold": { "$value": "700" }
+    },
+    "text": {
+        "$type": "dimension",
+        "caption": { "$value": "11px" },
+        "caption--line-height": { "$value": "14px" },
+        "label": { "$value": "12px" },
+        "body": { "$value": "13px" },
+        "body--line-height": { "$value": "1.4" },
+        "title": { "$value": "15px" },
+        "title--line-height": { "$value": "20px" },
+        "readout": { "$value": "20px" },
+        "page-title": { "$value": "1.875rem" },
+        "page-title--line-height": { "$value": "calc(2.25 / 1.875)" },
+        "page-control": { "$value": "0.875rem" },
+        "page-control--line-height": { "$value": "calc(1.25 / 0.875)" },
+        "page-note": { "$value": "0.75rem" }
+    }
+}

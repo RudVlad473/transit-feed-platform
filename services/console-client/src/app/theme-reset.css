@@ -1,5 +1,15 @@
 /* Closes Tailwind's default namespaces, so only the project's tokens have classes. A file of its
-   own because it has to be imported before tokens.css, or it would clear the tokens too. */
+   own because it has to be imported before tokens.css, or it would clear the tokens too. The
+   spacing scale stays: its steps of 4px fit the design. */
 @theme {
     --color-*: initial;
+    --font-*: initial;
+    --font-weight-*: initial;
+    --text-*: initial;
+    --text-shadow-*: initial;
+    --radius-*: initial;
+    --shadow-*: initial;
+    --inset-shadow-*: initial;
+    --drop-shadow-*: initial;
+    --animate-*: initial;
 }

@@ -1,0 +1,12 @@
+{
+    "animate": {
+        "pulse": {
+            "$value": "live-pulse 1.6s ease-out infinite",
+            "$description": "The keyframes are rules, not values: src/app/styles.css holds them."
+        },
+        "breathe": { "$value": "breathe 1.3s ease-in-out infinite alternate" },
+        "sheen": { "$value": "sheen 2.4s ease-in-out infinite" },
+        "skeleton": { "$value": "skeleton 1.3s ease-in-out infinite" },
+        "rise": { "$value": "rise .38s cubic-bezier(.2,.8,.2,1) both" }
+    }
+}

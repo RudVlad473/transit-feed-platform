@@ -3,15 +3,60 @@
 /* Built from tokens/*.json: change a value there and run `pnpm run generate:tokens`. */
 @import "./tokens.css";
 
-@theme {
-    /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so
-     the map region has a height of its own: 60% of the viewport. */
-    --spacing-map: 60vh;
+/* The keyframes of the animation tokens, and the rule that stops them. */
+@keyframes live-pulse {
+    from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-live) 55%, transparent);
+    }
+    to {
+        box-shadow: 0 0 0 7px transparent;
+    }
+}
 
-    --font-sans: system-ui, sans-serif;
+@keyframes breathe {
+    from {
+        opacity: 0.45;
+    }
+    to {
+        opacity: 0.85;
+    }
+}
 
-    /* The font of MapLibre's own attribution control, which the attribution element imitates. */
-    --font-attribution: "Helvetica Neue", Arial, Helvetica, sans-serif;
+@keyframes sheen {
+    from {
+        transform: translateX(-60%);
+    }
+    to {
+        transform: translateX(60%);
+    }
+}
+
+@keyframes skeleton {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.4;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* By the class's text, so that a variant such as `sm:animate-rise` stops too. */
+@media (prefers-reduced-motion: reduce) {
+    [class*="animate-"] {
+        animation: none;
+    }
 }
 
 /* Third-party class names cannot carry utilities, and a focus ring belongs to every link. */

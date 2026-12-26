@@ -14,7 +14,7 @@ export const TrailControl = ({
 }) => {
     const id = useId();
     return (
-        <div className="absolute top-2 right-2 z-1 flex items-center gap-3 rounded bg-page-panel/80 px-3 py-2 text-sm text-page-panel-ink ring-1 ring-page-panel-ink/15 backdrop-blur-sm">
+        <div className="absolute top-2 right-2 z-1 flex items-center gap-3 rounded-page bg-page-panel/80 px-3 py-2 text-page-control text-page-panel-ink ring-1 ring-page-panel-ink/15 backdrop-blur-sm">
             <label htmlFor={id}>Trail</label>
 
             <input
@@ -30,7 +30,7 @@ export const TrailControl = ({
                 }}
             />
 
-            <output htmlFor={id} className="w-12 text-right font-mono">
+            <output htmlFor={id} className="w-12 text-right font-page-mono">
                 {seconds.toString()} s
             </output>
         </div>

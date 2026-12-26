@@ -5,11 +5,11 @@ export const buttonClasses = cva(
     {
         variants: {
             variant: {
-                outline: "border-control-line bg-control enabled:hover:bg-control-hover",
-                glass: "border-glass-line bg-glass enabled:hover:bg-control-hover",
-                warm: "border-past bg-past text-past-ink enabled:hover:bg-past-hover",
+                outline: "rounded-control border-control-line bg-control enabled:hover:bg-control-hover",
+                glass: "rounded-panel border-glass-line bg-glass backdrop-blur-glass enabled:hover:bg-control-hover",
+                warm: "rounded-control border-past bg-past text-past-ink enabled:hover:bg-past-hover",
                 // A cell of a button row, which the row's own lines divide.
-                cell: "border-0 bg-cell enabled:hover:bg-cell-hover disabled:text-cell-disabled-ink disabled:opacity-100",
+                cell: "rounded-none border-0 bg-cell enabled:hover:bg-cell-hover disabled:text-cell-disabled-ink disabled:opacity-100",
             },
             // `touch` is the height the phone layout gives a finger.
             size: { regular: "h-9", touch: "h-11" },

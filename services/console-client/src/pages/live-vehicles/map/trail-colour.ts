@@ -1,4 +1,6 @@
-import { TRAIL_STYLE } from "./trail-style";
+import { MODE_COLOURS } from "@/shared/config";
+
+const hasModeColour = (mode: string): mode is keyof typeof MODE_COLOURS => Object.hasOwn(MODE_COLOURS, mode);
 
 /**
  * The colour of a trail by the mode of its vehicle: one colour per mode of the feed. The contract
@@ -6,6 +8,6 @@ import { TRAIL_STYLE } from "./trail-style";
  * not dropped. The page has no other carrier of the mode, so colour is the only one.
  */
 export const getTrailColour = (mode: string): [number, number, number] => {
-    const known = Object.hasOwn(TRAIL_STYLE.COLOURS, mode) ? TRAIL_STYLE.COLOURS[mode] : undefined;
-    return [...(known ?? TRAIL_STYLE.COLOUR_UNKNOWN)];
+    const [red, green, blue] = MODE_COLOURS[hasModeColour(mode) ? mode : "other"];
+    return [red, green, blue];
 };

@@ -9,9 +9,20 @@ describe("resolveClasses", () => {
         expect(classes).toBe("px-2");
     });
 
-    it("keeps a project type size beside a project colour", () => {
-        const classes = resolveClasses("text-title", "text-ink");
+    it.each([
+        ["type size", "text-title", "text-ink"],
+        ["text shadow", "text-shadow-over-map", "text-shadow-ink"],
+        ["background image", "bg-canvas", "bg-time-scrim"],
+        ["font weight", "font-serif", "font-page-bold"],
+    ])("keeps a project %s beside the colour or family that shares its prefix", (_, first, second) => {
+        const classes = resolveClasses(first, second);
 
-        expect(classes).toBe("text-title text-ink");
+        expect(classes).toBe(`${first} ${second}`);
+    });
+
+    it("drops the earlier of two project radii", () => {
+        const classes = resolveClasses("rounded-control", "rounded-panel");
+
+        expect(classes).toBe("rounded-panel");
     });
 });

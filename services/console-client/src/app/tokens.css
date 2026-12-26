@@ -3,19 +3,48 @@
  */
 
 @theme {
+  --color-canvas: #0E1014;
   --color-ink: #E8EAF0;
   --color-ink-strong: #FFFFFF; /** Link hover and the focus ring. */
+  --color-ink-soft: #C3C8D1;
+  --color-ink-muted: #AEB4BF;
+  --color-ink-faint: #9AA1AD;
+  --color-ink-dim: #8C93A0;
+  --color-past: #E9DFC8;
+  --color-past-hover: #F6F0E2;
+  --color-past-ink: #1C1A16;
+  --color-past-text: #F4EEE1;
+  --color-past-dim: #8F8877;
+  --color-live: #4ADE80;
+  --color-stale: #F5B83D;
+  --color-stale-ink: #1F1500;
   --color-control: rgba(255,255,255,.05);
   --color-control-hover: rgba(255,255,255,.14);
   --color-control-line: rgba(255,255,255,.14);
   --color-glass: rgba(14,16,20,.55);
   --color-glass-line: rgba(255,255,255,.10);
-  --color-past: #E9DFC8;
-  --color-past-hover: #F6F0E2;
-  --color-past-ink: #1C1A16;
   --color-cell: rgba(10,11,14,.82);
   --color-cell-hover: rgba(40,43,50,.95);
+  --color-cell-line: rgba(232,234,240,.14);
+  --color-cell-divider: rgba(232,234,240,.32);
   --color-cell-disabled-ink: rgba(232,234,240,.35);
+  --color-field-line: rgba(255,255,255,.16);
+  --color-track: rgba(232,234,240,.2);
+  --color-track-fill: rgba(232,234,240,.75);
+  --color-tick: rgba(232,234,240,.35);
+  --color-thumb: #F4F5F8;
+  --color-edge-past: #5C6270;
+  --color-toggle-on-ink: #111318;
+  --color-toggle-off: rgba(255,255,255,.2);
+  --color-panel: rgba(17,19,24,.94);
+  --color-panel-line: rgba(233,223,200,.28);
+  --color-notice: #15171D; /** The panel that says the map is unavailable. */
+  --color-mode-bus: #17B8BE; /** One colour per mode of the feed. Bus and tram are the two colours of deck.gl's trips example (trailColor1, trailColor0) as the user chose them on 2026-11-29; train, metro and ferry were added the same day after the user saw that a quarter of the feed was not buses. How they read on the dark basemap was not seen. */
+  --color-mode-tram: #FD805D;
+  --color-mode-train: #B28DFF;
+  --color-mode-metro: #FF57AA;
+  --color-mode-ferry: #BED646;
+  --color-mode-other: #C8C8D2; /** A mode the client has not seen: the contract leaves the mode an open set, so it is drawn, not dropped. */
   --color-page-ink: #1a1a1a; /** The page- colours are the ones of the page before variant B; they go with its components. */
   --color-page-surface: #ffffff;
   --color-page-link: #0b3d91;
@@ -23,4 +52,45 @@
   --color-page-attribution-link: rgb(0 0 0 / 75%);
   --color-page-panel: #14161c; /** The controls drawn over the dark basemap: a dark translucent panel and light text, so a control reads as part of the map and not as a white card laid on it. */
   --color-page-panel-ink: #e6e8ee;
+  --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  --font-page-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-page-attribution: 'Helvetica Neue', Arial, Helvetica, sans-serif; /** The font of MapLibre's own attribution control, which the attribution element imitates. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-page-bold: 700;
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+  --text-label: 12px;
+  --text-body: 13px;
+  --text-body--line-height: 1.4;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-readout: 20px;
+  --text-page-title: 1.875rem;
+  --text-page-title--line-height: calc(2.25 / 1.875);
+  --text-page-control: 0.875rem;
+  --text-page-control--line-height: calc(1.25 / 0.875);
+  --text-page-note: 0.75rem;
+  --radius-mark: 2px;
+  --radius-control: 3px;
+  --radius-panel: 4px;
+  --radius-page: 0.25rem;
+  --blur-glass: 10px;
+  --spacing-page-map: 60vh; /** DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so the map region has a height of its own: 60% of the viewport. */
+  --text-shadow-over-map: 0 1px 2px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.7); /** Keeps text readable where it lies straight on the map. */
+  --background-image-past-vignette: radial-gradient(ellipse 80% 70% at 50% 42%, rgba(233,208,160,0) 45%, rgba(233,208,160,.06) 70%, rgba(233,208,160,.16) 100%);
+  --background-image-past-vignette-narrow: radial-gradient(ellipse 95% 65% at 50% 45%, rgba(233,208,160,0) 45%, rgba(233,208,160,.06) 70%, rgba(233,208,160,.16) 100%); /** The -narrow images are the phone layout's where it draws another one. */
+  --background-image-gap-screen-hatch: repeating-linear-gradient(135deg, rgba(10,11,14,.84) 0 12px, rgba(10,11,14,.64) 12px 24px);
+  --background-image-gap-mark-hatch: repeating-linear-gradient(135deg, rgba(232,234,240,.8) 0 2px, rgba(232,234,240,0) 2px 4px);
+  --background-image-status-scrim: radial-gradient(ellipse 100% 100% at 0% 0%, rgba(8,9,12,.86) 0%, rgba(8,9,12,.5) 45%, rgba(8,9,12,0) 78%);
+  --background-image-status-scrim-narrow: linear-gradient(to bottom, rgba(8,9,12,.9) 0%, rgba(8,9,12,.6) 50%, rgba(8,9,12,0) 100%);
+  --background-image-time-scrim: linear-gradient(to top, rgba(8,9,12,.95) 0%, rgba(8,9,12,.84) 48%, rgba(8,9,12,0) 100%);
+  --background-image-time-scrim-narrow: linear-gradient(to top, rgba(8,9,12,.95) 0%, rgba(8,9,12,.86) 55%, rgba(8,9,12,0) 100%);
+  --background-image-loading-sheen: linear-gradient(100deg, rgba(233,223,200,0) 38%, rgba(233,223,200,.07) 50%, rgba(233,223,200,0) 62%);
+  --animate-pulse: live-pulse 1.6s ease-out infinite; /** The keyframes are rules, not values: src/app/styles.css holds them. */
+  --animate-breathe: breathe 1.3s ease-in-out infinite alternate;
+  --animate-sheen: sheen 2.4s ease-in-out infinite;
+  --animate-skeleton: skeleton 1.3s ease-in-out infinite;
+  --animate-rise: rise .38s cubic-bezier(.2,.8,.2,1) both;
 }
