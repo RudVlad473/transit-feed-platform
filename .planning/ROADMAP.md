@@ -907,6 +907,7 @@ Plans:
   7. `refinement-processor`'s folders follow its three pods, each stratified inside, and its integration harness is split, as todo `2026-12-23-split-the-refinement-processor-by-pod.md` records (user, 2026-12-23 and 2026-12-24).
   8. Python (services and `shared/`) and `scripts/` follow the naming rules of `docs/rushmore/entity-router.md`, and the gate checks them, as todo `2026-12-24-enforce-the-naming-rules-in-python-and-scripts.md` records (user, 2026-12-24). It comes after criterion 7, which moves the same files.
   9. The console's live page is split into Feature-Sliced Design `widgets` and `entities` with no change in behaviour, and ADR-tech-0029 and the design rules say so, as todo `2026-12-26-split-the-live-page-into-widgets-and-entities.md` records (user, 2026-12-26).
+  10. No story holds a `play` function and a lint rule refuses one: interactions and assertions live in test files, as todo `2026-12-26-ban-play-functions-from-stories.md` records (user, 2026-12-26).
 **Plans**: TBD
 
 ### Phase 8: Punctuality layer with Airflow and dbt
