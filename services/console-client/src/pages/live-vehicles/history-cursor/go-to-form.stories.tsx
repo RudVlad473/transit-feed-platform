@@ -6,6 +6,7 @@ import { clickPointer } from "#.storybook/pointer";
 import preview from "#.storybook/preview";
 
 import { useCursorStore } from "./cursor-store";
+import { answerWithPicture } from "./cursor-story-setup";
 import { GoToForm } from "./go-to-form";
 import { useRecordingHistoryStore } from "./recording-history-store";
 import { TimeReadout } from "./time-readout";
@@ -101,6 +102,46 @@ export const Submitted = meta.story({
 
         await expect(canvas.getByText("Thu 10 Dec, 08:15:00")).toBeVisible();
         await expect(canvas.getByText("Done 1")).toBeVisible();
+    },
+});
+
+/** A correction made while the typed time is asked for stays when the answer comes. */
+export const CorrectedWhileAsked = meta.story({
+    beforeEach: () => {
+        moveTo("2026-12-09T10:00:00+02:00");
+    },
+    play: async ({ canvas }) => {
+        const time = canvas.getByLabelText("Time, Helsinki");
+        await pressKeys("{Tab}{Tab}");
+        await pressKeys("081500");
+        await pressKeys("{Enter}");
+        const readout = await canvas.findByText("Wed 9 Dec, 08:15:00");
+        // Back to the hours, also from the AM and PM that a 12-hour locale draws; the first part stops them.
+        await pressKeys("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+        await pressKeys("094000");
+        await expect(time).toHaveValue("09:40:00");
+
+        answerWithPicture("2026-12-09T08:15:00+02:00");
+
+        await waitFor(() => expect(readout).not.toHaveClass("animate-skeleton"));
+        await expect(time).toHaveValue("09:40:00");
+    },
+});
+
+/** An answer for another time than the one typed, as for the hour the spring's clock change skips, is shown. */
+export const AnsweredWithAnotherTime = meta.story({
+    beforeEach: () => {
+        moveTo("2026-12-09T10:00:00+02:00");
+    },
+    play: async ({ canvas }) => {
+        const time = canvas.getByLabelText("Time, Helsinki");
+        await pressKeys("{Tab}{Tab}");
+        await pressKeys("081500");
+        await pressKeys("{Enter}");
+
+        answerWithPicture("2026-12-09T09:15:00+02:00");
+
+        await waitFor(() => expect(time).toHaveValue("09:15:00"));
     },
 });
 

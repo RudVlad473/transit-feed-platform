@@ -1,3 +1,4 @@
+import { isEqual } from "es-toolkit";
 import { useState } from "react";
 
 import { Button, Select, TimeField } from "@/shared/ui";
@@ -38,7 +39,10 @@ export const GoToForm = ({ readNowMs, onDone }: GoToFormProps) => {
     const today = usePresentDate(readNowMs);
     const [form, setForm] = useState(() => ({ target, fields: toFields(target, readNowMs()) }));
     if (form.target !== target) {
-        setForm({ target, fields: toFields(target, readNowMs()) });
+        const next = toFields(target, readNowMs());
+        // The answer to a typed time replaces the target and leaves the cursor where it is: an edit stays.
+        const isSameMoment = isEqual(next, toFields(form.target, readNowMs()));
+        setForm({ target, fields: isSameMoment ? form.fields : next });
     }
     const { date, time } = form.fields;
 
