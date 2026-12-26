@@ -44,7 +44,7 @@ const createMovedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
 test("a step back shows where a Vehicle was at that moment, once the history has it, and Back to live where it is now", async ({
     consolePage,
 }, testInfo) => {
-    // Up to 12 s of quiet and a minute of archiving.
+    // Measured 24 s to 78 s on nonprod (2026-12-26): 12 s of quiet, then up to a minute until the archive commits.
     test.setTimeout(150_000);
     const [sentinel, moved] = createFreshVehicles(2) as [Vehicle, Vehicle];
     const key = getVehicleKey(moved);
@@ -55,16 +55,16 @@ test("a step back shows where a Vehicle was at that moment, once the history has
         .poll(() => consolePage.readSecondsSinceLastData(), { timeout: 30_000 })
         .toBeGreaterThanOrEqual(QUIET_SECONDS);
 
+    const answered = consolePage.waitForAnsweredLookup(PICTURE_TIMEOUT_MS);
     // Nothing this new is recorded yet, so this moment is refused at first.
     await consolePage.pressTimeButton("Back 10 seconds");
     // Published after the step, so only a lookup asked again can answer with this Vehicle.
     await publishScenario(testInfo, { messages: createMovedVehicleReports(moved) });
 
+    // Looked at after the answer: until then a map that stayed live could show the first place for a moment.
+    await answered;
     await expect
-        .poll(() => readNewestPoint(consolePage, key), {
-            message: "the Vehicle where it was at the moment",
-            timeout: PICTURE_TIMEOUT_MS,
-        })
+        .poll(() => readNewestPoint(consolePage, key), { message: "the Vehicle where it was at the moment" })
         .toEqual([24.946, 60.1704]);
     await consolePage.pressTimeButton("Back to live");
     await expect.poll(() => readNewestPoint(consolePage, key)).toEqual([24.946, 60.1724]);

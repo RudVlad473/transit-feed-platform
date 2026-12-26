@@ -125,6 +125,14 @@ export class ConsolePage {
         return match ? Number(match[1]) : null;
     }
 
+    /** Resolves once a lookup of a past moment is answered with its picture. Call it before what brings the answer. */
+    async waitForAnsweredLookup(timeoutMs: number): Promise<void> {
+        await this.#page.waitForResponse(
+            (response) => response.url().includes("/api/v1/snapshots:lookup") && response.ok(),
+            { timeout: timeoutMs },
+        );
+    }
+
     /** Presses one of the time cursor's buttons, found by its accessible name, such as "Back 10 seconds". */
     async pressTimeButton(name: string): Promise<void> {
         await this.#page.getByRole("button", { name, exact: true }).click();
