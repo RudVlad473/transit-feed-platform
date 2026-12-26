@@ -2,7 +2,8 @@ import { isNil } from "es-toolkit";
 
 import { SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
 
-import type { CursorTarget } from "./cursor-kind";
+import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
+import { CURSOR_STATUS } from "./cursor-status-kind";
 import { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
 import { LOOKUP_TIMING } from "./lookup-timing";
 import type { CursorStatus } from "./resolve-cursor-status";
@@ -36,7 +37,13 @@ export type LookupStep = {
 
 export const IDLE_SCHEDULE: LookupSchedule = { selectedMs: null, runningMs: null, waitingUntilMs: null, refusals: 0 };
 
-export const selectLookupMs = (_target: CursorTarget, _status: CursorStatus): number | null => null;
+/**
+ * The moment there is something to ask of: none while live, once the picture has come, or where nothing was recorded.
+ */
+export const selectLookupMs = (target: CursorTarget, status: CursorStatus): number | null => {
+    const isUnanswered = status.kind === CURSOR_STATUS.LOADING || status.kind === CURSOR_STATUS.WAITING;
+    return isUnanswered && target.kind === CURSOR_KIND.PAST ? target.atMs : null;
+};
 
 /** Asks the selected moment if its wait is over and nothing is under way, else says when to look again. */
 const resolveStep = (schedule: LookupSchedule, nowMs: number, outcome: SnapshotOutcome | null = null): LookupStep => {

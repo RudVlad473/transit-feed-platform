@@ -1,7 +1,9 @@
-import type { SNAPSHOT_OUTCOME } from "@/entities/vehicle";
+import { isNil } from "es-toolkit";
 
-import type { CursorTarget } from "./cursor-kind";
-import type { CURSOR_STATUS } from "./cursor-status-kind";
+import { SNAPSHOT_OUTCOME } from "@/entities/vehicle";
+
+import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
+import { CURSOR_STATUS } from "./cursor-status-kind";
 import type { RecordingHistory } from "./recording-history-outcome";
 
 export type CursorStatus =
@@ -18,7 +20,42 @@ export type CursorStatus =
 /** How the last lookup of the moment the cursor is at ended for good; null while none has. */
 export type CursorAnswer = typeof SNAPSHOT_OUTCOME.PICTURE | typeof SNAPSHOT_OUTCOME.BEFORE_HISTORY | null;
 
+/** What the recording history says of a moment, or null when it leaves the answer to the lookup. */
+const resolveRecordedStatus = (atMs: number, history: RecordingHistory): CursorStatus | null => {
+    const { historyStartMs, gaps } = history;
+    if (isNil(historyStartMs) || atMs < historyStartMs) {
+        return { kind: CURSOR_STATUS.BEFORE_HISTORY, startMs: historyStartMs };
+    }
+    // Both ends have data: the gap is what lies between them.
+    const gap = gaps.find(({ startMs, endMs }) => startMs < atMs && atMs < endMs);
+    return isNil(gap) ? null : { kind: CURSOR_STATUS.GAP, ...gap };
+};
+
+/**
+ * What the page shows for the cursor: the one place that puts its target, the lookup and the recording history together.
+ * The history stands over the lookup, since the server answers a moment in a gap with the picture as it was before.
+ */
 export const resolveCursorStatus = (
-    _cursor: { readonly target: CursorTarget; readonly answer: CursorAnswer; readonly refusals: number },
-    _history: RecordingHistory | null,
-): CursorStatus => ({ kind: "live" });
+    cursor: { readonly target: CursorTarget; readonly answer: CursorAnswer; readonly refusals: number },
+    history: RecordingHistory | null,
+): CursorStatus => {
+    const { target, answer, refusals } = cursor;
+    if (target.kind === CURSOR_KIND.LIVE) {
+        return { kind: CURSOR_STATUS.LIVE };
+    }
+    const recorded = isNil(history) ? null : resolveRecordedStatus(target.atMs, history);
+    if (!isNil(recorded)) {
+        return recorded;
+    }
+    if (answer === SNAPSHOT_OUTCOME.BEFORE_HISTORY) {
+        return { kind: CURSOR_STATUS.BEFORE_HISTORY, startMs: history?.historyStartMs ?? null };
+    }
+    if (answer === SNAPSHOT_OUTCOME.PICTURE) {
+        return { kind: CURSOR_STATUS.SHOWN };
+    }
+    return { kind: refusals > 0 ? CURSOR_STATUS.WAITING : CURSOR_STATUS.LOADING };
+};
+
+/** Whether nothing was recorded for the moment, so that there is no picture to show or to ask for. */
+export const hasNoRecordedData = (status: CursorStatus): boolean =>
+    status.kind === CURSOR_STATUS.GAP || status.kind === CURSOR_STATUS.BEFORE_HISTORY;

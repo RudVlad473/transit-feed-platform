@@ -1,3 +1,4 @@
+export { parseRetryAfterMs } from "./parse-retry-after";
 export type { RecordingHistory } from "./recording-history";
 export type { Snapshot } from "./snapshot";
 export type { ServerTime } from "./server-time";

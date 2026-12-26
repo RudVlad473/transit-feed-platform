@@ -1,3 +1,4 @@
+import { isNil } from "es-toolkit";
 import { create } from "zustand";
 
 import { type PastPicture, SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
@@ -12,6 +13,10 @@ type CursorStore = {
     readonly answer: CursorAnswer;
     /** How often the moment the cursor is at has been refused. */
     readonly refusals: number;
+    /**
+     * Drops the held picture, for a moment nothing was recorded at: the map is empty there, and must not show that
+     * picture again while the next moment is asked.
+     */
     readonly dropPicture: () => void;
     /**
      * Moves the cursor by `stepMs`. A step from live starts at the server's present time in whole seconds, and one
@@ -28,23 +33,42 @@ const LIVE = { target: { kind: CURSOR_KIND.LIVE }, picture: null, answer: null, 
 
 export const useCursorStore = create<CursorStore>()((set) => ({
     ...LIVE,
-    dropPicture: () => undefined,
+    dropPicture: () => {
+        set((state) => {
+            if (isNil(state.picture)) {
+                return state;
+            }
+            return { picture: null, answer: state.answer === SNAPSHOT_OUTCOME.PICTURE ? null : state.answer };
+        });
+    },
     stepBy: (stepMs, serverNowMs) => {
         set((state) => {
             const presentMs = Math.floor(serverNowMs / 1000) * 1000;
             const atMs = (state.target.kind === CURSOR_KIND.PAST ? state.target.atMs : presentMs) + stepMs;
-            return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs }, refusals: 0 };
+            return atMs >= presentMs ? LIVE : { target: { kind: CURSOR_KIND.PAST, atMs }, answer: null, refusals: 0 };
         });
     },
     returnToLive: () => {
         set(LIVE);
     },
     receiveOutcome: (outcome, refusals) => {
-        // Only a browser clock running ahead before the first clock sample asks for the future.
-        if (outcome.kind === SNAPSHOT_OUTCOME.IN_THE_FUTURE) {
-            set(LIVE);
-            return;
+        switch (outcome.kind) {
+            // Only a browser clock running ahead before the first clock sample asks for the future.
+            case SNAPSHOT_OUTCOME.IN_THE_FUTURE: {
+                set(LIVE);
+                return;
+            }
+            case SNAPSHOT_OUTCOME.PICTURE: {
+                set({ picture: outcome.picture, answer: outcome.kind, refusals });
+                return;
+            }
+            case SNAPSHOT_OUTCOME.BEFORE_HISTORY: {
+                set({ answer: outcome.kind, refusals });
+                return;
+            }
+            case SNAPSHOT_OUTCOME.TRY_AGAIN: {
+                set({ refusals });
+            }
         }
-        set(outcome.kind === SNAPSHOT_OUTCOME.PICTURE ? { picture: outcome.picture, refusals } : { refusals });
     },
 }));

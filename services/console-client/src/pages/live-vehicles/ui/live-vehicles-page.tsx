@@ -4,6 +4,7 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { FeedStatus } from "../feed-health/feed-status";
 import { StalenessBanner } from "../feed-health/staleness-banner";
 import { StepButtons } from "../history-cursor/step-buttons";
+import { useRecordingHistory } from "../history-cursor/use-recording-history";
 import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
 import { LatencyMeter } from "../latency/latency-meter";
 import { useServerClockSync } from "../latency/use-server-clock-sync";
@@ -16,6 +17,7 @@ const HAS_WEBGL2 = isWebgl2Supported();
 export const LiveVehiclesPage = () => {
     useVehicleStream();
     useServerClockSync();
+    useRecordingHistory();
     useSnapshotLookup();
 
     return (

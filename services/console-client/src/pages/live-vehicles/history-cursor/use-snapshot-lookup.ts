@@ -3,12 +3,11 @@ import { useEffect } from "react";
 
 import { fetchSnapshot } from "@/entities/vehicle";
 
-import { type CursorTarget, CURSOR_KIND } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
 import { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
-import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent } from "./lookup-schedule";
-
-const toSelectedMs = (target: CursorTarget): number | null => (target.kind === CURSOR_KIND.PAST ? target.atMs : null);
+import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMs } from "./lookup-schedule";
+import { useRecordingHistoryStore } from "./recording-history-store";
+import { hasNoRecordedData, resolveCursorStatus } from "./resolve-cursor-status";
 
 /** Looks up the moments the cursor comes to, by the rules of the lookup schedule. */
 export const useSnapshotLookup = (): void => {
@@ -42,17 +41,24 @@ export const useSnapshotLookup = (): void => {
             const outcome = await fetchSnapshot(atMs);
             send({ kind: LOOKUP_EVENT_KIND.ANSWERED, outcome, nowMs: performance.now() });
         };
-        const select = (target: CursorTarget): void => {
-            send({ kind: LOOKUP_EVENT_KIND.SELECTED, atMs: toSelectedMs(target), nowMs: performance.now() });
+        const select = (): void => {
+            const cursor = useCursorStore.getState();
+            const status = resolveCursorStatus(cursor, useRecordingHistoryStore.getState().history);
+            if (hasNoRecordedData(status)) {
+                cursor.dropPicture();
+            }
+            const atMs = selectLookupMs(cursor.target, status);
+            send({ kind: LOOKUP_EVENT_KIND.SELECTED, atMs, nowMs: performance.now() });
         };
 
-        const unsubscribe = useCursorStore.subscribe((state) => {
-            select(state.target);
-        });
-        select(useCursorStore.getState().target);
+        const unsubscribe = useCursorStore.subscribe(select);
+        // A history read meanwhile can show that the moment has no data.
+        const unfollowHistory = useRecordingHistoryStore.subscribe(select);
+        select();
         return () => {
             isStopped = true;
             unsubscribe();
+            unfollowHistory();
             clearTimeout(timer);
         };
     }, []);
