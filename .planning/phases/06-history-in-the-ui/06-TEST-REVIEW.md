@@ -210,3 +210,69 @@ All in the disposable copy.
   event log writers, `create_session`).
 - Refactor-only edits to existing test files were not reviewed case by case.
 - `--cases` was not given, so there is no required-cases table.
+
+## Follow-up review, 2026-12-26
+
+Depth: full. Mode: Tagged (`docs/stack/CONVENTIONS.md`, section "Test rigor").
+Calibration read: `parsimony-rulebook.md` "Calibration examples".
+
+Reviewed at `9f1e9b09` in a disposable copy: `test_read_history_moment_service.py`,
+`TcpForwarderTest.java` and the cases that close F1, F2, F4 and F5 (18 declarations). Other test
+changes made after `5a8de252` are not in this follow-up.
+
+### Verdict per file
+
+| File | Cases | Verdict |
+| --- | --- | --- |
+| `test_read_history_moment_service.py` | 3 | no FAIL |
+| `TcpForwarderTest.java` | 1 | FAIL on rule 5, fixed |
+| `test_past_moment.py` (F1) | 2 | no FAIL |
+| `test_history_api.py` (F2) | 3 | no FAIL |
+| `test_history_rows.py` (F4) | 7 | no FAIL |
+| `test_recording_gaps.py` (F5) | 1 | no FAIL |
+| `HistoryMomentsControllerTest.java` (F5) | 1 | no FAIL |
+
+### Rigor, follow-up
+
+| Rule | Verdict | Detail |
+| --- | --- | --- |
+| 1. Black-box behavioral verification | PARTIAL | the service test asserts what the two outbound ports were asked, under an `EP-01` override that still awaits the user's confirmation |
+| 2. 3:1 negative-to-positive ratio | PARTIAL | not counted: the constraint names the clean stage's outcomes, not history reads |
+| 3. Boundary value analysis | PASS | each bound of F1, F2, F4 and F5 is held at the bound or one past it |
+| 4. Mental mutation testing | PASS | see below |
+| 5. Assertion depth | FAIL, fixed | `TcpForwarderTest` asserted only that nothing was thrown; it now sends a byte through the reopened forwarder and asserts the byte |
+| 6. Test independence and determinism | PASS | the five Python files twice in random order (87 passed); Java passed |
+| 7. Oracle provenance | PASS | literals |
+
+Mutation, functions of the phase that these cases exercise:
+
+- mutmut 3.10.0 on `read_history_moment`, `build_past_moment`, `calculate_history_gaps`,
+  `answer_history_moment`, `create_history_api` and `fetch_position_rows`: 274 mutants, 246 killed,
+  28 survived. `read_history_moment` 36 of 36 and `calculate_history_gaps` 36 of 36 killed. The
+  survivors are log fields, DuckDB's case-insensitive parameter names, FastAPI defaults and other
+  equivalents. One lead, unchanged from the first review: dropping `openapi_url=None` publishes the
+  schema route and no case asks for it.
+- 15 hand mutants of `position_rows.sql`, the route's bounds on `at` and the skips of
+  `build_past_moment`: all killed.
+- PIT 1.30.1 on `HistoryMomentsController`: 14 of 14 killed. By hand, refusing exactly 1970 fails
+  the F5 case.
+- PIT on `TcpForwarder`, with the fixed test: 16 mutants, 8 killed, 3 timed out, 3 survived, 2 not
+  covered. The survivors (two `List.clear` calls, `setReuseAddress`) change nothing a caller sees.
+  With the joins removed from `close`, the fixed test fails with `BindException`.
+
+### Parsimony and cost, follow-up
+
+`parsimony.py` exited 0: 18 B, no S, M or D, judged by reading. Simulation suite: not applicable.
+Parametrisable groups: none. Cost rules on the two named files: C1 to C5 no FAIL. Warning:
+`test_the_route_refuses_a_moment_that_is_no_millisecond_count` now also refuses a millisecond count
+past the upper bound, so its name is narrower than the case.
+
+### The open C1 and WR-05
+
+- C1, fixed: `test_history_store_identity_integration.py` signs its S3 requests in-process and
+  starts no `curl`. The signer is written in the test, since no locked dependency signs a raw
+  request and adding `botocore` is a new artifact that needs approval. The file passes (9 cases);
+  with `Write:history` given to the reader in `s3.json`, its three object-write cases fail.
+  `Store.catalog` still logs in once per request; it starts no process and is not counted.
+- 06-LAST-REVIEW WR-05, fixed: `append_filler` is `write_filler`. The upkeep integration file
+  passes (3 cases).
