@@ -135,6 +135,11 @@ export class ConsolePage {
         };
     }
 
+    /** The legend's button that shows or hides the Vehicles of one Mode. */
+    findModeToggle(name: string): Locator {
+        return this.#page.getByRole("list", { name: "Modes" }).getByRole("button", { name, exact: true });
+    }
+
     /** Whether the 3D buildings are drawn, or null without their layer. */
     async readBuildingsVisible(): Promise<boolean | null> {
         return readBuildingsVisible(this.#page);

@@ -1,9 +1,11 @@
 import { type ConsolePage } from "../../drivers/console/console-page";
 import {
     createFreshVehicles,
+    createPositionReport,
     createSentinelReports,
     getVehicleKey,
     publishScenario,
+    type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/feed/publish-scenario";
 import { countBuildingTileRequests } from "../../drivers/map/map-tiles";
@@ -13,7 +15,8 @@ import { waitForQuiet } from "../../dsl/console/history";
 import { expect, test } from "../../fixtures";
 
 /*
- * The map's own controls: Tactical map. What the map does is read from the rendered map, not from the page's buttons.
+ * The map's controls: Tactical map and the legend's Modes. What the map does is read from the rendered map, not from
+ * the page's buttons.
  */
 
 test.describe.configure({ retries: 0 });
@@ -22,8 +25,11 @@ test.describe.configure({ retries: 0 });
 const ZOOM_WITH_BUILDINGS = 14.2;
 const WAITING_HEADING = "The history is not answering yet";
 const FLAT = { pitch: 0, bearing: 0 };
-// This browser renders in software, down to a frame or two a second, and the camera moves only with a frame.
-const CAMERA = { timeout: 30_000 };
+/*
+ * For what the map draws. This browser renders in software, down to a frame or two a second, the map changes only
+ * with a frame, and a published report takes seconds to arrive.
+ */
+const DRAWN = { timeout: 30_000 };
 
 // The page has one arrangement from 1152px and another below it; the second size is the design brief's phone.
 const SIZES = [
@@ -48,6 +54,22 @@ const tryToTurn = async (consolePage: ConsolePage): Promise<void> => {
     await consolePage.observeFor(3000);
 };
 
+/** A bus, which opens the way for the live stream, and a tram beside it, each with a trail of two points. */
+const createBusAndTramReports = (bus: Vehicle, tram: Vehicle): ScenarioMessage[] => [
+    ...createSentinelReports(bus),
+    createPositionReport("tram-1", tram, 2, 60.17, 24.948),
+    createPositionReport("tram-2", tram, 0, 60.17045, 24.948),
+];
+
+/** Which of the given Vehicles have a trail on the map. */
+const readDrawnOf = async (consolePage: ConsolePage, keys: readonly string[]): Promise<string[]> => {
+    const drawn = new Set((await consolePage.readTrails())?.map((trail) => trail.key));
+    return keys.filter((key) => drawn.has(key));
+};
+
+const readPath = async (consolePage: ConsolePage, key: string) =>
+    (await consolePage.readTrails())?.find((trail) => trail.key === key)?.path;
+
 for (const { name, viewport } of SIZES) {
     test.describe(name, () => {
         test.use({ viewport });
@@ -63,9 +85,9 @@ for (const { name, viewport } of SIZES) {
             await expect.poll(() => consolePage.readBuildingsVisible()).toBe(true);
             // The keys and the drag do turn the tilted map, so that their doing nothing below means something.
             await consolePage.pressKeyOnMap("deck", "Shift+ArrowLeft");
-            await expect.poll(() => readTilt(consolePage), CAMERA).toEqual({ pitch: 45, bearing: -15 });
+            await expect.poll(() => readTilt(consolePage), DRAWN).toEqual({ pitch: 45, bearing: -15 });
             await consolePage.turnMapByRightDrag();
-            await expect.poll(async () => (await readTilt(consolePage))?.bearing, CAMERA).not.toBe(-15);
+            await expect.poll(async () => (await readTilt(consolePage))?.bearing, DRAWN).not.toBe(-15);
             const tilted = await readTilt(consolePage);
             expect(tilted?.pitch, "the drag tilts too").not.toBe(45);
             // Let the tiles of this view arrive.
@@ -76,7 +98,7 @@ for (const { name, viewport } of SIZES) {
             await consolePage.tacticalMap.click();
 
             await expect(consolePage.tacticalMap).toHaveAttribute("aria-pressed", "true");
-            await expect.poll(() => readTilt(consolePage), CAMERA).toEqual(FLAT);
+            await expect.poll(() => readTilt(consolePage), DRAWN).toEqual(FLAT);
             await expect.poll(() => consolePage.readBuildingsVisible()).toBe(false);
             await tryToTurn(consolePage);
             expect(await readTilt(consolePage)).toEqual(FLAT);
@@ -84,11 +106,43 @@ for (const { name, viewport } of SIZES) {
             await consolePage.tacticalMap.click();
 
             await expect(consolePage.tacticalMap).toHaveAttribute("aria-pressed", "false");
-            await expect.poll(() => readTilt(consolePage), CAMERA).toEqual(tilted);
+            await expect.poll(() => readTilt(consolePage), DRAWN).toEqual(tilted);
             await expect.poll(() => consolePage.readBuildingsVisible()).toBe(true);
             // A layer the switch had dropped would ask for its tiles again.
             await consolePage.observeFor(3000);
             expect(countTileRequests()).toBe(tilesAsked);
+        });
+
+        test("a Mode turned off in the legend leaves the map, and comes back with its whole trail", async ({
+            consolePage,
+        }, testInfo) => {
+            const [bus, other] = createFreshVehicles(2) as [Vehicle, Vehicle];
+            const tram: Vehicle = { ...other, mode: "tram" };
+            const keys = [getVehicleKey(bus), getVehicleKey(tram)];
+            await openConsole(consolePage);
+            await publishScenario(testInfo, { messages: createBusAndTramReports(bus, tram) });
+            await expect.poll(() => readDrawnOf(consolePage, keys), DRAWN).toEqual(keys);
+            const tramPath = await readPath(consolePage, getVehicleKey(tram));
+            const tramToggle = consolePage.findModeToggle("Tram");
+
+            await tramToggle.press("Space");
+
+            await expect(tramToggle).toHaveAttribute("aria-pressed", "false");
+            await expect.poll(() => readDrawnOf(consolePage, keys), DRAWN).toEqual([getVehicleKey(bus)]);
+
+            await tramToggle.click();
+
+            await expect.poll(() => readDrawnOf(consolePage, keys), DRAWN).toEqual(keys);
+            expect(await readPath(consolePage, getVehicleKey(tram))).toEqual(tramPath);
+
+            // In a past view that has no picture yet the last frame stays, and the choice still holds for it.
+            await waitForQuiet(consolePage);
+            await consolePage.pressTimeButton("Back 10 seconds");
+            await expect(consolePage.findHeading(WAITING_HEADING)).toBeVisible();
+            await tramToggle.click();
+
+            await expect.poll(() => readDrawnOf(consolePage, keys), DRAWN).toEqual([getVehicleKey(bus)]);
+            await expect(consolePage.findHeading(WAITING_HEADING), "still without a picture").toBeVisible();
         });
     });
 }
@@ -101,7 +155,7 @@ test("a map made flat before its basemap has arrived is flat when it comes", asy
 
     releaseStyle();
 
-    await expect.poll(() => readTilt(consolePage), CAMERA).toEqual(FLAT);
+    await expect.poll(() => readTilt(consolePage), DRAWN).toEqual(FLAT);
     await tryToTurn(consolePage);
     expect(await readTilt(consolePage)).toEqual(FLAT);
 });
@@ -132,7 +186,7 @@ test("with reduced motion the map is flat at once, without passing through a til
 
     await consolePage.tacticalMap.click();
 
-    await expect.poll(() => readTilt(consolePage), CAMERA).toEqual(FLAT);
+    await expect.poll(() => readTilt(consolePage), DRAWN).toEqual(FLAT);
     const pitches = await readPitches();
     expect(pitches, "the change was seen").toContain(0);
     // The starting tilt itself may be reported once more: a resize of the map counts as a move.
