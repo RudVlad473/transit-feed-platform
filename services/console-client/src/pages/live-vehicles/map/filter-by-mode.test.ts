@@ -71,6 +71,8 @@ describe("createModeFilter", () => {
         filterByMode(source, hidden);
 
         const later = filterByMode(createSource("tram", "train"), hidden);
+        // A past view asks with the same arrays on every frame, so only the choice changes there.
+        filterByMode(source, hidden);
         const chosenAgain = filterByMode(source, hide("bus"));
 
         expect(readKeys(later).trails).toEqual(["train"]);

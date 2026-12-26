@@ -247,6 +247,15 @@ describe("parseBacklog", () => {
         ]);
     });
 
+    it("skips a listed halt that is not an object with a warning and keeps the others", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+        const result = parseBacklog(backlogOfHalts(null, halt));
+
+        expect(result.kind === "reports" && result.halts.map((h) => h.vehicle_number)).toEqual(["01216"]);
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
     it("turns an ended halt into its arrival and departure, listed before the running halts", () => {
         const ended = { ...halt, vehicle_number: "00901", end_time: "2026-11-25T10:00:30Z" };
         const frame = JSON.stringify({ vehicles: [], halts: [halt], ended_halts: [ended] });
@@ -279,6 +288,7 @@ describe("parseBacklog", () => {
     it.each([
         ["without end_time", { end_time: undefined }],
         ["with an end_time that does not parse", { end_time: "not a time" }],
+        ["with an end_time that is not text", { end_time: 3000 }],
         ["with an end_time no later than its event_time", { end_time: "2026-11-25T10:00:00Z" }],
         ["without event_time", { event_time: undefined }],
     ])("skips an ended halt %s with a warning and keeps the others", (_name, fault) => {

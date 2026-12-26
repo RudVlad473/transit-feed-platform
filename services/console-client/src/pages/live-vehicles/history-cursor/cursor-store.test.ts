@@ -163,6 +163,12 @@ describe("useCursorStore returnToLive", () => {
         expect(held().picture).toBeNull();
     });
 
+    it("drops the picture as well for a step that reaches the present", () => {
+        stepBy(10_000, SERVER_NOW_MS);
+
+        expect(held().picture).toBeNull();
+    });
+
     it("counts the next moment's refusals from 0", () => {
         held().receiveOutcome(REFUSAL, 2);
 

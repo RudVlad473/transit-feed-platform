@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useServerClockStore } from "./server-clock-store";
+import { getServerNowMs, useServerClockStore } from "./server-clock-store";
 
 const receive = (offsetMs: number, roundTripMs: number, takenAtMs: number): void => {
     useServerClockStore.getState().receiveClockSample({ offsetMs, roundTripMs }, takenAtMs);
@@ -9,6 +9,16 @@ const receive = (offsetMs: number, roundTripMs: number, takenAtMs: number): void
 describe("useServerClockStore", () => {
     afterEach(() => {
         useServerClockStore.setState(useServerClockStore.getInitialState());
+        vi.useRealTimers();
+    });
+
+    it("gives the server's present as the browser's clock plus the offset", () => {
+        vi.useFakeTimers({ now: 1796969700000 });
+        receive(2500, 20, 1796969700000);
+
+        const presentMs = getServerNowMs();
+
+        expect(presentMs).toBe(1796969702500);
     });
 
     it("has no offset before the first sample", () => {

@@ -130,6 +130,14 @@ describe("applyHaltEvents", () => {
         expect(pastRingsOf(halts)).toEqual([{ ...OPEN_RING, startSeconds: 10, endSeconds: 20 }]);
     });
 
+    it("leaves nothing of a replaced halt for a later move to end", () => {
+        const halted = applyHaltEvents(NO_HALTS, [arrival(), arrival({ event_time: "2026-12-07T18:00:10Z" })]);
+
+        const halts = applyPositionsToHalts(halted, [report("2026-12-07T18:00:20Z", NORTH_25_METRES)], 20);
+
+        expect(pastRingsOf(halts)).toEqual([{ ...OPEN_RING, startSeconds: 10, endSeconds: 20 }]);
+    });
+
     it("returns the very map it was given for an event that changes nothing", () => {
         const halted = applyHaltEvents(NO_HALTS, [arrival()]);
 
