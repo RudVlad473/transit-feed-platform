@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 10
+current_plan: 11
 status: executing
-stopped_at: Completed 06.1-09-PLAN.md
-last_updated: "2026-12-26T13:02:25.809Z"
+stopped_at: Completed 06.1-10-PLAN.md
+last_updated: "2026-12-26T14:42:22.837Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 0056b6ac5a44dc438e381a37e6150a3a83c19969
+state_head: ed525b3d060e1dc4e8ca677ab857a9e421fb5c73
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 226
+  completed_plans: 227
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 10
+Current Plan: 11
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -272,6 +272,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P07 | 56min | 3 tasks | 42 files |
 | Phase 06.1 P08 | 70min | 3 tasks | 37 files |
 | Phase 06.1 P09 | 61min | 3 tasks | 40 files |
+| Phase 06.1 P10 | 100 min | 3 tasks | 33 files |
 
 ## Accumulated Context
 
@@ -657,6 +658,8 @@ Recent decisions affecting current work:
 - [Phase 06.1]: Time section: the desktop row follows the mock with Go to and Live at the right; parts read the window width themselves; the time field stays 144 px (CH-80 to CH-82)
 - [Phase 06.1]: Time cursor behaviour: keys as the mock, Go to waits for Go and holds the live moment, a disabled press moves focus to the track (CH-32 to CH-35, CH-78, CH-85, CH-86)
 - [Phase 06.1]: The past view names why a moment has no picture: gap, before history, or waiting (CH-36 to CH-39, CH-89 to CH-96); a typed time's distance to now is worked out in the browser for that line only
+- [Phase 06.1]: Plan 10: Tactical map is a toggle that hides the buildings, the kind toggles are the legend entries, nothing survives a reload, Hide interface keeps the banner, past panels and attribution (CH-40 to CH-44)
+- [Phase 06.1]: Plan 10: the deck view and controller are DeckGL element props, because a value set with deck.setProps is undone at the next view change (CH-97; CH-98 to CH-103 are the other run choices)
 
 ### Pending Todos
 
@@ -769,6 +772,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T13:02:22.120Z
-Stopped at: Completed 06.1-09-PLAN.md
+Last session: 2026-12-26T14:42:19.092Z
+Stopped at: Completed 06.1-10-PLAN.md
 Resume file: None
