@@ -5,12 +5,14 @@ requests are raw ones, since DuckDB refuses a write by itself whatever the keys.
 only beside the admin's success with the same request.
 """
 
+import hashlib
+import hmac
 import json
-import subprocess
 import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import NamedTuple
 
 import pytest
@@ -71,21 +73,39 @@ class Store:
 
     def s3(self, keys: Keys, method: str, location: str, body: str | None = None) -> int:
         """One signed request for the object at an `s3://` location; the answer's status."""
-        command = ["curl", "--silent", "--show-error", "--aws-sigv4", "aws:amz:us-east-1:s3"]
-        command += ["--config", "-", "--request", method]
-        command += ["--output", "/dev/null", "--write-out", "%{http_code}"]
-        command += [] if body is None else ["--data-binary", body]
-        command.append(f"{self._s3}/{location.removeprefix('s3://')}")
-        # The keys go on standard input, so none is an argument of the process.
-        done = subprocess.run(  # noqa: S603  # a fixed command to the container the test started
-            command,
-            input=f'user = "{keys["AWS_ACCESS_KEY_ID"]}:{keys["AWS_SECRET_ACCESS_KEY"]}"\n',
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=30,
+        url = f"{self._s3}/{urllib.parse.quote(location.removeprefix('s3://'))}"
+        data = None if body is None else body.encode()
+        headers = create_signed_headers(keys, method, url, data or b"")
+        request = urllib.request.Request(  # noqa: S310  # http to a test's container
+            url, method=method, data=data, headers=headers
         )
-        return int(done.stdout)
+        return answer_to(request).status
+
+
+def create_signed_headers(keys: Keys, method: str, url: str, body: bytes) -> dict[str, str]:
+    """The headers of AWS Signature Version 4 for one S3 request with no query string.
+
+    Written here because no locked dependency signs a raw request (botocore is not one).
+    """
+    target = urllib.parse.urlsplit(url)
+    now = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    body_hash = hashlib.sha256(body).hexdigest()
+    headers = {"host": target.netloc, "x-amz-content-sha256": body_hash, "x-amz-date": now}
+    signed = ";".join(headers)
+    lines = [f"{name}:{value}" for name, value in headers.items()]
+    canonical = "\n".join([method, target.path, "", *lines, "", signed, body_hash])
+    scope = f"{now[:8]}/us-east-1/s3/aws4_request"
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    key = f"AWS4{keys['AWS_SECRET_ACCESS_KEY']}".encode()
+    for part in scope.split("/"):
+        key = hmac.digest(key, part.encode(), "sha256")
+    to_sign = "\n".join(["AWS4-HMAC-SHA256", now, scope, digest])
+    signature = hmac.digest(key, to_sign.encode(), "sha256").hex()
+    credential = f"{keys['AWS_ACCESS_KEY_ID']}/{scope}"
+    headers["Authorization"] = (
+        f"AWS4-HMAC-SHA256 Credential={credential}, SignedHeaders={signed}, Signature={signature}"
+    )
+    return headers
 
 
 class Table(NamedTuple):
