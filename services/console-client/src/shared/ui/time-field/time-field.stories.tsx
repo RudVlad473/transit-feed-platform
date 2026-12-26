@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect, fireEvent, userEvent } from "storybook/test";
 
 import { pressKeys } from "#.storybook/keyboard";
 import preview from "#.storybook/preview";
@@ -54,7 +54,9 @@ export const Focused = meta.story({
 
         // The first Tab stops at the hours; the digits run on through the minutes and seconds.
         await pressKeys("{Tab}");
-        await pressKeys("081600", () => userEvent.type(field, "08:16:00"));
+        await pressKeys("081600", async () => {
+            await fireEvent.change(field, { target: { value: "08:16:00" } });
+        });
         await pressKeys("{Enter}");
 
         await expect(canvas.getByText("Time 08:16:00, submitted 08:16:00")).toBeVisible();

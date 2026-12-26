@@ -6,7 +6,8 @@
         <title>HSL live vehicles</title>
     </head>
     <body class="m-0 bg-page-surface font-serif text-page-ink">
-        <div id="root"></div>
+        <!-- A stacking context of its own, so that a part drawn in the body lies above the whole page. -->
+        <div id="root" class="isolate"></div>
         <script type="module" src="/src/app/main.tsx"></script>
     </body>
 </html>

@@ -1,4 +1,8 @@
-import type { Input } from "@base-ui/react/input";
+import { Input } from "@base-ui/react/input";
+import type { KeyboardEvent } from "react";
+
+import { cellFieldClasses } from "../cell-field-classes";
+import { resolveClasses } from "../resolve-classes";
 
 export type TimeFieldProps = Omit<
     Input.Props,
@@ -7,7 +11,7 @@ export type TimeFieldProps = Omit<
 > & {
     /** The field's accessible name, which says the zone the time is in. */
     readonly label: string;
-    /** `HH:MM:SS`, or empty. */
+    /** The browser's time string, `HH:MM:SS` (a browser may leave out seconds of 0), or empty. */
     readonly value: string;
     readonly onValueChange: (value: string) => void;
     /** Enter in the field. */
@@ -16,6 +20,35 @@ export type TimeFieldProps = Omit<
     readonly className?: string;
 };
 
-export const TimeField = ({ label, value }: TimeFieldProps) => (
-    <input type="time" aria-label={label} value={value} readOnly={true} />
-);
+export const TimeField = ({
+    label,
+    onValueChange,
+    onSubmit,
+    size = "regular",
+    className,
+    ...props
+}: TimeFieldProps) => {
+    const handleValueChange = (next: string) => {
+        onValueChange(next);
+    };
+    const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            onSubmit();
+        }
+    };
+
+    return (
+        <Input
+            {...props}
+            type="time"
+            // A step of 1 s gives the field its seconds.
+            step={1}
+            aria-label={label}
+            onValueChange={handleValueChange}
+            onKeyDown={handleKeyDown}
+            // The dark scheme draws the field's own parts light.
+            className={resolveClasses(cellFieldClasses({ size }), "tabular-nums scheme-dark", className)}
+        />
+    );
+};
