@@ -41,7 +41,7 @@
     {
       "number": "06.1",
       "name": "History cursor in the console",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "06.2",
@@ -64,5 +64,5 @@
     "label": "Advance to the next step",
     "reason": "Phase 12 of 15 · 47% · executing"
   },
-  "updated_at": "2026-12-26T03:15:35.490Z"
+  "updated_at": "2026-12-26T04:03:05.286Z"
 }
