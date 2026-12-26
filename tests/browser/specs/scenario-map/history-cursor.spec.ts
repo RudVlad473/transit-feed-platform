@@ -65,6 +65,19 @@ const createHaltedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
     createPositionReport("later-2", vehicle, 0, 60.1724, 24.946),
 ];
 
+// Long enough that steps of 10 s land well inside it.
+const SHORTEST_GAP_MS = 90_000;
+
+/** The presses of the back buttons that move a live cursor to the moment, to within 10 s. */
+const createStepsBackTo = (momentMs: number): string[] => {
+    const secondsBack = Math.floor((Date.now() - momentMs) / 1000);
+    return [
+        ...Array<string>(Math.floor(secondsBack / 3600)).fill("Back 1 hour"),
+        ...Array<string>(Math.floor((secondsBack % 3600) / 60)).fill("Back 1 minute"),
+        ...Array<string>(Math.floor((secondsBack % 60) / 10)).fill("Back 10 seconds"),
+    ];
+};
+
 /** Waits until the Feed has been quiet long enough for a moment 10 s back to be newer than anything recorded. */
 const waitForQuiet = async (consolePage: ConsolePage): Promise<void> => {
     await expect
@@ -170,4 +183,27 @@ test("a past view of a moment after a departure shows the past halt", async ({ c
                 })),
         }))
         .toEqual({ newestPoint: [24.946, 60.1706], pastHalts: [{ position: [24.946, 60.1702], seconds: 12 }] });
+});
+
+test("a moment in a Recording gap shows an empty map, and no lookup is sent for it", async ({
+    consolePage,
+}, testInfo) => {
+    // The newest one, which takes the fewest presses to reach; nonprod's quiet test broker leaves many.
+    const gap = await consolePage.fetchNewestRecordingGap(SHORTEST_GAP_MS);
+    const [sentinel] = createFreshVehicles(1) as [Vehicle];
+    const lookupMoments = consolePage.collectLookupMoments();
+    const historyRead = consolePage.waitForRecordingHistory(PICTURE_TIMEOUT_MS);
+    await openConsole(consolePage);
+    await historyRead;
+    await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
+    await waitForTrail(consolePage, getVehicleKey(sentinel));
+
+    for (const name of createStepsBackTo((gap.startMs + gap.endMs) / 2)) {
+        await consolePage.pressTimeButton(name);
+    }
+
+    await expect.poll(() => consolePage.readTrails()).toEqual([]);
+    // Well over the 250 ms a selection stands still before it is asked.
+    await consolePage.observeFor(2000);
+    expect(lookupMoments.filter((atMs) => atMs > gap.startMs && atMs < gap.endMs)).toEqual([]);
 });

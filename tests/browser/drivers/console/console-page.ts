@@ -18,6 +18,8 @@ import { readMapView } from "../map/map-view";
  */
 
 const STREAM_PATH = "/api/v1/vehiclePositions:stream";
+const HISTORY_PATH = "/api/v1/recordingHistory";
+const LOOKUP_PATH = "/api/v1/snapshots:lookup";
 const FIRST_LOAD_TIMEOUT_MS = 60_000;
 const SECONDS_SINCE_DATA = /^Last data (\d+) s ago$/;
 
@@ -134,10 +136,46 @@ export class ConsolePage {
 
     /** Resolves once a lookup of a past moment is answered with its picture. Call it before what brings the answer. */
     async waitForAnsweredLookup(timeoutMs: number): Promise<void> {
+        await this.#page.waitForResponse((response) => response.url().includes(LOOKUP_PATH) && response.ok(), {
+            timeout: timeoutMs,
+        });
+    }
+
+    /**
+     * The newest Recording gap of at least `shortestMs` that console-server lists, asked by the test's own request.
+     * Throws when it lists none.
+     */
+    async fetchNewestRecordingGap(shortestMs: number): Promise<{ startMs: number; endMs: number }> {
+        const response = await this.#page.request.get(HISTORY_PATH);
+        const { gaps } = (await response.json()) as { gaps: { start_time: string; end_time: string }[] };
+        const gap = gaps
+            .map((listed) => ({ startMs: Date.parse(listed.start_time), endMs: Date.parse(listed.end_time) }))
+            .filter(({ startMs, endMs }) => endMs - startMs >= shortestMs)
+            .at(-1);
+        if (isNil(gap)) {
+            throw new Error(`no Recording gap of ${String(shortestMs)} ms is listed`);
+        }
+        return gap;
+    }
+
+    /** Resolves once the page's reading of the recording history is answered. Call it before the page is opened. */
+    async waitForRecordingHistory(timeoutMs: number): Promise<void> {
         await this.#page.waitForResponse(
-            (response) => response.url().includes("/api/v1/snapshots:lookup") && response.ok(),
+            (response) => new URL(response.url()).pathname === HISTORY_PATH && response.ok(),
             { timeout: timeoutMs },
         );
+    }
+
+    /** Returns the list that the moment of every lookup the page sends from now on is added to. */
+    collectLookupMoments(): number[] {
+        const moments: number[] = [];
+        this.#page.on("request", (request) => {
+            const url = new URL(request.url());
+            if (url.pathname === LOOKUP_PATH) {
+                moments.push(Date.parse(url.searchParams.get("at") ?? ""));
+            }
+        });
+        return moments;
     }
 
     /** Presses one of the time cursor's buttons, found by the words of its name, such as "Back 10 seconds". */
