@@ -17,10 +17,11 @@ const isOverlapping = (one: Box, other: Box): boolean =>
     other.y < one.y + one.height;
 
 /*
- * Counted, so that finding none does not read as covering none. On the desktop: six steps, Go, Live, the track and
- * the trail, the day, the time and the legend. On the phone "Go to" is behind the readout, a button of its own.
+ * Counted, so that finding none does not read as covering none. On the desktop: the map's two buttons, the legend's six
+ * and the legend itself, six steps, Go, Live, the track and the trail, the day and the time. On the phone "Go to" is
+ * behind the readout, a button of its own.
  */
-const CONTROL_COUNT = { desktop: 13, phone: 11 };
+const CONTROL_COUNT = { desktop: 21, phone: 19 };
 
 // The panels' place on the phone ends this far above the bottom (plan 06.1-07's table of places over the map).
 const PHONE_PANELS_BOTTOM = 322;

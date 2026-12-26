@@ -10,13 +10,15 @@ import {
 } from "../../drivers/feed/publish-scenario";
 import { countBuildingTileRequests } from "../../drivers/map/map-tiles";
 import { waitForMap } from "../../dsl/console/accessibility";
-import { openConsole, waitForTrail } from "../../dsl/console/console";
+import { ATTRIBUTION } from "../../dsl/console/attribution";
+import { openConsole, STALE_TEXT, waitForTrail } from "../../dsl/console/console";
 import { waitForQuiet } from "../../dsl/console/history";
+import { QUIET_TIMEOUT_MS } from "../../dsl/console/staleness-waits";
 import { expect, test } from "../../fixtures";
 
 /*
- * The map's controls: Tactical map and the legend's Modes. What the map does is read from the rendered map, not from
- * the page's buttons.
+ * The map's controls: Tactical map, the legend's Modes and Hide interface. What the map does is read from the rendered
+ * map, not from the page's buttons.
  */
 
 test.describe.configure({ retries: 0 });
@@ -33,9 +35,15 @@ const DRAWN = { timeout: 30_000 };
 
 // The page has one arrangement from 1152px and another below it; the second size is the design brief's phone.
 const SIZES = [
-    { name: "on a desktop", viewport: { width: 1280, height: 720 } },
-    { name: "on a phone", viewport: { width: 390, height: 844 } },
+    // "Go to" is on screen on the desktop and behind the readout on the phone.
+    { name: "on a desktop", viewport: { width: 1280, height: 720 }, showGoTo: () => Promise.resolve() },
+    {
+        name: "on a phone",
+        viewport: { width: 390, height: 844 },
+        showGoTo: (consolePage: ConsolePage) => consolePage.openGoTo(),
+    },
 ];
+const BEFORE_HISTORY_HEADING = "This is before history begins";
 
 /** The map's tilt and direction, to a tenth of a degree, or null while there is no basemap. */
 const readTilt = async (consolePage: ConsolePage): Promise<{ pitch: number; bearing: number } | null> => {
@@ -70,7 +78,7 @@ const readDrawnOf = async (consolePage: ConsolePage, keys: readonly string[]): P
 const readPath = async (consolePage: ConsolePage, key: string) =>
     (await consolePage.readTrails())?.find((trail) => trail.key === key)?.path;
 
-for (const { name, viewport } of SIZES) {
+for (const { name, viewport, showGoTo } of SIZES) {
     test.describe(name, () => {
         test.use({ viewport });
 
@@ -143,6 +151,37 @@ for (const { name, viewport } of SIZES) {
 
             await expect.poll(() => readDrawnOf(consolePage, keys), DRAWN).toEqual([getVehicleKey(bus)]);
             await expect(consolePage.findHeading(WAITING_HEADING), "still without a picture").toBeVisible();
+        });
+
+        test("Hide interface leaves the notices and the way back, and loses nothing typed", async ({ consolePage }) => {
+            const hide = consolePage.findButton("Hide interface");
+            const show = consolePage.findButton("Show interface");
+            const panel = consolePage.findHeading(BEFORE_HISTORY_HEADING);
+            await openConsole(consolePage);
+            await waitForMap(consolePage);
+            await expect(consolePage.banner).toHaveText(STALE_TEXT, { timeout: QUIET_TIMEOUT_MS });
+            await showGoTo(consolePage);
+            await consolePage.typeGoToTime("11:22:33");
+
+            await hide.press("Enter");
+
+            await expect(show).toBeFocused();
+            await expect(consolePage.banner).toHaveText(STALE_TEXT);
+            await expect(consolePage.findText(ATTRIBUTION)).toBeVisible();
+            await show.press("Enter");
+            await expect(hide).toBeFocused();
+            expect(await consolePage.readGoToTime()).toBe("11:22:33");
+
+            // A past view's panel is not the interface's: it stays, and its button works.
+            await consolePage.goToOldestDay("00:00:00");
+            await expect(panel).toBeVisible();
+            await hide.press("Enter");
+            await expect(panel).toBeVisible();
+            await consolePage.pressPanelButton("Go to start of history");
+
+            await expect(panel).toBeHidden();
+            // The time track is hidden with the interface, so the way back has the focus.
+            await expect(show).toBeFocused();
         });
     });
 }

@@ -176,6 +176,28 @@ export class ConsolePage {
         return this.#page.getByText(text);
     }
 
+    findButton(name: string): Locator {
+        return this.#page.getByRole("button", { name, exact: true });
+    }
+
+    /** Types a Helsinki time into "Go to", which is on screen, and goes nowhere. */
+    async typeGoToTime(time: string): Promise<void> {
+        await this.#page.getByLabel(TIME_FIELD_LABEL).fill(time);
+    }
+
+    async readGoToTime(): Promise<string> {
+        return this.#page.getByLabel(TIME_FIELD_LABEL).inputValue();
+    }
+
+    /** Puts the focus where the next Tab goes to the first tab stop of the page. */
+    async moveFocusToPageStart(): Promise<void> {
+        await this.#page.evaluate(() => {
+            document.body.tabIndex = -1;
+            document.body.focus();
+            document.body.removeAttribute("tabindex");
+        });
+    }
+
     findLink(name: string): Locator {
         return this.#page.getByRole("link", { name });
     }
@@ -216,7 +238,7 @@ export class ConsolePage {
     /** Moves the keyboard focus to the time track by Tab, as a visitor without a pointer gets there. */
     async tabToTimeTrack(): Promise<void> {
         // Well over the stops before it.
-        for (let presses = 0; presses < 12; presses += 1) {
+        for (let presses = 0; presses < 20; presses += 1) {
             await this.#page.keyboard.press("Tab");
             if (await this.timeTrack.evaluate((input) => input === document.activeElement)) {
                 return;
@@ -486,6 +508,10 @@ export class ConsolePage {
                 [".maplibregl-canvas", "map canvas"],
                 // Its words are the moment, which changes.
                 ['[aria-label$="Go to a time"]', "time readout"],
+                // Named by what they do: their words differ between the two sizes.
+                ['[aria-label^="Tactical map"]', "Tactical map"],
+                ['[aria-label="Hide interface"]', "Hide interface"],
+                ['[aria-label="Show interface"]', "Show interface"],
             ];
             const name = names.find(([selector]) => element.matches(selector))?.[1];
             // A field or a list has no words of its own that name it.
