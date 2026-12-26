@@ -1,0 +1,5 @@
+/* Closes Tailwind's default namespaces, so only the project's tokens have classes. A file of its
+   own because it has to be imported before tokens.css, or it would clear the tokens too. */
+@theme {
+    --color-*: initial;
+}

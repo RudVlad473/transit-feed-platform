@@ -4,11 +4,11 @@
  * The text and links are the terms of use of OpenFreeMap's tiles (ADR 0011) and of HSL's open data
  * (CC BY 4.0): change them with the provider. Keep them expanded, never behind a button.
  */
-const ATTRIBUTION_LINK = "text-attribution-link";
+const ATTRIBUTION_LINK = "text-page-attribution-link";
 
 /* eslint-disable react/jsx-newline -- Prettier removes the blank lines between the inline text and its `{" "}` spaces again, and the attribution test reads those spaces */
 export const Attribution = () => (
-    <p className="absolute right-0 bottom-0 z-1 m-0 bg-surface/75 px-1.25 font-attribution text-xs/5">
+    <p className="absolute right-0 bottom-0 z-1 m-0 bg-page-surface/75 px-1.25 font-attribution text-xs/5">
         <a className={ATTRIBUTION_LINK} href="https://openfreemap.org" target="_blank" rel="noreferrer">
             OpenFreeMap
         </a>{" "}

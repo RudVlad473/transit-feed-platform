@@ -1,0 +1,26 @@
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+@theme {
+  --color-ink: #E8EAF0;
+  --color-ink-strong: #FFFFFF; /** Link hover and the focus ring. */
+  --color-control: rgba(255,255,255,.05);
+  --color-control-hover: rgba(255,255,255,.14);
+  --color-control-line: rgba(255,255,255,.14);
+  --color-glass: rgba(14,16,20,.55);
+  --color-glass-line: rgba(255,255,255,.10);
+  --color-past: #E9DFC8;
+  --color-past-hover: #F6F0E2;
+  --color-past-ink: #1C1A16;
+  --color-cell: rgba(10,11,14,.82);
+  --color-cell-hover: rgba(40,43,50,.95);
+  --color-cell-disabled-ink: rgba(232,234,240,.35);
+  --color-page-ink: #1a1a1a; /** The page- colours are the ones of the page before variant B; they go with its components. */
+  --color-page-surface: #ffffff;
+  --color-page-link: #0b3d91;
+  --color-page-border: #767676;
+  --color-page-attribution-link: rgb(0 0 0 / 75%);
+  --color-page-panel: #14161c; /** The controls drawn over the dark basemap: a dark translucent panel and light text, so a control reads as part of the map and not as a white card laid on it. */
+  --color-page-panel-ink: #e6e8ee;
+}

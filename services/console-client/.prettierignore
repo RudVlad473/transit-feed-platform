@@ -7,3 +7,5 @@ src/shared/api/vehicle-halt-event.d.ts
 src/shared/api/server-time.d.ts
 src/shared/api/snapshot.d.ts
 src/shared/api/recording-history.d.ts
+# Built from tokens/ by style-dictionary; the regen gate owns their text.
+src/app/tokens.css

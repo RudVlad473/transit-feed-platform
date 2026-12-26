@@ -1,21 +1,9 @@
 @import "tailwindcss";
+@import "./theme-reset.css";
+/* Built from tokens/*.json: change a value there and run `pnpm run generate:tokens`. */
+@import "./tokens.css";
 
-/* The design values, in one place. The palette is closed: no default colour utility exists, so a
-   colour outside this list has no class to reach for. The values are the ones the page used before
-   Tailwind, each under the name of its job. */
 @theme {
-    --color-*: initial;
-    --color-ink: #1a1a1a;
-    --color-surface: #ffffff;
-    --color-link: #0b3d91;
-    --color-border: #767676;
-    --color-attribution-link: rgb(0 0 0 / 75%);
-
-    /* The controls drawn over the dark basemap: a dark translucent panel and light text, so a control
-       reads as part of the map and not as a white card laid on it. */
-    --color-panel: #14161c;
-    --color-panel-ink: #e6e8ee;
-
     /* DeckGL's wrapper is position: absolute and sizes itself to the nearest positioned ancestor, so
      the map region has a height of its own: 60% of the viewport. */
     --spacing-map: 60vh;
@@ -32,21 +20,21 @@
     .deck-events-root:focus-visible,
     .maplibregl-map:focus-visible,
     .maplibregl-canvas:focus-visible {
-        outline: 3px solid var(--color-link);
+        outline: 3px solid var(--color-page-link);
         outline-offset: 2px;
     }
 
     /* mjolnir.js 3.1.1 puts an inline `outline: none` on this element for its key input (key-input.js), which only
        !important outranks. */
     .deck-events-root:focus-visible {
-        outline: 3px solid var(--color-link) !important;
+        outline: 3px solid var(--color-page-link) !important;
     }
 
     /* MapLibre's container hides its overflow, so an outline around the canvas is cut off. Drawn inside, it lies on
        the dark basemap, where the link colour barely shows. It keeps 3px of basemap between itself and the edge: at
        the edge a white line merges with the white page. */
     .maplibregl-canvas:focus-visible {
-        outline-color: var(--color-surface);
+        outline-color: var(--color-page-surface);
         outline-offset: -6px;
     }
 }

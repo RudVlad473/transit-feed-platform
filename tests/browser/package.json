@@ -12,7 +12,7 @@
         "format:check": "prettier --check ."
     },
     "dependencies": {
-        "@playwright/test": "1.65.1"
+        "@playwright/test": "catalog:"
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.1",

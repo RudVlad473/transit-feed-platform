@@ -44,6 +44,13 @@ export default defineConfig([
         folderGlob: "src/**/",
     }),
 
+    // Storybook reads these two files' default export.
+    {
+        name: "project/client/storybook-default-export",
+        files: [".storybook/main.ts", ".storybook/preview.tsx"],
+        rules: { "import-x/no-default-export": "off" },
+    },
+
     // 2. React's recommended and hooks rules (the Next.js tier of the preset does not apply to Vite).
     // eslint-plugin-react 7.37.5 crashes on ESLint 10 when it probes the React version itself, so the
     // version is read from package.json.

@@ -10,7 +10,9 @@ export const StalenessBanner = () => {
     return (
         <div role="status" className="absolute inset-x-0 top-14 z-1 mx-auto w-fit">
             {isStale ? (
-                <p className="m-0 bg-surface px-3 py-1 text-ink">Data is stale: the map shows the last positions</p>
+                <p className="m-0 bg-page-surface px-3 py-1 text-page-ink">
+                    Data is stale: the map shows the last positions
+                </p>
             ) : null}
         </div>
     );

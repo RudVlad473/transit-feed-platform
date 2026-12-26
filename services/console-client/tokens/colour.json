@@ -1,0 +1,32 @@
+{
+    "color": {
+        "$type": "color",
+        "ink": { "$value": "#E8EAF0" },
+        "ink-strong": { "$value": "#FFFFFF", "$description": "Link hover and the focus ring." },
+        "control": { "$value": "rgba(255,255,255,.05)" },
+        "control-hover": { "$value": "rgba(255,255,255,.14)" },
+        "control-line": { "$value": "rgba(255,255,255,.14)" },
+        "glass": { "$value": "rgba(14,16,20,.55)" },
+        "glass-line": { "$value": "rgba(255,255,255,.10)" },
+        "past": { "$value": "#E9DFC8" },
+        "past-hover": { "$value": "#F6F0E2" },
+        "past-ink": { "$value": "#1C1A16" },
+        "cell": { "$value": "rgba(10,11,14,.82)" },
+        "cell-hover": { "$value": "rgba(40,43,50,.95)" },
+        "cell-disabled-ink": { "$value": "rgba(232,234,240,.35)" },
+
+        "page-ink": {
+            "$value": "#1a1a1a",
+            "$description": "The page- colours are the ones of the page before variant B; they go with its components."
+        },
+        "page-surface": { "$value": "#ffffff" },
+        "page-link": { "$value": "#0b3d91" },
+        "page-border": { "$value": "#767676" },
+        "page-attribution-link": { "$value": "rgb(0 0 0 / 75%)" },
+        "page-panel": {
+            "$value": "#14161c",
+            "$description": "The controls drawn over the dark basemap: a dark translucent panel and light text, so a control reads as part of the map and not as a white card laid on it."
+        },
+        "page-panel-ink": { "$value": "#e6e8ee" }
+    }
+}

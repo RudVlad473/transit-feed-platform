@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { playwright } from "@vitest/browser-playwright";
 import { parse } from "smol-toml";
 import { defineConfig } from "vitest/config";
 
@@ -17,10 +19,29 @@ export default defineConfig({
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     define: { __PROJECT_SETTINGS__: JSON.stringify(projectSettings) },
     test: {
-        environment: "jsdom",
         // Random order: a test that depends on another's state fails early.
         sequence: { shuffle: true },
         // EP-14's project-wide limit, not a case's need: the slowest case took 43 ms (2026-12-04).
         testTimeout: 180_000,
+        projects: [
+            {
+                extends: true,
+                test: { name: "unit", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
+            },
+            {
+                // The stories of .storybook/main.ts, each run as a test in a real browser.
+                extends: true,
+                plugins: [storybookTest({ configDir: ".storybook" })],
+                test: {
+                    name: "storybook",
+                    browser: {
+                        enabled: true,
+                        headless: true,
+                        provider: playwright(),
+                        instances: [{ browser: "chromium" }],
+                    },
+                },
+            },
+        ],
     },
 });
