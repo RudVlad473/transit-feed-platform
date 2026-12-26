@@ -906,6 +906,7 @@ Plans:
   6. Grafana runs with a baseline set of dashboards over the metrics Prometheus already keeps (user, 2026-12-19: "in phase 7 we should setup grafana and some baseline of dashboards"). C-032 and OBS-02 already name Grafana; its memory is counted in criterion 2's budget. Which dashboards form the baseline, and whether Grafana also delivers the alerts (nothing does today), are decided in this phase.
   7. `refinement-processor`'s folders follow its three pods, each stratified inside, and its integration harness is split, as todo `2026-12-23-split-the-refinement-processor-by-pod.md` records (user, 2026-12-23 and 2026-12-24).
   8. Python (services and `shared/`) and `scripts/` follow the naming rules of `docs/rushmore/entity-router.md`, and the gate checks them, as todo `2026-12-24-enforce-the-naming-rules-in-python-and-scripts.md` records (user, 2026-12-24). It comes after criterion 7, which moves the same files.
+  9. The console's live page is split into Feature-Sliced Design `widgets` and `entities` with no change in behaviour, and ADR-tech-0029 and the design rules say so, as todo `2026-12-26-split-the-live-page-into-widgets-and-entities.md` records (user, 2026-12-26).
 **Plans**: TBD
 
 ### Phase 8: Punctuality layer with Airflow and dbt
