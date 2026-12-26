@@ -9,8 +9,8 @@ export const CURSOR_LIMITS = {
      */
     START_MARGIN_MS: 60_000,
     /*
-     * How old a moment can be and still be on its way into the history: about 143 s at worst, by the arithmetic of
-     * ADR-tech-0023, "The band", rounded up.
+     * How old a moment can be and still be on its way into the history: the worst case of ADR-tech-0023, "The band",
+     * rounded up.
      */
     LONGEST_RECORDING_LAG_MS: 180_000,
     SHORT_STEP_MS: 10_000,

@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolveCursorStatus } from "./resolve-cursor-status";
 
-/*
- * A history from 2026-12-05T12:00:00Z with one Recording gap, from 2026-12-09T00:10:00Z to 02:40:00Z, read while the
- * recording was up to date.
- */
+/* A history with one Recording gap, read while the recording was up to date. */
 const HISTORY = {
     historyStartMs: Date.parse("2026-12-05T12:00:00Z"),
     recordedUntilMs: Date.parse("2026-12-12T11:59:00Z"),
@@ -108,7 +105,7 @@ describe("resolveCursorStatus of a typed time", () => {
     });
 });
 
-// The feed fell silent at 06:00:00Z, and the history was read five hours later.
+// The feed has been silent for hours when the history is read.
 const SILENT = {
     ...HISTORY,
     recordedUntilMs: Date.parse("2026-12-11T06:00:00Z"),

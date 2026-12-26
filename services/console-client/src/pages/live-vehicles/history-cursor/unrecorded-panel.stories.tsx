@@ -10,7 +10,7 @@ import { useRecordingHistoryStore } from "./recording-history-store";
 const PRESENT_MS = Date.parse("2026-12-11T14:32:07+02:00");
 const HEADING = "This moment is after the newest recording";
 
-/** A feed silent since 09:12:00, and the cursor at a refused moment three hours back. */
+/** A feed silent for some hours, and the cursor at a refused moment within the silence. */
 const standAfterTheRecording = () => {
     useRecordingHistoryStore.getState().receiveHistory(
         {
