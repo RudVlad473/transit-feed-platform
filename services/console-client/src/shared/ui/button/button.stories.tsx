@@ -3,6 +3,15 @@ import { expect, userEvent } from "storybook/test";
 
 import preview from "#.storybook/preview";
 
+import { ChevronIcon } from "../icons/chevron-icon";
+import { EyeIcon } from "../icons/eye-icon";
+import { EyeOffIcon } from "../icons/eye-off-icon";
+import { MapIcon } from "../icons/map-icon";
+import { MapOffIcon } from "../icons/map-off-icon";
+import { NoDataIcon } from "../icons/no-data-icon";
+import { PastIcon } from "../icons/past-icon";
+import { SkipToEndIcon } from "../icons/skip-to-end-icon";
+import { WarningIcon } from "../icons/warning-icon";
 import { Button, type ButtonProps } from "./button";
 
 /** Keeps the count itself, so a story asserts what the screen shows and needs no spy (EP-01). */
@@ -51,7 +60,43 @@ export const Warm = meta.story({
 export const Cell = meta.story({ args: { variant: "cell", children: "-10 s" } });
 
 export const Square = meta.story({
-    args: { square: true, size: "touch", "aria-label": "Show interface", children: "+" },
+    args: { square: true, size: "touch", "aria-label": "Show interface", children: <EyeIcon /> },
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole("button", { name: "Show interface" });
+        const box = button.getBoundingClientRect();
+
+        await expect([box.width, box.height]).toEqual([44, 44]);
+        await expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    },
+});
+
+const ICONS = [
+    ["Tactical map", MapIcon],
+    ["Show interface", EyeIcon],
+    ["Hide interface", EyeOffIcon],
+    ["Back to live", SkipToEndIcon],
+    ["No data", NoDataIcon],
+    ["Map unavailable", MapOffIcon],
+    ["The past", PastIcon],
+    ["Old data", WarningIcon],
+    ["Open the list", ChevronIcon],
+] as const;
+
+/** Every icon in a button, which its label names and the drawing does not. */
+export const Icons = meta.story({
+    render: () => (
+        <div className="flex flex-wrap gap-2">
+            {ICONS.map(([name, Drawing]) => (
+                <Button key={name} square={true} size="touch" aria-label={name}>
+                    <Drawing />
+                </Button>
+            ))}
+        </div>
+    ),
+    play: async ({ canvas }) => {
+        await expect(canvas.getAllByRole("button")).toHaveLength(9);
+        await expect(canvas.queryByRole("img")).toBeNull();
+    },
 });
 
 export const Disabled = meta.story({
