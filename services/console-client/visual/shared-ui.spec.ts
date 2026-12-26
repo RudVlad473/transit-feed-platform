@@ -18,6 +18,16 @@ const sharedStoryIds = Object.entries(index.entries)
 
 for (const id of sharedStoryIds) {
     test(`${id} looks as its committed image`, async ({ page }) => {
+        // The built Storybook only logs a failed play, and leaves the page looking like a passed one.
+        const errors: string[] = [];
+        page.on("console", (message) => {
+            if (message.type() === "error") {
+                errors.push(message.text());
+            }
+        });
+        page.on("pageerror", (error) => {
+            errors.push(String(error));
+        });
         await page.goto(`/iframe.html?id=${id}&viewMode=story`);
         // A play function changes what the story shows, so the image is taken after it.
         await page.waitForFunction(
@@ -25,6 +35,7 @@ for (const id of sharedStoryIds) {
         );
         // An error page finishes too.
         await expect(page.locator("body")).toHaveClass(/\bsb-show-main\b/);
+        expect(errors).toEqual([]);
         await page.evaluate(() => document.fonts.ready);
 
         await expect(page.locator("#storybook-root")).toHaveScreenshot(`${id}.png`);
