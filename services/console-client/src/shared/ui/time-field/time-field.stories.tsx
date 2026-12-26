@@ -26,7 +26,8 @@ const TimeFieldDemo = (props: TimeFieldDemoProps) => {
                 value={time}
                 onValueChange={handleValueChange}
                 onSubmit={handleSubmit}
-                className="w-36"
+                // The mock's width, which is too narrow for a browser that writes AM and PM.
+                className="w-28"
             />
 
             <p>{`Time ${time === "" ? "none" : time}, submitted ${submitted}`}</p>
@@ -45,6 +46,8 @@ export const Filled = meta.story({
 
         await expect(field).toHaveValue("08:15:00");
         await expect(field.getBoundingClientRect().height).toBe(34);
+        // Narrower, and the field cuts off its AM or PM.
+        await expect(field.getBoundingClientRect().width).toBe(144);
     },
 });
 

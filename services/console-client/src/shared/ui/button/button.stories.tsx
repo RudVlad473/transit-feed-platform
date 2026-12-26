@@ -46,7 +46,15 @@ export const Outline = meta.story({
     },
 });
 
-export const Glass = meta.story({ args: { variant: "glass", children: "Hide interface", size: "touch" } });
+export const Glass = meta.story({
+    args: { variant: "glass", children: "Hide interface", size: "touch" },
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole("button", { name: "Hide interface" });
+
+        // The mock's size, whatever the page around it sets.
+        await expect(getComputedStyle(button).fontSize).toBe("13px");
+    },
+});
 
 export const Warm = meta.story({
     args: { variant: "warm", children: "Back to live" },

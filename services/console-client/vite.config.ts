@@ -23,7 +23,13 @@ const storyProject = (viewport: "desktop" | "phone") => ({
     plugins: [storybookTest({ configDir: ".storybook", initialGlobals: { viewport: { value: viewport } } })],
     // A part optimised only when a story first imports it reloads the run under its own tests.
     optimizeDeps: {
-        include: ["@base-ui/react/button", "@base-ui/react/input", "@base-ui/react/select", "@base-ui/react/slider"],
+        include: [
+            "@base-ui/react/button",
+            "@base-ui/react/input",
+            "@base-ui/react/select",
+            "@base-ui/react/slider",
+            "@base-ui/react/toggle",
+        ],
     },
     test: {
         name: `storybook-${viewport}`,

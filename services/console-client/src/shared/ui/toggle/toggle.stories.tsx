@@ -57,6 +57,8 @@ export const Off = meta.story({
         await expect(button).toHaveAttribute("aria-pressed", "false");
         await expect(button).toHaveTextContent("3D");
         await expect(button.getBoundingClientRect().height).toBe(36);
+        // The mock's size, whatever the page around it sets.
+        await expect(getComputedStyle(button).fontSize).toBe("13px");
         await expect(readGlyph(button)).toEqual({ track: "rgba(255, 255, 255, 0.2)", knob: 2 });
     },
 });
@@ -116,6 +118,7 @@ export const Chip = meta.story({
         const swatch = button.querySelector("span");
 
         await expect(button).toHaveAttribute("aria-pressed", "true");
+        await expect(getComputedStyle(button).fontSize).toBe("12px");
         await expect(getComputedStyle(button).textDecorationLine).toBe("none");
         await expect(swatch?.getBoundingClientRect().width).toBe(14);
         await expect(swatch?.getBoundingClientRect().height).toBe(3);

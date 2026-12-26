@@ -27,6 +27,7 @@
     },
     "shadow": {
         "$type": "shadow",
+        "panel": { "$value": "0 24px 60px rgba(0,0,0,.45)", "$description": "Lifts a panel off the map." },
         "thumb-halo": {
             "$value": "0 0 0 3px rgba(8,9,12,.7)",
             "$description": "Separates a slider's thumb from its track and the map under it."

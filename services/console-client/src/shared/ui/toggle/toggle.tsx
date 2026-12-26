@@ -1,14 +1,12 @@
-import type { Toggle as BaseToggle } from "@base-ui/react/toggle";
+import { Toggle as BaseToggle } from "@base-ui/react/toggle";
+import type { VariantProps } from "class-variance-authority";
 
-export type ToggleProps = Omit<BaseToggle.Props, "className"> & {
-    readonly look?: "glass" | "filled" | "chip";
-    readonly size?: "regular" | "touch";
-    readonly square?: boolean;
-    readonly className?: string;
-};
+import { resolveClasses } from "../resolve-classes";
+import { toggleClasses } from "./toggle-classes";
 
-export const Toggle = ({ children, "aria-label": label }: ToggleProps) => (
-    <button type="button" aria-label={label}>
-        {typeof children === "function" ? null : children}
-    </button>
+export type ToggleProps = Omit<BaseToggle.Props, "className"> &
+    VariantProps<typeof toggleClasses> & { readonly className?: string };
+
+export const Toggle = ({ look, size, square, className, ...props }: ToggleProps) => (
+    <BaseToggle className={resolveClasses(toggleClasses({ look, size, square }), className)} {...props} />
 );

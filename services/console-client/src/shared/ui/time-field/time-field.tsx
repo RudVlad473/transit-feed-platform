@@ -47,8 +47,11 @@ export const TimeField = ({
             aria-label={label}
             onValueChange={handleValueChange}
             onKeyDown={handleKeyDown}
-            // The dark scheme draws the field's own parts light.
-            className={resolveClasses(cellFieldClasses({ size }), "tabular-nums scheme-dark", className)}
+            /*
+             * The dark scheme draws the field's own parts light. The least width fits the AM or PM of a
+             * browser that writes them, which a narrower field cuts off without a sign.
+             */
+            className={resolveClasses(cellFieldClasses({ size }), "min-w-36 tabular-nums scheme-dark", className)}
         />
     );
 };

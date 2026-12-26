@@ -17,6 +17,10 @@
         "semibold": { "$value": "600" },
         "page-bold": { "$value": "700" }
     },
+    "tracking": {
+        "$type": "dimension",
+        "eyebrow": { "$value": "0.08em", "$description": "Opens up a short line in capitals." }
+    },
     "text": {
         "$type": "dimension",
         "caption": { "$value": "11px" },
