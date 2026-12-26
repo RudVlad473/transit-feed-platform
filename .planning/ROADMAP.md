@@ -831,14 +831,14 @@ Plans:
   4. [SC-6] A "Tactical map" button switches the map to a flat 2D view, as todo `2026-12-10-add-a-tactical-map-button.md` records (user, 2026-12-10).
 **Design reference** (Claude Design export, added 2026-12-16): `docs/design/ui/history-cursor/`. `Main.dc.html` is the desktop prototype and `Phone.dc.html` the phone one, both variant B with all states; `VariantA` to `VariantC` are the alternatives. The pages use the design tool's template syntax, so the components are written fresh; the map is a still picture and the data is made up.
 **Required practices** (user, 2026-12-17): this phase follows `~/dev/custom-ai-skills/docs/design/spec-driven-development/frontend-module.md`. Discussion and planning read it first and apply its stages, gates, handover rubric and the six decisions with their alternatives. Its proposals are put to the user, not assumed, and a part the phase does not take up is named with the user's decision. Seen on 2026-12-17 (only `package.json` and the `src/` folders were checked): Tailwind, its lint plugin, FSD layers and Steiger are in place; there is no `shared/ui` primitive folder, `DESIGN-SYSTEM-RULES.md` or Storybook.
-**Plans**: 1/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
+**Plans**: 2/11 plans executed, one at a time on `main`. Design decisions are taken by the run and listed with their alternatives in `06.1-DECISIONS.md` for the user to change afterwards (user, 2026-12-24, "Q1 1"; it replaces "put to the user" above for this run)
 
 Plans:
 **Wave 1**
 - [x] 06.1-01-PLAN.md — tracer: one colour from a DTCG token to a Base UI button tested in Chromium, then all tokens, the mode colours, the drift check and both viewports with axe (D-07, D-10, D-11, D-13)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 06.1-02-PLAN.md — visual regression of shared components, the lint gates seen to refuse, `DESIGN-SYSTEM-RULES.md`, the empty rubric and ADR-tech-0024 to 0029 (D-08, D-09, D-12)
+- [x] 06.1-02-PLAN.md — visual regression of shared components, the lint gates seen to refuse, `DESIGN-SYSTEM-RULES.md`, the empty rubric and ADR-tech-0024 to 0029 (D-08, D-09, D-12)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 06.1-03-PLAN.md — a step into the past and back to live, end to end on nonprod: lookup, frozen picture, one request at a time, patience with a 503 (SC-1, SC-2, D-01, D-24)
@@ -875,7 +875,23 @@ Plans:
 **Requirements**: none
 **Success Criteria** (what must be TRUE):
   1. [SC-7] The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). The browser calls the API cross-origin (06-CONTEXT D-14) and the prod deployment calls prod (D-15); how much memory the move frees is measured.
-**Plans**: TBD
+**Plans**: 5 plans, one at a time on `main`. Two pushes of `main` (06.2-03 and 06.2-05); prod's old page stays until its page on Vercel is proven. Choices made without the user are listed in `06.2-DECISIONS.md`. The plans carry SC-7 as their requirement, since the phase has none of its own.
+
+Plans:
+**Wave 1**
+- [ ] 06.2-01-PLAN.md — tracer: nonprod's page on Vercel, calling nonprod's server across origins, with readable refusals and the page's security policy (SC-7, D-14, D-15)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06.2-02-PLAN.md — browser tests, probes and the health check no longer need the hosted page; `nonprod:deploy-page` (SC-7, D-14)
+
+**Wave 3** *(blocked on Wave 2 completion; first push of `main`)*
+- [ ] 06.2-03-PLAN.md — prod's page on Vercel beside the hosted one, moved by CI after each release; the memory rule and the readings before (SC-7, D-14, D-15)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06.2-04-PLAN.md — the page leaves the server on nonprod: image, container, settings and documents; the old address leads to Vercel; ADR-tech-0030 (SC-7)
+
+**Wave 5** *(blocked on Wave 4 completion; second push of `main`)*
+- [ ] 06.2-05-PLAN.md — everything once, the three reviews, the release that takes the page off prod's server, the memory freed, the list for the user (SC-7)
 
 ### Phase 7: Measurement and acceptance
 **Goal**: The platform is measured against the host's memory and disk budget, passes its acceptance test, and its architecture diagrams are a LikeC4 model that anyone can open from a public link.
@@ -926,7 +942,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 5. History capture | v1.0 | 18/18 | Complete    | 2026-12-16 |
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History read path | v1.0 | 15/15 | Complete    | 2026-12-26 |
-| 06.1. History cursor in the console | v1.0 | 1/11 | In Progress | - |
-| 06.2. Console on Vercel | v1.0 | 0/TBD | Not started | - |
+| 06.1. History cursor in the console | v1.0 | 2/11 | In Progress | - |
+| 06.2. Console on Vercel | v1.0 | 0/5 | Not started | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |
