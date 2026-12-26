@@ -15,6 +15,19 @@ import type { BrowserCommand } from "vitest/node";
  */
 const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"));
 
+/*
+ * Where the page asks console-server, fixed at build time (src/shared/config/api-origin.ts). Unset, it is the SSH
+ * tunnel to nonprod. The page console-server hosts is built with it empty, so that page asks its own origin.
+ */
+const findApiOrigin = (): string => {
+    const set = process.env.CONSOLE_API_ORIGIN;
+    if (process.env.VERCEL && !set) {
+        throw new Error("CONSOLE_API_ORIGIN is not set: the page built on Vercel would call the visitor's own machine");
+    }
+    const { nonprod } = projectSettings as { nonprod: { console_port: number } };
+    return set ?? `http://127.0.0.1:${String(nonprod.console_port)}`;
+};
+
 /* For the stories of reduced motion (.storybook/motion.ts). */
 const setReducedMotion: BrowserCommand<[isAsked: boolean]> = async ({ page }, isAsked) => {
     await page.emulateMedia({ reducedMotion: isAsked ? "reduce" : "no-preference" });
@@ -52,7 +65,10 @@ const storyProject = (viewport: "desktop" | "phone") => ({
 export default defineConfig({
     plugins: [react(), tailwindcss()],
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-    define: { __PROJECT_SETTINGS__: JSON.stringify(projectSettings) },
+    define: {
+        __PROJECT_SETTINGS__: JSON.stringify(projectSettings),
+        __API_ORIGIN__: JSON.stringify(findApiOrigin()),
+    },
     test: {
         // Random order: a test that depends on another's state fails early.
         sequence: { shuffle: true },

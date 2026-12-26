@@ -31,7 +31,7 @@ describe("fetchServerTime", () => {
 
         await fetchServerTime();
 
-        expect(requests).toEqual([["/api/v1/serverTime", { cache: "no-store" }]]);
+        expect(requests).toEqual([["http://127.0.0.1:18473/api/v1/serverTime", { cache: "no-store" }]]);
     });
 
     it.each([

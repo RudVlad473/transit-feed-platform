@@ -1,0 +1,15 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "vite",
+    "installCommand": "pnpm install --frozen-lockfile --filter 'console-client...'",
+    "buildCommand": "pnpm run build",
+    "outputDirectory": "dist",
+    "ignoreCommand": "test -n \"$CONSOLE_BRANCH\" && test \"$VERCEL_GIT_COMMIT_REF\" != \"$CONSOLE_BRANCH\"",
+    "git": {
+        "deploymentEnabled": {
+            "console-nonprod": true,
+            "console-prod": true,
+            "**": false
+        }
+    }
+}

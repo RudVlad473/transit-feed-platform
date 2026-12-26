@@ -56,6 +56,8 @@ spec:
             # the style, tiles, glyphs and sprites all come from it. Change both together.
             - name: PLATFORM_CSP_EXTRA_ORIGINS
               value: https://tiles.openfreemap.org
+            # Each overlay whose page is served from elsewhere names it as PLATFORM_PAGE_URL; without
+            # it the API answers no page of another origin.
           ports:
             - name: http
               containerPort: 8080

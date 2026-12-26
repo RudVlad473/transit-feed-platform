@@ -19,7 +19,8 @@ COPY services/console-client/ services/console-client/
 # vite.config.ts reads the project-wide settings from ../../project.toml.
 COPY project.toml ./
 WORKDIR /workspace/services/console-client
-RUN pnpm run build
+# Empty: console-server hosts this page, so it asks its own origin (vite.config.ts).
+RUN CONSOLE_API_ORIGIN="" pnpm run build
 
 FROM busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
 COPY --from=build /workspace/services/console-client/dist /dist

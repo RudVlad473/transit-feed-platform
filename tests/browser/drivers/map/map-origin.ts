@@ -38,15 +38,21 @@ const findSaved = (url: URL) => {
     return existsSync(path) ? { path, contentType: saved.contentType } : undefined;
 };
 
+/*
+ * Where the page asks the console's server, which is not the page's own origin on Vercel: the variable and the
+ * default of the client's build (services/console-client/vite.config.ts).
+ */
+const API_ORIGIN = process.env.CONSOLE_API_ORIGIN ?? "http://127.0.0.1:18473";
+
 /**
  * Answers the context's requests to the map origin from the saved files and aborts every other http or
- * https request that leaves the page's origin. Returns the list the aborted URLs are added to.
+ * https request that leaves the page's origin and the server's. Returns the list the aborted URLs are added to.
  */
 export const routeMapOrigin = async (context: BrowserContext, baseURL: string | undefined): Promise<string[]> => {
-    const pageOrigin = new URL(String(baseURL)).origin;
+    const consoleOrigins = new Set([new URL(String(baseURL)).origin, new URL(API_ORIGIN).origin]);
     const unrouted: string[] = [];
     await context.route(
-        (url) => /^https?:$/.test(url.protocol) && url.origin !== pageOrigin,
+        (url) => /^https?:$/.test(url.protocol) && !consoleOrigins.has(url.origin),
         async (route) => {
             const url = new URL(route.request().url());
             const saved = findSaved(url);

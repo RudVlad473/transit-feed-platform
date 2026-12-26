@@ -19,4 +19,5 @@ public record PlatformSettingsRecord(
         @Valid @NotNull @DefaultValue ConsumerTimingSettingsRecord consumerTiming,
         @Valid @NotNull @DefaultValue HistorySettingsRecord history,
         @NotBlank @DefaultValue("/srv/console-client") String clientAssetsDir,
-        @Valid @NotNull @DefaultValue CspSettingsRecord csp) {}
+        @Valid @NotNull @DefaultValue CspSettingsRecord csp,
+        @Valid @NotNull @DefaultValue PageSettingsRecord page) {}

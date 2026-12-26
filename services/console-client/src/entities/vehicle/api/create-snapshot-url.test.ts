@@ -13,6 +13,6 @@ describe("createSnapshotUrl", () => {
     ])("asks for %s", (_name, moment, query) => {
         const url = createSnapshotUrl(moment);
 
-        expect(url).toBe(`/api/v1/snapshots:lookup?${query}`);
+        expect(url).toBe(`http://127.0.0.1:18473/api/v1/snapshots:lookup?${query}`);
     });
 });

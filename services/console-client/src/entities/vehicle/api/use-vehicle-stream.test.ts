@@ -44,16 +44,20 @@ const ARRIVAL_RING = {
     endSeconds: 1e9,
 };
 
-// Vitest's jsdom environment puts its JSDOM instance here; reconfigure moves the page to another origin.
-declare const jsdom: { reconfigure: (settings: { url: string }) => void };
-
 let server: Server;
-let opened: EventSource[] = [];
+let serverOrigin: string;
+let opened: RecordedEventSource[] = [];
 
-// jsdom has no EventSource. This is the package's real client; the subclass only keeps a handle on each one.
+/*
+ * jsdom has no EventSource. This is the package's real client; the subclass keeps a handle on each one and the URL it
+ * was asked for, whose server is fixed at build time, and sends the request to the test server instead.
+ */
 class RecordedEventSource extends EventSource {
+    readonly requestedUrl: string;
+
     constructor(url: string | URL) {
-        super(url);
+        super(new URL(new URL(url).pathname, serverOrigin));
+        this.requestedUrl = String(url);
         opened.push(this);
     }
 }
@@ -64,17 +68,17 @@ const END_OF_SEND = "end-of-send";
 const mountUnanswered = async () => {
     const requested = once(server, "request") as Promise<[IncomingMessage, ServerResponse]>;
     const { unmount } = renderHook(useVehicleStream);
-    const [request, response] = await requested;
+    const [, response] = await requested;
     const source = opened[0];
     if (!source) {
         throw new Error("the hook opened no EventSource");
     }
-    return { request, response, source, unmount };
+    return { response, source, unmount };
 };
 
 /** Mounts the hook against the test server and returns once its stream is open. */
 const mountHook = async () => {
-    const { request, response, source, unmount } = await mountUnanswered();
+    const { response, source, unmount } = await mountUnanswered();
     const open = new Promise<void>((resolve, reject) => {
         source.addEventListener(
             "open",
@@ -120,7 +124,7 @@ const mountHook = async () => {
         await send([name, data]);
     };
 
-    return { requestedPath: request.url, response, source, send, deliver, unmount };
+    return { requestedUrl: source.requestedUrl, response, source, send, deliver, unmount };
 };
 
 /** Mounts the hook against a server that refuses its stream, as a proxy with no backend does. */
@@ -142,7 +146,7 @@ describe("useVehicleStream", () => {
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const { port } = server.address() as AddressInfo;
-        jsdom.reconfigure({ url: `http://127.0.0.1:${String(port)}/` });
+        serverOrigin = `http://127.0.0.1:${String(port)}`;
         vi.stubGlobal("EventSource", RecordedEventSource);
     });
 
@@ -160,10 +164,10 @@ describe("useVehicleStream", () => {
         await once(server, "close");
     });
 
-    it("opens the stream at the page's own origin", async () => {
+    it("opens the stream at the server's address, the tunnel's when the build names none", async () => {
         const stream = await mountHook();
 
-        expect(stream.requestedPath).toBe("/api/v1/vehiclePositions:stream");
+        expect(stream.requestedUrl).toBe("http://127.0.0.1:18473/api/v1/vehiclePositions:stream");
     });
 
     it("starts with no vehicles, no trails and no newest event time", async () => {
