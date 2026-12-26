@@ -1,5 +1,17 @@
 # Phase 06.1: found during execution, not fixed
 
+## From plan 06.1-03
+
+- **The history reader can answer a moment before it holds all of it.** `history_api.py` refuses only while
+  `at > recorded_until`, and `read_history_moment` reads reports ingested up to `at + lookahead` (60 s), with the archive
+  committing once a minute. Seen on nonprod 2026-12-26: an empty picture for a moment whose reports were published 9 s
+  before. Server code, running in prod, so not changed by a console plan; see `06.1-DECISIONS.md`, "Needs the user's
+  word". A browser case that publishes backdated reports and then asks for them hits it.
+
+- **One unidentified failure of the client's suite** (2026-12-26): 1 test of 347 failed in 1 of 26 runs, straight
+  after a commit hook's gate on the same machine. The run's log was not kept, so the test is not known; 25 later runs
+  passed. Until it is named it may be in the files this plan added.
+
 ## From plan 06.1-01
 
 - **An order-dependent unit test of the console client fails now and then.**

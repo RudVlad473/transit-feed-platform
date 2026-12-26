@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 06.1-02-PLAN.md
-last_updated: "2026-12-26T04:30:33.271Z"
+stopped_at: Completed 06.1-03-PLAN.md
+last_updated: "2026-12-26T06:11:55.089Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 65af2eed97c9831604a5ae4fe6c5d5dc4ffd92bb
+state_head: 62fe95b2d46d7f172df40ca36f14eb849f1e58c6
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 219
+  completed_plans: 220
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -265,6 +265,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06 P13 | 40min | 2 tasks | 10 files |
 | Phase 06.1 P01 | 35min | 3 tasks | 46 files |
 | Phase 06.1 P02 | 30min | 3 tasks | 36 files |
+| Phase 06.1 P03 | 100min | 3 tasks | 32 files |
 
 ## Accumulated Context
 
@@ -634,6 +635,9 @@ Recent decisions affecting current work:
 - [Phase 06.1]: 06.1-02: the visual comparison of shared components runs at threshold 0 and two device pixels per CSS pixel; at one, a 2 px radius change of a filled button passed (CH-51)
 - [Phase 06.1]: 06.1-02: visual baselines are made and compared on this machine, by dev:check-screenshots and gate:browser; CI and the commit hook do not compare them (CH-07)
 - [Phase 06.1]: 06.1-02: a hex colour in any string of the console's src, tests left out, fails lint (CH-53)
+- [Phase 06.1]: The console looks up one past moment at a time and the newest selection next; an answer for a moment left behind is dropped (CH-12)
+- [Phase 06.1]: A step button's accessible name is the design's words followed by its label, such as 'Back 10 seconds, −10 s' (CH-57)
+- [Phase 06.1]: The latency window is paused for a past view (CH-58); a browser case reads a past picture only after its lookup is answered
 
 ### Pending Todos
 
@@ -746,6 +750,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T04:30:29.108Z
-Stopped at: Completed 06.1-02-PLAN.md
+Last session: 2026-12-26T06:11:50.885Z
+Stopped at: Completed 06.1-03-PLAN.md
 Resume file: None
