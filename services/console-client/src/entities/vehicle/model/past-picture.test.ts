@@ -36,6 +36,7 @@ describe("createPastPicture", () => {
                 },
             ],
             haltRings: [],
+            pastHaltRings: [],
             playheadSeconds: 60,
         });
     });
@@ -48,10 +49,35 @@ describe("createPastPicture", () => {
         ]);
     });
 
+    it("draws a past ring for a halt that ended on a trail before the moment", () => {
+        // Points at 07:59:00 (1796975940000 ms) and every 8 s after it; the halt is from 07:59:10 to 07:59:30.
+        const points = [0, 8, 16, 24].map((second) => [1796975940000 + second * 1000, 60.17, 24.94]);
+        const vehicle = { operator_id: "0055", vehicle_number: "01216", mode: "tram" };
+        const times = { event_time: "2026-12-11T07:59:10Z", end_time: "2026-12-11T07:59:30Z" };
+        const snapshot = JSON.stringify({
+            at: "2026-12-11T07:59:40Z",
+            vehicles: [{ ...vehicle, ingest_time_ms: 1796975964000, points }],
+            halts: [],
+            ended_halts: [{ ...vehicle, ...times, latitude: 60.17, longitude: 24.94 }],
+        });
+
+        const picture = createPastPicture(snapshot);
+
+        expect(picture?.pastHaltRings).toEqual([
+            { key: "0055/01216", mode: "tram", position: [24.94, 60.17], startSeconds: 10, endSeconds: 30 },
+        ]);
+    });
+
     it("stands at 0 with nothing to draw for a moment with no Vehicles", () => {
         const picture = createPastPicture('{"at":"2026-12-11T06:15:00Z","vehicles":[],"halts":[],"ended_halts":[]}');
 
-        expect(picture).toEqual({ atMs: 1796969700000, trails: [], haltRings: [], playheadSeconds: 0 });
+        expect(picture).toEqual({
+            atMs: 1796969700000,
+            trails: [],
+            haltRings: [],
+            pastHaltRings: [],
+            playheadSeconds: 0,
+        });
     });
 
     it("gives no picture for a text that is not JSON", () => {

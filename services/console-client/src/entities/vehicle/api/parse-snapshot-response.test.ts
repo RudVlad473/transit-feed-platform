@@ -13,7 +13,7 @@ describe("parseSnapshotResponse", () => {
 
         expect(outcome).toEqual({
             kind: "picture",
-            picture: { atMs: 1796969700000, trails: [], haltRings: [], playheadSeconds: 0 },
+            picture: { atMs: 1796969700000, trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 0 },
         });
     });
 

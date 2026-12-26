@@ -12,6 +12,7 @@ export type PastPicture = {
     readonly atMs: number;
     readonly trails: readonly VehicleTrail[];
     readonly haltRings: readonly HaltRing[];
+    readonly pastHaltRings: readonly HaltRing[];
     /** `atMs` on the trails' timeline. */
     readonly playheadSeconds: number;
 };
@@ -39,6 +40,7 @@ export const createPastPicture = (text: string): PastPicture | null => {
     // A store of its own: it keeps its first Event time, and an earlier moment would be before that origin.
     const store = createVehicleStore();
     store.getState().receiveBacklog(frame.reports, atMs, frame.halts);
-    const { trails, haltRings, firstEventMs } = store.getState();
-    return { atMs, trails, haltRings, playheadSeconds: isNil(firstEventMs) ? 0 : (atMs - firstEventMs) / 1000 };
+    const { trails, haltRings, pastHaltRings, firstEventMs } = store.getState();
+    const playheadSeconds = isNil(firstEventMs) ? 0 : (atMs - firstEventMs) / 1000;
+    return { atMs, trails, haltRings, pastHaltRings, playheadSeconds };
 };

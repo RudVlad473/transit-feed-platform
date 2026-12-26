@@ -2,7 +2,7 @@ import { isNil } from "es-toolkit";
 
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
-import { getVehicleKey } from "./vehicle-state";
+import { getVehicleKey, type VehicleTrail } from "./vehicle-state";
 
 /** One Vehicle's newest halt at a Stop, running or ended. */
 export type Halt = {
@@ -124,3 +124,18 @@ export const createHaltRings = (
     }
     return rings;
 };
+
+/** Stub: not yet implemented. */
+export const removeOldHalts = (
+    halts: ReadonlyMap<string, Halt>,
+    _firstEventMs: number | null,
+    _newestSeconds: number | null,
+    _trailSeconds: number,
+): ReadonlyMap<string, Halt> => halts;
+
+/** Stub: not yet implemented. */
+export const createPastHaltRings = (
+    _halts: ReadonlyMap<string, Halt>,
+    _trails: readonly VehicleTrail[],
+    _firstEventMs: number | null,
+): readonly HaltRing[] => [];

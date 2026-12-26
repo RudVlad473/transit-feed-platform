@@ -36,6 +36,7 @@ export type VehicleStore = VehicleState & {
     readonly halts: ReadonlyMap<string, Halt>;
     /** Computed when halts or reports are taken: a selector has to return the same reference. */
     readonly haltRings: readonly HaltRing[];
+    readonly pastHaltRings: readonly HaltRing[];
     /**
      * Takes a batch of arrivals and departures and computes the rings. It leaves the trails and
      * `snapshotAtMs` alone: they say when reports were taken, and the playhead is carried forward from it.
@@ -115,6 +116,7 @@ export const createVehicleStore = (options: VehicleStoreOptions = {}): UseBoundS
         newestIngestMs: null,
         halts: new Map(),
         haltRings: [],
+        pastHaltRings: [],
         receiveHalts: (events) => {
             set((state) => {
                 if (events.length === 0) {

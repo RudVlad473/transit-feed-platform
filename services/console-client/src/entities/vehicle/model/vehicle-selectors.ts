@@ -13,6 +13,8 @@ export const selectReceivedAtMs = (state: VehicleStore) => state.receivedAtMs;
 
 export const selectHaltRings = (state: VehicleStore) => state.haltRings;
 
+export const selectPastHaltRings = (state: VehicleStore) => state.pastHaltRings;
+
 export const selectNewestIngestMs = (state: VehicleStore) => state.newestIngestMs;
 
 export const selectLastLiveBatch = (state: VehicleStore) => state.lastLiveBatch;

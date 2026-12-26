@@ -7,6 +7,7 @@ import {
     selectLastLiveBatch,
     selectNewestEventSeconds,
     selectNewestIngestMs,
+    selectPastHaltRings,
     selectReceivedAtMs,
     selectSnapshotAtMs,
     selectTrails,
@@ -884,6 +885,86 @@ describe("VehicleStore halts", () => {
         store.getState().receiveReports([position({ ingest_time: "2026-11-25T10:02:02Z" })], 2000);
 
         expect(selectHaltRings(store.getState())).toEqual([OPEN_RING]);
+    });
+});
+
+describe("VehicleStore past halt rings", () => {
+    const stopEvent = (halted: boolean, second: number): VehicleHaltEvent => ({
+        operator_id: "0055",
+        vehicle_number: "01216",
+        mode: "tram",
+        halted,
+        event_time: eventTimeAtSecond(second),
+        latitude: 60.1699,
+        longitude: 24.9384,
+    });
+
+    // Two points 8 s apart, under 1 m from each other: a drawn trail that stays at the halt.
+    const TRAIL = [position(), position({ event_time: eventTimeAtSecond(8), longitude: 24.93841 })];
+
+    const PAST_RING = {
+        key: "0055/01216",
+        mode: "tram",
+        position: [24.9384, 60.1699],
+        startSeconds: 0,
+        endSeconds: 6,
+    };
+
+    it("draws a past ring for a halt that ended on a drawn trail", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports(TRAIL, 0);
+
+        store.getState().receiveHalts([stopEvent(true, 0), stopEvent(false, 6)]);
+
+        expect(selectPastHaltRings(store.getState())).toEqual([PAST_RING]);
+    });
+
+    it("draws no past ring for a Vehicle with a single point", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports([position()], 0);
+
+        store.getState().receiveHalts([stopEvent(true, 0), stopEvent(false, 6)]);
+
+        expect(selectPastHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("takes the past rings of a silent Vehicle with it", () => {
+        const store = createVehicleStore({ trailSeconds: 120 });
+        store.getState().receiveHalts([stopEvent(true, 0), stopEvent(false, 6)]);
+        store.getState().receiveReports(
+            TRAIL.map((report) => ({ ...report, ingest_time: "2026-11-25T10:00:00Z" })),
+            0,
+        );
+
+        store
+            .getState()
+            .receiveReports([position({ vehicle_number: "09999", ingest_time: "2026-11-25T10:02:01Z" })], 1000);
+
+        expect(selectPastHaltRings(store.getState())).toEqual([]);
+    });
+
+    it("lets go of an ended halt that has left the trail, and keeps the Vehicle's newest one", () => {
+        const store = createVehicleStore();
+        store
+            .getState()
+            .receiveHalts([stopEvent(true, 0), stopEvent(false, 25), stopEvent(true, 40), stopEvent(false, 60)]);
+        store.getState().receiveReports([position()], 0);
+
+        store.getState().receiveReports([position({ event_time: eventTimeAtSecond(230) })], 1000);
+
+        expect(store.getState().halts.get("0055/01216")).toHaveLength(1);
+    });
+
+    it("keeps the very array of past rings for a halt batch that changes nothing", () => {
+        const store = createVehicleStore();
+        store.getState().receiveReports(TRAIL, 0);
+        store.getState().receiveHalts([stopEvent(true, 0), stopEvent(false, 6)]);
+        const before = selectPastHaltRings(store.getState());
+        expect(before).toHaveLength(1);
+
+        store.getState().receiveHalts([stopEvent(true, 0)]);
+
+        expect(selectPastHaltRings(store.getState())).toBe(before);
     });
 });
 

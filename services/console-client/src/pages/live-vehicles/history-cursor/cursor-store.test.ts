@@ -7,7 +7,7 @@ const SERVER_NOW_MS = 1796969700400;
 
 const PICTURE = {
     kind: "picture",
-    picture: { atMs: 1796969690000, trails: [], haltRings: [], playheadSeconds: 0 },
+    picture: { atMs: 1796969690000, trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 0 },
 } as const;
 const REFUSAL = { kind: "try-again", retryAfterMs: 5000 } as const;
 

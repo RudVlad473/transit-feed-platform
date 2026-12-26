@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { VehicleHaltEvent, VehiclePositionEvent } from "@/shared/api";
 
-import { applyHaltEvents, applyPositionsToHalts, createHaltRings, type Halt } from "./halt-state";
+import {
+    applyHaltEvents,
+    applyPositionsToHalts,
+    createHaltRings,
+    createPastHaltRings,
+    type Halt,
+    removeOldHalts,
+} from "./halt-state";
+import type { VehicleTrail } from "./vehicle-state";
 
 const FIRST_EVENT_MS = Date.parse("2026-12-07T18:00:00Z");
 const NO_HALTS: ReadonlyMap<string, Halt> = new Map();
@@ -44,6 +52,28 @@ const OPEN_RING = {
     startSeconds: 0,
     endSeconds: 1e9,
 };
+
+/** A drawn trail of a Vehicle whose oldest point is at `oldestSeconds`. */
+const trailFrom = (oldestSeconds: number, key = "0055/01216"): VehicleTrail => ({
+    key,
+    mode: "tram",
+    path: [
+        [24.94, 60.17],
+        [24.94, 60.17],
+    ],
+    eventSeconds: [oldestSeconds, oldestSeconds + 8],
+});
+
+// Halted from 0 to 25 s and again from 40 to 60 s.
+const TWO_HALTS = [
+    arrival(),
+    departure("2026-12-07T18:00:25Z"),
+    arrival({ event_time: "2026-12-07T18:00:40Z" }),
+    departure("2026-12-07T18:01:00Z"),
+];
+
+const pastRingsOf = (halts: ReadonlyMap<string, Halt>, trails = [trailFrom(0)]) =>
+    createPastHaltRings(halts, trails, FIRST_EVENT_MS);
 
 describe("applyHaltEvents", () => {
     it("gives an open ring at the ars position for an arrival", () => {
@@ -90,6 +120,24 @@ describe("applyHaltEvents", () => {
         const halts = applyHaltEvents(ended, [arrival({ event_time: "2026-12-07T18:00:28Z" })]);
 
         expect(ringsOf(halts)).toEqual([{ ...OPEN_RING, startSeconds: 28 }]);
+    });
+
+    it("replaces the running halt with a newer arrival, which opens no second one", () => {
+        const halts = applyHaltEvents(NO_HALTS, [
+            arrival(),
+            arrival({ event_time: "2026-12-07T18:00:10Z" }),
+            departure("2026-12-07T18:00:20Z"),
+        ]);
+
+        expect(pastRingsOf(halts)).toEqual([{ ...OPEN_RING, startSeconds: 10, endSeconds: 20 }]);
+    });
+
+    it("returns the very map it was given for an event that changes nothing", () => {
+        const halted = applyHaltEvents(NO_HALTS, [arrival()]);
+
+        const halts = applyHaltEvents(halted, [arrival()]);
+
+        expect(halts).toBe(halted);
     });
 
     it.each([
@@ -159,6 +207,14 @@ describe("applyPositionsToHalts", () => {
         expect(ringsOf(halts)).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
     });
 
+    it("ends an earlier halt at a report dated inside it, although a later halt has begun since", () => {
+        const haltedAgain = applyHaltEvents(NO_HALTS, TWO_HALTS.slice(0, 3));
+
+        const halts = applyPositionsToHalts(haltedAgain, [report("2026-12-07T18:00:12Z", NORTH_25_METRES)], 20);
+
+        expect(pastRingsOf(halts)).toEqual([{ ...OPEN_RING, endSeconds: 12 }]);
+    });
+
     it("leaves the ring open for a far report of another Vehicle", () => {
         const other = { ...report("2026-12-07T18:00:12Z", NORTH_25_METRES), vehicle_number: "09999" };
 
@@ -209,6 +265,66 @@ describe("createHaltRings", () => {
 
     it("gives no rings before the trails' timeline has an origin", () => {
         const rings = createHaltRings(ended, null, null, 180);
+
+        expect(rings).toEqual([]);
+    });
+});
+
+describe("removeOldHalts", () => {
+    const twice = applyHaltEvents(NO_HALTS, TWO_HALTS);
+
+    it("keeps a halt that ended trail.seconds before the newest event", () => {
+        const halts = removeOldHalts(twice, FIRST_EVENT_MS, 205, 180);
+
+        expect(pastRingsOf(halts).map((ring) => ring.endSeconds)).toEqual([25, 60]);
+    });
+
+    it("drops a halt that ended more than trail.seconds before the newest event", () => {
+        const halts = removeOldHalts(twice, FIRST_EVENT_MS, 206, 180);
+
+        expect(pastRingsOf(halts).map((ring) => ring.endSeconds)).toEqual([60]);
+    });
+
+    it("keeps the newest halt however old, so that an older event still changes nothing", () => {
+        const pruned = removeOldHalts(twice, FIRST_EVENT_MS, 500, 180);
+
+        const halts = applyHaltEvents(pruned, [arrival({ event_time: "2026-12-07T18:00:50Z" })]);
+
+        expect(halts).toBe(pruned);
+    });
+});
+
+describe("createPastHaltRings", () => {
+    const ended = applyHaltEvents(NO_HALTS, [arrival(), departure("2026-12-07T18:00:25Z")]);
+
+    it("holds each halt of a Vehicle that halted twice within its trail", () => {
+        const rings = pastRingsOf(applyHaltEvents(NO_HALTS, TWO_HALTS));
+
+        expect(rings).toEqual([
+            { ...OPEN_RING, endSeconds: 25 },
+            { ...OPEN_RING, startSeconds: 40, endSeconds: 60 },
+        ]);
+    });
+
+    it("holds a halt that ended at the trail's oldest drawn point", () => {
+        const rings = pastRingsOf(ended, [trailFrom(25)]);
+
+        expect(rings).toEqual([{ ...OPEN_RING, endSeconds: 25 }]);
+    });
+
+    it("reaches back to the oldest point of all the runs of a Vehicle's trail", () => {
+        const rings = pastRingsOf(ended, [trailFrom(0), trailFrom(100)]);
+
+        expect(rings).toEqual([{ ...OPEN_RING, endSeconds: 25 }]);
+    });
+
+    it.each([
+        ["a running halt", applyHaltEvents(NO_HALTS, [arrival()]), trailFrom(0)],
+        ["a halt that ended before the trail's oldest drawn point", ended, trailFrom(26)],
+        ["a halt of a Vehicle that has no drawn trail", ended, trailFrom(0, "0055/09999")],
+        ["a departure with no arrival", applyHaltEvents(NO_HALTS, [departure("2026-12-07T18:00:25Z")]), trailFrom(0)],
+    ])("holds nothing for %s", (_name, halts, trail) => {
+        const rings = pastRingsOf(halts, [trail]);
 
         expect(rings).toEqual([]);
     });

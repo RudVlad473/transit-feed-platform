@@ -10,7 +10,7 @@ const THIRD = 3_000_000;
 
 const PICTURE = {
     kind: "picture",
-    picture: { atMs: 1_000_000, trails: [], haltRings: [], playheadSeconds: 0 },
+    picture: { atMs: 1_000_000, trails: [], haltRings: [], pastHaltRings: [], playheadSeconds: 0 },
 } as const;
 const REFUSAL = { kind: "try-again", retryAfterMs: 5000 } as const;
 

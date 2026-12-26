@@ -247,27 +247,50 @@ describe("parseBacklog", () => {
         ]);
     });
 
-    it("takes nothing from ended_halts into a frame's reports or halts", () => {
-        const endedHalt = { ...halt, vehicle_number: "00901", end_time: "2026-11-25T10:00:30Z" };
-        const vehicles = `[${vehicle("01216", [[T0, 60.1699, 24.9384]])}]`;
-        const frame = `{"vehicles":${vehicles},"halts":[${JSON.stringify(halt)}],"ended_halts":[${JSON.stringify(endedHalt)}]}`;
+    it("turns an ended halt into its arrival and departure, listed before the running halts", () => {
+        const ended = { ...halt, vehicle_number: "00901", end_time: "2026-11-25T10:00:30Z" };
+        const frame = JSON.stringify({ vehicles: [], halts: [halt], ended_halts: [ended] });
+        const stop = { operator_id: "0055", mode: "bus", latitude: 60.1699, longitude: 24.9384 };
 
         const result = parseBacklog(frame);
 
-        expect(result.kind === "reports" && result.reports.map((r) => [r.vehicle_number, r.event_time])).toEqual([
-            ["01216", "2026-11-25T10:00:00.000Z"],
-        ]);
         expect(result.kind === "reports" && result.halts).toEqual([
-            {
-                operator_id: "0055",
-                vehicle_number: "01216",
-                mode: "bus",
-                halted: true,
-                event_time: "2026-11-25T10:00:00Z",
-                latitude: 60.1699,
-                longitude: 24.9384,
-            },
+            { ...stop, vehicle_number: "00901", halted: true, event_time: "2026-11-25T10:00:00Z" },
+            { ...stop, vehicle_number: "00901", halted: false, event_time: "2026-11-25T10:00:30Z" },
+            { ...stop, vehicle_number: "01216", halted: true, event_time: "2026-11-25T10:00:00Z" },
         ]);
+    });
+
+    it("orders the events of ended halts by time, whatever order the frame lists them in", () => {
+        const later = { ...halt, event_time: "2026-11-25T10:00:40Z", end_time: "2026-11-25T10:00:50Z" };
+        const earlier = { ...halt, event_time: "2026-11-25T10:00:00Z", end_time: "2026-11-25T10:00:30Z" };
+        const frame = JSON.stringify({ vehicles: [], halts: [], ended_halts: [later, earlier] });
+
+        const result = parseBacklog(frame);
+
+        expect(result.kind === "reports" && result.halts.map((h) => h.event_time)).toEqual([
+            "2026-11-25T10:00:00Z",
+            "2026-11-25T10:00:30Z",
+            "2026-11-25T10:00:40Z",
+            "2026-11-25T10:00:50Z",
+        ]);
+    });
+
+    it.each([
+        ["without end_time", { end_time: undefined }],
+        ["with an end_time that does not parse", { end_time: "not a time" }],
+        ["with an end_time no later than its event_time", { end_time: "2026-11-25T10:00:00Z" }],
+        ["without event_time", { event_time: undefined }],
+    ])("skips an ended halt %s with a warning and keeps the others", (_name, fault) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const ended = { ...halt, end_time: "2026-11-25T10:00:30Z" };
+        const faulty = { ...ended, vehicle_number: "B", ...fault };
+        const frame = JSON.stringify({ vehicles: [], halts: [], ended_halts: [faulty, ended] });
+
+        const result = parseBacklog(frame);
+
+        expect(result.kind === "reports" && result.halts.map((h) => h.vehicle_number)).toEqual(["01216", "01216"]);
+        expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it.each([
