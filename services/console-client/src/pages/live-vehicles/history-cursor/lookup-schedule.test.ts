@@ -1,7 +1,7 @@
 import { isNil } from "es-toolkit";
 import { describe, expect, it } from "vitest";
 
-import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent } from "./lookup-schedule";
+import { applyLookupEvent, IDLE_SCHEDULE, type LookupEvent, selectLookupMs } from "./lookup-schedule";
 
 // Past moments, told apart by their value alone. The times of the events are on a clock of their own, from 0.
 const FIRST = 1_000_000;
@@ -144,6 +144,44 @@ describe("applyLookupEvent on the answer for the selected moment", () => {
 
         expect(asked).toEqual([FIRST, FIRST, FIRST, FIRST]);
         expect(schedule.refusals).toBe(3);
+    });
+});
+
+const PAST = { kind: "past", atMs: FIRST } as const;
+
+describe("selectLookupMs", () => {
+    it.each([{ kind: "loading" }, { kind: "waiting" }] as const)(
+        "selects the moment of a cursor whose status is $kind",
+        (status) => {
+            const atMs = selectLookupMs(PAST, status);
+
+            expect(atMs).toBe(FIRST);
+        },
+    );
+
+    it.each([
+        { kind: "live" },
+        { kind: "shown" },
+        { kind: "gap", startMs: 0, endMs: 2 * FIRST },
+        { kind: "before-history", startMs: 2 * FIRST },
+    ] as const)("selects nothing for a cursor whose status is $kind", (status) => {
+        const atMs = selectLookupMs(PAST, status);
+
+        expect(atMs).toBeNull();
+    });
+
+    it("has a moment asked once the cursor leaves a gap, and none while it is in one", () => {
+        const gap = { kind: "gap", startMs: 0, endMs: 2 * FIRST } as const;
+        const events = [
+            createSelection(selectLookupMs(PAST, gap), 0),
+            createWake(250),
+            createSelection(selectLookupMs({ kind: "past", atMs: THIRD }, { kind: "loading" }), 300),
+            createWake(550),
+        ];
+
+        const { asked } = applyEvents(events);
+
+        expect(asked).toEqual([THIRD]);
     });
 });
 

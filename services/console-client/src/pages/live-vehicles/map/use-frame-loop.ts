@@ -18,6 +18,8 @@ import { DEBUG_REQUESTED } from "../debug/debug-flag";
 import { createFrameWindow, formatFrameWindow } from "../debug/frame-stats";
 import { CURSOR_KIND, type CursorTarget } from "../history-cursor/cursor-kind";
 import { useCursorStore } from "../history-cursor/cursor-store";
+import { useRecordingHistoryStore } from "../history-cursor/recording-history-store";
+import { resolveCursorStatus } from "../history-cursor/resolve-cursor-status";
 import { useLatencyStore } from "../latency/latency-store";
 import { createLatencyWindow } from "../latency/latency-window";
 import { selectOffsetMs, useServerClockStore } from "../latency/server-clock-store";
@@ -100,7 +102,9 @@ export const useFrameLoop = ({
             const nowMs = Date.now();
             // Advanced also in a past view, so that a return to live finds it where it belongs.
             const playheadSeconds = playhead.at(nowMs);
-            const source = selectFrameSource(useCursorStore.getState(), {
+            const cursor = useCursorStore.getState();
+            const status = resolveCursorStatus(cursor, useRecordingHistoryStore.getState().history);
+            const source = selectFrameSource(status, cursor.picture, {
                 trails: selectTrails(state),
                 haltRings: selectHaltRings(state),
                 pastHaltRings: selectPastHaltRings(state),

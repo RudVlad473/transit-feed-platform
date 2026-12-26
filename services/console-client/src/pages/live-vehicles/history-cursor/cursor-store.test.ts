@@ -63,6 +63,45 @@ describe("useCursorStore receiveOutcome", () => {
 
         expect(held().target).toEqual({ kind: "live" });
     });
+
+    it.each([
+        ["the picture has come", PICTURE, "picture"],
+        ["the moment is before the history", { kind: "before-history" } as const, "before-history"],
+        ["the moment is refused for now", REFUSAL, null],
+    ])("holds how the moment has been answered when %s", (_name, outcome, answer) => {
+        held().receiveOutcome(outcome, 0);
+
+        expect(held().answer).toBe(answer);
+    });
+
+    it("forgets the answer when the cursor moves on", () => {
+        held().receiveOutcome(PICTURE, 0);
+
+        held().stepBy(-10_000, SERVER_NOW_MS);
+
+        expect(held().answer).toBeNull();
+    });
+});
+
+describe("useCursorStore dropPicture", () => {
+    beforeEach(() => {
+        held().stepBy(-10_000, SERVER_NOW_MS);
+        held().receiveOutcome(PICTURE, 0);
+    });
+
+    it("drops the held picture and that the moment was answered with one", () => {
+        held().dropPicture();
+
+        expect(held()).toMatchObject({ picture: null, answer: null });
+    });
+
+    it("keeps that the moment was answered to be before the history", () => {
+        held().receiveOutcome({ kind: "before-history" }, 0);
+
+        held().dropPicture();
+
+        expect(held()).toMatchObject({ picture: null, answer: "before-history" });
+    });
 });
 
 describe("useCursorStore returnToLive", () => {

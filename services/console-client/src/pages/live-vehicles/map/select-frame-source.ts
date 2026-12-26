@@ -1,6 +1,7 @@
 import type { HaltRing, VehicleTrail } from "@/entities/vehicle";
 
-import { CURSOR_KIND, type CursorTarget } from "../history-cursor/cursor-kind";
+import { CURSOR_STATUS } from "../history-cursor/cursor-status-kind";
+import type { CursorStatus } from "../history-cursor/resolve-cursor-status";
 
 /** What one frame draws, and where its playhead stands. */
 export type FrameSource = {
@@ -15,6 +16,7 @@ export type FrameSource = {
  * keeps the frame it last drew.
  */
 export const selectFrameSource = (
-    cursor: { readonly target: CursorTarget; readonly picture: FrameSource | null },
+    status: CursorStatus,
+    picture: FrameSource | null,
     live: FrameSource,
-): FrameSource | null => (cursor.target.kind === CURSOR_KIND.LIVE ? live : cursor.picture);
+): FrameSource | null => (status.kind === CURSOR_STATUS.LIVE ? live : picture);

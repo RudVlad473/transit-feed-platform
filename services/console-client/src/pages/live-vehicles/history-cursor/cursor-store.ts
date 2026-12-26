@@ -3,13 +3,16 @@ import { create } from "zustand";
 import { type PastPicture, SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
 
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
+import type { CursorAnswer } from "./resolve-cursor-status";
 
 type CursorStore = {
     readonly target: CursorTarget;
     /** The last picture answered since the cursor left live, with its moment; null while live and before one. */
     readonly picture: PastPicture | null;
+    readonly answer: CursorAnswer;
     /** How often the moment the cursor is at has been refused. */
     readonly refusals: number;
+    readonly dropPicture: () => void;
     /**
      * Moves the cursor by `stepMs`. A step from live starts at the server's present time in whole seconds, and one
      * that reaches the present returns to live.
@@ -21,10 +24,11 @@ type CursorStore = {
 };
 
 // One object, so that a return to live while live changes nothing for a subscriber.
-const LIVE = { target: { kind: CURSOR_KIND.LIVE }, picture: null, refusals: 0 } as const;
+const LIVE = { target: { kind: CURSOR_KIND.LIVE }, picture: null, answer: null, refusals: 0 } as const;
 
 export const useCursorStore = create<CursorStore>()((set) => ({
     ...LIVE,
+    dropPicture: () => undefined,
     stepBy: (stepMs, serverNowMs) => {
         set((state) => {
             const presentMs = Math.floor(serverNowMs / 1000) * 1000;
