@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.1"
 current_phase_name: History cursor in the console
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 06.1-06-PLAN.md
-last_updated: "2026-12-26T08:46:06.396Z"
+stopped_at: Completed 06.1-07-PLAN.md
+last_updated: "2026-12-26T09:43:58.356Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 6 complete, transitioned to Phase 06.1
-state_head: 89246a7802a85b55dd7ea3f8b1760c99b9f63f8a
+state_head: 21b25894cb867ba4f04ab066bb22112d81f06c29
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 233
-  completed_plans: 223
+  completed_plans: 224
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.1 — History cursor in the console
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 11
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 6 complete, transitioned to Phase 06.1
@@ -269,6 +269,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P04 | 62min | 3 tasks | 30 files |
 | Phase 06.1 P05 | 36min | 3 tasks | 46 files |
 | Phase 06.1 P06 | 44min | 3 tasks | 42 files |
+| Phase 06.1 P07 | 56min | 3 tasks | 42 files |
 
 ## Accumulated Context
 
@@ -648,6 +649,9 @@ Recent decisions affecting current work:
 - [Phase 06.1]: 06.1-05: a typed time is sent as local_time and takes its instant from the answer; drag and gap buttons use a move that is not clamped to the history start
 - [Phase 06.1]: Primitives: Base UI select, native time field never narrower than 144px, the mocks' own icons (CH-24 to CH-26, CH-66)
 - [Phase 06.1]: The image comparison fails on any console or page error, so a failed play cannot become a baseline (CH-70)
+- [Phase 06.1]: Plan 06.1-07: the page is a full-window map with PageOverlay's places over it; one breakpoint, wide: at 72rem, with Tailwind's own removed (CH-30)
+- [Phase 06.1]: Plan 06.1-07: the attribution names HSL's licence; the latency sentence excepts late reports; a map that throws keeps the rest of the page (CH-28, CH-29, CH-31)
+- [Phase 06.1]: Plan 06.1-07: every tab stop must draw a white outline inside the window, checked at both sizes
 
 ### Pending Todos
 
@@ -760,6 +764,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T08:46:02.084Z
-Stopped at: Completed 06.1-06-PLAN.md
+Last session: 2026-12-26T09:43:53.994Z
+Stopped at: Completed 06.1-07-PLAN.md
 Resume file: None
