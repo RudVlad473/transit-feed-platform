@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { isNil } from "es-toolkit";
 import type { Ref } from "react";
 
@@ -6,6 +7,8 @@ import { Button, ChevronIcon, resolveClasses } from "@/shared/ui";
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
 import { formatCursorMoment } from "./format-cursor-moment";
+import { isUnanswered } from "./resolve-cursor-status";
+import { useCursorStatus } from "./use-cursor-status";
 import { usePresentTime } from "./use-present-time";
 
 export type TimeReadoutProps = {
@@ -25,9 +28,20 @@ export const TimeReadout = ({ readNowMs, draggedTarget, goTo, buttonRef }: TimeR
     const shown = draggedTarget ?? target;
     const isLive = shown.kind === CURSOR_KIND.LIVE;
     const moment = formatCursorMoment(shown, presentMs);
+    // A moment under a drag has not been asked for, so nothing of it is loading.
+    const isSkeleton = isUnanswered(useCursorStatus()) && isNil(draggedTarget);
 
     if (isNil(goTo)) {
-        return <span className="text-readout font-medium whitespace-nowrap tabular-nums">{moment}</span>;
+        return (
+            <span
+                className={clsx(
+                    "text-readout font-medium whitespace-nowrap tabular-nums",
+                    isSkeleton && "animate-skeleton",
+                )}
+            >
+                {moment}
+            </span>
+        );
     }
     return (
         <Button
@@ -40,7 +54,7 @@ export const TimeReadout = ({ readNowMs, draggedTarget, goTo, buttonRef }: TimeR
                 goTo.onToggle();
             }}
         >
-            <span className={isLive ? undefined : "text-past-text"}>{moment}</span>
+            <span className={clsx(!isLive && "text-past-text", isSkeleton && "animate-skeleton")}>{moment}</span>
 
             <ChevronIcon className={resolveClasses("ml-auto shrink-0 text-ink-muted", goTo.isOpen && "rotate-180")} />
         </Button>

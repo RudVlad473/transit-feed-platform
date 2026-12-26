@@ -3,10 +3,9 @@ import { isEqual, isNil } from "es-toolkit";
 import { type PastMoment, SNAPSHOT_OUTCOME, type SnapshotOutcome } from "@/entities/vehicle";
 
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
-import { CURSOR_STATUS } from "./cursor-status-kind";
 import { LOOKUP_EVENT_KIND } from "./lookup-event-kind";
 import { LOOKUP_TIMING } from "./lookup-timing";
-import type { CursorStatus } from "./resolve-cursor-status";
+import { type CursorStatus, isUnanswered } from "./resolve-cursor-status";
 
 export type LookupSchedule = {
     /** The past moment there is something to ask of; null when there is none. */
@@ -41,8 +40,7 @@ export const IDLE_SCHEDULE: LookupSchedule = { selected: null, running: null, wa
  * The moment there is something to ask of: none while live, once the picture has come, or where nothing was recorded.
  */
 export const selectLookupMoment = (target: CursorTarget, status: CursorStatus): PastMoment | null => {
-    const isUnanswered = status.kind === CURSOR_STATUS.LOADING || status.kind === CURSOR_STATUS.WAITING;
-    if (!isUnanswered || target.kind !== CURSOR_KIND.PAST) {
+    if (!isUnanswered(status) || target.kind !== CURSOR_KIND.PAST) {
         return null;
     }
     return "atMs" in target ? { atMs: target.atMs } : { localTime: target.localTime };

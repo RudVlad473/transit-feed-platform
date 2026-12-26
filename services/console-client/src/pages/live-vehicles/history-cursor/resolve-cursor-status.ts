@@ -67,6 +67,10 @@ export const resolveCursorStatus = (
     return { kind: refusals > 0 ? CURSOR_STATUS.WAITING : CURSOR_STATUS.LOADING };
 };
 
+/** Whether the moment's picture is still to come: asked for the first time, or refused and asked again. */
+export const isUnanswered = (status: CursorStatus): boolean =>
+    status.kind === CURSOR_STATUS.LOADING || status.kind === CURSOR_STATUS.WAITING;
+
 /** Whether nothing was recorded for the moment, so that there is no picture to show or to ask for. */
 export const hasNoRecordedData = (status: CursorStatus): boolean =>
     status.kind === CURSOR_STATUS.GAP || status.kind === CURSOR_STATUS.BEFORE_HISTORY;

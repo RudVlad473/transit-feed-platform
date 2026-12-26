@@ -8,13 +8,10 @@ declare module "vitest/browser" {
 }
 
 /**
- * Asks the browser for reduced motion and returns what takes the asking back. Only Vitest's browser can be asked: in
- * the built Storybook, which has no driver, this does nothing.
+ * Asks the browser for reduced motion and returns what takes the asking back. The asking outlasts the story and its
+ * file, so the caller takes it back itself. Only for a run under Vitest: the built Storybook has no driver.
  */
 export const emulateReducedMotion = async (): Promise<() => Promise<void>> => {
-    if (!("__vitest_browser__" in globalThis)) {
-        return () => Promise.resolve();
-    }
     const { commands } = await import("vitest/browser");
     await commands.setReducedMotion(true);
     return () => commands.setReducedMotion(false);

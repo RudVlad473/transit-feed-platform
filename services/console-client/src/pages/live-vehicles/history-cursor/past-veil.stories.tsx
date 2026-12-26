@@ -92,19 +92,23 @@ export const Loading = meta.story({
 });
 
 export const ReducedMotion = meta.story({
-    beforeEach: async () => {
+    beforeEach: () => {
         moveCursorTo(MOMENT, PRESENT_MS);
-        return emulateReducedMotion();
     },
     play: async ({ canvasElement }) => {
-        if ("__vitest_browser__" in globalThis) {
+        // The built Storybook has no driver to ask the browser with.
+        if (!("__vitest_browser__" in globalThis)) {
+            return;
+        }
+        // Taken back here and not by a cleanup: after the file's last story none runs, and the page keeps the asking.
+        const restore = await emulateReducedMotion();
+        try {
             // Else the assertion under it would say nothing.
             await expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
-        }
-
-        await waitFor(() => expect(readOpacities(canvasElement)).toEqual(["1", "1"]));
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            await waitFor(() => expect(readOpacities(canvasElement)).toEqual(["1", "1"]));
             await expect(readAnimations(canvasElement)).toEqual([]);
+        } finally {
+            await restore();
         }
     },
 });
