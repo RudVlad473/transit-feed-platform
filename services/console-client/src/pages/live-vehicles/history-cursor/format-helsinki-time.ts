@@ -52,6 +52,12 @@ export const formatHelsinkiTime = (atMs: number): string => {
     return `${hour}:${minute}:${second}`;
 };
 
+/** `08:15` */
+export const formatHelsinkiMinute = (atMs: number): string => {
+    const { hour, minute } = toHelsinkiClock(atMs);
+    return `${hour}:${minute}`;
+};
+
 /** `2026-12-11T08:15:00`, the form console-server takes a typed day and time in. */
 export const formatHelsinkiLocalTime = (atMs: number): string =>
     `${toHelsinkiClock(atMs).date}T${formatHelsinkiTime(atMs)}`;

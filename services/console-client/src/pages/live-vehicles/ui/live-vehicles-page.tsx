@@ -8,6 +8,7 @@ import { DebugReadout } from "../debug/debug-readout";
 import { ConnectedStalenessBanner } from "../feed-health/connected-staleness-banner";
 import { CursorAnnouncement } from "../history-cursor/cursor-announcement";
 import { PastMark } from "../history-cursor/past-mark";
+import { PastPanel } from "../history-cursor/past-panel";
 import { PastVeil } from "../history-cursor/past-veil";
 import { TimeSection } from "../history-cursor/time-section";
 import { useRecordingHistory } from "../history-cursor/use-recording-history";
@@ -53,6 +54,15 @@ export const LiveVehiclesPage = () => {
 
             <PastVeil />
 
+            <PastPanel
+                readNowMs={getServerNowMs}
+                onMoved={() => {
+                    trackRef.current?.focus();
+                }}
+            />
+
+            <CursorAnnouncement />
+
             <PageOverlay
                 status={
                     <>
@@ -88,8 +98,6 @@ export const LiveVehiclesPage = () => {
                 }
                 attribution={<Attribution />}
             />
-
-            <CursorAnnouncement />
         </main>
     );
 };

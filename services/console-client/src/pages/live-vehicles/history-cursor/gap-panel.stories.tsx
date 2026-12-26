@@ -42,7 +42,7 @@ export const OneDay = meta.story({
     },
     play: async ({ canvas }) => {
         const heading = canvas.getByRole("heading", { name: "This moment falls in a gap in the recording" });
-        const panel = findPanel(heading);
+        const panel = await findPanel(heading);
         const resumes = window.innerWidth >= 1152 ? "Data resumes, 04:40:00" : "Resumes, 04:40:00";
         const lastData = panel.getByRole("button", { name: "Last data, 02:10:00" });
         await expect(panel.getByText("No data recorded")).toBeVisible();
@@ -66,13 +66,25 @@ export const OneDay = meta.story({
     },
 });
 
+/** Left standing, so that the accessibility scan after it meets the panel over its hatch. */
+export const Standing = meta.story({
+    beforeEach: () => {
+        standInGap("2026-12-09T00:10:00Z", "2026-12-09T02:40:00Z", "2026-12-09T01:12:00Z");
+    },
+    play: async ({ canvas }) => {
+        const panel = await findPanel(canvas.getByRole("heading"));
+
+        await expect(panel.getByRole("button", { name: "Last data, 02:10:00" })).toBeVisible();
+    },
+});
+
 /** A gap over a midnight names both days, and leads on to where data resumes. */
 export const OverMidnight = meta.story({
     beforeEach: () => {
         standInGap("2026-12-08T21:00:00Z", "2026-12-08T23:00:00Z", "2026-12-08T22:00:00Z");
     },
     play: async ({ canvas }) => {
-        const panel = findPanel(canvas.getByRole("heading"));
+        const panel = await findPanel(canvas.getByRole("heading"));
         const resumes = window.innerWidth >= 1152 ? "Data resumes, 01:00:00" : "Resumes, 01:00:00";
         await expect(panel.getByText(/^Nothing was stored from Tue 8 Dec, 23:00 to Wed 9 Dec, 01:00\./)).toBeVisible();
 

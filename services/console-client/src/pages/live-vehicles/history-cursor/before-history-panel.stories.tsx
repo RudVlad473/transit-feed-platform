@@ -26,7 +26,7 @@ export const StartKnown = meta.story({
     },
     play: async ({ canvas }) => {
         const heading = canvas.getByRole("heading", { name: "This is before history begins" });
-        const panel = findPanel(heading);
+        const panel = await findPanel(heading);
         await expect(panel.getByText("No data recorded")).toBeVisible();
         await expect(panel.getByText("History starts at Sat 5 Dec, 14:32:07. Nothing earlier is kept.")).toBeVisible();
         await expect(canvas.getByRole("status").textContent).toBe("This is before history begins");
@@ -48,7 +48,7 @@ export const StartUnknown = meta.story({
     },
     play: async ({ canvas }) => {
         const heading = canvas.getByRole("heading", { name: "This is before history begins" });
-        const panel = findPanel(heading);
+        const panel = await findPanel(heading);
 
         await expect(panel.getByText("Nothing this early is kept.")).toBeVisible();
         await expect(panel.queryByRole("button")).not.toBeInTheDocument();

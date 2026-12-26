@@ -9,15 +9,6 @@ import { within } from "storybook/test";
 import { useCursorStore } from "./cursor-store";
 import { useRecordingHistoryStore } from "./recording-history-store";
 
-/** The panel's own part of the page, around its heading: its texts and its buttons. */
-export const findPanel = (heading: HTMLElement) => {
-    const column = heading.parentElement;
-    if (isNil(column)) {
-        throw new Error("the heading stands in no panel");
-    }
-    return within(column);
-};
-
 /** The place a panel stands in, which hatches the screen or leaves it as it is. */
 export const findPanelPlace = (heading: HTMLElement): Element => {
     const place = heading.closest("[data-panel-place]");
@@ -25,6 +16,20 @@ export const findPanelPlace = (heading: HTMLElement): Element => {
         throw new Error("the panel stands in no place");
     }
     return place;
+};
+
+/**
+ * The panel's own part of the page, around its heading: its texts and its buttons. Only once it has risen, since it
+ * starts unseen, which neither an assertion nor the accessibility scan may meet.
+ */
+export const findPanel = async (heading: HTMLElement) => {
+    const column = heading.parentElement;
+    if (isNil(column)) {
+        throw new Error("the heading stands in no panel");
+    }
+    const animations = findPanelPlace(heading).getAnimations({ subtree: true });
+    await Promise.all(animations.map((animation) => animation.finished));
+    return within(column);
 };
 
 /** Puts the cursor back to live with no history read: both outlive a story. */

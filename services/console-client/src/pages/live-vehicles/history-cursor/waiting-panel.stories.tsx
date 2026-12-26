@@ -30,7 +30,7 @@ export const Refused = meta.story({
     },
     play: async ({ canvas }) => {
         const heading = canvas.getByRole("heading", { name: HEADING });
-        const panel = findPanel(heading);
+        const panel = await findPanel(heading);
         await expect(panel.getByText("No answer yet")).toBeVisible();
         await expect(
             panel.getByText(
@@ -50,6 +50,19 @@ export const Refused = meta.story({
     },
 });
 
+/** Left standing, so that the accessibility scan after it meets the panel. */
+export const Standing = meta.story({
+    beforeEach: () => {
+        moveCursorTo(MOMENT, PRESENT_MS);
+        refuseLookup();
+    },
+    play: async ({ canvas }) => {
+        const panel = await findPanel(canvas.getByRole("heading", { name: HEADING }));
+
+        await expect(panel.getByRole("button", { name: "Back to live" })).toBeVisible();
+    },
+});
+
 /** The panel goes by itself when the picture comes, and the page says so once. */
 export const Answered = meta.story({
     beforeEach: () => {
@@ -57,7 +70,7 @@ export const Answered = meta.story({
         refuseLookup();
     },
     play: async ({ canvas }) => {
-        await expect(canvas.getByRole("heading", { name: HEADING })).toBeVisible();
+        await expect(canvas.getByRole("heading", { name: HEADING })).toBeInTheDocument();
 
         answerWithPicture(MOMENT);
 
