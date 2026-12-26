@@ -84,7 +84,7 @@ describe("useCursorStore receiveOutcome for a typed time", () => {
     ])("leaves the typed time as it is when it is %s", (_name, outcome) => {
         held().receiveOutcome(outcome, 0);
 
-        expect(held().target).toEqual({ kind: "past", localTime: "2026-12-11T08:14:50", fromAtMs: null });
+        expect(held().target).toEqual({ kind: "past", localTime: "2026-12-11T08:14:50" });
     });
 });
 

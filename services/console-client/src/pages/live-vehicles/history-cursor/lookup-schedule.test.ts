@@ -172,7 +172,7 @@ describe("selectLookupMoment", () => {
     );
 
     it("selects a typed time by the words it was typed as", () => {
-        const target = { kind: "past", localTime: "2026-12-11T08:15:00", fromAtMs: FIRST } as const;
+        const target = { kind: "past", localTime: "2026-12-11T08:15:00" } as const;
 
         const moment = selectLookupMoment(target, { kind: "loading" });
 

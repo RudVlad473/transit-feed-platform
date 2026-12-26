@@ -74,7 +74,7 @@ describe("resolveCursorStatus before the history", () => {
 
 /** The cursor at a typed day and time, whose instant is not known yet. */
 const typed = (answer: "before-history" | null) => ({
-    target: { kind: "past", localTime: "2026-12-09T03:12:00", fromAtMs: null } as const,
+    target: { kind: "past", localTime: "2026-12-09T03:12:00" } as const,
     answer,
     refusals: 0,
 });

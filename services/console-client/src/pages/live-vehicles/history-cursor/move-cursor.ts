@@ -2,6 +2,7 @@ import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
 import { CURSOR_LIMITS } from "./cursor-limits";
 import { CURSOR_MOVE } from "./cursor-move-kind";
 import { formatHelsinkiLocalTime } from "./format-helsinki-time";
+import { resolvePastInstant } from "./resolve-past-instant";
 
 export type CursorMove =
     | { readonly kind: typeof CURSOR_MOVE.STEP; readonly stepMs: number }
@@ -23,23 +24,13 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // A time field leaves the seconds out when they are 0.
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
 
-/** The instant the cursor is at, or was last at before a typed time; null when there is none. */
-const resolveInstant = (target: CursorTarget): number | null => {
-    if (target.kind === CURSOR_KIND.LIVE) {
-        return null;
-    }
-    return "atMs" in target ? target.atMs : target.fromAtMs;
-};
-
 const moveToTypedTime = (target: CursorTarget, date: string, time: string, presentMs: number): CursorTarget => {
     if (!DATE.test(date) || !TIME.test(time)) {
         return target;
     }
     const localTime = `${date}T${time.length === 5 ? `${time}:00` : time}`;
     // Both are Helsinki times written alike, so their order as text is their order in time.
-    return localTime >= formatHelsinkiLocalTime(presentMs)
-        ? LIVE
-        : { kind: CURSOR_KIND.PAST, localTime, fromAtMs: resolveInstant(target) };
+    return localTime >= formatHelsinkiLocalTime(presentMs) ? LIVE : { kind: CURSOR_KIND.PAST, localTime };
 };
 
 /**
@@ -57,8 +48,8 @@ export const moveCursor = (target: CursorTarget, move: CursorMove, context: Move
 
     switch (move.kind) {
         case CURSOR_MOVE.STEP: {
-            // Live, and a typed time entered from live, have no instant: the step starts at the present.
-            const atMs = (resolveInstant(target) ?? presentMs) + move.stepMs;
+            const fromMs = target.kind === CURSOR_KIND.LIVE ? presentMs : resolvePastInstant(target);
+            const atMs = fromMs + move.stepMs;
             return toTarget(atMs < startMs ? afterStartMs : atMs);
         }
         case CURSOR_MOVE.TO: {

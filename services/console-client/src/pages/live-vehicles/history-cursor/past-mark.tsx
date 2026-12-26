@@ -2,9 +2,9 @@ import { PastIcon } from "@/shared/ui";
 
 import { CURSOR_KIND } from "./cursor-kind";
 import { useCursorStore } from "./cursor-store";
-import { readTypedInstant } from "./format-helsinki-time";
 import { PastDistance } from "./past-distance";
 import { isUnanswered } from "./resolve-cursor-status";
+import { resolvePastInstant } from "./resolve-past-instant";
 import { useCursorStatus } from "./use-cursor-status";
 
 /* eslint-disable react/jsx-newline -- Prettier removes the blank line between the spans of one sentence again */
@@ -27,11 +27,7 @@ export const PastMark = ({ readNowMs }: { readonly readNowMs: () => number }) =>
                 </span>
             </p>
 
-            <PastDistance
-                readNowMs={readNowMs}
-                atMs={"atMs" in target ? target.atMs : readTypedInstant(target.localTime)}
-                isLoading={isUnanswered(status)}
-            />
+            <PastDistance readNowMs={readNowMs} atMs={resolvePastInstant(target)} isLoading={isUnanswered(status)} />
         </div>
     );
 };

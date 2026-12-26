@@ -126,6 +126,21 @@ export const Past = meta.story({
     },
 });
 
+/** A typed time has its place on the track, and its steps, before any answer for it. */
+export const Typed = meta.story({
+    beforeEach: () => {
+        useCursorStore.getState().move({ kind: "local-time", date: "2026-12-10", time: "14:32:07" }, PRESENT_MS);
+    },
+    play: async ({ canvas }) => {
+        const input = canvas.getByRole("slider", { name: "Time cursor, last 7 days" });
+
+        // A day before the right end.
+        await expect(input).toHaveAttribute("aria-valuenow", "518400");
+        await pressKeys("{Tab}{ArrowLeft}");
+        await expect(input).toHaveAttribute("aria-valuetext", "Thu 10 Dec, 14:31:57");
+    },
+});
+
 /** A history that starts two days into the track, with one gap on Wed 9 Dec from 02:10 to 04:40. */
 export const GapAndYoungHistory = meta.story({
     beforeEach: () => {

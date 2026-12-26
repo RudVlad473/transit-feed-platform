@@ -12,6 +12,7 @@ import { calculateCursorTrack } from "./cursor-track";
 import { formatCursorMoment } from "./format-cursor-moment";
 import { resolveCursorKey } from "./move-cursor";
 import { useRecordingHistoryStore } from "./recording-history-store";
+import { resolvePastInstant } from "./resolve-past-instant";
 import { TrackLabels } from "./track-labels";
 import { usePresentTime } from "./use-present-time";
 
@@ -44,9 +45,10 @@ export const TimeTrack = ({ readNowMs, draggedTarget, onDrag, inputRef }: TimeTr
     const moment = formatCursorMoment(shown, presentMs);
     const valueText = isLive ? `Live, ${moment}` : moment;
 
-    // A typed time has no place on the track until its answer: the thumb stays where the cursor last was.
-    const atMs = shown.kind === CURSOR_KIND.LIVE ? null : "atMs" in shown ? shown.atMs : shown.fromAtMs;
-    const seconds = isNil(atMs) ? SPAN_SECONDS : clamp(Math.round((atMs - track.startMs) / 1000), 0, SPAN_SECONDS);
+    const seconds =
+        shown.kind === CURSOR_KIND.LIVE
+            ? SPAN_SECONDS
+            : clamp(Math.round((resolvePastInstant(shown) - track.startMs) / 1000), 0, SPAN_SECONDS);
 
     const toTarget = (value: number): CursorTarget =>
         value >= SPAN_SECONDS

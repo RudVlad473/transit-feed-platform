@@ -12,7 +12,7 @@ describe("formatCursorMoment", () => {
         ["a past instant", { kind: "past", atMs: 1796969700000 }, "Fri 11 Dec, 08:15:00"],
         [
             "what was typed until its instant is known",
-            { kind: "past", localTime: "2026-12-10T23:59:59", fromAtMs: 1796969700000 },
+            { kind: "past", localTime: "2026-12-10T23:59:59" },
             "Thu 10 Dec, 23:59:59",
         ],
     ] as const satisfies readonly (readonly [string, CursorTarget, string])[])(
