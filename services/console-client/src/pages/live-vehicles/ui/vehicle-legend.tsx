@@ -2,23 +2,31 @@ import type { MODE_COLOURS } from "@/shared/config";
 
 import { LegendEntry } from "./legend-entry";
 
-/** The class of each mode's token, written out so that Tailwind finds it. */
-const LEGEND_SWATCHES = {
-    bus: "bg-mode-bus",
-    tram: "bg-mode-tram",
-    train: "bg-mode-train",
-    metro: "bg-mode-metro",
-    ferry: "bg-mode-ferry",
-    other: "bg-mode-other",
-} as const satisfies Record<keyof typeof MODE_COLOURS, string>;
+/** Each mode's name and the class of its token, written out so that Tailwind finds it. */
+const LEGEND_ENTRIES = {
+    bus: { label: "Bus", swatch: "bg-mode-bus" },
+    tram: { label: "Tram", swatch: "bg-mode-tram" },
+    train: { label: "Train", swatch: "bg-mode-train" },
+    metro: { label: "Metro", swatch: "bg-mode-metro" },
+    ferry: { label: "Ferry", swatch: "bg-mode-ferry" },
+    other: { label: "Other", swatch: "bg-mode-other" },
+} as const satisfies Record<keyof typeof MODE_COLOURS, { readonly label: string; readonly swatch: string }>;
 
+/** The colours of the modes, and apart from them the ring that marks a halted vehicle, which is no mode. */
 export const VehicleLegend = () => (
-    <ul
-        aria-label="Vehicle kinds"
-        className="flex list-none flex-wrap gap-x-4 rounded-page bg-page-panel/80 px-3 py-2 text-page-control text-page-panel-ink ring-1 ring-page-panel-ink/15 backdrop-blur-sm"
-    >
-        {Object.entries(LEGEND_SWATCHES).map(([mode, swatch]) => (
-            <LegendEntry key={mode} label={mode} swatch={swatch} />
-        ))}
-    </ul>
+    <>
+        <ul
+            aria-label="Modes"
+            className="flex w-full list-none flex-wrap items-center gap-x-3 wide:w-auto wide:gap-x-4"
+        >
+            {Object.entries(LEGEND_ENTRIES).map(([mode, { label, swatch }]) => (
+                <LegendEntry key={mode} label={label} swatch={swatch} />
+            ))}
+        </ul>
+
+        <p className="flex items-center gap-1.25 text-ink-muted wide:gap-1.5">
+            <span aria-hidden="true" className="size-2.25 rounded-full border-2 border-mode-other" />
+            Halted at a stop
+        </p>
+    </>
 );

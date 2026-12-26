@@ -6,9 +6,11 @@ import { PROJECT_SETTINGS } from "@/shared/config";
 import { DEBUG_REQUESTED } from "../debug/debug-flag";
 import { DebugReadout } from "../debug/debug-readout";
 import { ConnectedStalenessBanner } from "../feed-health/connected-staleness-banner";
+import { LiveButton } from "../history-cursor/live-button";
 import { StepButtons } from "../history-cursor/step-buttons";
 import { useRecordingHistory } from "../history-cursor/use-recording-history";
 import { useSnapshotLookup } from "../history-cursor/use-snapshot-lookup";
+import { getServerNowMs } from "../latency/server-clock-store";
 import { useServerClockSync } from "../latency/use-server-clock-sync";
 import { isWebgl2Supported } from "../map/is-webgl2-supported";
 import { VehicleMap } from "../map/vehicle-map";
@@ -21,6 +23,8 @@ import { TrailControl } from "./trail-control";
 import { VehicleLegend } from "./vehicle-legend";
 
 const HAS_WEBGL2 = isWebgl2Supported();
+
+const handleLiveShown = () => null;
 
 export const LiveVehiclesPage = () => {
     useVehicleStream();
@@ -67,7 +71,9 @@ export const LiveVehiclesPage = () => {
                                 onChange={handleTrailSecondsChange}
                             />
 
-                            <StepButtons />
+                            <StepButtons readNowMs={getServerNowMs} onLiveReached={handleLiveShown} />
+
+                            <LiveButton onReturned={handleLiveShown} />
                         </>
                     ) : null
                 }

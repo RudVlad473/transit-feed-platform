@@ -1,6 +1,7 @@
-import { useId } from "react";
+import { Slider } from "@/shared/ui";
 
 import { TRAIL_SLIDER } from "./trail-slider";
+import { useIsWide } from "./use-is-wide";
 
 /** The trail-length slider; `maxSeconds` is the longest trail the store keeps. */
 export const TrailControl = ({
@@ -12,27 +13,32 @@ export const TrailControl = ({
     readonly maxSeconds: number;
     readonly onChange: (seconds: number) => void;
 }) => {
-    const id = useId();
+    const size = useIsWide() ? "regular" : "touch";
+
     return (
-        <div className="flex items-center gap-3 rounded-page bg-page-panel/80 px-3 py-2 text-page-control text-page-panel-ink ring-1 ring-page-panel-ink/15 backdrop-blur-sm">
-            <label htmlFor={id}>Trail</label>
+        <div className="flex items-center gap-2.5 wide:gap-3">
+            {/* The slider carries the name. */}
+            <span aria-hidden="true" className="text-ink-muted">
+                Trail
+            </span>
 
-            <input
-                id={id}
-                type="range"
-                min={TRAIL_SLIDER.MIN_SECONDS}
-                max={maxSeconds}
-                step={TRAIL_SLIDER.STEP_SECONDS}
-                value={seconds}
-                className="w-32 accent-page-panel-ink"
-                onChange={(event) => {
-                    onChange(Number(event.target.value));
-                }}
-            />
+            <div className="w-26 wide:w-35">
+                <Slider
+                    label="Trail"
+                    thumb="square"
+                    size={size}
+                    min={TRAIL_SLIDER.MIN_SECONDS}
+                    max={maxSeconds}
+                    step={TRAIL_SLIDER.STEP_SECONDS}
+                    value={seconds}
+                    getValueText={(value) => `${String(value)} seconds`}
+                    onValueChange={(value) => {
+                        onChange(value);
+                    }}
+                />
+            </div>
 
-            <output htmlFor={id} className="w-12 text-right font-page-mono">
-                {seconds.toString()} s
-            </output>
+            <span className="w-10 text-right tabular-nums">{`${String(seconds)} s`}</span>
         </div>
     );
 };

@@ -2,7 +2,6 @@ import { useShallow } from "zustand/react/shallow";
 
 import { Button } from "@/shared/ui";
 
-import { getServerNowMs } from "../latency/server-clock-store";
 import { CURSOR_KIND } from "./cursor-kind";
 import { CURSOR_MOVE } from "./cursor-move-kind";
 import { CURSOR_STEPS } from "./cursor-steps";
@@ -12,31 +11,41 @@ export type StepButtonsProps = {
     readonly readNowMs: () => number;
     /** A step forward reached the present, and the button that took it is disabled. */
     readonly onLiveReached: () => void;
-    readonly size?: "regular" | "touch";
 };
 
-export const StepButtons = (_props: Partial<StepButtonsProps>) => {
-    const { targetKind, move, returnToLive } = useCursorStore(
-        useShallow((state) => ({
-            targetKind: state.target.kind,
-            move: state.move,
-            returnToLive: state.returnToLive,
-        })),
+// A finger's cells share the row's width; a pointer's are as wide as their words.
+const CELL_CLASSES =
+    "h-10.5 min-w-0 flex-1 px-0 tabular-nums first:rounded-l-mark last:rounded-r-mark " +
+    "wide:h-8.5 wide:min-w-14 wide:flex-none wide:px-3";
+
+/** The cursor's steps back and forward, as one row of cells. */
+export const StepButtons = ({ readNowMs, onLiveReached }: StepButtonsProps) => {
+    const { targetKind, move } = useCursorStore(
+        useShallow((state) => ({ targetKind: state.target.kind, move: state.move })),
     );
 
     const handleStep = (stepMs: number) => {
-        move({ kind: CURSOR_MOVE.STEP, stepMs }, getServerNowMs());
+        move({ kind: CURSOR_MOVE.STEP, stepMs }, readNowMs());
     };
-    const handleLiveClick = () => {
-        returnToLive();
+    const handleStepForward = (stepMs: number) => {
+        handleStep(stepMs);
+        if (useCursorStore.getState().target.kind === CURSOR_KIND.LIVE) {
+            onLiveReached();
+        }
     };
 
     return (
-        <div className="flex flex-wrap gap-px">
+        <div
+            role="group"
+            aria-label="Step time"
+            // No hidden overflow: it would cut off the focus ring of a cell.
+            className="flex items-stretch gap-px rounded-control border border-cell-line bg-cell-line"
+        >
             {CURSOR_STEPS.BACK.map((step) => (
                 <Button
                     key={step.name}
                     variant="cell"
+                    className={CELL_CLASSES}
                     // The name ends with what the button shows, so that voice control finds it (WCAG 2.5.3).
                     aria-label={`${step.name}, ${step.label}`}
                     onClick={() => {
@@ -47,25 +56,22 @@ export const StepButtons = (_props: Partial<StepButtonsProps>) => {
                 </Button>
             ))}
 
+            <span aria-hidden="true" className="w-0.5 bg-cell-divider" />
+
             {CURSOR_STEPS.FORWARD.map((step) => (
                 <Button
                     key={step.name}
                     variant="cell"
+                    className={CELL_CLASSES}
                     aria-label={`${step.name}, ${step.label}`}
                     disabled={targetKind === CURSOR_KIND.LIVE}
                     onClick={() => {
-                        handleStep(step.stepMs);
+                        handleStepForward(step.stepMs);
                     }}
                 >
                     {step.label}
                 </Button>
             ))}
-
-            {targetKind === CURSOR_KIND.PAST && (
-                <Button variant="warm" className="ml-4" onClick={handleLiveClick}>
-                    Back to live
-                </Button>
-            )}
         </div>
     );
 };

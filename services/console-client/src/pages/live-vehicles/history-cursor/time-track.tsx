@@ -1,8 +1,9 @@
 import { clamp, isNil } from "es-toolkit";
 import type { KeyboardEvent } from "react";
 
-import { Slider, type SliderProps } from "@/shared/ui";
+import { Slider } from "@/shared/ui";
 
+import { useIsWide } from "../ui/use-is-wide";
 import { CURSOR_KIND, type CursorTarget } from "./cursor-kind";
 import { CURSOR_LIMITS } from "./cursor-limits";
 import { CURSOR_MOVE } from "./cursor-move-kind";
@@ -19,7 +20,6 @@ export type TimeTrackProps = {
     /** Where the drag in progress has got to; null while there is none. The owner keeps it, for the readout too. */
     readonly draggedTarget: CursorTarget | null;
     readonly onDrag: (target: CursorTarget | null) => void;
-    readonly size?: SliderProps["size"];
 };
 
 const SPAN_SECONDS = CURSOR_LIMITS.SPAN_MS / 1000;
@@ -30,7 +30,8 @@ const toPercent = (fraction: number) => `${String(fraction * 100)}%`;
  * The last days as a slider, with its midnights and the stretches nothing was recorded in. A drag moves only the
  * thumb and the owner's `draggedTarget`; the cursor moves, and its moment is asked for, on the release or on a key.
  */
-export const TimeTrack = ({ readNowMs, draggedTarget, onDrag, size = "regular" }: TimeTrackProps) => {
+export const TimeTrack = ({ readNowMs, draggedTarget, onDrag }: TimeTrackProps) => {
+    const size = useIsWide() ? "regular" : "touch";
     const target = useCursorStore((state) => state.target);
     const move = useCursorStore((state) => state.move);
     const history = useRecordingHistoryStore((state) => state.history);
