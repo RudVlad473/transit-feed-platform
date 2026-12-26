@@ -86,6 +86,10 @@ export const InterfaceHidden = meta.story({
         await expect([after.left, after.top, after.width]).toEqual([before.left, before.top, before.width]);
         const hidden = tactical.closest<HTMLElement>("[inert]");
         await expect(isNil(hidden)).toBe(false);
+        // To the end of the fade.
+        for (const animation of hidden?.getAnimations() ?? []) {
+            animation.finish();
+        }
         await expect(getComputedStyle(hidden ?? tactical).opacity).toBe("0");
 
         await pressKeys("{Enter}");

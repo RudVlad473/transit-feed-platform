@@ -40,6 +40,11 @@ export const LiveVehiclesPage = () => {
         setTrailSeconds(seconds);
     };
     const trackRef = useRef<HTMLInputElement>(null);
+    const hideButtonRef = useRef<HTMLButtonElement>(null);
+    const [isHidden, setIsHidden] = useState(false);
+    const handleHiddenChange = (next: boolean) => {
+        setIsHidden(next);
+    };
     const [isFlat, setIsFlat] = useState(false);
     const handleFlatChange = (next: boolean) => {
         setIsFlat(next);
@@ -79,13 +84,15 @@ export const LiveVehiclesPage = () => {
             <PastPanel
                 readNowMs={getServerNowMs}
                 onMoved={() => {
-                    trackRef.current?.focus();
+                    // The hidden interface's track takes no focus.
+                    (isHidden ? hideButtonRef : trackRef).current?.focus();
                 }}
             />
 
             <CursorAnnouncement />
 
             <PageOverlay
+                isHidden={isHidden}
                 status={
                     <>
                         <ConnectedStatusSection />
@@ -94,14 +101,18 @@ export const LiveVehiclesPage = () => {
                     </>
                 }
                 // The two never show together: the banner is down in a past view, and the mark is up only there.
-                notice={
-                    <>
-                        <ConnectedStalenessBanner />
-
-                        <PastMark readNowMs={getServerNowMs} />
-                    </>
+                notice={<ConnectedStalenessBanner />}
+                mark={<PastMark readNowMs={getServerNowMs} />}
+                controls={
+                    <MapControls
+                        hasMap={HAS_WEBGL2}
+                        isFlat={isFlat}
+                        onFlatChange={handleFlatChange}
+                        isHidden={isHidden}
+                        onHiddenChange={handleHiddenChange}
+                        hideButtonRef={hideButtonRef}
+                    />
                 }
-                controls={HAS_WEBGL2 ? <MapControls isFlat={isFlat} onFlatChange={handleFlatChange} /> : null}
                 time={
                     // Without a map there is nothing a moment of the past could be shown on.
                     HAS_WEBGL2 ? (
