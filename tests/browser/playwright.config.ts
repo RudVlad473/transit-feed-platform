@@ -21,8 +21,8 @@ export default defineConfig({
     testMatch: "*.spec.ts",
     fullyParallel: false,
     workers: 1,
-    // The limit on one invocation. Measured 2026-12-10: all projects, run one by one, took 9 min 13 s.
-    globalTimeout: 900_000,
+    // The limit on one invocation. Measured 2026-12-26: scenario-map, the longest, ran 31 of its 34 cases in 15 min.
+    globalTimeout: 1_500_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
         baseURL: process.env.CONSOLE_BASE_URL ?? "http://127.0.0.1:18473",
