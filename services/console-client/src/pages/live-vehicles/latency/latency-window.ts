@@ -45,6 +45,7 @@ export const createLatencyWindow = (): LatencyWindow => {
     // Ascending by event seconds, so a frame only has to look at the front.
     let pending: LiveReport[] = [];
     let skipsNextBatch = false;
+    let isPaused = false;
     const buckets = new Map<number, Bucket>();
 
     const count = (reports: readonly LiveReport[], serverNowMs: number): void => {
@@ -64,6 +65,9 @@ export const createLatencyWindow = (): LatencyWindow => {
 
     return {
         addReports: (reports) => {
+            if (isPaused) {
+                return;
+            }
             if (skipsNextBatch) {
                 skipsNextBatch = false;
                 return;
@@ -99,10 +103,12 @@ export const createLatencyWindow = (): LatencyWindow => {
             buckets.clear();
         },
         pause: () => {
-            // Not built yet.
+            isPaused = true;
+            pending = [];
+            buckets.clear();
         },
         resume: () => {
-            // Not built yet.
+            isPaused = false;
         },
     };
 };

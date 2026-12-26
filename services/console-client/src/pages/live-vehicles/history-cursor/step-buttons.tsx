@@ -29,7 +29,8 @@ export const StepButtons = () => {
                 <Button
                     key={step.name}
                     variant="cell"
-                    aria-label={step.name}
+                    // The name ends with what the button shows, so that voice control finds it (WCAG 2.5.3).
+                    aria-label={`${step.name}, ${step.label}`}
                     onClick={() => {
                         handleStep(step.stepMs);
                     }}
@@ -42,7 +43,7 @@ export const StepButtons = () => {
                 <Button
                     key={step.name}
                     variant="cell"
-                    aria-label={step.name}
+                    aria-label={`${step.name}, ${step.label}`}
                     disabled={targetKind === CURSOR_KIND.LIVE}
                     onClick={() => {
                         handleStep(step.stepMs);
@@ -52,9 +53,11 @@ export const StepButtons = () => {
                 </Button>
             ))}
 
-            <Button variant="warm" className="ml-4" onClick={handleLiveClick}>
-                Back to live
-            </Button>
+            {targetKind === CURSOR_KIND.PAST && (
+                <Button variant="warm" className="ml-4" onClick={handleLiveClick}>
+                    Back to live
+                </Button>
+            )}
         </div>
     );
 };

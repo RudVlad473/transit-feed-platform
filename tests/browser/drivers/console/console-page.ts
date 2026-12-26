@@ -133,9 +133,9 @@ export class ConsolePage {
         );
     }
 
-    /** Presses one of the time cursor's buttons, found by its accessible name, such as "Back 10 seconds". */
+    /** Presses one of the time cursor's buttons, found by the words of its name, such as "Back 10 seconds". */
     async pressTimeButton(name: string): Promise<void> {
-        await this.#page.getByRole("button", { name, exact: true }).click();
+        await this.#page.getByRole("button", { name }).click();
     }
 
     async readLatencyText(): Promise<string | null> {

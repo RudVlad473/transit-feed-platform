@@ -9,6 +9,10 @@ test.describe.configure({ retries: 0 });
 
 // The tab stops in DOM order.
 const TAB_STOPS = [
+    // The time cursor's steps back; while live the steps forward are disabled and Back to live is not there.
+    "−1 h",
+    "−1 min",
+    "−10 s",
     "deck-events-root",
     "map canvas",
     "trail slider",

@@ -15,6 +15,7 @@ import {
 
 import { DEBUG_REQUESTED } from "../debug/debug-flag";
 import { createFrameWindow, formatFrameWindow } from "../debug/frame-stats";
+import { CURSOR_KIND, type CursorTarget } from "../history-cursor/cursor-kind";
 import { useCursorStore } from "../history-cursor/cursor-store";
 import { useLatencyStore } from "../latency/latency-store";
 import { createLatencyWindow } from "../latency/latency-window";
@@ -73,6 +74,26 @@ export const useFrameLoop = ({
                 latencyWindow.addReports(selectLastLiveBatch(state));
             }
         });
+        /*
+         * A past view says nothing about latency or about how live frames draw, so both windows stop for it and
+         * start over on the return.
+         */
+        const followCursor = (kind: CursorTarget["kind"]) => {
+            if (kind === CURSOR_KIND.PAST) {
+                latencyWindow.pause();
+                return;
+            }
+            latencyWindow.resume();
+            frameWindow.reset();
+            drawn = selectReceivedAtMs(useVehicleStore.getState());
+        };
+        // The window outlives an unmount, and the cursor may have moved meanwhile.
+        followCursor(useCursorStore.getState().target.kind);
+        const unfollowCursor = useCursorStore.subscribe((state, previous) => {
+            if (state.target.kind !== previous.target.kind) {
+                followCursor(state.target.kind);
+            }
+        });
         const tick = (timestamp: number) => {
             const state = useVehicleStore.getState();
             const nowMs = Date.now();
@@ -103,7 +124,7 @@ export const useFrameLoop = ({
                 useLatencyStore.getState().receiveAverages(latencyWindow.averages(serverNowMs));
                 publishedAtMs = nowMs;
             }
-            if (DEBUG_REQUESTED) {
+            if (DEBUG_REQUESTED && useCursorStore.getState().target.kind === CURSOR_KIND.LIVE) {
                 const receivedAtMs = selectReceivedAtMs(state);
                 if (receivedAtMs !== drawn) {
                     frameWindow.recordDraws(receivedAtMs, timestamp);
@@ -133,6 +154,7 @@ export const useFrameLoop = ({
         return () => {
             cancelAnimationFrame(frame);
             unsubscribe();
+            unfollowCursor();
             document.removeEventListener("visibilitychange", discardWindows);
         };
         // deckRef and zoomRef are the caller's stable ref objects, so the loop still starts once.

@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import { type ConsolePage } from "../../drivers/console/console-page";
 import {
     createFreshVehicles,
@@ -8,7 +10,9 @@ import {
     type ScenarioMessage,
     type Vehicle,
 } from "../../drivers/feed/publish-scenario";
-import { openConsole, waitForTrail } from "../../dsl/console/console";
+import { openConsole, STALE_TEXT, waitForTrail } from "../../dsl/console/console";
+import { QUIET_TIMEOUT_MS } from "../../dsl/console/staleness-waits";
+import { createReportsEverySecond } from "../../dsl/feed/moving-vehicle";
 import { expect, test } from "../../fixtures";
 
 /*
@@ -41,6 +45,55 @@ const createMovedVehicleReports = (vehicle: Vehicle): ScenarioMessage[] => [
     createPositionReport("later-2", vehicle, 0, 60.1724, 24.946),
 ];
 
+/** Waits until the Feed has been quiet long enough for a moment 10 s back to be newer than anything recorded. */
+const waitForQuiet = async (consolePage: ConsolePage): Promise<void> => {
+    await expect
+        .poll(() => consolePage.readSecondsSinceLastData(), { timeout: 30_000 })
+        .toBeGreaterThanOrEqual(QUIET_SECONDS);
+};
+
+test("a past picture stands still while the Feed goes on, and Back to live catches up", async ({
+    consolePage,
+}, testInfo) => {
+    // Measured 1.9 min on nonprod (2026-12-26): the quiet, then the 90 s the Vehicle reports for, awaited at the end.
+    test.setTimeout(180_000);
+    const [sentinel, moving] = createFreshVehicles(2) as [Vehicle, Vehicle];
+    const key = getVehicleKey(moving);
+    await openConsole(consolePage);
+    await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
+    await waitForTrail(consolePage, getVehicleKey(sentinel));
+    await waitForQuiet(consolePage);
+    const answered = consolePage.waitForAnsweredLookup(PICTURE_TIMEOUT_MS);
+    await consolePage.pressTimeButton("Back 10 seconds");
+    // Its Event times start 90 s before now, so the past picture holds it; it goes on reporting all the while.
+    const published = publishScenario(testInfo, { messages: createReportsEverySecond(moving, 90) });
+    await answered;
+    await expect.poll(() => readNewestPoint(consolePage, key)).not.toBeNull();
+
+    const shown = await consolePage.readTrails();
+    // Reports arrive once a second, so a map that stayed live would have drawn several more meanwhile.
+    await setTimeout(5000);
+    const shownLater = await consolePage.readTrails();
+
+    expect(shownLater).toEqual(shown);
+    const pastLatitude = (await readNewestPoint(consolePage, key))?.[1] ?? Number.POSITIVE_INFINITY;
+    await consolePage.pressTimeButton("Back to live");
+    // The Vehicle moves north.
+    await expect.poll(async () => (await readNewestPoint(consolePage, key))?.[1] ?? 0).toBeGreaterThan(pastLatitude);
+    await published;
+});
+
+test("the Staleness banner is down in a past view and up again after Back to live", async ({ consolePage }) => {
+    await openConsole(consolePage);
+    await expect(consolePage.banner).toHaveText(STALE_TEXT, { timeout: QUIET_TIMEOUT_MS });
+
+    await consolePage.pressTimeButton("Back 10 seconds");
+
+    await expect(consolePage.banner).toHaveText("");
+    await consolePage.pressTimeButton("Back to live");
+    await expect(consolePage.banner).toHaveText(STALE_TEXT);
+});
+
 test("a step back shows where a Vehicle was at that moment, once the history has it, and Back to live where it is now", async ({
     consolePage,
 }, testInfo) => {
@@ -51,9 +104,7 @@ test("a step back shows where a Vehicle was at that moment, once the history has
     await openConsole(consolePage);
     await publishScenario(testInfo, { messages: createSentinelReports(sentinel) });
     await waitForTrail(consolePage, getVehicleKey(sentinel));
-    await expect
-        .poll(() => consolePage.readSecondsSinceLastData(), { timeout: 30_000 })
-        .toBeGreaterThanOrEqual(QUIET_SECONDS);
+    await waitForQuiet(consolePage);
 
     const answered = consolePage.waitForAnsweredLookup(PICTURE_TIMEOUT_MS);
     // Nothing this new is recorded yet, so this moment is refused at first.

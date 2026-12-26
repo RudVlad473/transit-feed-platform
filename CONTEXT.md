@@ -132,6 +132,20 @@ _Avoid_: dirty, suspect
 A message the platform does not take: an HFP event type other than `vp`, `arr`, `ars` and `dep`, or a Mode it does not map (`ubus`, `robot`). Dropped and counted, never in `hfp.dlq.v1`.
 _Avoid_: filtered
 
+### Looking back
+
+**Time cursor**:
+The one setting of the console that says which moment the map shows: now, as it happens (live), or a Past moment.
+_Avoid_: scrubber, time travel, playhead (that is the clock the trails are drawn by)
+
+**Past moment**:
+An earlier instant that the Time cursor is set to. The map then shows the picture as it was, which does not change until the Time cursor moves.
+_Avoid_: timestamp, snapshot (that is the message that answers for a Past moment)
+
+**Recording gap**:
+A stretch of the recorded history, longer than 60 seconds, in which no report was ingested, so nothing is known about the Vehicles then.
+_Avoid_: outage, hole, downtime
+
 ### How the platform is organised
 
 **Lane**:
