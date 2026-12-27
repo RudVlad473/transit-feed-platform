@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.2"
 current_phase_name: Console on Vercel
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 06.2-01-PLAN.md
-last_updated: "2026-12-26T20:45:32.812Z"
+stopped_at: Completed 06.2-02-PLAN.md
+last_updated: "2026-12-27T02:21:42.550Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 06.2 execution started
-state_head: b729088e47f57febab7298ac60f543fd440dda0a
+state_head: d73d999d207918ca882f3c8bb9812f0acf98d77f
 progress:
   total_phases: 15
   completed_phases: 7
-  total_plans: 233
-  completed_plans: 229
+  total_plans: 248
+  completed_plans: 230
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.2 (Console on Vercel) — EXECUTING
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 5
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 06.2 execution started
@@ -275,6 +275,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P10 | 100 min | 3 tasks | 33 files |
 | Phase 06.1 P11 | 160min | 3 tasks | 63 files |
 | Phase 06.2 P01 | 83min | 3 tasks | 30 files |
+| Phase 06.2 P02 | 88min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -667,6 +668,8 @@ Recent decisions affecting current work:
 - [Phase 06.2]: 06.2-01: nonprod's page is on Vercel at nonprod-hsl-rudvlad473.vercel.app, following the branch console-nonprod; a check of a deployment compares the page's commit meta tag (VC-02, VC-15)
 - [Phase 06.2]: 06.2-01: console-server answers only the listed page origins under /api/; an unlisted Origin gets 403 (VC-04, VC-16)
 - [Phase 06.2]: 06.2-01: the EP-01 fetch override now covers four request test files and awaits the user's word (VC-18)
+- [Phase 06.2]: 06.2-02: VC-07 to VC-09 as the plan's table; tests and probes use the working tree's page on 127.0.0.1:18474, nonprod's page is deployed by nonprod:deploy-page
+- [Phase 06.2]: 06.2-02: VC-21 to VC-23: CONSOLE_MINIFY=false replaces DIST_DIR; deploy-page also refuses changes in shared/configs/typescript and pnpm-workspace.yaml; its wait ends after 75 s
 
 ### Pending Todos
 
@@ -781,6 +784,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T20:45:15.005Z
-Stopped at: Completed 06.2-01-PLAN.md
+Last session: 2026-12-27T02:21:38.279Z
+Stopped at: Completed 06.2-02-PLAN.md
 Resume file: None
