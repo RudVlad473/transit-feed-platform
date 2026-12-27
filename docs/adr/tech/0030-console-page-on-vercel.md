@@ -48,7 +48,7 @@ What the server's old address does:
 - Vercel's availability and firewall are now between a visitor and the map. On 2026-12-27 its firewall answered one machine 403 for some minutes after some dozens of requests; the job that waits for a release's page asks every 3 s, so it could turn red for that reason alone.
 - The page's policy names both servers, so prod's page is allowed to call nonprod (VC-06).
 - Some settings live only in Vercel and are listed in the two runbooks.
-- Memory freed on the server: not read yet; plan 06.2-05 adds it here from `06.2-MEASUREMENTS.md`.
+- Memory freed on the server: none that could be measured (2026-12-27). On nonprod the difference was inside the spread of two earlier pods; prod's server held 27 MiB more afterwards, in a window with more feed load. The reservation is 384 MiB before and after. What went is disk: 3.3 MB in each pod and one page image for each release (`.planning/phases/06.2-console-on-vercel/06.2-MEASUREMENTS.md`).
 - Unwind trigger: the Hobby plan ends or stops covering this use and no paid plan is taken, or Vercel keeps the page from visitors or keeps releases red. Then the page goes back to a server.
 - Exit cost: the page is static files that call one origin, so any static host can take it: a new host, its headers, and `platform.page.url`. Putting it back into the pod restores the Dockerfile, the init container and the static resource settings from Git. Estimated hours to a day.
 
