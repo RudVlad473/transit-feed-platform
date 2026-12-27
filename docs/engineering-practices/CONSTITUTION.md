@@ -113,7 +113,7 @@ mise run browser:building-tiles
 - Integration: Testcontainers.
 - Boundary (contracts of `ADR-tech-0017`): the browser with the real `console-server` in the nonprod cluster, and the event schemas in the integration tests of the services that write and read the topics.
 - Boundary, the history read path: `console-server` against the real history reader and store (`ADR-tech-0023`), in the integration tests of `refinement-processor`, run by `gate.fish --full`.
-- End-to-end: Playwright in `tests/browser`, driving the page against the nonprod cluster.
+- End-to-end: Playwright in `tests/browser`, driving the working tree's page against the server in the nonprod cluster.
 - Tier choices: `docs/stack/DEFAULTS.md` C-024 to C-028.
 
 ### Layout
@@ -147,7 +147,8 @@ mise run browser:building-tiles
 - A browser spec belongs to a Playwright project by its folder under `tests/browser/specs/`; one outside these folders runs in none.
 - `mise run browser:<project>` runs one project (`playwright test --project=<project>` through `cluster.fish run --`).
 - Browser specs are run by hand, and by `mise run gate:browser` for the files it names, never by CI.
-- Browser specs need `mise run nonprod:deploy` first when the working tree changed.
+- The page under test is the working tree's, never one a server hosts: the suite builds it and serves it on this machine (`pnpm --dir services/console-client run preview`), against nonprod's server ([how](TESTING.md#browser-tests)).
+- Browser specs need `mise run nonprod:deploy` first when a service or a manifest changed.
 - `uv run pytest` from the repository root runs the scenario model's tests only; a service suite needs `--directory services/<service>`, or a path inside the service.
 
 ### Rigor

@@ -8,7 +8,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 - The cluster `hsl` is a k3d cluster on the rented server netcup-hsl (the SSH alias), always on. It starts in test mode, and the flag `live-feed` switches the ingest to HSL's broker while it runs.
 - One server node capped at 8 GiB of memory and swap, the Traefik bundled with k3s and metrics-server disabled, and a registry container `hsl-registry` beside it (`deploy/server/k3d/cluster.yaml`, `ADR-tech-0012` as amended 2026-12-09 and 2026-12-14).
-- Three published ports are on the server's loopback (the console on 18473, the Kubernetes API on 6550, the registry on 5111) and are reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
+- Three published ports are on the server's loopback (console-server on 18473, the Kubernetes API on 6550, the registry on 5111) and are reached from the developer's machine through one SSH tunnel, on the same port numbers there as here.
 - The cluster publishes nothing on the public address. The front proxy `hsl-front-proxy` holds the server's ports 80 and 443, past its firewall, and reaches this cluster's Traefik over `hsl-front-nonprod`, a Docker network it shares with this cluster's node only ([SECURITY.md](SECURITY.md#published-ports)).
 - The server was set up once by `scripts/server/harden.sh` and then `scripts/server/bootstrap.sh` (Constitution Section 4). The first deploy creates the cluster.
 - The PVCs `data-prometheus-0`, `fluent-bit-logs`, `flipt-flags`, `traefik-acme`, `seaweedfs-data` and `refinement-processor-archive` are local-path volumes on the server: they survive a pod deletion and a restart of the node but not `k3d cluster delete`. How to read what the first two hold is in [PERFORMANCE.md](PERFORMANCE.md), "Reading the live readings".
@@ -27,6 +27,29 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 - `https://nonprod.hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy` on netcup-hsl, which passes HTTPS through, untouched, to nonprod's Traefik in namespace `hsl-front` with the visitor's address (PROXY protocol v2), so the limits count each visitor, and routes plain HTTP by host name (`deploy/server/front-proxy/routes.yaml`). Traefik reaches `console-server`, with a Let's Encrypt certificate kept on the claim `traefik-acme`.
 - Prod shares the front proxy: the bare name `hsl-rudvlad473.duckdns.org` leads to prod's node. `mise run prod:bootstrap` creates or repairs the proxy and its networks. A nonprod deploy leaves the proxy alone, and connects its node to `hsl-front-nonprod` when the node is not on it.
 - Each of the three routes allows a visitor 10 requests a second with a burst of 40. The stream route also allows 4 streams a visitor and 50 in all, and the past-moment route 1 request in flight a visitor, for at most 60 s (`deploy/stacks/front/middleware.yaml`, the same in prod). There is no password and no cookie.
+
+## The console's page
+
+The page is static files, apart from the server: the browser loads it from one address and calls console-server's API at another, which answers only the origins it lists (`platform.page`, set in `deploy/overlays/nonprod/3-services`). console-server still serves its own copy of the page too.
+
+### On Vercel
+
+- Visitors see nonprod's page at `https://nonprod-hsl-rudvlad473.vercel.app/`. It calls `https://nonprod.hsl-rudvlad473.duckdns.org`.
+- The Vercel project `hsl-console-nonprod` (team `rudvlad473s-projects`, plan Hobby) builds the branch `console-nonprod` and no other. What the repository holds of it is `services/console-client/vercel.json`: the build, the headers, the security policy among them, and the branches that are built.
+- These settings are only in Vercel. The first two lines were read back on 2026-12-26; the others were sent and accepted, and the Vercel MCP does not show them:
+  - framework Vite, Node 24.x;
+  - no deployment protection (SSO, password and trusted IPs off);
+  - root directory `services/console-client`, with the files outside it included;
+  - toolbar feedback off, system environment variables exposed;
+  - `enableAffectedProjectsDeployments` off. Vercel would otherwise skip a push that changes nothing under the root directory, and the page is also built from `project.toml` and the lockfile above it;
+  - the variables, for production and preview alike: `CONSOLE_API_ORIGIN=https://nonprod.hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-nonprod`, `ENABLE_EXPERIMENTAL_COREPACK=1`.
+- The domain is assigned to the branch `console-nonprod` and must stay assigned: on Hobby a Preview deployment is deleted after 30 days, except the newest Ready one of a branch that has a domain.
+- `mise run nonprod:deploy-page` puts the last commit's page there: it pushes HEAD to `console-nonprod`, which publishes the commits, and waits until the address serves that commit. It refuses while the page has an uncommitted change, or while the commits `origin/main` lacks hold a secret. It deploys no server, so a change of both needs `mise run nonprod:deploy` too. Each push also starts `gate` on GitHub.
+- The commit that is live is in the page's `meta` tag `commit`: `curl -fsS https://nonprod-hsl-rudvlad473.vercel.app/ | grep 'name="commit"'`.
+
+### From the working tree
+
+`pnpm --dir services/console-client run preview` builds the page and serves it at `http://127.0.0.1:18474` (`page_port` in `project.toml`) with `vercel.json`'s headers. It calls the server through the tunnel (`mise run nonprod:open`), whose address is added to the security policy and is the one difference from the deployed one. Nonprod's server allows this origin and prod's does not. The browser tests and the probes start it themselves.
 
 ## The history
 
@@ -57,7 +80,7 @@ A 503 means that the moment is less than 60 s before the newest recorded report 
 
 - The two local ports are `console_port` and `test_broker_port` of the `[nonprod]` table in `project.toml`, read by the fish scripts with `yq -p toml` and by the Python scripts with `tomllib`.
 - `mise run nonprod:run -- <command>` runs a command against a healthy cluster with the test broker at `127.0.0.1:18883`.
-- `mise run nonprod:open` opens the tunnel, leaves it open and prints the console URL, `http://127.0.0.1:18473`, until `mise run nonprod:close`.
+- `mise run nonprod:open` opens the tunnel, leaves it open and prints console-server's address, `http://127.0.0.1:18473`, until `mise run nonprod:close`. The server answers its API there and, for now, its own copy of the page as last deployed ([the console's page](#the-consoles-page)).
 - The broker is fed from a scenario (Constitution Section 1), through the forward `cluster.fish run` opens.
 
 ## Known limits

@@ -8,6 +8,16 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 2. This file holds t
 
 `tests/browser` follows the four-layer testing preset, `docs/reference/architecture-presets/four-layer-testing/typescript.md` in `custom-ai-skills`. The boundary tier's contracts are those of `ADR-tech-0017`, amended 2026-12-10.
 
+The page under test is the working tree's. The suite's `webServer` runs the client's script `preview`, which builds the page and serves it at `http://127.0.0.1:18474` with `vercel.json`'s headers, and the page calls nonprod's server through the tunnel ([NONPROD.md](NONPROD.md#the-consoles-page)). A change of the page needs no deploy; a change of a service does. The suite does not use a server already on that port, which could be serving another build: it fails.
+
+To check a deployed page, name it and the server it calls, and nothing is built or served:
+
+```bash
+CONSOLE_BASE_URL=https://nonprod-hsl-rudvlad473.vercel.app CONSOLE_API_ORIGIN=https://nonprod.hsl-rudvlad473.duckdns.org mise run browser:page-load
+```
+
+`CONSOLE_BASE_URL` is the page. `CONSOLE_API_ORIGIN` is the origin that page calls: without it the suite takes the tunnel's and aborts the page's requests to any other. The cases that publish a scenario still send it through the tunnel.
+
 ## The history read path's boundary test
 
 `test_history_boundary_integration.py`, in the integration tests of `refinement-processor`, runs `console-server`'s built image, its consumer off, against the built image's history reader and the real history store (`ADR-tech-0023`). `gate.fish --full` runs it in its `processor-integration` part, which builds both images first:
@@ -53,7 +63,7 @@ The class and method order seed of console-server and of `:event-log-client` is 
 - For Python, `-k <expression>` and `-m <marker>` select more (`-m integration` for the integration tests).
 - For Java, add `--rerun` to run the tests again when nothing changed, since Gradle otherwise reports them up to date.
 - The gate's `--full` mode runs `shared/configs/java/gradlew -p shared/configs/java check` over every Java project: its tests, Checkstyle and compile checks.
-- Browser specs need `mise run nonprod:deploy` first when the tree changed. The cluster start is in [NONPROD.md](NONPROD.md).
+- Browser specs need `mise run nonprod:deploy` first when a service or a manifest changed; the page is built from the tree by the run itself. The cluster start is in [NONPROD.md](NONPROD.md).
 - The full log of a failing run is `build/reports/tests/test/index.html` for Gradle, and the `--junitxml` file for pytest.
 - pytest and JUnit both show expected against actual.
 - A passing run reports the cases it ran: pytest per file, and Gradle one `PASSED` line per case through `testLogging`.
@@ -64,7 +74,7 @@ How an agent verifies a change, by what changed (`docs/stack/DEFAULTS.md` C-039)
 
 - Stream and domain logic: a unit or topology test.
 - A service against real Kafka, registry and PostgreSQL: Testcontainers.
-- The path from the feed to the map: `mise run nonprod:deploy` plus the browser specs (`mise run browser:<project>`).
+- The path from the feed to the map: `mise run nonprod:deploy` for what changed in a service, then the browser specs (`mise run browser:<project>`).
 - The console: `mise run browser:<project>`, once for each project. It saves a screenshot of the map, the attribution element and the table under `tests/browser/test-results/`.
 - A component or a token of the console: its stories (the console's suite), `mise run dev:check-screenshots`, and before the user looks, the [handover rubric](HANDOVER_RUBRIC.md).
 - Any change to the console's dependencies or to the Content-Security-Policy: the same browser runs, because the unit tests cannot see it.

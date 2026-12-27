@@ -3,6 +3,7 @@
 # broker unless the flag `live-feed` is on.
 #
 #   fish scripts/cluster/cluster.fish deploy                   deploy the working tree
+#   fish scripts/cluster/cluster.fish deploy-page              put the last commit's console page on its Vercel address
 #   fish scripts/cluster/cluster.fish run -- <command> [args]  run a command against it, with live-feed off
 #   fish scripts/cluster/cluster.fish run-upkeep <YYYY-MM-DD>  run the history upkeep once on nonprod for a past day, print its log
 #   fish scripts/cluster/cluster.fish open                   open the tunnel and Flipt's page, leave both open, print their URLs
@@ -23,7 +24,8 @@
 # what was tried is written at the top of their files in lifecycle/. `live-feed on` takes the cluster
 # lock, `live-feed off` does not. `status`, `metric` and `stream` only read
 # (inspect/readings.fish): they take no lock and work while a deploy runs and while the cluster is
-# unhealthy. `store` takes no lock either, though its command may write.
+# unhealthy. `store` takes no lock either, though its command may write. `deploy-page` touches no cluster:
+# it takes no lock and opens no tunnel.
 
 # Absolute: `deploy` changes to the repository root before it sources the rest.
 set -l here (path resolve (status dirname))
@@ -32,7 +34,7 @@ source $here/command_line.fish; or exit 1
 set -l subcommand $argv[1]
 set -e argv[1]
 switch "$subcommand"
-    case deploy
+    case deploy deploy-page
         cd $repo_root; or exit 1
     case run status open close
         # no cd: `run`'s command runs from the caller's directory
@@ -57,7 +59,7 @@ switch "$subcommand"
         test (count $argv) -eq 1; and string match -qr '^[1-9][0-9]*$' -- $argv[1]
         or usage_error "cluster.fish stream <seconds> (a whole number, 1 or more)"
     case '*'
-        usage_error "cluster.fish deploy | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command> | live-feed on <minutes> | live-feed off"
+        usage_error "cluster.fish deploy | deploy-page | run -- <command> | run-upkeep <YYYY-MM-DD> | open | close | status | metric <query> | stream <seconds> | store -- <command> | live-feed on <minutes> | live-feed off"
 end
 
 source $here/lifecycle/state.fish; or exit 1
@@ -95,6 +97,9 @@ else
         case deploy
             source $here/lifecycle/deploy.fish; or exit 1
             cluster_deploy
+        case deploy-page
+            source $here/lifecycle/deploy_page.fish; or exit 1
+            cluster_deploy_page
         case open
             tunnel_open; or exit 1
             echo "console: $cluster_console_url"

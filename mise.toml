@@ -47,6 +47,10 @@ cosign = "3.1.6"
 description = "Deploy the working tree to nonprod through Skaffold (scripts/cluster/cluster.fish deploy)"
 run = "fish scripts/cluster/cluster.fish deploy"
 
+[tasks."nonprod:deploy-page"]
+description = "Put the last commit's console page on nonprod's Vercel address: push HEAD to the branch console-nonprod and wait until the address serves it; refused while the page has an uncommitted change or the unpushed commits hold a secret; deploys no server (scripts/cluster/cluster.fish deploy-page)"
+run = "fish scripts/cluster/cluster.fish deploy-page"
+
 # mise drops the `--` that follows the task name, so the run line writes its own; dir keeps the caller's directory.
 [tasks."nonprod:run"]
 description = "Run a command against nonprod, with the test broker at 127.0.0.1:18883, refused while the flag live-feed is on or unreadable: mise run nonprod:run -- <command> [args] (scripts/cluster/cluster.fish run)"
@@ -144,18 +148,18 @@ run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec pl
 description = "Browser cases that walk the map's zoom for building tiles, against nonprod (Playwright project building-tiles)"
 run = "fish scripts/cluster/cluster.fish run -- pnpm --dir tests/browser exec playwright test --project=building-tiles"
 
-# A look at the console runs a probe module in a visible window against nonprod (tests/browser/look.ts), and a
-# perf: task is a probe the repository keeps. They report; no gate step runs them.
+# A look at the console runs a probe module in a visible window, on the working tree's page against nonprod's server
+# (tests/browser/look.ts), and a perf: task is a probe the repository keeps. They report; no gate step runs them.
 [tasks."probe:look"]
-description = "Run a probe module in a visible Chromium window against nonprod: mise run probe:look <probe module> [arguments] (tests/browser/look.ts)"
+description = "Run a probe module in a visible Chromium window on the working tree's page, built and served on this machine, against nonprod's server: mise run probe:look <probe module> [arguments] (tests/browser/look.ts)"
 run = "fish scripts/cluster/cluster.fish run -- node tests/browser/look.ts"
 
 [tasks."perf:frame-baseline"]
-description = "Frame times of the console on this host's GPU, against nonprod (tests/browser/drivers/perf/frame-baseline.mjs; variables in PERFORMANCE.md)"
+description = "Frame times of the working tree's console page on this host's GPU, against nonprod's server (tests/browser/drivers/perf/frame-baseline.mjs; variables in PERFORMANCE.md)"
 run = "mise run probe:look tests/browser/drivers/perf/frame-baseline.mjs"
 
 [tasks."perf:trace-zoom"]
-description = "Where the zoom's time goes, from a Chromium trace on this host's GPU, against nonprod (tests/browser/drivers/perf/trace-zoom.mjs; variables in PERFORMANCE.md)"
+description = "Where the zoom's time goes on the working tree's console page, from a Chromium trace on this host's GPU, against nonprod's server (tests/browser/drivers/perf/trace-zoom.mjs; variables in PERFORMANCE.md)"
 run = "mise run probe:look tests/browser/drivers/perf/trace-zoom.mjs"
 
 # Paths given to these tasks are read from the repository root.
