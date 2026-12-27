@@ -908,7 +908,31 @@ Plans:
   8. Python (services and `shared/`) and `scripts/` follow the naming rules of `docs/rushmore/entity-router.md`, and the gate checks them, as todo `2026-12-24-enforce-the-naming-rules-in-python-and-scripts.md` records (user, 2026-12-24). It comes after criterion 7, which moves the same files.
   9. The console's live page is split into Feature-Sliced Design `widgets` and `entities` with no change in behaviour, and ADR-tech-0029 and the design rules say so, as todo `2026-12-26-split-the-live-page-into-widgets-and-entities.md` records (user, 2026-12-26).
   10. No story holds a `play` function and a lint rule refuses one: interactions and assertions live in test files, as todo `2026-12-26-ban-play-functions-from-stories.md` records (user, 2026-12-26).
-**Plans**: TBD
+**Plans**: 21 plans
+
+Plans:
+
+- [ ] 07-01-PLAN.md — upkeep and the history reader in folders of their own, shared code in `shared/`
+- [ ] 07-02-PLAN.md — the streaming pod split into live and archive, contracts between pods, tried on nonprod over existing checkpoints
+- [ ] 07-03-PLAN.md — the integration harness split, one look at the reader's flaky 404
+- [ ] 07-04-PLAN.md — the console's time cursor and server clock as entities, shared pieces moved down
+- [ ] 07-05-PLAN.md — the live page split into three widgets, ADR-tech-0029 and the design rules amended
+- [ ] 07-06-PLAN.md — component checks from test files in Chromium at both sizes, `shared/ui` moved
+- [ ] 07-07-PLAN.md — the other story files moved, a lint rule refuses interaction in a story
+- [ ] 07-08-PLAN.md — naming rules for Python in the gate, the renames
+- [ ] 07-09-PLAN.md — naming rules for scripts in the gate, Java loggers named `log`
+- [ ] 07-10-PLAN.md — one test file per source file, the refactors green on branch `phase-07`
+- [ ] 07-11-PLAN.md — the measured day recorded, parameters decided with their provenance
+- [ ] 07-12-PLAN.md — Grafana on nonprod with three dashboards from files
+- [ ] 07-13-PLAN.md — the load generator and the benchmark rules committed before the run
+- [ ] 07-14-PLAN.md — capacity benchmark at 1x, 5x and 10x, verdicts for ADR-tech-0009 and 0012
+- [ ] 07-15-PLAN.md — server memory check, Grafana on prod if it passes
+- [ ] 07-16-PLAN.md — the system diagrams as one LikeC4 model that the gate checks
+- [ ] 07-17-PLAN.md — the diagrams on a public link that follows `main`
+- [ ] 07-18-PLAN.md — the whole platform started from nothing in a second cluster, the acceptance test on it, nonprod put back
+- [ ] 07-19-PLAN.md — closing: every suite and scan once, and the look
+- [ ] 07-20-PLAN.md — closing: reviews and fixes, Constitution updated
+- [ ] 07-21-PLAN.md — closing: CI, one release to prod, the records
 
 ### Phase 8: Punctuality layer with Airflow and dbt
 
