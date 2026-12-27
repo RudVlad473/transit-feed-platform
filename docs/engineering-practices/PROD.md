@@ -17,16 +17,63 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 - `https://hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy`, which passes HTTPS through to prod's Traefik with the visitor's address. Plain HTTP is redirected.
 - Traefik and its limits are the same as nonprod's (`deploy/stacks/front/`): there is no password and no cookie. Its Let's Encrypt certificate is on the claim `traefik-acme` in prod.
 - Only the console is public. Prometheus and the stores are reached through the cluster's API.
+- The same console is also at `https://hsl-rudvlad473.vercel.app/`, a page on Vercel that calls the address above ([The page on Vercel](#the-page-on-vercel)).
 
 ## How a change reaches it
 
 1. A push to `main`.
 2. The workflow `gate`: the jobs of `gate`, run side by side, then, once all of them have passed, the job `publish`, which builds only the images whose inputs changed, renders the stages, signs the release and pushes it to ghcr.io as `manifests:0.<run number>.0`.
 3. Flux in `hsl-prod` looks every minute, verifies the signature of the newest version and applies the stages in order: `operators`, `platform`, `jobs` (the schema registration), `services`, `front`. `release` keeps Flux's own install.
+4. After `publish`, the job `page` moves the page on Vercel to the same commit ([The page on Vercel](#the-page-on-vercel)).
 
 Every push to `main` that passes is a release, documentation-only ones included. Nothing deploys the working tree to prod. A change to `deploy/base/` or `deploy/components/` changes both environments: try it on nonprod before pushing it.
 
 Five packages on ghcr.io are public, under `ghcr.io/rudvlad473/transit-feed-platform/`: `console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and `manifests`.
+
+## The page on Vercel
+
+### The project
+
+The Vercel project `hsl-console-prod` (team `rudvlad473s-projects`, plan Hobby) builds the branch `console-prod` and no other. What the repository holds of it is `services/console-client/vercel.json`, which nonprod's project reads too ([NONPROD.md](NONPROD.md)). These settings are only in Vercel:
+
+- Read back on 2026-12-27: framework Vite, Node 24.x, no deployment protection (SSO, password and trusted IPs off); the variables, for production and preview alike, `CONSOLE_API_ORIGIN=https://hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-prod`, `ENABLE_EXPERIMENTAL_COREPACK=1`; the domain `hsl-rudvlad473.vercel.app`, assigned to the branch `console-prod`.
+- Sent and accepted, and not shown by the Vercel MCP: root directory `services/console-client` with the files outside it included, toolbar feedback off, system environment variables exposed, `enableAffectedProjectsDeployments` off. The last one's effect was seen on 2026-12-27: a push that changed nothing under the root directory was built.
+
+The domain must stay assigned to the branch: on Hobby a Preview deployment is deleted after 30 days, except the newest Ready one of a branch that has a domain.
+
+### How it follows a release
+
+The job `page` of `gate.yml` runs after `publish`. It moves `console-prod` to the released commit, forward only, and waits up to 75 s until the page names that commit. It is green only then.
+
+Vercel and Flux do not wait for each other, so for some minutes the page can be ahead of its server or behind it. At the first such release (2026-12-27) the page was live 180 s before Flux reported `services` Ready. **A change of the API therefore has to work with the page of the release before it and of the release after it.**
+
+Which commit is live is in the page's `meta` tag `commit`:
+
+```bash
+curl -fsS https://hsl-rudvlad473.vercel.app/ | grep 'name="commit"'
+```
+
+Do not push a commit of `main` to any branch Vercel watches before it is released. Vercel built nothing for a commit that prod's project had already skipped on `console-nonprod` (2026-12-27; its documentation says it can reuse a deployment for the same commit), so a release of it would leave the page behind. `mise run nonprod:deploy-page` pushes a commit of its own for this reason.
+
+### When the job `page` is red
+
+The release is out by then: only the page is behind. The job's log says which of two cases it is.
+
+1. **The move of the branch was refused** (the first step failed). Push it by hand. A push of a commit Vercel had not built went live in 36 s (2026-12-27):
+
+   ```bash
+   git push origin <commit>:refs/heads/console-prod
+   ```
+
+2. **The branch is on the commit and the page does not name it** (the second step failed). The same push now does nothing. Look at the project's deployments first: a failed build is fixed in the code. Otherwise create a deployment of the commit. In Vercel's dashboard: the project `hsl-console-prod`, Deployments, Create Deployment, the commit's SHA, and `console-prod` if it asks for the branch. **The dashboard steps are from [Vercel's documentation](https://vercel.com/docs/git#creating-a-deployment-from-a-git-reference) and were not tried.** The same thing through the Vercel MCP (`create_deployment` with that commit, ref `console-prod` and `forceNew`) moved the page in 45 s on 2026-12-27.
+
+Moving `console-prod` back to the release before and forward again with git does **not** repair it. Tried on 2026-12-27 on commits Vercel had already built: neither move created a deployment.
+
+**A 403 is not this.** An answer with the header `x-vercel-mitigated: challenge` means Vercel's firewall is challenging that one client. On 2026-12-27 it did so to the developer's machine after some dozens of requests in a few minutes, for between 5 and 11 minutes, while the same address answered 200 from the server. A browser driven by Playwright did not pass the challenge. Ask from somewhere else before treating the page as down.
+
+### Rolling it back
+
+The `git revert` that rolls the release back ([Rolling back](#rolling-back)) moves the page too: the revert is a new commit, released and built like any other. The command above then names the revert.
 
 ## Looking at it
 

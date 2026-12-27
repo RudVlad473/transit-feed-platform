@@ -5,5 +5,6 @@ Seen while executing, outside the scope of the plan that saw them. Nothing here 
 | Seen in | Item | Evidence |
 | --- | --- | --- |
 | 06.2-01 | `gate (other)` failed once because kubeconform could not download a Strimzi schema from raw.githubusercontent.com | Run 51998745161 on `4fb994a2`; the same tree passed on `9cbb152b` |
+| 06.2-03 | The same download failure again, for four of the workload checks | Job `gate (other)` of run 52044470602 on `376da455`; green on a rerun of that job |
 | 06.2-01 | `test_history_reader_integration.py` is flaky: `test_a_past_moment_holds_the_running_and_the_ended_halt` answered 404 on two of four runs, `..._holds_the_points_the_live_path_kept` on one of them | Job `processor-integration 3/3` of runs 51998745161 (`4fb994a2`) and 52003749992 (`1cd06983`); green on `9cbb152b` and `b729088e`. No file of refinement-processor had changed. The cause was not looked for |
 | 06.2-01 | Nonprod's `/api/v1/snapshots:lookup` answered 503 twice on a test feed that had been quiet, and the page said the history was not answering yet | First headless look on 2026-12-26; 200 on the second look with vehicles publishing. Perhaps the intended refusal of `a5647c08` (no look-ahead recorded yet); not verified |
