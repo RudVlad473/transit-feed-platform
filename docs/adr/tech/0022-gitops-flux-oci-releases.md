@@ -33,7 +33,7 @@ Prod is a second k3d cluster, `hsl-prod`, beside nonprod's on netcup-hsl. Nonpro
 
 **Data and prune.** Every claim, Namespace, CustomResourceDefinition, `Kafka`, `KafkaNodePool` and `KafkaTopic` in a prod stage is marked `prune: disabled`, so no release deletes it by dropping it. The gate step `no-prunable-data-in-prod` holds this.
 
-**Public packages (D-14).** The five packages on ghcr.io (the four first-party images and `manifests`) are public, so the server holds no registry token. A public package cannot be made private again; the user accepted that.
+**Public packages (D-14).** The five packages on ghcr.io (the four first-party images and `manifests`) are public, so the server holds no registry token. A public package cannot be made private again; the user accepted that. Since 2026-12-27 a release has three first-party images: the page's, `console-client`, is no longer built (ADR-tech-0030), and its package stays with its old images.
 
 **`cluster-admin` (D-13).** `kustomize-controller` keeps the `cluster-admin` binding of Flux's standard install, the one exception to the rule that no workload is bound to it. The user's reasoning: whoever can publish a release already decides what runs in prod. The releases carry ClusterRoles (Strimzi, Prometheus), so a narrower role would need `bind` and `escalate` and would be close to admin, with a list to keep; applying cluster-wide objects by a setup script would take operator and CRD upgrades out of the pipeline.
 

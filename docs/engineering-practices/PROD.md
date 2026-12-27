@@ -16,8 +16,8 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 - `https://hsl-rudvlad473.duckdns.org/` reaches the front proxy `hsl-front-proxy`, which passes HTTPS through to prod's Traefik with the visitor's address. Plain HTTP is redirected.
 - Traefik and its limits are the same as nonprod's (`deploy/stacks/front/`): there is no password and no cookie. Its Let's Encrypt certificate is on the claim `traefik-acme` in prod.
-- Only the console is public. Prometheus and the stores are reached through the cluster's API.
-- The same console is also at `https://hsl-rudvlad473.vercel.app/`, a page on Vercel that calls the address above ([The page on Vercel](#the-page-on-vercel)).
+- Only `console-server` is public. Prometheus and the stores are reached through the cluster's API.
+- The console's page is not on this server: it is `https://hsl-rudvlad473.vercel.app/`, on Vercel, and calls the address above ([The page on Vercel](#the-page-on-vercel)). The address above is the API; its `/` answers 302 to the page, the query kept.
 
 ## How a change reaches it
 
@@ -28,7 +28,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 Every push to `main` that passes is a release, documentation-only ones included. Nothing deploys the working tree to prod. A change to `deploy/base/` or `deploy/components/` changes both environments: try it on nonprod before pushing it.
 
-Five packages on ghcr.io are public, under `ghcr.io/rudvlad473/transit-feed-platform/`: `console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and `manifests`.
+A release pushes to four packages on ghcr.io, public, under `ghcr.io/rudvlad473/transit-feed-platform/`: `console-server`, `hfp-feed-ingest`, `refinement-processor` and `manifests`. A fifth public package, `console-client`, holds the old images of the page: nothing is pushed to it, and it is kept because the releases up to the last one that held the page name its images ([ADR-tech-0030](../adr/tech/0030-console-page-on-vercel.md)).
 
 ## The page on Vercel
 
@@ -96,8 +96,8 @@ mise run prod:store -- duckdb -init scripts/cluster/inspect/history.sql -c "SELE
 The `kubectl` commands below need the tunnel: `mise run nonprod:open` opens the one SSH tunnel, which carries prod's API too, and writes nothing to prod; `mise run nonprod:close` ends it. The context `hsl-prod` is written on this machine by `mise run prod:bootstrap`.
 
 ```bash
-# The page-load browser cases against the public URL
-CONSOLE_BASE_URL=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
+# The page-load browser cases against prod's page and its server
+CONSOLE_BASE_URL=https://hsl-rudvlad473.vercel.app CONSOLE_API_ORIGIN=https://hsl-rudvlad473.duckdns.org pnpm --dir tests/browser exec playwright test --project=page-load --grep-invert 'banner up'
 ```
 
 The history reader, `history-reader`, which answers past moments for `console-server` ([ADR-tech-0023](../adr/tech/0023-history-read-path.md)). It is in prod from the first release that holds it (see [Its data](#its-data) for what that release needs). All three commands only read the history:

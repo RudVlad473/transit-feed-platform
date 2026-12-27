@@ -86,7 +86,7 @@ What stays open: the reader's keys read every object of the bucket `history`, no
 
 ## Public packages
 
-The five packages on ghcr.io (`console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and the release `manifests`) are public, so the server holds no registry token (user decision 2026-12-18, phase 05.3 D-14; a public package cannot be made private again). Anybody can read the images and the rendered manifests. `scripts/cluster/deploy/publish.fish` refuses a release that holds a Secret; the history keys are made on the server by `mise run prod:bootstrap` and are in no release.
+The packages on ghcr.io that a release pushes to (`console-server`, `hfp-feed-ingest`, `refinement-processor` and the release `manifests`) are public, so the server holds no registry token (user decision 2026-12-18, phase 05.3 D-14; a public package cannot be made private again). `console-client`, the page's image until Phase 06.2, stays public with its old images and is no longer pushed to or scanned. Anybody can read the images and the rendered manifests. `scripts/cluster/deploy/publish.fish` refuses a release that holds a Secret; the history keys are made on the server by `mise run prod:bootstrap` and are in no release.
 
 ## The page on Vercel
 
@@ -99,6 +99,7 @@ Prod's page is `https://hsl-rudvlad473.vercel.app`, built by Vercel from the bra
 - Vercel holds no secret of ours: the project's variables are the server's public address, the branch name and a build switch. We hold no token of Vercel's: it follows the branch through its GitHub App.
 - The server allows that one origin (`PLATFORM_PAGE_URL` in `deploy/overlays/prod/4-services/`): another site's page gets 403 on `/api/`. This is a rule for browsers only; a client that sends no `Origin` is answered, as the API is public.
 - The page's `connect-src` names both environments' servers (`vercel.json` is one file for both).
+- The server serves no page. Every answer of it carries `default-src 'none'; frame-ancestors 'none'`, and its `/` redirects to the one configured address, keeping the query and taking no target from the request.
 
 ## Signed releases
 

@@ -30,7 +30,7 @@ The rules are in [CONSTITUTION.md](CONSTITUTION.md) Section 6. This file describ
 
 ## The console's page
 
-The page is static files, apart from the server: the browser loads it from one address and calls console-server's API at another, which answers only the origins it lists (`platform.page`, set in `deploy/overlays/nonprod/3-services`). console-server still serves its own copy of the page too.
+The page is static files, apart from the server: the browser loads it from one address and calls console-server's API at another, which answers only the origins it lists (`platform.page`, set in `deploy/overlays/nonprod/3-services`). console-server holds and serves no file of the page: its `/` answers 302 to the page, the query kept, so `https://nonprod.hsl-rudvlad473.duckdns.org/` and, through the tunnel, `http://127.0.0.1:18473/` lead there ([ADR-tech-0030](../adr/tech/0030-console-page-on-vercel.md)).
 
 ### On Vercel
 
@@ -81,7 +81,7 @@ A 503 means that the moment is less than 60 s before the newest recorded report 
 
 - The two local ports are `console_port` and `test_broker_port` of the `[nonprod]` table in `project.toml`, read by the fish scripts with `yq -p toml` and by the Python scripts with `tomllib`.
 - `mise run nonprod:run -- <command>` runs a command against a healthy cluster with the test broker at `127.0.0.1:18883`.
-- `mise run nonprod:open` opens the tunnel, leaves it open and prints console-server's address, `http://127.0.0.1:18473`, until `mise run nonprod:close`. The server answers its API there and, for now, its own copy of the page as last deployed ([the console's page](#the-consoles-page)).
+- `mise run nonprod:open` opens the tunnel, leaves it open and prints console-server's address, `http://127.0.0.1:18473`, until `mise run nonprod:close`. That address is the API. A browser that opens it is led to nonprod's page on Vercel, which is the last commit put there and not the working tree's; the working tree's page is the preview ([the console's page](#the-consoles-page)).
 - The broker is fed from a scenario (Constitution Section 1), through the forward `cluster.fish run` opens.
 
 ## Known limits

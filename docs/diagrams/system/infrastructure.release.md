@@ -8,9 +8,11 @@ flowchart TB
     main["Repository<br/>branch&nbsp;main"]
     gatejob("gate&nbsp;workflow,&nbsp;job&nbsp;gate<br/>checks,&nbsp;tests,&nbsp;image&nbsp;scans")
     publish("gate&nbsp;workflow,&nbsp;job&nbsp;publish<br/>builds,&nbsp;renders,&nbsp;signs")
+    pagejob("gate&nbsp;workflow,&nbsp;job&nbsp;page<br/>moves&nbsp;the&nbsp;page's&nbsp;branch,<br/>waits&nbsp;for&nbsp;the&nbsp;page")
   end
 
   sigstore["Sigstore<br/>public&nbsp;instance<br/>EXTERNAL"]
+  vercel["Vercel,&nbsp;EXTERNAL<br/>builds&nbsp;and&nbsp;serves<br/>the&nbsp;console's&nbsp;page"]
 
   subgraph ghcr["ghcr.io, public packages"]
     images[("Four&nbsp;image&nbsp;packages")]
@@ -30,6 +32,7 @@ flowchart TB
   subgraph devmachine["Developer's machine"]
     deploycmd("mise&nbsp;run&nbsp;nonprod:deploy<br/>Skaffold,&nbsp;the&nbsp;working&nbsp;tree")
     bootstrapcmd("mise&nbsp;run&nbsp;prod:bootstrap<br/>set&nbsp;up&nbsp;once,&nbsp;repair")
+    pagecmd("mise&nbsp;run&nbsp;nonprod:deploy-page<br/>the&nbsp;page&nbsp;of&nbsp;the&nbsp;last&nbsp;commit")
   end
 
   main -- "push<br/>[git]" --> gatejob
@@ -46,6 +49,9 @@ flowchart TB
   deploycmd -- "applies<br/>[SSH tunnel]" --> nonprod
   registry -- "images" --> nonprod
   bootstrapcmd -- "cluster, Flux, proxy<br/>[SSH tunnel]" --> prod
+  publish -- "when it has passed" --> pagejob
+  pagejob -- "branch console-prod<br/>[git]" --> vercel
+  pagecmd -- "branch console-nonprod<br/>[git]" --> vercel
 
   classDef default stroke-width:3px
   classDef box fill:#f3f3f3,stroke-width:3px
@@ -54,5 +60,5 @@ flowchart TB
   class prod cluster2
   class github,ghcr,devmachine cluster2
   linkStyle default stroke-width:3px
-  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#1f6fb2,stroke-width:4px
+  linkStyle 0,1,2,3,4,5,6,7,8,13,14 stroke:#1f6fb2,stroke-width:4px
 ```

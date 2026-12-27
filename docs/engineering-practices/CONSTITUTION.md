@@ -264,7 +264,6 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - An accepted finding goes in `shared/configs/supply-chain/.trivyignore.yaml` (or `shared/configs/supply-chain/osv-scanner.toml`) with a statement and an expiry (`expired_at`), narrowed by `paths` or `purls`.
 - A finding with a fix is fixed, not accepted. The exceptions are the [recorded ones](SECURITY.md#exceptions-to-fix-never-accept): shaded jars of the processor image (the Iceberg runtime jar among them), the Flipt image, the Flux controller images, the `node-exporter` image, and the registry image.
 - Kafka's custom resource is outside Trivy's Kubernetes checks.
-- `trivy image` reads no OS and no package list from `console-client:dev` (its final stage is `busybox`), so its pass says nothing about vulnerabilities in that image.
 - Some images are [not seen by the remote image scan](SECURITY.md#images-the-remote-scan-does-not-see) and are not covered.
 
 ### Hardening
@@ -281,7 +280,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - The server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past its input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup.
 - A change to a pin in a server script is a new approval.
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
-- Each cluster's API server, and nonprod's console NodePort and registry, are published on `127.0.0.1` only.
+- Each cluster's API server, and nonprod's `console-server` NodePort and registry, are published on `127.0.0.1` only.
 - The front proxy `hsl-front-proxy`, a container outside both clusters, is the one listener on the public address. It passes HTTPS to a cluster by host name ([decision](../adr/tech/0021-front-proxy-traefik-passthrough.md)).
 - The front proxy shares a Docker network with each cluster's node only, never a k3d network (`deploy/server/front-proxy/networks.yaml`); `prod:bootstrap` checks the members.
 - A public URL ends at Traefik in namespace `hsl-front`, which reaches `console-server` through an ExternalName Service and reads the visitor's address from the front proxy.
