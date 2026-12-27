@@ -59,7 +59,8 @@ export const openVisibleWindow = async (screenshotFolder: string): Promise<Visib
     const consoleMessages: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
-    const getConsoleUrl = (path = "/") => process.env.CONSOLE_URL ?? new URL(path, PAGE_URL).href;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty variable is an unset one
+    const getConsoleUrl = (path = "/") => process.env.CONSOLE_URL || new URL(path, PAGE_URL).href;
 
     return {
         browser,

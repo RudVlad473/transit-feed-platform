@@ -42,7 +42,8 @@ const findSaved = (url: URL) => {
  * Where the page asks the console's server, which is not the page's own origin: the variable and the default of
  * the client's build (services/console-client/vite.config.ts). The default is the SSH tunnel to nonprod.
  */
-export const API_ORIGIN = process.env.CONSOLE_API_ORIGIN ?? "http://127.0.0.1:18473";
+// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty variable is an unset one
+export const API_ORIGIN = process.env.CONSOLE_API_ORIGIN || "http://127.0.0.1:18473";
 
 /**
  * Answers the context's requests to the map origin from the saved files and aborts every other http or

@@ -18,6 +18,7 @@
         "vite.config.ts",
         "vite.page.config.ts",
         "vercel.test.ts",
+        "vite.config.test.ts",
         "playwright.config.ts",
         "steiger.config.ts"
     ]

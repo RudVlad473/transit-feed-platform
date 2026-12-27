@@ -43,7 +43,8 @@ export default defineConfig({
     globalTimeout: 1_500_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
-        baseURL: pageToCheck ?? PAGE_URL,
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty variable is an unset one
+        baseURL: pageToCheck || PAGE_URL,
         screenshot: "on",
         trace: "retain-on-failure",
     },

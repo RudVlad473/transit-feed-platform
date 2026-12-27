@@ -18,8 +18,8 @@ export const projectSettings = parse(
 );
 
 /*
- * Where the page asks console-server, fixed at build time (src/shared/config/api-origin.ts). Unset, it is the SSH
- * tunnel to nonprod.
+ * Where the page asks console-server, fixed at build time (src/shared/config/api-origin.ts). Unset or empty, it is
+ * the SSH tunnel to nonprod.
  */
 export const findApiOrigin = (): string => {
     const set = process.env.CONSOLE_API_ORIGIN;
@@ -27,7 +27,8 @@ export const findApiOrigin = (): string => {
         throw new Error("CONSOLE_API_ORIGIN is not set: the page built on Vercel would call the visitor's own machine");
     }
     const { nonprod } = projectSettings as { nonprod: { console_port: number } };
-    return set ?? `http://127.0.0.1:${String(nonprod.console_port)}`;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty variable is an unset one
+    return set || `http://127.0.0.1:${String(nonprod.console_port)}`;
 };
 
 /* For the stories of reduced motion (.storybook/motion.ts). */

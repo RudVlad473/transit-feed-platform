@@ -9,8 +9,6 @@
 import { basename, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { isNil } from "es-toolkit";
-
 import { startPageServer } from "./drivers/console/page-server.ts";
 import { openVisibleWindow, type VisibleWindow } from "./drivers/perf/visible-window.ts";
 
@@ -31,7 +29,7 @@ if (!probe) {
 const run = `${basename(probePath, extname(probePath))}-${new Date().toISOString().replaceAll(":", "-")}`;
 const screenshotFolder = join(import.meta.dirname, "test-results", "look", run);
 
-const stopPageServer = isNil(process.env.CONSOLE_URL) ? await startPageServer() : undefined;
+const stopPageServer = process.env.CONSOLE_URL ? undefined : await startPageServer();
 let hasProbeFailed = false;
 let visibleWindow: VisibleWindow;
 try {
