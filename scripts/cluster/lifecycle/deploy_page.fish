@@ -24,8 +24,8 @@ set -g cluster_page_url https://nonprod-hsl-rudvlad473.vercel.app/
 set -g cluster_page_wait_limit 75
 set -g cluster_page_poll_seconds 3
 # What the page is built from.
-set -g cluster_page_sources services/console-client shared/configs/typescript project.toml pnpm-lock.yaml \
-    pnpm-workspace.yaml
+set -g cluster_page_sources services/console-client shared/configs/typescript project.toml package.json \
+    pnpm-lock.yaml pnpm-workspace.yaml
 
 function check_page_committed
     set -l changed (git status --porcelain -- $cluster_page_sources); or return 1
