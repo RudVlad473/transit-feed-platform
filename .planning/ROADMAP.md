@@ -875,7 +875,7 @@ Plans:
 **Requirements**: none
 **Success Criteria** (what must be TRUE):
   1. [SC-7] The console frontend is deployed to Vercel, for both prod and nonprod, so the server no longer hosts it (user, 2026-12-12: "deploy frontend to vercel (both prod and nonprod) to not host it ourselves and free up the machine"). The browser calls the API cross-origin (06-CONTEXT D-14) and the prod deployment calls prod (D-15); how much memory the move frees is measured.
-**Plans**: 2/5 plans executed, one at a time on `main`. Two pushes of `main` (06.2-03 and 06.2-05); prod's old page stays until its page on Vercel is proven. Choices made without the user are listed in `06.2-DECISIONS.md`. The plans carry SC-7 as their requirement, since the phase has none of its own.
+**Plans**: 3/5 plans executed, one at a time on `main`. Two pushes of `main` (06.2-03 and 06.2-05); prod's old page stays until its page on Vercel is proven. Choices made without the user are listed in `06.2-DECISIONS.md`. The plans carry SC-7 as their requirement, since the phase has none of its own.
 
 Plans:
 **Wave 1**
@@ -885,7 +885,7 @@ Plans:
 - [x] 06.2-02-PLAN.md — browser tests, probes and the health check no longer need the hosted page; `nonprod:deploy-page` (SC-7, D-14)
 
 **Wave 3** *(blocked on Wave 2 completion; first push of `main`)*
-- [ ] 06.2-03-PLAN.md — prod's page on Vercel beside the hosted one, moved by CI after each release; the memory rule and the readings before (SC-7, D-14, D-15)
+- [x] 06.2-03-PLAN.md — prod's page on Vercel beside the hosted one, moved by CI after each release; the memory rule and the readings before (SC-7, D-14, D-15)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 06.2-04-PLAN.md — the page leaves the server on nonprod: image, container, settings and documents; the old address leads to Vercel; ADR-tech-0030 (SC-7)
@@ -945,6 +945,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 05.1 → 05.3 →
 | 05.1. Shared Kafka and Schema Registry library | v1.0 | 18/18 | Complete    | 2026-12-17 |
 | 6. History read path | v1.0 | 15/15 | Complete    | 2026-12-26 |
 | 06.1. History cursor in the console | v1.0 | 11/11 | In Progress | - |
-| 06.2. Console on Vercel | v1.0 | 2/5 | In Progress | - |
+| 06.2. Console on Vercel | v1.0 | 3/5 | In Progress | - |
 | 7. Measurement and acceptance | v1.0 | 0/TBD | Not started | - |
 | 8. Punctuality layer with Airflow and dbt | v1.0 | 0/TBD | Not started | - |

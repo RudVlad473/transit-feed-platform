@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.2"
 current_phase_name: Console on Vercel
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 06.2-02-PLAN.md
-last_updated: "2026-12-27T02:21:42.550Z"
+stopped_at: Completed 06.2-03-PLAN.md
+last_updated: "2026-12-27T03:56:26.628Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 06.2 execution started
-state_head: d73d999d207918ca882f3c8bb9812f0acf98d77f
+state_head: 8b1b81545c274e2cb812d413b68eff6bda1006ac
 progress:
   total_phases: 15
   completed_phases: 7
-  total_plans: 248
-  completed_plans: 230
+  total_plans: 254
+  completed_plans: 231
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.2 (Console on Vercel) — EXECUTING
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 5
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 06.2 execution started
@@ -276,6 +276,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.1 P11 | 160min | 3 tasks | 63 files |
 | Phase 06.2 P01 | 83min | 3 tasks | 30 files |
 | Phase 06.2 P02 | 88min | 3 tasks | 22 files |
+| Phase 06.2 P03 | 95min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -670,6 +671,8 @@ Recent decisions affecting current work:
 - [Phase 06.2]: 06.2-01: the EP-01 fetch override now covers four request test files and awaits the user's word (VC-18)
 - [Phase 06.2]: 06.2-02: VC-07 to VC-09 as the plan's table; tests and probes use the working tree's page on 127.0.0.1:18474, nonprod's page is deployed by nonprod:deploy-page
 - [Phase 06.2]: 06.2-02: VC-21 to VC-23: CONSOLE_MINIFY=false replaces DIST_DIR; deploy-page also refuses changes in shared/configs/typescript and pnpm-workspace.yaml; its wait ends after 75 s
+- [Phase 06.2]: 06.2-03: prod's page is moved by the job page of gate.yml; a branch Vercel builds before a release gets a commit of its own, since Vercel built nothing for a release of a commit it had skipped
+- [Phase 06.2]: 06.2-03: a stale page is repaired by a forced deployment; moving console-prod back and forward with git creates none (tried on prod)
 
 ### Pending Todos
 
@@ -784,6 +787,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-27T02:21:38.279Z
-Stopped at: Completed 06.2-02-PLAN.md
+Last session: 2026-12-27T03:56:22.320Z
+Stopped at: Completed 06.2-03-PLAN.md
 Resume file: None

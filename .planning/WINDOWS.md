@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 11
+open_count: 12
 waived_count: 4
 fixed_count: 11
-total_count: 26
-last_updated: 2026-12-26T17:12:40.356Z
+total_count: 27
+last_updated: 2026-12-27T03:56:26.916Z
 ---
 
 # Broken Windows Ledger
@@ -41,6 +41,7 @@ last_updated: 2026-12-26T17:12:40.356Z
 | 24 | 06 | stub | services/refinement-processor/src/refinement_processor/domain/past_moment.py |  | 06-07: the history reader's halts and ended_halts are always empty, it reads no stop event (closed by 06-09) | open |  | 2026-12-23T18:39:29.276Z |  |
 | 25 | 06 | unmet-truth | contracts/history-moment.schema.json |  | 06-07: the contract says ingest_time_ms is never after at and a Vehicle silent past the age limit is not listed; the reader does neither yet (closed by 06-09) | open |  | 2026-12-23T18:39:29.461Z |  |
 | 26 | 06.1 | unrun-verify | docs/engineering-practices/PERFORMANCE.md |  | 06.1-11: the finished console page was not judged on a real desktop or phone, and its smoothness against the page before is not settled (headless reading, visible reading under load); backdrop blur kept | open |  | 2026-12-26T17:12:40.356Z |  |
+| 27 | 06.2 | unrun-verify | docs/engineering-practices/PROD.md |  | 06.2-03: prod's Vercel page not opened on the user's desktop or phone; PROD.md's dashboard repair and revert rollback not tried | open |  | 2026-12-27T03:56:26.916Z |  |
 
 ````json
 [
@@ -379,6 +380,19 @@ last_updated: 2026-12-26T17:12:40.356Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-26T17:12:40.356Z",
+    "resolved_at": null,
+    "milestone": "v1.0"
+  },
+  {
+    "id": 27,
+    "kind": "unrun-verify",
+    "phase": "06.2",
+    "file": "docs/engineering-practices/PROD.md",
+    "line": null,
+    "description": "06.2-03: prod's Vercel page not opened on the user's desktop or phone; PROD.md's dashboard repair and revert rollback not tried",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-27T03:56:26.916Z",
     "resolved_at": null,
     "milestone": "v1.0"
   }
