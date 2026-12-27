@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: Live map and history (In Progress)
 current_phase: "06.2"
 current_phase_name: Console on Vercel
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 06.2-03-PLAN.md
-last_updated: "2026-12-27T03:56:26.628Z"
+stopped_at: Completed 06.2-04-PLAN.md
+last_updated: "2026-12-27T04:48:51.554Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 06.2 execution started
-state_head: 8b1b81545c274e2cb812d413b68eff6bda1006ac
+state_head: 357180085a7a9b32d0909e12bac103713ee81485
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 254
-  completed_plans: 231
+  completed_plans: 232
   percent: 47
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 ## Current Position
 
 Phase: 06.2 (Console on Vercel) — EXECUTING
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 5
 Status: Ready to execute
 Last activity: 2026-12-26 — Phase 06.2 execution started
@@ -277,6 +277,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.2 P01 | 83min | 3 tasks | 30 files |
 | Phase 06.2 P02 | 88min | 3 tasks | 22 files |
 | Phase 06.2 P03 | 95min | 3 tasks | 11 files |
+| Phase 06.2 P04 | 53min | 3 tasks | 38 files |
 
 ## Accumulated Context
 
@@ -673,6 +674,8 @@ Recent decisions affecting current work:
 - [Phase 06.2]: 06.2-02: VC-21 to VC-23: CONSOLE_MINIFY=false replaces DIST_DIR; deploy-page also refuses changes in shared/configs/typescript and pnpm-workspace.yaml; its wait ends after 75 s
 - [Phase 06.2]: 06.2-03: prod's page is moved by the job page of gate.yml; a branch Vercel builds before a release gets a commit of its own, since Vercel built nothing for a release of a commit it had skipped
 - [Phase 06.2]: 06.2-03: a stale page is repaired by a forced deployment; moving console-prod back and forward with git creates none (tried on prod)
+- [Phase 06.2]: 06.2-04: console-server's / answers 302 to its environment's page with the query kept (VC-11); it serves no file and does not start without platform.page.url (VC-29, VC-30)
+- [Phase 06.2]: 06.2-04: the console-client image is no longer built; its package stays on ghcr.io with the old images (VC-14); ADR-tech-0030 records the move
 
 ### Pending Todos
 
@@ -787,6 +790,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-27T03:56:22.320Z
-Stopped at: Completed 06.2-03-PLAN.md
+Last session: 2026-12-27T04:48:47.185Z
+Stopped at: Completed 06.2-04-PLAN.md
 Resume file: None
