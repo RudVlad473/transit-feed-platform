@@ -277,6 +277,7 @@ mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image sc
 - No workload mounts a service account token except the Strimzi operator, Prometheus, Traefik and prod's two Flux controllers. Their accepted Trivy findings are in `shared/configs/supply-chain/.trivyignore.yaml`.
 - No workload is bound to `cluster-admin`, with one exception: prod's Flux `kustomize-controller` ([why](../adr/tech/0022-gitops-flux-oci-releases.md)).
 - Only the job `publish` of `gate.yml` has `id-token: write`: its token [signs the releases](SECURITY.md#signed-releases) prod admits.
+- The job `page` of `gate.yml` has `contents: write` and nothing else, to move the branch prod's page is built from; it checks nothing out and uses no action ([why](SECURITY.md#the-page-on-vercel)).
 - The server's firewall accepts SSH only. Ports 80 and 443 are the exception, because Docker publishes them past its input chain. `scripts/server/harden.sh` and `bootstrap.sh` hold the setup.
 - A change to a pin in a server script is a new approval.
 - Docker's daemon default binds published ports to `127.0.0.1`, because a published port bypasses the firewall's input chain ([detail](SECURITY.md#published-ports)).
@@ -311,6 +312,7 @@ What each gate mode runs: [GATE.md](GATE.md).
 - The gate is `scripts/checks/gate.fish`; each mode is also a `gate:` mise task, and the hook and the workflows call the script itself.
 - CI never deploys to nonprod. No workflow runs the browser specs, so the path from the feed to the map is held only by a run by hand.
 - After `gate` passes on `main`, CI publishes a release, which prod applies by itself: what is not meant for prod is not pushed to `main`.
+- The job `page` then moves `console-prod` to the released commit and is red until prod's page names it, so a red `page` follows a release that has already gone out ([repair](PROD.md#the-page-on-vercel)).
 - `gate.yml` is not renamed casually: its run number orders the releases, and its path is in the signing identity ([repair](PROD.md#if-the-signing-identity-changes)).
 - A new scan is a gate step first and a workflow call second, never a workflow-only command.
 
@@ -348,6 +350,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 - Prod is set up once by `mise run prod:bootstrap`, after nonprod's first deploy; it is safe to run again. `mise run prod:status` and `mise run prod:metric '<query>' [time]` look at it.
 - A release whose workload needs a Secret that `prod:bootstrap` makes is pushed only after that command has run again.
 - Prod's only deploy is a push to `main`: Flux in `hsl-prod` pulls the release and applies `operators`, `platform`, `jobs`, `services` and `front` in turn.
+- The same push moves prod's page on Vercel, a few minutes apart from the server's rollout: a change of the API works with the page of the release before and after it ([page](PROD.md#the-page-on-vercel)).
 - Roll prod back with `git revert` and a push ([what that keeps](PROD.md#rolling-back)).
 
 ### Conventions

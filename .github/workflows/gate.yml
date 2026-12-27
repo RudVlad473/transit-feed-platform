@@ -1,6 +1,6 @@
 name: gate
 
-# Gate every push, and publish a signed release from a push to main.
+# Gate every push; from a push to main, publish a signed release and then move prod's page to it.
 #
 # Flux in the prod cluster verifies a release before it applies it.
 # Do not rename this file: run_number restarts, so later releases sort below earlier ones and are
@@ -8,6 +8,12 @@ name: gate
 
 on:
   push:
+    # console-prod only ever names a commit that passed here already, so a move of it by hand must not
+    # run the gate again. Tags stay listed: naming branches alone would stop the runs of pushed tags.
+    branches-ignore:
+      - console-prod
+    tags:
+      - "**"
   pull_request:
 
 permissions:
@@ -126,3 +132,40 @@ jobs:
           # The run number orders the releases by push, whichever run finishes first.
           RELEASE_VERSION: 0.${{ github.run_number }}.0
         run: fish scripts/cluster/deploy/publish.fish "$RELEASE_VERSION"
+
+  # Moves prod's page on Vercel to the released commit.
+  #
+  # Vercel builds the branch console-prod for prod's project. This job runs after `publish`, so when
+  # it is red the release has gone out and only the page is behind; the repairs for a refused move
+  # and for a page that did not follow are in docs/engineering-practices/PROD.md.
+  # Its one write scope is the repository's contents, for the branch. It gets no identity token: a
+  # job of this file that could ask for one could sign a release prod admits. It checks nothing out
+  # and uses no action, so no code of the commit runs under that scope.
+  page:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Not forced: an older run that ends late is refused instead of taking the page back.
+      - name: Move console-prod to the released commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/console-prod" -f sha="$GITHUB_SHA" -F force=false
+      - name: Wait until prod's page names the released commit
+        env:
+          PAGE_URL: https://hsl-rudvlad473.vercel.app/
+          # About three times the 22 to 26 s a push took to go live on nonprod (06.2-01 and 06.2-02).
+          PAGE_WAIT_SECONDS: 75
+        run: |
+          deadline=$((SECONDS + PAGE_WAIT_SECONDS))
+          until curl -fsS --max-time 10 "$PAGE_URL" | grep -qF "<meta name=\"commit\" content=\"$GITHUB_SHA\""; do
+            if ((SECONDS >= deadline)); then
+              echo "::error::$PAGE_URL does not name $GITHUB_SHA after $PAGE_WAIT_SECONDS s. The release is out; see PROD.md." >&2
+              exit 1
+            fi
+            sleep 3
+          done
+          echo "$PAGE_URL names $GITHUB_SHA"

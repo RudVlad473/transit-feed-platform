@@ -88,6 +88,18 @@ What stays open: the reader's keys read every object of the bucket `history`, no
 
 The five packages on ghcr.io (`console-client`, `console-server`, `hfp-feed-ingest`, `refinement-processor` and the release `manifests`) are public, so the server holds no registry token (user decision 2026-12-18, phase 05.3 D-14; a public package cannot be made private again). Anybody can read the images and the rendered manifests. `scripts/cluster/deploy/publish.fish` refuses a release that holds a Secret; the history keys are made on the server by `mise run prod:bootstrap` and are in no release.
 
+## The page on Vercel
+
+Prod's page is `https://hsl-rudvlad473.vercel.app`, built by Vercel from the branch `console-prod` ([how it follows a release](PROD.md#the-page-on-vercel)).
+
+- Who can move it: the job `page` of `gate.yml`, and whoever can push to the repository. Vercel builds no other branch for that project (`ignoreCommand` and `git.deploymentEnabled` in `services/console-client/vercel.json`), so what visitors get is what the job moved the branch to, a commit that passed the gate, unless a person moved it by hand.
+- The job `page` holds `contents: write` and no `id-token`, so it cannot sign a release. It checks nothing out and uses no action: one `gh api` call with a fixed ref, then `curl` of the public page, whose answer is only searched for the commit.
+- That scope is wider than the job needs, since GitHub has none for one branch: it can write any branch and tag. A push with a workflow's own token starts no workflow, so it cannot publish a release by moving `main`.
+- Both settings files are in the branch that is built, so a commit can change what Vercel builds; it passes the gate like any other change.
+- Vercel holds no secret of ours: the project's variables are the server's public address, the branch name and a build switch. We hold no token of Vercel's: it follows the branch through its GitHub App.
+- The server allows that one origin (`PLATFORM_PAGE_URL` in `deploy/overlays/prod/4-services/`): another site's page gets 403 on `/api/`. This is a rule for browsers only; a client that sends no `Origin` is answered, as the API is public.
+- The page's `connect-src` names both environments' servers (`vercel.json` is one file for both).
+
 ## Signed releases
 
 Every release from `0.23.0` on is signed with `cosign`, keyless, by the job `publish` of `.github/workflows/gate.yml` on `main` (phase 05.3 D-17). `scripts/cluster/deploy/publish.fish` pushes the release under the tag `candidate`, signs its digest, reads the signature back and only then tags the version.

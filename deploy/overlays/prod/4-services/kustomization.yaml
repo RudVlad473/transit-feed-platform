@@ -37,6 +37,13 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
+      # Prod's page on Vercel, whose browser asks this server from another origin. No extra origin: a
+      # developer's machine tests against nonprod only.
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PLATFORM_PAGE_URL
+          value: https://hsl-rudvlad473.vercel.app
   - target:
       kind: Deployment
       name: hfp-feed-ingest
