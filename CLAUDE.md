@@ -20,7 +20,7 @@ Before adding a file under a folder that holds a `router.md` (`scripts/`, `deplo
 
 ## Nonprod cluster
 
-The cluster `hsl` runs on netcup-hsl (SSH alias), always on and capped at 8 GiB. It starts in test mode, with the ingest reading the test broker; the flag `live-feed` in Flipt switches the ingest to HSL's broker while it runs, and `mise run nonprod:run` refuses while the flag is on or cannot be read. The `nonprod:` mise tasks run `scripts/cluster/cluster.fish`. `mise run nonprod:deploy` deploys the working tree, uncommitted work included. Run anything that needs the cluster as `mise run nonprod:run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `mise run nonprod:open` holds the tunnel and the console is at http://127.0.0.1:18473 until `mise run nonprod:close`.
+The cluster `hsl` runs on netcup-hsl (SSH alias), always on and capped at 8 GiB. It starts in test mode, with the ingest reading the test broker; the flag `live-feed` in Flipt switches the ingest to HSL's broker while it runs, and `mise run nonprod:run` refuses while the flag is on or cannot be read. The `nonprod:` mise tasks run `scripts/cluster/cluster.fish`. `mise run nonprod:deploy` deploys the working tree's servers, uncommitted work included; nonprod's page on Vercel follows only `mise run nonprod:deploy-page`, which puts the last commit's page there. Run anything that needs the cluster as `mise run nonprod:run -- <command>`: it opens the tunnel, checks the clock, waits until healthy and gives the command the test broker at 127.0.0.1:18883. For UAT, `mise run nonprod:open` holds the tunnel: the server's API is at http://127.0.0.1:18473, and `pnpm --dir services/console-client run preview` serves the working tree's page at http://127.0.0.1:18474, until `mise run nonprod:close`.
 
 When `deploy` or `run` refuses (a local port held, the server unreachable, the clock off, unhealthy, the lock held), do what its message says, then rerun it.
 
@@ -38,7 +38,7 @@ A phase's closing work is three plans, not one: the full test run with the look,
 
 ## Judging what the page looks like or how it performs
 
-Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is reached through the tunnel (`mise run nonprod:open`).
+Use a visible browser window, never a headless one: headless understates the lag, so the result and what the user sees come apart (user instruction 2026-12-07). A window inside WSL is still not the user's own browser; say so with the result. The page is judged against the tunnel (`mise run nonprod:open`), served as "Nonprod cluster" says.
 
 ## Long runs
 
