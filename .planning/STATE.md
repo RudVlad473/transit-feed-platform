@@ -707,6 +707,8 @@ Recent decisions affecting current work:
 
 ### Blockers/Concerns
 
+- [2026-12-27, user] Unattended run until the user returns: finish 06.2, then Phase 7, then what todos fit (6.x and 7 first). Push, Vercel actions and deployments are allowed; decisions are taken by the run and recorded to be changed afterwards. Stop only at a real blocker.
+
 - [2026-12-24, user] Unattended run of phases 06, 06.1 and 06.2 approved, with the Vercel deployments, the push and `prod:bootstrap`; the push goes out even if the reader does not fit prod's memory (risk accepted: "push anyway"). Read `.planning/phases/06-history-in-the-ui/.continue-here.md` before asking anything.
 
 - [Phase 1]: SPIKE-02 (C-019) needs the daytime rate re-measured at 08:00 Helsinki time and the actual free disk; both are unmeasured. The partition count is a one-way door and waits on it.
