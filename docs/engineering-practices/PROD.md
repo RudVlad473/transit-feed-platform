@@ -69,7 +69,7 @@ The release is out by then: only the page is behind. The job's log says which of
 
 Moving `console-prod` back to the release before and forward again with git does **not** repair it. Tried on 2026-12-27 on commits Vercel had already built: neither move created a deployment.
 
-**A 403 is not this.** An answer with the header `x-vercel-mitigated: challenge` means Vercel's firewall is challenging that one client. On 2026-12-27 it did so to the developer's machine after some dozens of requests in a few minutes, for between 5 and 11 minutes, while the same address answered 200 from the server. A browser driven by Playwright did not pass the challenge. Ask from somewhere else before treating the page as down.
+**A 403 is not this.** An answer with the header `x-vercel-mitigated: challenge` means Vercel's firewall is challenging that one client. On 2026-12-27 it did so to the developer's machine after some dozens of requests in a few minutes, and to the server, asking every 5 s, after 32 requests, twice; each time for about 10 minutes. A browser driven by Playwright did not pass the challenge. Ask from somewhere else before treating the page as down, and leave a minute between requests when watching it. The job `page` asks at most 26 times.
 
 ### Rolling it back
 
@@ -142,7 +142,7 @@ Measurements that need live vehicles can read prod, which is always live, withou
 
 ## Rolling back
 
-`git revert` the change and push. It is a new release, so it arrives after one gate run, about 30 to 45 minutes. **This has not been exercised**: watch the first one with `mise run prod:status` until every stage shows the new revision and is Ready.
+`git revert` the change and push. It is a new release, so it arrives after one gate run and the rollout: about 25 minutes (23 from the push to every stage Ready on 2026-12-27). **This has not been exercised**: watch the first one with `mise run prod:status` until every stage shows the new revision and is Ready.
 
 - A revert removes no data and no registered schema version, and Flux deletes no claim, Namespace, CRD, Kafka resource or topic.
 - Releases up to `0.21.0` are unsigned and refused.
