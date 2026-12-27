@@ -98,6 +98,7 @@ else
             source $here/lifecycle/deploy.fish; or exit 1
             cluster_deploy
         case deploy-page
+            source scripts/checks/secret_scan.fish; or exit 1
             source $here/lifecycle/deploy_page.fish; or exit 1
             cluster_deploy_page
         case open

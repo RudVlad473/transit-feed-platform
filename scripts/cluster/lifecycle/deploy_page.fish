@@ -1,5 +1,5 @@
-# `cluster.fish deploy-page`. Source this file after command_line.fish; it is not run. The caller's directory is the
-# repository root.
+# `cluster.fish deploy-page`. Source this file after command_line.fish and scripts/checks/secret_scan.fish; it is not
+# run. The caller's directory is the repository root.
 #
 # Puts the last commit's console page on nonprod's Vercel address: pushes HEAD's files to the branch console-nonprod
 # in a commit of their own, which Vercel builds, and waits until the address serves that commit, read from the
@@ -45,8 +45,7 @@ function check_unpublished_secrets --argument-names commit
         echo "refused: there is no origin/main to tell which commits are public already; run: git fetch origin" >&2
         return 1
     end
-    gitleaks git . --log-opts=origin/main..$commit --no-banner --redact --verbose \
-        --config shared/configs/supply-chain/.gitleaks.toml
+    scan_commits_for_secrets origin/main..$commit
     or begin
         echo "refused: the secret scan failed on the commits origin/main lacks (above); nothing was pushed" >&2
         return 1

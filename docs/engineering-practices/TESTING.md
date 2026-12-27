@@ -30,7 +30,7 @@ A plain `pytest -m integration` of the processor needs both images, `fish script
 
 ## Running from the repository root
 
-`uv run pytest` from the repository root runs the scenario model's tests only, because the root `pyproject.toml` sets `testpaths`.
+`uv run pytest` from the repository root runs the scenario model's tests and those of the repository checks (`scripts/checks/tests`, which need `fish`, `git` and `gitleaks`) only, because the root `pyproject.toml` sets `testpaths`.
 
 ## Replaying a random run
 
@@ -38,7 +38,7 @@ A plain `pytest -m integration` of the processor needs both images, `fish script
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | ingest, unit and integration (pytest-randomly, Hypothesis) | `Using --randomly-seed=N` (order) and `hypothesis seed: --hypothesis-seed=N` (examples; a `-q` run prints it at the end) | the same command with `--randomly-seed=N --hypothesis-seed=N`                                            |
 | console (Vitest)                                           | `Running tests with seed "N"`                                                                                            | `pnpm --dir services/console-client run test --sequence.seed=N`                                          |
-| scenario tests (pytest-randomly)                           | `Using --randomly-seed=N`                                                                                                | the same command with `--randomly-seed=N`                                                                |
+| scenario and check tests (pytest-randomly)                 | `Using --randomly-seed=N`                                                                                                | the same command with `--randomly-seed=N`                                                                |
 
 The class and method order seed of console-server and of `:event-log-client` is not printed. A replayed stack run draws the same scenarios with new vehicle numbers.
 

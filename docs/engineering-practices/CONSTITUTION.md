@@ -98,6 +98,7 @@ shared/configs/java/gradlew -p shared/configs/java check
 pnpm --dir services/console-client run test
 mise run dev:check-screenshots
 uv run pytest scripts/feed/tests
+uv run pytest scripts/checks/tests
 mise run browser:page-load
 mise run browser:scenario-map
 mise run browser:property
@@ -149,7 +150,7 @@ mise run browser:building-tiles
 - Browser specs are run by hand, and by `mise run gate:browser` for the files it names, never by CI.
 - The page under test is the working tree's, never one a server hosts: the suite builds it and serves it on this machine (`pnpm --dir services/console-client run preview`), against nonprod's server ([how](TESTING.md#browser-tests)).
 - Browser specs need `mise run nonprod:deploy` first when a service or a manifest changed.
-- `uv run pytest` from the repository root runs the scenario model's tests only; a service suite needs `--directory services/<service>`, or a path inside the service.
+- `uv run pytest` from the repository root runs the scenario model's and the repository checks' tests only; a service suite needs `--directory services/<service>`, or a path inside the service.
 
 ### Rigor
 
@@ -237,7 +238,7 @@ pnpm --dir shared/configs/typescript exec tsc6 --noEmit
 **Command:**
 
 ```bash
-gitleaks git . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml && gitleaks dir . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml
+gitleaks git . --log-opts="--diff-merges=first-parent --full-history --all" --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml && gitleaks dir . --no-banner --redact --config shared/configs/supply-chain/.gitleaks.toml
 mise run gate:scan   # OSV-Scanner, Trivy tree scan, image build, Trivy image scan and the remote image scan
 ```
 

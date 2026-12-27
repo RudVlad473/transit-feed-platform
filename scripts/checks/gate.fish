@@ -61,6 +61,7 @@ end
 set -g gate_failed
 
 source scripts/checks/trivy_policy.fish; or exit 1
+source scripts/checks/secret_scan.fish; or exit 1
 
 # The real overlays, nonprod's and prod's, which must never carry test mode, and with them nonprod's
 # services stage, which carries it on purpose and so is a test overlay.
@@ -464,9 +465,8 @@ function check_prometheus
 end
 
 function check_secrets
-    set -l config shared/configs/supply-chain/.gitleaks.toml
-    gitleaks git . --no-banner --redact --config $config; or return 1
-    gitleaks dir . --no-banner --redact --config $config
+    scan_commits_for_secrets --full-history --all; or return 1
+    gitleaks dir . --no-banner --redact --config $gitleaks_config
 end
 
 # The file an overlay is rendered to, the path that shared/configs/supply-chain/.trivyignore.yaml
@@ -708,6 +708,7 @@ if contains -- other $parts
     step build-broker-image fish scripts/cluster/deploy/build_images.fish mosquitto
     step pytest-hfp-feed-ingest-integration uv --directory services/hfp-feed-ingest run pytest -m integration
     step pytest-feed uv run pytest scripts/feed/tests
+    step pytest-checks uv run pytest scripts/checks/tests
     step pnpm-install pnpm install --frozen-lockfile
     # The console client's stories run in Chromium (its vite.config.ts); a no-op where the shell is present.
     step playwright-chromium pnpm --dir services/console-client exec playwright install --only-shell chromium
