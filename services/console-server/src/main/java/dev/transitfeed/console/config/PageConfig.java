@@ -41,7 +41,9 @@ public class PageConfig implements WebMvcConfigurer {
     }
 
     // Behind the security headers and ahead of every filter that answers by itself, so that the page can
-    // also read a refusal. A request of any other origin is answered 403 here and goes no further.
+    // also read a refusal of the server's. An answer Traefik sends by itself (429 of its limits, 502 while a
+    // pod is replaced) has no CORS header, so the page sees a failed request. A request of any other origin is
+    // answered 403 here and goes no further.
     @Bean
     FilterRegistrationBean<CorsFilter> pageCorsFilter(PlatformSettingsRecord settings) {
         CorsConfiguration cors = new CorsConfiguration();

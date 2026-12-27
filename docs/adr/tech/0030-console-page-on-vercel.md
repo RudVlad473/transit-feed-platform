@@ -22,7 +22,7 @@ How the projects and their builds are arranged:
 
 How the browser is allowed to call the server:
 
-- **A CORS filter in `console-server` (chosen, VC-04).** Exact origins, GET, no credentials, ahead of every filter that answers by itself, so a refusal is readable too.
+- **A CORS filter in `console-server` (chosen, VC-04).** Exact origins, GET, no credentials, ahead of every filter that answers by itself, so a refusal of the server's is readable too. Traefik's own answers (429 of its limits, 502 during a rollout) carry no CORS header: the page sees a failed request, without the status or `Retry-After`.
 - **A Traefik middleware.** Not taken: the tunnel does not pass Traefik, so local and browser tests would have none. Both together double the header, which browsers refuse.
 
 What the server's old address does:
