@@ -10,7 +10,7 @@
 [map]
 # The basemap style: OpenFreeMap's dark style (ADR-tech-0011, the user's decision of 2026-11-29), a
 # build-time setting since 2026-12-02. Its origin is stated again in the Content-Security-Policy of
-# services/console-client/vercel.json, so change both.
+# services/console-client/vercel.json, so change both; vercel.test.ts beside it fails when they differ.
 style_url = "https://tiles.openfreemap.org/styles/dark"
 
 [trail]

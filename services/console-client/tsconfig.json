@@ -17,6 +17,7 @@
         "visual",
         "vite.config.ts",
         "vite.page.config.ts",
+        "vercel.test.ts",
         "playwright.config.ts",
         "steiger.config.ts"
     ]

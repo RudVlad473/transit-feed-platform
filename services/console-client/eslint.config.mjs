@@ -120,10 +120,10 @@ export default defineConfig([
      * ESLint 8 and 9 as peers and runs here on ESLint 10; the bad-file check of the gate shows it fires.
      */
     ...zustandRules.configs["flat/recommended"].map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
-    { ...vitest.configs.recommended, files: ["src/**/*.test.{ts,tsx}"] },
+    { ...vitest.configs.recommended, files: ["src/**/*.test.{ts,tsx}", "*.test.ts"] },
     {
         name: "project/client/test-titles",
-        files: ["src/**/*.test.{ts,tsx}"],
+        files: ["src/**/*.test.{ts,tsx}", "*.test.ts"],
         rules: { "vitest/valid-title": ["error", TEST_TITLE_OPTIONS] },
     },
     { ...testingLibrary.configs["flat/react"], files: ["src/**/*.test.{ts,tsx}"] },
