@@ -5,17 +5,17 @@ milestone_name: Live map and history (In Progress)
 current_phase: "06.2"
 current_phase_name: Console on Vercel
 current_plan: 5
-status: executing
-stopped_at: Completed 06.2-04-PLAN.md
-last_updated: "2026-12-27T04:48:51.554Z"
+status: verifying
+stopped_at: Completed 06.2-05-PLAN.md
+last_updated: "2026-12-27T07:59:03.305Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 06.2 execution started
-state_head: 357180085a7a9b32d0909e12bac103713ee81485
+state_head: 29fef5ca6bc9049c2dca516ccb9ca2c96f1f0118
 progress:
   total_phases: 15
   completed_phases: 7
   total_plans: 254
-  completed_plans: 232
+  completed_plans: 233
   percent: 47
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 Phase: 06.2 (Console on Vercel) — EXECUTING
 Current Plan: 5
 Total Plans in Phase: 5
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-26 — Phase 06.2 execution started
 
 Progress: [█████░░░░░] 47%
@@ -278,6 +278,7 @@ Progress: [█████░░░░░] 47%
 | Phase 06.2 P02 | 88min | 3 tasks | 22 files |
 | Phase 06.2 P03 | 95min | 3 tasks | 11 files |
 | Phase 06.2 P04 | 53min | 3 tasks | 38 files |
+| Phase 06.2 P05 | 187min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -676,6 +677,8 @@ Recent decisions affecting current work:
 - [Phase 06.2]: 06.2-03: a stale page is repaired by a forced deployment; moving console-prod back and forward with git creates none (tried on prod)
 - [Phase 06.2]: 06.2-04: console-server's / answers 302 to its environment's page with the query kept (VC-11); it serves no file and does not start without platform.page.url (VC-29, VC-30)
 - [Phase 06.2]: 06.2-04: the console-client image is no longer built; its package stays on ghcr.io with the old images (VC-14); ADR-tech-0030 records the move
+- [Phase 06.2]: VC-32: the job page keeps asking every 3 s; it asks at most 26 times and Vercel's firewall challenged after 32
+- [Phase 06.2]: VC-13 result: the move freed no server memory that could be measured; disk only
 
 ### Pending Todos
 
@@ -790,6 +793,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-27T04:48:47.185Z
-Stopped at: Completed 06.2-04-PLAN.md
+Last session: 2026-12-27T07:58:58.929Z
+Stopped at: Completed 06.2-05-PLAN.md
 Resume file: None
