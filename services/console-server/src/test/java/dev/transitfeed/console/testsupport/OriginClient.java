@@ -18,10 +18,16 @@ public final class OriginClient {
         return send(request(port, path));
     }
 
-    /** The status and headers of a GET for a page of the given origin. */
     public static HttpResponse<InputStream> ask(int port, String path, String origin)
             throws IOException, InterruptedException {
         return send(request(port, path).header("Origin", origin));
+    }
+
+    public static HttpResponse<InputStream> askWithMethod(int port, String path, String origin, String method)
+            throws IOException, InterruptedException {
+        return send(request(port, path)
+                .method(method, HttpRequest.BodyPublishers.noBody())
+                .header("Origin", origin));
     }
 
     private static HttpRequest.Builder request(int port, String path) {

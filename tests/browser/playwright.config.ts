@@ -13,7 +13,6 @@ const CHROMIUM = {
     },
 };
 
-// A deployed page to check instead, such as the one on Vercel.
 const pageToCheck = process.env.CONSOLE_BASE_URL;
 
 /*

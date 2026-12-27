@@ -1,7 +1,7 @@
 /*
- * The page of the working tree, built and served on this machine: its address, the command that serves it, and
- * how a probe starts and stops it. playwright.config.ts runs the same command as its webServer. Node runs this
- * file directly under look.ts, so it names no other file of the suite without its extension.
+ * The page of the working tree, built and served on this machine.
+ *
+ * Node runs this file directly under look.ts, so it names no other file of the suite without its extension.
  */
 import { spawn } from "node:child_process";
 import { once } from "node:events";

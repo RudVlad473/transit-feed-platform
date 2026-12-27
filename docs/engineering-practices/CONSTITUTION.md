@@ -342,6 +342,7 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 - The server is set up once; a fresh one gets `mise run server:harden <ssh host>` and then `mise run server:bootstrap <ssh host>`.
 - Nonprod's cluster is created by its first deploy.
 - `mise run nonprod:deploy` deploys the working tree, uncommitted work included (stages in `scripts/cluster/lifecycle/deploy.fish`).
+- The console's page is no part of that deploy: `mise run nonprod:deploy-page` puts the last commit's page on nonprod's Vercel address ([the console's page](NONPROD.md#the-consoles-page)).
 - Run a command against a healthy cluster with `mise run nonprod:run -- <command>`, which gives it the test broker at `127.0.0.1:18883` and refuses while the flag `live-feed` is on or unreadable; `mise run nonprod:live-feed on <minutes>` turns the flag on for that long, and `off` ends it.
 - Run the history upkeep again for a past day with `mise run nonprod:run-upkeep <YYYY-MM-DD>`.
 - Read the archived history with `mise run nonprod:store -- <command>` or `mise run prod:store -- <command>`, which give the command the store's addresses and admin keys (`duckdb -init scripts/cluster/inspect/history.sql` attaches the tables).
@@ -356,8 +357,8 @@ Each cluster, its ports, volumes and commands: [NONPROD.md](NONPROD.md) and [PRO
 
 No check enforces these naming and grouping agreements.
 
-- Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
-- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <deploy|run|run-upkeep|open|close|status|metric|stream|store|live-feed>`.
+- Strimzi runs Kafka, the manifests are plain YAML with Kustomize overlays, and each service that runs on a cluster has one Dockerfile with base images pinned by digest (`ADR-tech-0013`, `docs/stack/DEFAULTS.md` C-035, C-036).
+- A thing with several operations is one entry point with subcommands, never one script per verb: `scripts/cluster/cluster.fish <subcommand>`, `scripts/cluster/prod.fish <subcommand>`.
 - The entry point does the shared setup once (usage, tools, repository root, sourcing) and dispatches to one function per subcommand.
 - No catch-all folder: nothing named `lib`, `utils`, `common` or `helpers`. The one exception is `shared/libs/`, which only groups the shared libraries, each in a folder named for the one thing it knows about ([router](../../shared/router.md)).
 - A new runnable script gets a task in `mise.toml` in the same change, named as the task rows of [the Router](../rushmore/entity-router.md) say.
@@ -404,6 +405,7 @@ Run `rushmore update` when one of these happens:
 - The Flux pin changes: export `deploy/base/flux/` again, re-apply its two image digests, and move `flux2` in `mise.toml` with them.
 - The SeaweedFS pin changes: recheck the table bucket hook in `deploy/base/seaweedfs/`, which reads the output of `weed shell`; what `s3.json` there allows (`test_history_store_identity_integration.py`); and that the store still starts without the reader's Secret, which no test holds.
 - A manifest, overlay or cluster step is added or changed: update Section 6.
+- `services/console-client/vercel.json` or a setting of a Vercel project changes: update Section 6 and the page's section of the two runbooks.
 - The k3d pin changes: recheck the meminfo value that `scripts/cluster/lifecycle/k3d_cluster.fish` writes, which copies what that k3d version writes.
 - The Traefik pin changes: replace the vendored file in `deploy/base/traefik-crds/` with the CRD file of the same tag. The front proxy runs the same image, so the next `mise run prod:bootstrap` makes it again, and both public URLs drop for a moment.
 - A third-party image is added or its pin changes: follow the remote image rule in Section 4 (no gate edit is needed).

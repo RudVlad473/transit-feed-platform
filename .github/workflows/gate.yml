@@ -157,7 +157,7 @@ jobs:
       - name: Wait until prod's page names the released commit
         env:
           PAGE_URL: https://hsl-rudvlad473.vercel.app/
-          # About three times the 22 to 26 s a push took to go live on nonprod (06.2-01 and 06.2-02).
+          # About three times what a push took to go live on nonprod, 22 to 26 s (2026-12-27).
           PAGE_WAIT_SECONDS: 75
         run: |
           deadline=$((SECONDS + PAGE_WAIT_SECONDS))

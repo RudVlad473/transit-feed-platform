@@ -2,7 +2,7 @@ package dev.transitfeed.console.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.transitfeed.console.testsupport.BoundSettingsContext;
+import dev.transitfeed.console.testsupport.BoundSettingsConfig;
 import dev.transitfeed.console.testsupport.OriginClient;
 import dev.transitfeed.console.testsupport.SseTestClient;
 import dev.transitfeed.console.testsupport.ThrowingRequestConfig;
@@ -65,6 +65,15 @@ class PageConfigTest {
             assertThat(response.headers().allValues("Access-Control-Allow-Origin"))
                     .containsExactly("https://page.example.test");
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"HEAD", "POST"})
+        void api_refusesThePage_forAMethodOtherThanGet(String method) throws Exception {
+            HttpResponse<InputStream> response = OriginClient.askWithMethod(port, SERVER_TIME, PAGE, method);
+
+            assertThat(response.statusCode()).isEqualTo(403);
+            assertThat(response.headers().allValues("Access-Control-Allow-Origin")).isEmpty();
+        }
     }
 
     @Nested
@@ -114,7 +123,7 @@ class PageConfigTest {
     class TheSetting {
 
         private final ApplicationContextRunner server = new ApplicationContextRunner()
-                .withUserConfiguration(BoundSettingsContext.class)
+                .withUserConfiguration(BoundSettingsConfig.class)
                 .withPropertyValues(
                         "platform.kafka.bootstrap-servers=localhost:9092",
                         "platform.kafka.schema-registry-url=http://localhost:8081");

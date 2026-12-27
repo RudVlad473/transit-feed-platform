@@ -4,8 +4,8 @@
  * A Chromium trace of the zoom, summed by thread and event name, with the long main-thread tasks named.
  * It runs on the real GPU as frame-baseline.mjs does, with the same refusal. Variables: DEEP=1 zooms in past
  * the opening view first (where the 3D buildings stand out); WARM_PASS=1 runs the sequence once untraced
- * first, so a first-use cost such as a shader compile is not in the trace; LONG_MS (default 50) is the
- * shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace. CONSOLE_MINIFY=false builds the page
+ * first, so a first-use cost such as a shader compile is not in the trace; LONG_MS is the shortest
+ * main-thread task listed; TRACE_OUT=<file> keeps the raw trace. CONSOLE_MINIFY=false builds the page
  * unminified, so the functions in a trace have names.
  */
 import { writeFileSync } from "node:fs";

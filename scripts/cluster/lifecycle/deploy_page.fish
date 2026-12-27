@@ -19,7 +19,7 @@
 # push that is refused.
 
 set -g cluster_page_url https://nonprod-hsl-rudvlad473.vercel.app/
-# About three times the 22 to 23 s a push took to go live on 2026-12-26 (06.2-01-SUMMARY.md).
+# About three times what a push took to go live on 2026-12-26, 22 to 23 s.
 set -g cluster_page_wait_limit 75
 set -g cluster_page_poll_seconds 3
 # What the page is built from.
