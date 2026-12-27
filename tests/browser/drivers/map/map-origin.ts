@@ -39,10 +39,10 @@ const findSaved = (url: URL) => {
 };
 
 /*
- * Where the page asks the console's server, which is not the page's own origin on Vercel: the variable and the
- * default of the client's build (services/console-client/vite.config.ts).
+ * Where the page asks the console's server, which is not the page's own origin: the variable and the default of
+ * the client's build (services/console-client/vite.config.ts). The default is the SSH tunnel to nonprod.
  */
-const API_ORIGIN = process.env.CONSOLE_API_ORIGIN ?? "http://127.0.0.1:18473";
+export const API_ORIGIN = process.env.CONSOLE_API_ORIGIN ?? "http://127.0.0.1:18473";
 
 /**
  * Answers the context's requests to the map origin from the saved files and aborts every other http or

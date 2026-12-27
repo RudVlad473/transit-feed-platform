@@ -55,6 +55,12 @@ patches:
         value:
           name: PLATFORM_PAGE_URL
           value: https://nonprod-hsl-rudvlad473.vercel.app
+      # The page of a working tree, served on a developer's machine by the browser tests and the probes.
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PLATFORM_PAGE_EXTRA_ORIGINS
+          value: http://127.0.0.1:18474
   - target:
       kind: Deployment
       name: hfp-feed-ingest

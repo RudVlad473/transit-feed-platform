@@ -5,6 +5,7 @@ import { type Locator, type Page } from "@playwright/test";
 import { isNil } from "es-toolkit";
 
 import { dragWithRightButton, wheelUntilZoom } from "../map/map-gestures";
+import { API_ORIGIN } from "../map/map-origin";
 import {
     type DrawnHaltRing,
     type DrawnTrail,
@@ -318,7 +319,7 @@ export class ConsolePage {
      * Throws when it lists none.
      */
     async fetchNewestRecordingGap(shortestMs: number): Promise<{ startMs: number; endMs: number }> {
-        const response = await this.#page.request.get(HISTORY_PATH);
+        const response = await this.#page.request.get(new URL(HISTORY_PATH, API_ORIGIN).href);
         const { gaps } = (await response.json()) as { gaps: { start_time: string; end_time: string }[] };
         const gap = gaps
             .map((listed) => ({ startMs: Date.parse(listed.start_time), endMs: Date.parse(listed.end_time) }))

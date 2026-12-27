@@ -115,6 +115,10 @@ ease = 0.2
 # run` holds for the length of the command. The browser tests still write the console's port by hand,
 # so a change here is made there too.
 console_port = 18473
+# Where the page built from the working tree is served on this machine, for the browser tests and the probes
+# (services/console-client/vite.page.config.ts). Nonprod's server allows this origin
+# (deploy/overlays/nonprod/3-services) and tests/browser writes it by hand, so a change here is made in both.
+page_port = 18474
 test_broker_port = 18883
 # Flipt's page, a port-forward that `cluster.fish open` leaves running and `close` ends.
 flag_service_port = 18080

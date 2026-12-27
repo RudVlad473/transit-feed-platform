@@ -13,13 +13,15 @@ import type { BrowserCommand } from "vitest/node";
  * project.toml at the repository root holds the project-wide settings; the page and the tests get it
  * as the constant __PROJECT_SETTINGS__ (src/shared/config/project-settings.ts types it).
  */
-const projectSettings = parse(readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"));
+export const projectSettings = parse(
+    readFileSync(fileURLToPath(new URL("../../project.toml", import.meta.url)), "utf8"),
+);
 
 /*
  * Where the page asks console-server, fixed at build time (src/shared/config/api-origin.ts). Unset, it is the SSH
  * tunnel to nonprod. The page console-server hosts is built with it empty, so that page asks its own origin.
  */
-const findApiOrigin = (): string => {
+export const findApiOrigin = (): string => {
     const set = process.env.CONSOLE_API_ORIGIN;
     if (process.env.VERCEL && !set) {
         throw new Error("CONSOLE_API_ORIGIN is not set: the page built on Vercel would call the visitor's own machine");

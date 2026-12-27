@@ -11,13 +11,33 @@ const CHROMIUM = {
     },
 };
 
+// The page of the working tree, served on this machine: [nonprod] page_port of project.toml.
+const PAGE_URL = "http://127.0.0.1:18474";
+// A deployed page to check instead, such as the one on Vercel.
+const pageToCheck = process.env.CONSOLE_BASE_URL;
+
+/*
+ * The page built from the working tree and served here with vercel.json's headers, so an uncommitted change is
+ * what gets tested. It asks nonprod's server through the SSH tunnel.
+ */
+const PAGE_SERVER = {
+    command: "pnpm --dir ../../services/console-client run preview",
+    url: PAGE_URL,
+    // A server that is already there could be serving another build.
+    reuseExistingServer: false,
+    // The type check and the build took 4.4 to 6.5 s on an idle machine (2026-12-27); the rest is for a loaded one.
+    timeout: 60_000,
+    // A type error that stops the build is written to stdout.
+    stdout: "pipe",
+} as const;
+
 /*
  * Every case needs the nonprod cluster, which reads only the test broker, so it runs under
- * `mise run nonprod:run`. The default `baseURL` is the console's port (deploy/server/k3d/cluster.yaml)
- * through the SSH tunnel. The environment can name another address, such as the public URL, but a
- * case that publishes a scenario still needs the tunnel to the test broker.
+ * `mise run nonprod:run`. CONSOLE_BASE_URL names another page to check, such as the public URL, and then
+ * nothing is built or served here; a case that publishes a scenario still needs the tunnel to the test broker.
  */
 export default defineConfig({
+    ...(pageToCheck ? {} : { webServer: PAGE_SERVER }),
     testMatch: "*.spec.ts",
     fullyParallel: false,
     workers: 1,
@@ -25,7 +45,7 @@ export default defineConfig({
     globalTimeout: 1_500_000,
     reporter: [["list"], ["html", { open: "never" }]],
     use: {
-        baseURL: process.env.CONSOLE_BASE_URL ?? "http://127.0.0.1:18473",
+        baseURL: pageToCheck ?? PAGE_URL,
         screenshot: "on",
         trace: "retain-on-failure",
     },

@@ -16,6 +16,7 @@
         ".storybook/motion.ts",
         "visual",
         "vite.config.ts",
+        "vite.page.config.ts",
         "playwright.config.ts",
         "steiger.config.ts"
     ]
