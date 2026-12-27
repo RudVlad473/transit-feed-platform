@@ -1,14 +1,11 @@
-# console-server: the page and the event stream, the platform's one public surface.
-# console-client is not a pod: its image holds only built assets and runs as the init container below,
-# since a separate web server would be a second public surface.
+# console-server: the event stream and the history, the platform's one public surface on its server.
+# The page is not here: Vercel serves it (docs/adr/tech/0030), and the server's / leads there.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: console-server
   labels:
     app.kubernetes.io/name: console-server
-  annotations:
-    hardening.local/init-containers: "true"
 spec:
   replicas: 1
   selector:
@@ -21,20 +18,6 @@ spec:
     spec:
       serviceAccountName: console-server
       enableServiceLinks: false
-      initContainers:
-        - name: client-assets
-          image: console-client:dev
-          imagePullPolicy: Never
-          volumeMounts:
-            - name: client-assets
-              mountPath: /target
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 32Mi
       containers:
         - name: console-server
           image: console-server:dev
@@ -50,14 +33,8 @@ spec:
               value: hsl-kafka-bootstrap:9092
             - name: PLATFORM_KAFKA_SCHEMA_REGISTRY_URL
               value: http://schema-registry:8081
-            - name: PLATFORM_CLIENT_ASSETS_DIR
-              value: /srv/console-client
-            # The origin of [map] style_url in project.toml, which is built into the console client;
-            # the style, tiles, glyphs and sprites all come from it. Change both together.
-            - name: PLATFORM_CSP_EXTRA_ORIGINS
-              value: https://tiles.openfreemap.org
-            # Each overlay whose page is served from elsewhere names it as PLATFORM_PAGE_URL; without
-            # it the API answers no page of another origin.
+            # Each overlay names its environment's page as PLATFORM_PAGE_URL; without it the server
+            # does not start.
           ports:
             - name: http
               containerPort: 8080
@@ -66,9 +43,6 @@ spec:
             - name: management
               containerPort: 8081
           volumeMounts:
-            - name: client-assets
-              mountPath: /srv/console-client
-              readOnly: true
             - name: tmp
               mountPath: /tmp
           resources:
@@ -96,7 +70,5 @@ spec:
             periodSeconds: 20
             failureThreshold: 3
       volumes:
-        - name: client-assets
-          emptyDir: {}
         - name: tmp
           emptyDir: {}

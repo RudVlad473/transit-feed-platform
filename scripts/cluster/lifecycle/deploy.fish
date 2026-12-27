@@ -128,5 +128,5 @@ function cluster_deploy
     kubectl --context $cluster_context -n $namespace get pods; or exit 1
     kubectl --context $cluster_context -n hsl-front get pods; or exit 1
     echo "deployed in "(math (date +%s) - $started)" s"
-    echo "console: $cluster_console_url"
+    print_console_addresses
 end

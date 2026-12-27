@@ -34,6 +34,13 @@ set -g cluster_console_port (read_nonprod_port console_port); or return 1
 set -g cluster_broker_port (read_nonprod_port test_broker_port); or return 1
 set -g cluster_console_url http://127.0.0.1:$cluster_console_port
 set -g cluster_stream_url $cluster_console_url/api/v1/vehiclePositions:stream
+set -g cluster_page_port (read_nonprod_port page_port); or return 1
+
+# What the tunnel reaches is console-server, an API: the console's page is served from elsewhere.
+function print_console_addresses
+    echo "api: $cluster_console_url (console-server; a browser that opens it is led to nonprod's page)"
+    echo "the working tree's page: pnpm --dir services/console-client run preview, then http://127.0.0.1:$cluster_page_port"
+end
 
 set -l git_dir (git -C (status dirname) rev-parse --path-format=absolute --git-common-dir)
 or begin

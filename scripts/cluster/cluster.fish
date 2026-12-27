@@ -102,7 +102,7 @@ else
             cluster_deploy_page
         case open
             tunnel_open; or exit 1
-            echo "console: $cluster_console_url"
+            print_console_addresses
             flag_forward_open; or exit 1
             echo "flag service: $cluster_flag_url"
         case close

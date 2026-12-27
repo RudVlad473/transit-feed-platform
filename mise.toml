@@ -67,7 +67,7 @@ description = "Switch nonprod, public page included, to HSL's live feed for that
 run = "fish scripts/cluster/cluster.fish live-feed"
 
 [tasks."nonprod:open"]
-description = "Open the SSH tunnel to nonprod and a port-forward to Flipt's page, leave both open and print the console and flag service URLs (scripts/cluster/cluster.fish open)"
+description = "Open the SSH tunnel to nonprod and a port-forward to Flipt's page, leave both open and print the server's address and the flag service URL (scripts/cluster/cluster.fish open)"
 run = "fish scripts/cluster/cluster.fish open"
 
 [tasks."nonprod:close"]

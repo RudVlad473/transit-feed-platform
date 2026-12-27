@@ -9,9 +9,8 @@
 
 [map]
 # The basemap style: OpenFreeMap's dark style (ADR-tech-0011, the user's decision of 2026-11-29), a
-# build-time setting since 2026-12-02. Its origin is stated again as PLATFORM_CSP_EXTRA_ORIGINS in
-# deploy/base/console-server/deployment.yaml and in the Content-Security-Policy of
-# services/console-client/vercel.json, so change all three.
+# build-time setting since 2026-12-02. Its origin is stated again in the Content-Security-Policy of
+# services/console-client/vercel.json, so change both.
 style_url = "https://tiles.openfreemap.org/styles/dark"
 
 [trail]
@@ -110,10 +109,10 @@ delay_seconds = 3
 ease = 0.2
 
 [nonprod]
-# The ports the nonprod cluster's scripts reach on this machine. The console's port is the SSH
+# The ports the nonprod cluster's scripts reach on this machine. console-server's port is the SSH
 # tunnel's, the same here as on the server; the test broker's is the port-forward that `cluster.fish
-# run` holds for the length of the command. The browser tests still write the console's port by hand,
-# so a change here is made there too.
+# run` holds for the length of the command. The browser tests still write console-server's port by
+# hand, so a change here is made there too.
 console_port = 18473
 # Where the page built from the working tree is served on this machine, for the browser tests and the probes
 # (services/console-client/vite.page.config.ts). Nonprod's server allows this origin

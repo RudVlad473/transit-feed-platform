@@ -33,10 +33,6 @@ build:
       context: .
       docker:
         dockerfile: services/console-server/Dockerfile
-    - image: localhost:5111/console-client
-      context: .
-      docker:
-        dockerfile: services/console-client/Dockerfile
 manifests:
   kustomize:
     paths:

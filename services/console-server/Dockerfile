@@ -1,6 +1,6 @@
 # The build context is the repository root:
 #   docker build -f services/console-server/Dockerfile -t console-server:dev .
-# The browser assets are not in this image: the manifest mounts them at platform.client-assets-dir.
+# The console's page is not in this image and the server serves none: Vercel does (docs/adr/tech/0030).
 
 FROM eclipse-temurin:21-jdk-jammy@sha256:b2711c65970c1227197c29c46e669bfdbb137524e9da0e664703a140ec25a040 AS build
 WORKDIR /workspace
