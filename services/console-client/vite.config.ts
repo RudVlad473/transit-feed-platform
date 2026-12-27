@@ -84,7 +84,7 @@ export default defineConfig({
                 extends: true,
                 test: { name: "unit", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
             },
-            // The tests of the files beside this one: the build's settings and vercel.json.
+            // The tests of the configuration files at the client's root, which run in Node.
             { extends: true, test: { name: "config", environment: "node", include: ["*.test.ts"] } },
             storyProject("desktop"),
             storyProject("phone"),
