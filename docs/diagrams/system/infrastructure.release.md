@@ -15,7 +15,7 @@ flowchart TB
   vercel["Vercel,&nbsp;EXTERNAL<br/>builds&nbsp;and&nbsp;serves<br/>the&nbsp;console's&nbsp;page"]
 
   subgraph ghcr["ghcr.io, public packages"]
-    images[("Four&nbsp;image&nbsp;packages")]
+    images[("Three&nbsp;image&nbsp;packages")]
     manifests[("manifests<br/>the&nbsp;signed&nbsp;release")]
   end
 
