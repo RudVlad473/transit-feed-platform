@@ -40,7 +40,7 @@ export const VehicleLegend = ({ hiddenModes, onModeToggle }: VehicleLegendProps)
         </ul>
 
         <p className="flex items-center gap-1.25 text-ink-muted wide:gap-1.5">
-            <span aria-hidden="true" className="size-2.25 rounded-full border-2 border-mode-other" />
+            <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-mode-other" />
             Halted at a stop
         </p>
     </>

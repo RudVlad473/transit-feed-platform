@@ -1,0 +1,68 @@
+/*
+ * IBM Plex Serif from the page's own origin, which its security policy allows: the weights of the tokens, the latin
+ * and latin-ext files only. A face that comes later is tried first, so latin-ext stands after latin.
+ *
+ * The three overrides put a capital's middle at the middle of its line, so that words stand level with an icon that a
+ * row centres beside them. The font's own metrics do not, and Windows reads other ones from it than macOS and Linux
+ * do (1150 and 286 against 1025 and 275), which drops a label by about a pixel there. Ascent less descent is the
+ * capital height (698 of 1000 units); their sum stays 1300, the font's own line.
+ */
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 400;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-400-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 500;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-500-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 600;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 400;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-ext-400-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 500;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-ext-500-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "IBM Plex Serif";
+    font-weight: 600;
+    font-display: swap;
+    src: url("@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-ext-600-normal.woff2") format("woff2");
+    ascent-override: 99.9%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+}

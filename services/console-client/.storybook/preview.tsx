@@ -1,7 +1,7 @@
 import addonA11y from "@storybook/addon-a11y";
 import { definePreview } from "@storybook/react-vite";
 
-import "../src/app/fonts";
+import "../src/app/fonts.css";
 import "../src/app/styles.css";
 import { VIEWPORTS } from "./viewports";
 

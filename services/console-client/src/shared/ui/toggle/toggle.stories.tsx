@@ -121,7 +121,9 @@ export const Chip = meta.story({
         await expect(getComputedStyle(button).fontSize).toBe("12px");
         await expect(getComputedStyle(button).textDecorationLine).toBe("none");
         await expect(swatch?.getBoundingClientRect().width).toBe(14);
-        await expect(swatch?.getBoundingClientRect().height).toBe(3);
+        await expect(swatch?.getBoundingClientRect().height).toBe(4);
+        // On a whole pixel, where it is painted at the row's middle and not below it.
+        await expect(Number(swatch?.getBoundingClientRect().top) - button.getBoundingClientRect().top).toBe(10);
 
         await pressKeys("{Tab} ");
 

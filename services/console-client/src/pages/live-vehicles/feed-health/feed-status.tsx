@@ -30,7 +30,7 @@ export const FeedStatus = ({ staleness, isPast }: { readonly staleness: Stalenes
                 <span
                     aria-hidden="true"
                     className={clsx(
-                        "size-1.75 shrink-0 rounded-sharp",
+                        "size-2 shrink-0 rounded-sharp",
                         !hasData && "border border-ink-faint",
                         isOld && "bg-stale",
                         isFresh && "bg-live",
