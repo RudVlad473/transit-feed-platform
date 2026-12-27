@@ -22,6 +22,8 @@ spec:
         - name: console-server
           image: console-server:dev
           imagePullPolicy: Never
+          # Each overlay adds its environment's page to env as PLATFORM_PAGE_URL; without it the server does
+          # not start.
           env:
             # The serial collector, the first compiler tier only and two glibc arenas: the pod held about
             # 100 MiB less (nonprod's test feed at rest, 2026-12-20; not measured under load).
@@ -33,8 +35,6 @@ spec:
               value: hsl-kafka-bootstrap:9092
             - name: PLATFORM_KAFKA_SCHEMA_REGISTRY_URL
               value: http://schema-registry:8081
-            # Each overlay names its environment's page as PLATFORM_PAGE_URL; without it the server
-            # does not start.
           ports:
             - name: http
               containerPort: 8080
