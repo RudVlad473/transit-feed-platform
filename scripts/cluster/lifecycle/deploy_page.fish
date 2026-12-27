@@ -12,11 +12,12 @@
 # Refuses, with status 1 and nothing pushed, while a file the page is built from has an uncommitted change, or while
 # the gate's secret scan finds something in the commits origin/main lacks, which the push would publish. The status
 # is 1 too when the address does not serve the commit within the limit; the push has happened then. When the branch
-# already carries HEAD, nothing new is pushed, no deployment starts, and the address is asked once.
+# already carries HEAD, nothing new is pushed and no deployment starts, and the address is waited for all the same:
+# the build an earlier run started may still be going.
 #
 # Tried: an uncommitted change in the client, a planted secret in a commit (both refused), a commit that went live,
-# the same HEAD again, and a wait that ran out. Not tried: a build that fails, an address that does not answer, a
-# push that is refused.
+# the same HEAD again, a wait that ran out, and an address that refuses the connection. Not tried: a build that
+# fails, a push that is refused.
 
 set -g cluster_page_url https://nonprod-hsl-rudvlad473.vercel.app/
 # About three times what a push took to go live on 2026-12-26, 22 to 23 s.
@@ -104,15 +105,17 @@ function cluster_deploy_page
 
     set -l started (date +%s)
     set -l served (read_page_commit)
-    if test "$served" != $commit; and test $was_on_commit = yes
-        echo "console-nonprod carried this HEAD before this run, so this run started no deployment and another run cannot help." >&2
-        echo "If none is still being built, a deployment of the commit has to be created, in Vercel's dashboard or by a new commit." >&2
-        report_page_commit $commit "$served"
-        exit 1
-    end
     while test "$served" != $commit
         if test (math (date +%s) - $started) -ge $cluster_page_wait_limit
-            echo "$cluster_page_url does not serve the pushed commit after $cluster_page_wait_limit s" >&2
+            if test -z "$served"
+                echo "$cluster_page_url could not be read, or names no commit, after $cluster_page_wait_limit s" >&2
+            else
+                echo "$cluster_page_url does not serve the commit after $cluster_page_wait_limit s" >&2
+                if test $was_on_commit = yes
+                    echo "console-nonprod carried this HEAD before this run, so this run started no deployment." >&2
+                    echo "If none is still being built, a deployment of the commit has to be created, in Vercel's dashboard or by a new commit." >&2
+                end
+            end
             report_page_commit $commit "$served"
             exit 1
         end
