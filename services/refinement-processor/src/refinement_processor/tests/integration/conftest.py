@@ -204,6 +204,8 @@ def console_server(
             PLATFORM_KAFKA_SCHEMA_REGISTRY_URL=REGISTRY_ALIAS_URL,
             PLATFORM_KAFKA_CONSUMER_AUTO_START="false",
             PLATFORM_HISTORY_READER_URL=f"http://{HISTORY_READER_ALIAS}:{HISTORY_API_PORT}",
+            # The server does not start without its page's address. No page asks here.
+            PLATFORM_PAGE_URL="https://page.example.test",
         )
         .with_kwargs(mem_limit=CONSOLE_SERVER_MEMORY_LIMIT)
         .waiting_for(HttpWaitStrategy(CONSOLE_SERVER_PORT, "/readyz"))

@@ -18,9 +18,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.TestPropertySource;
 
-/** Which pages of other origins may read the API, over real HTTP. */
+/** Which pages of other origins may read the API, and where the server's own address leads, over real HTTP. */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -95,17 +94,19 @@ class PageConfigTest {
     }
 
     @Nested
-    @TestPropertySource(properties = {"platform.page.url=", "platform.page.extra-origins="})
-    class WithNoPageSet {
+    class TheServersOwnAddress {
 
-        @LocalServerPort private int unsetPort;
+        @ParameterizedTest(name = "{0}: {1}")
+        @CsvSource({
+            "no query, /, https://page.example.test",
+            "a query of the page's, /?debug=1, https://page.example.test?debug=1",
+            "a query that looks like an address, /?next=//evil.test, https://page.example.test?next=//evil.test"
+        })
+        void root_redirectsToThePage_whateverTheQuery(String kind, String path, String location) throws Exception {
+            HttpResponse<InputStream> response = OriginClient.ask(port, path);
 
-        @Test
-        void stream_refusesThePage_whenNoSettingNamesIt() throws Exception {
-            HttpResponse<InputStream> response = OriginClient.ask(unsetPort, SseTestClient.STREAM_PATH, PAGE);
-
-            assertThat(response.statusCode()).isEqualTo(403);
-            assertThat(response.headers().allValues("Access-Control-Allow-Origin")).isEmpty();
+            assertThat(response.statusCode()).isEqualTo(302);
+            assertThat(response.headers().allValues("Location")).containsExactly(location);
         }
     }
 
@@ -120,6 +121,7 @@ class PageConfigTest {
 
         @ParameterizedTest
         @CsvSource({
+            "url, ''",
             "url, https://page.example.test/",
             "url, https://*.example.test",
             "url, https://page.example.test; script-src *",
@@ -129,11 +131,17 @@ class PageConfigTest {
             "extra-origins, https://page.example.test; script-src *"
         })
         void startup_fails_whenASettingIsNoOrigin(String setting, String value) {
-            ApplicationContextRunner configured = server.withPropertyValues("platform.page." + setting + "=" + value);
+            ApplicationContextRunner configured = server.withPropertyValues(
+                    "platform.page.url=https://page.example.test", "platform.page." + setting + "=" + value);
 
             configured.run(context -> assertThat(context)
                     .getFailure()
                     .hasStackTraceContaining("on field 'page." + (setting.equals("url") ? "url" : "extraOrigins") + "'"));
+        }
+
+        @Test
+        void startup_fails_whenNoSettingNamesThePage() {
+            server.run(context -> assertThat(context).getFailure().hasStackTraceContaining("on field 'page.url'"));
         }
 
         @Test

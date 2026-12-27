@@ -9,16 +9,33 @@ import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "platform.csp.extra-origins=https://tiles.example.test")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(ErrorProbeController.class)
 class SecurityHeadersFilterTest {
+
+    @TempDir static Path files;
+
+    // A page where Spring would serve files from, so that a 404 below says that the server serves none,
+    // not that there was none to serve.
+    @DynamicPropertySource
+    static void pageFiles(DynamicPropertyRegistry registry) throws IOException {
+        Files.writeString(files.resolve("index.html"), "<!doctype html><title>page</title>");
+        Files.createDirectory(files.resolve("assets"));
+        Files.writeString(files.resolve("assets/app.js"), "console.log('app');");
+        registry.add("spring.web.resources.static-locations", () -> "file:" + files + "/");
+    }
 
     @LocalServerPort private int port;
 
@@ -38,20 +55,13 @@ class SecurityHeadersFilterTest {
         }
     }
 
-    @Test
-    void contentSecurityPolicy_limitsThePageToItsOwnOriginPlusTheMapOrigin() throws Exception {
-        String policy = get("/readyz").headers().firstValue("Content-Security-Policy").orElse("");
+    @ParameterizedTest
+    @ValueSource(strings = {"/index.html", "/assets/app.js"})
+    void pagePath_answers404WithTheSecurityHeaders(String path) throws Exception {
+        HttpResponse<String> response = get(path);
 
-        assertThat(policy)
-                .contains("default-src 'none'")
-                .contains("script-src 'self';")
-                .contains("connect-src 'self' https://tiles.example.test")
-                .contains("img-src 'self' data: blob: https://tiles.example.test")
-                .contains("font-src 'self' https://tiles.example.test")
-                // MapLibre 6 starts its tile worker from /assets/maplibre-gl-worker.mjs, a same-origin
-                // URL, so "blob:" alone leaves the basemap blank (seen in Chromium).
-                .contains("worker-src 'self' blob:")
-                .contains("frame-ancestors 'none'");
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertSecurityHeaders(response.headers());
     }
 
     @Test
@@ -76,7 +86,8 @@ class SecurityHeadersFilterTest {
     }
 
     private static void assertSecurityHeaders(HttpHeaders headers) {
-        assertThat(headers.firstValue("Content-Security-Policy").orElse("")).contains("frame-ancestors 'none'");
+        assertThat(headers.firstValue("Content-Security-Policy"))
+                .contains("default-src 'none'; frame-ancestors 'none'");
         assertThat(headers.firstValue("X-Content-Type-Options")).contains("nosniff");
         assertThat(headers.firstValue("Referrer-Policy")).contains("no-referrer");
         assertThat(headers.firstValue("Access-Control-Allow-Origin")).isEmpty();

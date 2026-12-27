@@ -19,7 +19,7 @@ export const projectSettings = parse(
 
 /*
  * Where the page asks console-server, fixed at build time (src/shared/config/api-origin.ts). Unset, it is the SSH
- * tunnel to nonprod. The page console-server hosts is built with it empty, so that page asks its own origin.
+ * tunnel to nonprod.
  */
 export const findApiOrigin = (): string => {
     const set = process.env.CONSOLE_API_ORIGIN;

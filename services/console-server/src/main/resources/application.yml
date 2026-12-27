@@ -4,13 +4,8 @@ spring:
       enabled: true
   web:
     resources:
-      # The browser assets are mounted here by the deployment manifest, not baked into the image.
-      static-locations: file:${platform.client-assets-dir}/
-      cache:
-        cachecontrol:
-          # Every page and asset is re-checked with a conditional request (Last-Modified), so a browser
-          # never keeps showing an old index.html after the client is replaced.
-          no-cache: true
+      # An API: no file is served from anywhere. The page is hosted elsewhere (platform.page.url).
+      add-mappings: false
 
 logging:
   structured:
@@ -42,7 +37,6 @@ management:
 
 # Local-development defaults; the deployment manifest sets the real values.
 platform:
-  client-assets-dir: /srv/console-client
   kafka:
     bootstrap-servers: localhost:9092
     schema-registry-url: http://localhost:8081
