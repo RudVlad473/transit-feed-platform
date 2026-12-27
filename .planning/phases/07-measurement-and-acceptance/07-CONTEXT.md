@@ -54,10 +54,12 @@ Every decision here was taken without the user. Change any of them before or aft
   the list where they are missing, and listed for the user.
 
 ### Acceptance
-- **D-11:** "From a clean host" is read as: nonprod's cluster is deleted and created again from nothing by one command,
-  and the acceptance checks run against it. Its history is test data. The server itself is not reinstalled, and prod is
-  not touched. "Live vehicles" is HSL's feed switched on for a bounded time (`nonprod:live-feed`); the automated checks
-  use the test broker.
+- **D-11** (changed by the orchestrator on 2026-12-27, after the plan check): "From a clean host" is read as: one
+  command creates a second cluster from nothing on the server, and the acceptance checks run against it. Nonprod's own
+  cluster `hsl` is stopped for that time and kept; only the second cluster is deleted, and `hsl` is started again
+  whatever the outcome. The server itself is not reinstalled, and prod is not touched. "Live vehicles" is HSL's feed
+  switched on for 15 minutes with its off-timer (`nonprod:live-feed on 15`) and checked off afterwards; the automated
+  checks use the test broker. Before, it said that `hsl` itself would be deleted and created again.
 
 ### Scope
 - **D-15:** A dashboard panel is built only from a metric Prometheus already keeps (criterion 6). Reader latency and

@@ -510,16 +510,26 @@ concurrency: { group: pages, cancel-in-progress: false }
 | A10 | "Sustained" = backlog not growing | Different verdict per cell |
 | A11 | Finnish school holidays make late-December weekdays atypical | Wrong day chosen |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+Each was answered on 2026-12-27, after this research, in `07-CONTEXT.md` (D) or `07-DECISIONS.md` (MA). The copy of the decisions at the top of this file is older: D-08 and D-11 have changed since.
 
 1. **D-06 panels with no series** (reader latency, refusals; upkeep outcome; exact restarts; raw ingest rate). Recommendation: ask; either (a) label these panels "not recorded" and keep D-06's "only metrics Prometheus already keeps", or (b) add reader request and refusal metrics plus one scrape job (small, changes D-06).
+   **RESOLVED by D-15:** no panel and no new metric; a todo names what is not recorded.
 2. **D-07's check** already failed once. Which readings decide it? Recommendation: Pattern 5's definition.
+   **RESOLVED by D-07 and MA-24:** both nodes' highest readings with Grafana's added, and prod's node against its own cap.
 3. **Pages permissions** contradict Constitution line 278, and Pages must be enabled by the user.
+   **RESOLVED by D-08:** a third Vercel project publishes the site; Pages is not enabled.
 4. **What is 1x** (960, 1,414 or 1,570 per second)?
+   **RESOLVED by D-12:** the measured day's average, 953 per second; the weekday peak is stated beside it.
 5. **Which day**, and may the read-only copy be taken before the refactors (D-01 orders measurements after them, but retention does not wait)?
+   **RESOLVED by D-03 and D-12:** 2026-12-22, copied from prod on 2026-12-27 (`07-MEASURED-DAY.md`).
 6. **OpenAPI and RFC 9457 todo** (`2026-12-25-adopt-openapi...`) has `resolves_phase: 7` but appears in no Phase 7 criterion, requirement or CONTEXT order. It changes `history_api.py`, which criterion 7 moves. Recommendation: ask whether it is in; do not plan it silently, and do not drop it silently.
+   **RESOLVED by D-16:** not in this phase; taken after it.
 7. **`ingest-and-cleaning-rules.md`**: move into LikeC4 or keep as Mermaid?
+   **RESOLVED by D-13:** it moves too.
 8. **Live vehicles for ACC-02**: test scenario or HSL's feed?
+   **RESOLVED by D-11 and MA-34:** HSL's feed for 15 minutes for the look; the automated checks use the test broker.
 
 ## Environment Availability
 
