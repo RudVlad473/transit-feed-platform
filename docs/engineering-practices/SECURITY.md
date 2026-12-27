@@ -93,7 +93,7 @@ The packages on ghcr.io that a release pushes to (`console-server`, `hfp-feed-in
 Prod's page is `https://hsl-rudvlad473.vercel.app`, built by Vercel from the branch `console-prod` ([how it follows a release](PROD.md#the-page-on-vercel)).
 
 - Who can move it: the job `page` of `gate.yml`, and whoever can push to the repository. Vercel builds no other branch for that project (`ignoreCommand` and `git.deploymentEnabled` in `services/console-client/vercel.json`), so what visitors get is what the job moved the branch to, a commit that passed the gate, unless a person moved it by hand.
-- The job `page` holds `contents: write` and no `id-token`, so it cannot sign a release. It checks nothing out and uses no action: one `gh api` call with a fixed ref, then `curl` of the public page, whose answer is only searched for the commit.
+- The job `page` holds `contents: write` and no `id-token`, so it cannot sign a release. It checks nothing out and uses no action: `gh api` calls that name one fixed branch (the move, and a comparison with that branch when the move is refused or the wait runs out), and `curl` of the public page, whose answer is only searched for the commit.
 - That scope is wider than the job needs, since GitHub has none for one branch: it can write any branch and tag. A push with a workflow's own token starts no workflow, so it cannot publish a release by moving `main`.
 - Both settings files are in the branch that is built, so a commit can change what Vercel builds; it passes the gate like any other change.
 - Vercel holds no secret of ours: the project's variables are the server's public address, the branch name and a build switch. We hold no token of Vercel's: it follows the branch through its GitHub App.

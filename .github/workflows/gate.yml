@@ -149,13 +149,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Not forced: an older run that ends late is refused instead of taking the page back.
+      # Not forced: an older run that ends late is refused instead of taking the page back. That
+      # refusal is no failure: "ahead" says console-prod holds this commit and newer ones.
       - name: Move console-prod to the released commit
+        id: move
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/console-prod" -f sha="$GITHUB_SHA" -F force=false
+        run: |
+          if gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/console-prod" -f sha="$GITHUB_SHA" -F force=false; then
+            exit 0
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...console-prod" --jq .status)
+          [[ $status == ahead ]] || exit 1
+          echo "::notice::console-prod is already past $GITHUB_SHA, so the page stays on the newer release"
+          echo "superseded=true" >> "$GITHUB_OUTPUT"
       - name: Wait until prod's page names the released commit
+        if: steps.move.outputs.superseded != 'true'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PAGE_URL: https://hsl-rudvlad473.vercel.app/
           # About three times what a push took to go live on nonprod, 22 to 26 s (2026-12-27).
           PAGE_WAIT_SECONDS: 75
@@ -163,6 +174,11 @@ jobs:
           deadline=$((SECONDS + PAGE_WAIT_SECONDS))
           until curl -fsS --max-time 10 "$PAGE_URL" | grep -qF "<meta name=\"commit\" content=\"$GITHUB_SHA\""; do
             if ((SECONDS >= deadline)); then
+              # A newer release may have moved the branch during the wait; its own run waits for its page.
+              if [[ $(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...console-prod" --jq .status) == ahead ]]; then
+                echo "::notice::console-prod moved past $GITHUB_SHA during the wait"
+                exit 0
+              fi
               echo "::error::$PAGE_URL does not name $GITHUB_SHA after $PAGE_WAIT_SECONDS s. The release is out; see PROD.md." >&2
               exit 1
             fi

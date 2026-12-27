@@ -311,7 +311,7 @@ What each gate mode runs: [GATE.md](GATE.md).
 - The gate is `scripts/checks/gate.fish`; each mode is also a `gate:` mise task, and the hook and the workflows call the script itself.
 - CI never deploys to nonprod. No workflow runs the browser specs, so the path from the feed to the map is held only by a run by hand.
 - After `gate` passes on `main`, CI publishes a release, which prod applies by itself: what is not meant for prod is not pushed to `main`.
-- The job `page` then moves `console-prod` to the released commit and is red until prod's page names it, so a red `page` follows a release that has already gone out ([repair](PROD.md#the-page-on-vercel)).
+- The job `page` then moves `console-prod` to the released commit and is red until prod's page names it, unless the branch is already past that commit. A red `page` follows a release that has already gone out ([repair](PROD.md#the-page-on-vercel)).
 - `gate.yml` is not renamed casually: its run number orders the releases, and its path is in the signing identity ([repair](PROD.md#if-the-signing-identity-changes)).
 - A new scan is a gate step first and a workflow call second, never a workflow-only command.
 

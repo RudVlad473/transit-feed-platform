@@ -43,7 +43,9 @@ The domain must stay assigned to the branch: on Hobby a Preview deployment is de
 
 ### How it follows a release
 
-The job `page` of `gate.yml` runs after `publish`. It moves `console-prod` to the released commit, forward only, and waits up to 75 s until the page names that commit. It is green only then.
+The job `page` of `gate.yml` runs after `publish`. It moves `console-prod` to the released commit, forward only, and waits up to 75 s until the page names that commit. It is green then.
+
+It is green too, with a notice, when `console-prod` is already past the released commit: the gate of an older push ended after a newer release, or was rerun. Flux ignores that run's lower version and the page stays on the newer release, so there is nothing to repair.
 
 Vercel and Flux do not wait for each other, so for some minutes the page can be ahead of its server or behind it. At the first such release (2026-12-27) the page was live 180 s before Flux reported `services` Ready. **A change of the API therefore has to work with the page of the release before it and of the release after it.**
 
@@ -59,11 +61,13 @@ Do not push a commit of `main` to any branch Vercel watches before it is release
 
 The release is out by then: only the page is behind. The job's log says which of two cases it is.
 
-1. **The move of the branch was refused** (the first step failed). Push it by hand. A push of a commit Vercel had not built went live in 36 s (2026-12-27):
+1. **The branch was not moved** (the first step failed), and it is not past the released commit either. If a call to GitHub failed, rerun the job, or push the branch by hand. A push of a commit Vercel had not built went live in 36 s (2026-12-27):
 
    ```bash
    git push origin <commit>:refs/heads/console-prod
    ```
+
+   **Never force this push**: it can put an older page in front of a newer server. If git refuses it, `console-prod` holds a commit that the released one lacks. Find where it came from before changing anything: `git fetch origin && git log <commit>..origin/console-prod`.
 
 2. **The branch is on the commit and the page does not name it** (the second step failed). The same push now does nothing. Look at the project's deployments first: a failed build is fixed in the code. Otherwise create a deployment of the commit. In Vercel's dashboard: the project `hsl-console-prod`, Deployments, Create Deployment, the commit's SHA, and `console-prod` if it asks for the branch. **The dashboard steps are from [Vercel's documentation](https://vercel.com/docs/git#creating-a-deployment-from-a-git-reference) and were not tried.** The same thing through the Vercel MCP (`create_deployment` with that commit, ref `console-prod` and `forceNew`) moved the page in 45 s on 2026-12-27.
 
