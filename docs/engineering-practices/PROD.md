@@ -38,6 +38,7 @@ The Vercel project `hsl-console-prod` (team `rudvlad473s-projects`, plan Hobby) 
 
 - Read back on 2026-12-27: framework Vite, Node 24.x, no deployment protection (SSO, password and trusted IPs off); the variables, for production and preview alike, `CONSOLE_API_ORIGIN=https://hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-prod`, `ENABLE_EXPERIMENTAL_COREPACK=1`; the domain `hsl-rudvlad473.vercel.app`, assigned to the branch `console-prod`.
 - Sent and accepted, and not shown by the Vercel MCP: root directory `services/console-client` with the files outside it included, toolbar feedback off, system environment variables exposed, `enableAffectedProjectsDeployments` off. The last one's effect was seen on 2026-12-27: a push that changed nothing under the root directory was built.
+- Not read on 2026-12-27, since the Vercel MCP does not show it: Git Fork Protection, which covers builds of a pull request from a fork. The repository is public.
 
 The domain must stay assigned to the branch: on Hobby a Preview deployment is deleted after 30 days, except the newest Ready one of a branch that has a domain.
 

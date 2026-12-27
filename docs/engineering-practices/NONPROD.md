@@ -42,7 +42,8 @@ The page is static files, apart from the server: the browser loads it from one a
   - root directory `services/console-client`, with the files outside it included;
   - toolbar feedback off, system environment variables exposed;
   - `enableAffectedProjectsDeployments` off. Vercel would otherwise skip a push that changes nothing under the root directory, and the page is also built from `project.toml` and the lockfile above it;
-  - the variables, for production and preview alike: `CONSOLE_API_ORIGIN=https://nonprod.hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-nonprod`, `ENABLE_EXPERIMENTAL_COREPACK=1`.
+  - the variables, for production and preview alike: `CONSOLE_API_ORIGIN=https://nonprod.hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-nonprod`, `ENABLE_EXPERIMENTAL_COREPACK=1`;
+  - Git Fork Protection, which covers builds of a pull request from a fork: not read, since the Vercel MCP does not show it.
 - The domain is assigned to the branch `console-nonprod` and must stay assigned: on Hobby a Preview deployment is deleted after 30 days, except the newest Ready one of a branch that has a domain.
 - `mise run nonprod:deploy-page` puts the last commit's page there: it pushes the last commit's files to `console-nonprod` in a commit of their own, which publishes the commits, and waits until the address serves that commit. It refuses while the page has an uncommitted change, or while the commits `origin/main` lacks hold a secret. It deploys no server, so a change of both needs `mise run nonprod:deploy` too. Each push also starts `gate` on GitHub.
 - Never push a commit of `main` itself to `console-nonprod`. Prod's project skips it there and then builds nothing when the release moves `console-prod` to it ([why](PROD.md#the-page-on-vercel)).
