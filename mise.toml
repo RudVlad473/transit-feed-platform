@@ -48,7 +48,7 @@ description = "Deploy the working tree to nonprod through Skaffold (scripts/clus
 run = "fish scripts/cluster/cluster.fish deploy"
 
 [tasks."nonprod:deploy-page"]
-description = "Put the last commit's console page on nonprod's Vercel address: push HEAD to the branch console-nonprod and wait until the address serves it; refused while the page has an uncommitted change or the unpushed commits hold a secret; deploys no server (scripts/cluster/cluster.fish deploy-page)"
+description = "Put the last commit's console page on nonprod's Vercel address: push HEAD's files, in a commit of their own, to the branch console-nonprod and wait until the address serves it; refused while the page has an uncommitted change or the unpushed commits hold a secret; deploys no server (scripts/cluster/cluster.fish deploy-page)"
 run = "fish scripts/cluster/cluster.fish deploy-page"
 
 # mise drops the `--` that follows the task name, so the run line writes its own; dir keeps the caller's directory.

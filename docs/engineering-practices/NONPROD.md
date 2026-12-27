@@ -44,8 +44,9 @@ The page is static files, apart from the server: the browser loads it from one a
   - `enableAffectedProjectsDeployments` off. Vercel would otherwise skip a push that changes nothing under the root directory, and the page is also built from `project.toml` and the lockfile above it;
   - the variables, for production and preview alike: `CONSOLE_API_ORIGIN=https://nonprod.hsl-rudvlad473.duckdns.org`, `CONSOLE_BRANCH=console-nonprod`, `ENABLE_EXPERIMENTAL_COREPACK=1`.
 - The domain is assigned to the branch `console-nonprod` and must stay assigned: on Hobby a Preview deployment is deleted after 30 days, except the newest Ready one of a branch that has a domain.
-- `mise run nonprod:deploy-page` puts the last commit's page there: it pushes HEAD to `console-nonprod`, which publishes the commits, and waits until the address serves that commit. It refuses while the page has an uncommitted change, or while the commits `origin/main` lacks hold a secret. It deploys no server, so a change of both needs `mise run nonprod:deploy` too. Each push also starts `gate` on GitHub.
-- The commit that is live is in the page's `meta` tag `commit`: `curl -fsS https://nonprod-hsl-rudvlad473.vercel.app/ | grep 'name="commit"'`.
+- `mise run nonprod:deploy-page` puts the last commit's page there: it pushes the last commit's files to `console-nonprod` in a commit of their own, which publishes the commits, and waits until the address serves that commit. It refuses while the page has an uncommitted change, or while the commits `origin/main` lacks hold a secret. It deploys no server, so a change of both needs `mise run nonprod:deploy` too. Each push also starts `gate` on GitHub.
+- Never push a commit of `main` itself to `console-nonprod`. Prod's project skips it there and then builds nothing when the release moves `console-prod` to it ([why](PROD.md#the-page-on-vercel)).
+- The commit that is live is in the page's `meta` tag `commit`: `curl -fsS https://nonprod-hsl-rudvlad473.vercel.app/ | grep 'name="commit"'`. It is the pushed commit; the commit whose files it holds is its first parent, `git log -1 --format=%p origin/console-nonprod` after a fetch.
 
 ### From the working tree
 
