@@ -1,4 +1,4 @@
-# Whether the nonprod cluster is healthy: the console answers and its stream carries a report that
+# Whether the nonprod cluster is healthy: the console is ready and its stream carries a report that
 # went the whole way. Source this file after state.fish; it is not run.
 #
 # Tried against the cluster: health with a warm-up report; no report on the stream (a warm-up on a
@@ -44,7 +44,8 @@ function cluster_stream_carries_position
     return $found
 end
 
-# Healthy means the console answers and, within one probe, its stream carries a vehicle-position event.
+# Healthy means console-server says it is ready and, within one probe, its stream carries a vehicle-position event.
+# It is asked its readiness path, as its own probes are, and never for a page.
 # That needs the whole path to run, ingest and processor included: a topic that merely grows (what this
 # checked once) stayed green with the processor stopped. Pod status is not used: right after a restart
 # of the server it can be the status from before.
@@ -57,7 +58,7 @@ function wait_healthy
     while test (date +%s) -lt $deadline
         set console no
         set stream "not probed"
-        curl -fsS -o /dev/null --max-time 5 $cluster_console_url 2>/dev/null; and set console yes
+        curl -fsS -o /dev/null --max-time 5 $cluster_console_url/readyz 2>/dev/null; and set console yes
         if test $console = yes
             if cluster_stream_carries_position
                 echo "healthy after "(math (date +%s) - $started)" s (a vehicle-position event reached the console stream)"

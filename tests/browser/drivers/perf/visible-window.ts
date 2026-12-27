@@ -1,5 +1,6 @@
 import { type Browser, chromium, type JSHandle, type Page } from "@playwright/test";
 
+import { PAGE_URL } from "../console/page-server.ts";
 import { type Deck, findDeck } from "../map/map-trails.ts";
 
 /*
@@ -7,9 +8,6 @@ import { type Deck, findDeck } from "../map/map-trails.ts";
  * reports. It holds no assertion; a probe, run by look.ts, says what to do with it. Node runs this file
  * directly, so its relative imports name the `.ts` extension.
  */
-
-// The SSH tunnel to nonprod forwards the console here (scripts/cluster/cluster.fish).
-const CONSOLE_ORIGIN = "http://127.0.0.1:18473";
 
 const GPU_ARGS = [
     "--use-gl=angle",
@@ -36,7 +34,7 @@ export type VisibleWindow = {
     pageErrors: string[];
     /** Every console message of the page, as `type: text`. */
     consoleMessages: string[];
-    /** CONSOLE_URL when it is set, else the console on nonprod at the path. */
+    /** CONSOLE_URL when it is set, else the working tree's page on this machine at the path. */
     getConsoleUrl: (path?: string) => string;
     /** Loads the console. A route the probe needs is set on `page` before this. */
     open: (path?: string) => Promise<void>;
@@ -61,7 +59,7 @@ export const openVisibleWindow = async (screenshotFolder: string): Promise<Visib
     const consoleMessages: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     page.on("console", (message) => consoleMessages.push(`${message.type()}: ${message.text()}`));
-    const getConsoleUrl = (path = "/") => process.env.CONSOLE_URL ?? new URL(path, CONSOLE_ORIGIN).href;
+    const getConsoleUrl = (path = "/") => process.env.CONSOLE_URL ?? new URL(path, PAGE_URL).href;
 
     return {
         browser,

@@ -66,6 +66,8 @@ const storyProject = (viewport: "desktop" | "phone") => ({
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
+    // CONSOLE_MINIFY=false keeps the functions' names, for a trace of the page (PERFORMANCE.md, "How to measure").
+    ...(process.env.CONSOLE_MINIFY === "false" ? { build: { minify: false } } : {}),
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     define: {
         __PROJECT_SETTINGS__: JSON.stringify(projectSettings),

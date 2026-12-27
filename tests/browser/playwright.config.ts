@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { PAGE_SERVER_COMMAND, PAGE_START_LIMIT_MS, PAGE_URL } from "./drivers/console/page-server";
+
 const CHROMIUM = {
     ...devices["Desktop Chrome"],
     launchOptions: {
@@ -11,8 +13,6 @@ const CHROMIUM = {
     },
 };
 
-// The page of the working tree, served on this machine: [nonprod] page_port of project.toml.
-const PAGE_URL = "http://127.0.0.1:18474";
 // A deployed page to check instead, such as the one on Vercel.
 const pageToCheck = process.env.CONSOLE_BASE_URL;
 
@@ -21,12 +21,11 @@ const pageToCheck = process.env.CONSOLE_BASE_URL;
  * what gets tested. It asks nonprod's server through the SSH tunnel.
  */
 const PAGE_SERVER = {
-    command: "pnpm --dir ../../services/console-client run preview",
+    command: PAGE_SERVER_COMMAND,
     url: PAGE_URL,
     // A server that is already there could be serving another build.
     reuseExistingServer: false,
-    // The type check and the build took 4.4 to 6.5 s on an idle machine (2026-12-27); the rest is for a loaded one.
-    timeout: 60_000,
+    timeout: PAGE_START_LIMIT_MS,
     // A type error that stops the build is written to stdout.
     stdout: "pipe",
 } as const;

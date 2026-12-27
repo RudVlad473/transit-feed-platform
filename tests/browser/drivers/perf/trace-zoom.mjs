@@ -5,36 +5,14 @@
  * It runs on the real GPU as frame-baseline.mjs does, with the same refusal. Variables: DEEP=1 zooms in past
  * the opening view first (where the 3D buildings stand out); WARM_PASS=1 runs the sequence once untraced
  * first, so a first-use cost such as a shader compile is not in the trace; LONG_MS (default 50) is the
- * shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace.
+ * shortest main-thread task listed; TRACE_OUT=<file> keeps the raw trace. CONSOLE_MINIFY=false builds the page
+ * unminified, so the functions in a trace have names.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-
-/*
- * DIST_DIR=<folder> serves a build of the console from that folder in place of the deployed one (for
- * instance an unminified build, so the functions in a trace have names); every other request goes through.
- */
-const serveBuild = async (page, consoleUrl, folder) => {
-    const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css" };
-    await page.route(`${new URL(consoleUrl).origin}/**`, async (route) => {
-        const { pathname } = new URL(route.request().url());
-        const file = pathname === "/" ? "index.html" : pathname.slice(1);
-        const local = `${folder}/${file}`;
-        const served = (pathname === "/" || pathname.startsWith("/assets/")) && existsSync(local);
-        if (!served) {
-            await route.continue();
-            return;
-        }
-        const extension = file.slice(file.lastIndexOf("."));
-        await route.fulfill({ body: readFileSync(local), contentType: types[extension] ?? "application/octet-stream" });
-    });
-};
+import { writeFileSync } from "node:fs";
 
 /** @param {import("./visible-window.ts").VisibleWindow} visibleWindow */
 export const probe = async (visibleWindow) => {
     const { browser, page } = visibleWindow;
-    if (process.env.DIST_DIR !== undefined) {
-        await serveBuild(page, visibleWindow.getConsoleUrl(), process.env.DIST_DIR);
-    }
     await visibleWindow.open();
     await page.waitForTimeout(Number(process.env.WARMUP_MS ?? 20000));
 

@@ -177,9 +177,8 @@ listed main-thread tasks of 771, 357, 105 and 54 ms. Inside them: `FireAnimation
 `requestAnimationFrame` and 27 ms in garbage collection. The anonymous function was not identified from that
 minified build (PQ-1).
 
-An unminified build of the console, served in place of the deployed one (`DIST_DIR=<folder>` in
-`trace-zoom.mjs`; `pnpm exec vite build --minify false --outDir node_modules/.cache/dist-debug`), gave names. Two
-traces of a warm deep pass, full style, the same day:
+An unminified build of the console, served then in place of the deployed one (now `CONSOLE_MINIFY=false`, "How to
+measure"), gave names. Two traces of a warm deep pass, full style, the same day:
 
 | Run | Long main-thread tasks (ms) | What the sampled time was |
 | --- | --- | --- |
@@ -362,7 +361,7 @@ the commit; do not delete it.
 
 | ID | Question | What would answer it | Status |
 | --- | --- | --- | --- |
-| PQ-1 | What holds the long main-thread tasks of a later pass (771 and 357 ms in the first trace)? | An unminified build, traced twice (`DIST_DIR`, `DEEP=1 WARM_PASS=1`) | answered in part 2026-11-30: deck.gl creating shader pipelines for new tile layers inside `_animationFrame` (337 to 347 ms frames); the first trace's 469 ms anonymous function was not reproduced by name, and a 275 ms interrupt in one run is PQ-10 |
+| PQ-1 | What holds the long main-thread tasks of a later pass (771 and 357 ms in the first trace)? | An unminified build, traced twice (`CONSOLE_MINIFY=false`, `DEEP=1 WARM_PASS=1`) | answered in part 2026-11-30: deck.gl creating shader pipelines for new tile layers inside `_animationFrame` (337 to 347 ms frames); the first trace's 469 ms anonymous function was not reproduced by name, and a 275 ms interrupt in one run is PQ-10 |
 | PQ-2 | Is warming the shaders at load worth it? The ceiling is about 250 ms, once, on the first zoom in; the cost is a blank start while a hidden deep render compiles them | Prototype it and run the deep cycle (`DEEP_ONLY=1`) before and after; look at the first-paint delay | open, not built (2026-11-30: judged poor value) |
 | PQ-3 | Do these numbers hold in the user's Windows browser? It draws through ANGLE on Direct3D directly; this host draws Mesa OpenGL over Direct3D 12, and its shader compile may be the slow part | Record a DevTools performance trace of the same zoom in Windows Chrome, or point `frame-baseline.mjs` at it through the DevTools protocol; read the renderer string first | open |
 | PQ-4 | After V4, what do the roads and the water cost? V5 against V4 and the bare map suggest about 25 slow frames per deep cycle come from the 22 line layers and the water fill | Merge or drop the casing and inner road layers, or reduce line cost, and re-run the deep cycle; compare with the V4 row | open |
@@ -395,6 +394,11 @@ From the repository root. The two commands below are named in Constitution Secti
 is here. Each runs against nonprod through `cluster.fish run --`, which opens the SSH tunnel itself and refuses while the
 flag `live-feed` is on. A run through it therefore sees the test broker's vehicles only (see "Where the live measurements
 can run"), and the live-motion phases have nothing live to move.
+
+**The measured page is the working tree's, on this machine** (2026-12-27): `tests/browser/look.ts` builds it and
+serves it at `http://127.0.0.1:18474` for the length of a run (`vite.page.config.ts` of the client), and it asks
+nonprod's server through the tunnel. Its files no longer pass the tunnel, so a reading of the first load is not
+comparable with the earlier ones on this page, which loaded the cluster's page. Frame times are.
 
 **The command.** `mise run perf:frame-baseline` (54 s with the wait for a healthy cluster, 2026-12-10), which runs
 `tests/browser/drivers/perf/frame-baseline.mjs`. It needs WSL2 with `/dev/dxg` and the Chromium of
@@ -438,7 +442,7 @@ export const probe = async (visibleWindow) => {
 | `CROSS_ONLY=1` | crossing the building zoom: two notches in from the opening view, out, in, out, in, each with its own statistics. A zoom in that lags every time and a zoom out that does not points at something created on the way in |
 | `SHOTS=1` | save a screenshot at the deepest point (`DEEP_ONLY`) or after each step (`CROSS_ONLY`) into the run's folder. Look at it before reading the numbers: a run that never reached the buildings proves nothing about them |
 | `STYLE_EXPERIMENT` | rewrite the map style in flight to find which layers cost frames: `drop-<layer type>`, `drop-types:<a>,<b>`, `drop-ids:<id prefix>,<id prefix>` or `bare-map`; the style is `https://tiles.openfreemap.org/styles/dark`, so its layer ids come from `curl -s` on that URL |
-| `CONSOLE_URL` | measure another address |
+| `CONSOLE_URL` | measure another address, such as the page on Vercel; nothing is then built or served here |
 
 The plain zoom phase goes out and back to the opening view and never shows the 3D buildings; use `DEEP_ONLY` or
 `CROSS_ONLY` for them.
@@ -449,9 +453,8 @@ refusal. `DEEP=1` zooms in first as `DEEP_ONLY` does; `WARM_PASS=1` runs the seq
 first-use cost such as a shader compile is not in the trace; `LONG_MS` is the shortest task listed (default 50);
 `TOP` sets how many event rows print; `HEADLESS=1` runs headless; `TRACE_OUT=<file>` keeps the raw trace.
 Headed runs include the present through WSLg (`RealSwapBuffers`), which headless does not, so read the page's own
-cost from the `WebGL` rows of `CrGpuMain`. `DIST_DIR=<folder>` serves another build of the console in place of
-the deployed one, so function names are readable: `pnpm exec vite build --minify false --outDir
-node_modules/.cache/dist-debug` in `services/console-client`, then trash that folder.
+cost from the `WebGL` rows of `CrGpuMain`. `CONSOLE_MINIFY=false` builds the page unminified for the run, so
+function names are readable.
 
 **Motion that looks staggered is a question about the data before the renderer.** Capture the stream
 (`timeout 45 curl -sN http://127.0.0.1:18473/api/v1/vehiclePositions:stream > /tmp/stream.txt`) and read the
@@ -474,8 +477,8 @@ the same phase with the whole style removed (`bare-map`, so deck.gl); one layer 
 layers); then the code that renders the map. For a lag that happens on every zoom in and never on a zoom out,
 read the library's source for what happens on the way in. For staggered motion, the data first.
 
-**Rebuild and deploy a console change before measuring it**, since the page under test is the one in the
-cluster: `mise run nonprod:deploy` builds the working tree's images on the server, pushes them to the
+**A change of the page needs no deploy before it is measured**, since each run builds the working tree's. A change
+of a service does: `mise run nonprod:deploy` builds the working tree's images on the server, pushes them to the
 registry beside the cluster and rolls the services out, uncommitted edits included.
 
 **This host is not the user's.** The WSL path is Mesa OpenGL over Direct3D 12 and the user's Windows browser

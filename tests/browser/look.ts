@@ -1,12 +1,17 @@
 /*
  * Runs one probe of the console in a visible window: node tests/browser/look.ts <probe module> [arguments].
  *
- * `mise run probe:look <probe module>` runs it against nonprod. A probe module exports `probe`, handed the
- * window of drivers/perf/visible-window.ts and the arguments. Exits 1 when the probe or the page throws.
+ * `mise run probe:look <probe module>` runs it against nonprod's server. The page is the working tree's, built
+ * and served here for the length of the run, unless CONSOLE_URL names another. A probe module exports `probe`,
+ * handed the window of drivers/perf/visible-window.ts and the arguments. Exits 1 when the probe or the page
+ * throws.
  */
 import { basename, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { isNil } from "es-toolkit";
+
+import { startPageServer } from "./drivers/console/page-server.ts";
 import { openVisibleWindow, type VisibleWindow } from "./drivers/perf/visible-window.ts";
 
 type Probe = (visibleWindow: VisibleWindow, args: string[]) => Promise<void>;
@@ -26,15 +31,21 @@ if (!probe) {
 const run = `${basename(probePath, extname(probePath))}-${new Date().toISOString().replaceAll(":", "-")}`;
 const screenshotFolder = join(import.meta.dirname, "test-results", "look", run);
 
-const visibleWindow = await openVisibleWindow(screenshotFolder);
+const stopPageServer = isNil(process.env.CONSOLE_URL) ? await startPageServer() : undefined;
 let hasProbeFailed = false;
+let visibleWindow: VisibleWindow;
 try {
-    await probe(visibleWindow, probeArgs);
-} catch (error) {
-    hasProbeFailed = true;
-    console.error(error);
+    visibleWindow = await openVisibleWindow(screenshotFolder);
+    try {
+        await probe(visibleWindow, probeArgs);
+    } catch (error) {
+        hasProbeFailed = true;
+        console.error(error);
+    } finally {
+        await visibleWindow.close();
+    }
 } finally {
-    await visibleWindow.close();
+    await stopPageServer?.();
 }
 
 const { pageErrors } = visibleWindow;
