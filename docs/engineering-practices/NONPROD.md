@@ -36,7 +36,7 @@ The page is static files, apart from the server: the browser loads it from one a
 
 - Visitors see nonprod's page at `https://nonprod-hsl-rudvlad473.vercel.app/`. It calls `https://nonprod.hsl-rudvlad473.duckdns.org`.
 - The Vercel project `hsl-console-nonprod` (team `rudvlad473s-projects`, plan Hobby) builds the branch `console-nonprod` and no other. What the repository holds of it is `services/console-client/vercel.json`: the build, the headers, the security policy among them, and the branches that are built.
-- These settings are only in Vercel. The first two lines were read back on 2026-12-26; the others were sent and accepted, and the Vercel MCP does not show them:
+- These settings are only in Vercel. The first two lines were read back on 2026-12-26 and the last was neither sent nor read; the others were sent and accepted, and the Vercel MCP does not show them:
   - framework Vite, Node 24.x;
   - no deployment protection (SSO, password and trusted IPs off);
   - root directory `services/console-client`, with the files outside it included;
