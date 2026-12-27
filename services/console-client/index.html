@@ -6,6 +6,9 @@
         <!-- The commit a Vercel build was made from; a page built elsewhere keeps the placeholder. -->
         <meta name="commit" content="%VITE_VERCEL_GIT_COMMIT_SHA%" />
         <title>HSL live vehicles</title>
+        <!-- The PNG is for a browser without SVG icons (Safari before 26). -->
+        <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     </head>
     <body class="m-0 bg-canvas font-serif text-ink">
         <!-- A stacking context of its own, so that a part drawn in the body lies above the whole page. -->

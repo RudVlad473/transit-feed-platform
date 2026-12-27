@@ -1,0 +1,6 @@
+<!-- A vehicle and its trail, as the map draws them, in the colours of tokens/colour.json: canvas, edge-past, mode-bus and mode-tram. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#0E1014" stroke="#5C6270" stroke-width="2"/>
+  <path d="M8 25C8 16 16 20 21 11" fill="none" stroke="#17B8BE" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="21" cy="11" r="6" fill="#FD805D"/>
+</svg>
